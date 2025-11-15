@@ -1,7 +1,7 @@
 {
   "name": "dsgn",
-  "version": "0.2.0",
-  "description": "A template-based CLI tool for generating images and videos using Tailwind CSS + Satori. The Shadcn for design and marketing.",
+  "version": "0.3.0",
+  "description": "A CLI tool for AI code agents and developers for generating images and videos.",
   "type": "module",
   "bin": {
     "dsgn": "./dist/cli.js",
