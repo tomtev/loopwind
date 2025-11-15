@@ -12,11 +12,12 @@ interface RenderOptions {
   props?: string;
   out?: string;
   video?: boolean;
-  format?: 'png' | 'svg' | 'webp';
+  format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg';
 }
 
 export async function renderCommand(
   templateName: string,
+  propsArg: string | undefined,
   options: RenderOptions
 ): Promise<void> {
   const purpleIndigo = gradient(['#a855f7', '#6366f1', '#8b5cf6']);
@@ -60,9 +61,10 @@ export async function renderCommand(
       process.exit(1);
     }
 
-    // Parse props
+    // Parse props - prioritize positional argument over --props flag
     spinner.text = 'Loading props...';
-    const props = await parseProps(options.props);
+    const propsInput = propsArg || options.props;
+    const props = await parseProps(propsInput);
 
     // Validate template and props
     spinner.text = 'Validating template...';
@@ -117,8 +119,20 @@ export async function renderCommand(
   } catch (error) {
     spinner.fail(chalk.red('Failed to render template'));
 
-    // Check if it's a Satori error and provide enhanced message
     const err = error as Error;
+
+    // Check if it's a props parsing error (from parseProps function)
+    if (err.message.includes('Failed to parse props') ||
+        err.message.includes('Failed to parse JSON props') ||
+        err.message.includes('Props file not found')) {
+      // Props parsing errors already have helpful messages
+      console.log();
+      console.log(chalk.red(err.message));
+      console.log();
+      process.exit(1);
+    }
+
+    // Check if it's a Satori error and provide enhanced message
     const enhanced = enhanceSatoriError(err);
 
     console.log();

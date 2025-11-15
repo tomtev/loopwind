@@ -119,12 +119,55 @@ export async function loadTemplateMeta(name: string): Promise<any> {
 export async function parseProps(propsInput?: string): Promise<Record<string, any>> {
   if (!propsInput) return {};
 
-  // Check if it's a file path
-  if (propsInput.endsWith('.json')) {
-    const content = await fs.readFile(propsInput, 'utf-8');
-    return JSON.parse(content);
-  }
+  try {
+    // Check if it's a file path
+    if (propsInput.endsWith('.json')) {
+      try {
+        const content = await fs.readFile(propsInput, 'utf-8');
+        return JSON.parse(content);
+      } catch (fileError) {
+        const err = fileError as Error & { code?: string };
+        if (err.code === 'ENOENT') {
+          throw new Error(
+            `Props file not found: ${propsInput}\n\n` +
+            `Make sure the file exists and the path is correct.`
+          );
+        }
+        throw fileError;
+      }
+    }
 
-  // Otherwise, treat as JSON string
-  return JSON.parse(propsInput);
+    // Otherwise, treat as JSON string
+    return JSON.parse(propsInput);
+  } catch (error) {
+    // If the error was already thrown with a helpful message, re-throw it
+    const err = error as Error;
+    if (err.message.includes('Props file not found')) {
+      throw error;
+    }
+
+    // Check if the input looks like unquoted JSON (contains { or [ but failed to parse)
+    if ((propsInput.includes('{') || propsInput.includes('[')) && !propsInput.startsWith('{') && !propsInput.startsWith('[')) {
+      throw new Error(
+        `Failed to parse props. It looks like you forgot to quote the JSON string.\n\n` +
+        `Try this instead:\n` +
+        `  dsgn render <template> '${propsInput}'\n\n` +
+        `Note: JSON must be wrapped in quotes when used in the shell.`
+      );
+    }
+
+    // If it's a JSON parsing error, provide a clearer message
+    if (err.message.includes('JSON')) {
+      throw new Error(
+        `Failed to parse JSON props: ${err.message}\n\n` +
+        `Make sure your JSON is valid and properly quoted:\n` +
+        `  ✓ Correct: dsgn render <template> '{"title":"value"}'\n` +
+        `  ✓ Correct: dsgn render <template> props.json\n` +
+        `  ✗ Wrong:   dsgn render <template> {"title":"value"} (missing quotes)`
+      );
+    }
+
+    // Re-throw other errors
+    throw error;
+  }
 }

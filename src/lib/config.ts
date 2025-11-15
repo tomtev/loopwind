@@ -335,33 +335,44 @@ Lists all installed templates in the templates directory (default: \`_dsgn/templ
 ### Render Images/Videos
 
 \`\`\`bash
-dsgn render <template>
+dsgn render <template> [props]
 \`\`\`
 
 Renders a template to an image or video file.
 
+**Arguments:**
+- \`template\`: Name of the template to render
+- \`props\`: (Optional) JSON string or path to JSON file with template props
+
 **Options:**
-- \`-p, --props <file>\`: Path to JSON file containing template props
 - \`-o, --out <file>\`: Output file path (default: \`_dsgn/outputs/<template>.<format>\`)
 - \`--video\`: Render as video instead of image
-- \`--format <format>\`: Output format - \`png\`, \`svg\`, or \`webp\` (default: \`png\`)
+- \`--format <format>\`: Output format - \`png\` (default), \`svg\`, \`webp\`, \`jpg\`, or \`jpeg\`
 
 **Examples:**
 \`\`\`bash
 # Render with default props
 dsgn render banner-hero
 
-# Render with custom props
-dsgn render banner-hero -p ./props.json
+# Render with inline JSON props
+dsgn render banner-hero '{"title":"Hello World","subtitle":"Welcome"}'
 
-# Render as video
-dsgn render banner-hero --video
+# Render with props file
+dsgn render banner-hero props.json
 
 # Custom output path and format
-dsgn render og-image -o ./output/social.webp --format webp
+dsgn render og-image '{"title":"My Page"}' -o ./output/social.webp --format webp
+
+# Render to different formats
+dsgn render banner-hero '{"title":"Test"}' --format svg
+dsgn render banner-hero '{"title":"Test"}' --format webp
+dsgn render banner-hero '{"title":"Test"}' --format jpg
+
+# Legacy syntax (still supported)
+dsgn render banner-hero --props props.json
 \`\`\`
 
-**Props File Format:**
+**Props File Format (props.json):**
 \`\`\`json
 {
   "title": "Welcome to dsgn",
@@ -459,6 +470,32 @@ export default function Template({ title, subtitle }) {
 }
 \`\`\`
 
+### Satori Limitations
+
+dsgn uses Satori to render templates, which has some CSS limitations:
+
+**Not Supported:**
+- ❌ **Box shadows** (\`shadow-lg\`, \`drop-shadow-xl\`)
+- ❌ **Backdrop filters** (\`backdrop-blur\`)
+- ❌ **3D transforms** (\`transform-style: preserve-3d\`)
+- ❌ **calc() function** (\`width: calc(100% - 20px)\`)
+- ❌ **z-index** (layer order determined by DOM order)
+
+**Workarounds:**
+- **Instead of shadows:** Use borders, layered elements, or gradients
+- **Instead of calc():** Pre-calculate values
+- **For layering:** Adjust DOM order instead of z-index
+
+**Fully Supported:**
+- ✅ **Linear gradients** (\`bg-gradient-to-br from-gray-900 to-gray-950\`)
+- ✅ **Radial gradients** (via inline styles)
+- ✅ **Flexbox layouts** (\`flex\`, \`items-center\`, \`justify-between\`)
+- ✅ **Colors and backgrounds** (\`bg-primary\`, \`text-white\`)
+- ✅ **Typography** (\`text-4xl\`, \`font-bold\`)
+- ✅ **Spacing** (\`p-8\`, \`m-4\`, \`gap-6\`)
+- ✅ **Borders and border radius** (\`border\`, \`rounded-lg\`)
+- ✅ **Opacity** (\`opacity-50\`)
+
 **Example meta.json:**
 \`\`\`json
 {
@@ -492,7 +529,10 @@ dsgn init
 # 2. Add a template
 dsgn add banner-hero
 
-# 3. Render with default props
+# 3. Render with inline props
+dsgn render banner-hero '{"title":"Hello","subtitle":"World"}'
+
+# Or render with default props
 dsgn render banner-hero
 \`\`\`
 
@@ -510,8 +550,11 @@ dsgn add social-card
 # 4. Create props file with your content
 echo '{"title": "My Page", "description": "Welcome"}' > props.json
 
-# 5. Render
-dsgn render og-image -p props.json
+# 5. Render with props file
+dsgn render og-image props.json
+
+# Or render with inline JSON
+dsgn render social-card '{"title":"My Page","description":"Welcome"}'
 \`\`\`
 
 ## Need Help?

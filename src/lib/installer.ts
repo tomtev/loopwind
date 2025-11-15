@@ -254,10 +254,19 @@ export async function installDefaultTemplate(templateName: 'image' | 'video'): P
     // Create template directory
     await fs.mkdir(templateDir, { recursive: true });
 
-    // Copy all files from default template
+    // Copy only source files (exclude TypeScript compilation artifacts)
     const files = await fs.readdir(defaultTemplatePath);
 
-    for (const file of files) {
+    // Filter out compiled files - only copy source files
+    const sourceFiles = files.filter(file => {
+      // Exclude TypeScript compilation outputs
+      return !file.endsWith('.js') &&
+             !file.endsWith('.js.map') &&
+             !file.endsWith('.d.ts') &&
+             !file.endsWith('.d.ts.map');
+    });
+
+    for (const file of sourceFiles) {
       const sourcePath = path.join(defaultTemplatePath, file);
       const destPath = path.join(templateDir, file);
       const content = await fs.readFile(sourcePath, 'utf-8');

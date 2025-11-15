@@ -19,6 +19,16 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'block': { display: 'block' },
   'inline-block': { display: 'inline-block' },
   'hidden': { display: 'none' },
+  'contents': { display: 'contents' },
+
+  // Position
+  'static': { position: 'static' },
+  'relative': { position: 'relative' },
+  'absolute': { position: 'absolute' },
+
+  // Overflow
+  'overflow-visible': { overflow: 'visible' },
+  'overflow-hidden': { overflow: 'hidden' },
 
   // Flex Direction
   'flex-row': { flexDirection: 'row' },
@@ -26,12 +36,24 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'flex-row-reverse': { flexDirection: 'row-reverse' },
   'flex-col-reverse': { flexDirection: 'column-reverse' },
 
+  // Flex Wrap
+  'flex-wrap': { flexWrap: 'wrap' },
+  'flex-nowrap': { flexWrap: 'nowrap' },
+  'flex-wrap-reverse': { flexWrap: 'wrap-reverse' },
+
+  // Flex
+  'flex-1': { flex: '1 1 0%' },
+  'flex-auto': { flex: '1 1 auto' },
+  'flex-initial': { flex: '0 1 auto' },
+  'flex-none': { flex: 'none' },
+
   // Justify Content
   'justify-start': { justifyContent: 'flex-start' },
   'justify-end': { justifyContent: 'flex-end' },
   'justify-center': { justifyContent: 'center' },
   'justify-between': { justifyContent: 'space-between' },
   'justify-around': { justifyContent: 'space-around' },
+  'justify-evenly': { justifyContent: 'space-evenly' },
 
   // Align Items
   'items-start': { alignItems: 'flex-start' },
@@ -40,19 +62,96 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'items-baseline': { alignItems: 'baseline' },
   'items-stretch': { alignItems: 'stretch' },
 
+  // Align Content
+  'content-start': { alignContent: 'flex-start' },
+  'content-end': { alignContent: 'flex-end' },
+  'content-center': { alignContent: 'center' },
+  'content-between': { alignContent: 'space-between' },
+  'content-around': { alignContent: 'space-around' },
+  'content-evenly': { alignContent: 'space-evenly' },
+  'content-stretch': { alignContent: 'stretch' },
+
+  // Align Self
+  'self-auto': { alignSelf: 'auto' },
+  'self-start': { alignSelf: 'flex-start' },
+  'self-end': { alignSelf: 'flex-end' },
+  'self-center': { alignSelf: 'center' },
+  'self-stretch': { alignSelf: 'stretch' },
+  'self-baseline': { alignSelf: 'baseline' },
+
   // Width & Height
   'w-full': { width: '100%' },
   'h-full': { height: '100%' },
   'w-screen': { width: '100vw' },
   'h-screen': { height: '100vh' },
+  'w-auto': { width: 'auto' },
+  'h-auto': { height: 'auto' },
+
+  // Max Width
+  'max-w-none': { maxWidth: 'none' },
+  'max-w-xs': { maxWidth: '20rem' },
+  'max-w-sm': { maxWidth: '24rem' },
+  'max-w-md': { maxWidth: '28rem' },
+  'max-w-lg': { maxWidth: '32rem' },
+  'max-w-xl': { maxWidth: '36rem' },
+  'max-w-2xl': { maxWidth: '42rem' },
+  'max-w-3xl': { maxWidth: '48rem' },
+  'max-w-4xl': { maxWidth: '56rem' },
+  'max-w-5xl': { maxWidth: '64rem' },
+  'max-w-6xl': { maxWidth: '72rem' },
+  'max-w-7xl': { maxWidth: '80rem' },
+  'max-w-full': { maxWidth: '100%' },
+
+  // Min Width
+  'min-w-0': { minWidth: '0' },
+  'min-w-full': { minWidth: '100%' },
+
+  // Max Height
+  'max-h-full': { maxHeight: '100%' },
+  'max-h-screen': { maxHeight: '100vh' },
+
+  // Min Height
+  'min-h-0': { minHeight: '0' },
+  'min-h-full': { minHeight: '100%' },
+  'min-h-screen': { minHeight: '100vh' },
 
   // Text Alignment
   'text-left': { textAlign: 'left' },
   'text-center': { textAlign: 'center' },
   'text-right': { textAlign: 'right' },
+  'text-justify': { textAlign: 'justify' },
+
+  // Text Transform
+  'uppercase': { textTransform: 'uppercase' },
+  'lowercase': { textTransform: 'lowercase' },
+  'capitalize': { textTransform: 'capitalize' },
+  'normal-case': { textTransform: 'none' },
+
+  // Text Decoration
+  'underline': { textDecoration: 'underline' },
+  'line-through': { textDecoration: 'line-through' },
+  'no-underline': { textDecoration: 'none' },
+
+  // Text Overflow
+  'truncate': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  'text-ellipsis': { textOverflow: 'ellipsis' },
+  'text-clip': { textOverflow: 'clip' },
+
+  // White Space
+  'whitespace-normal': { whiteSpace: 'normal' },
+  'whitespace-nowrap': { whiteSpace: 'nowrap' },
+  'whitespace-pre': { whiteSpace: 'pre' },
+  'whitespace-pre-line': { whiteSpace: 'pre-line' },
+  'whitespace-pre-wrap': { whiteSpace: 'pre-wrap' },
+
+  // Word Break
+  'break-normal': { wordBreak: 'normal', overflowWrap: 'normal' },
+  'break-words': { overflowWrap: 'break-word' },
+  'break-all': { wordBreak: 'break-all' },
 
   // Font Weight
   'font-thin': { fontWeight: 100 },
+  'font-extralight': { fontWeight: 200 },
   'font-light': { fontWeight: 300 },
   'font-normal': { fontWeight: 400 },
   'font-medium': { fontWeight: 500 },
@@ -61,8 +160,75 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'font-extrabold': { fontWeight: 800 },
   'font-black': { fontWeight: 900 },
 
+  // Font Style
+  'italic': { fontStyle: 'italic' },
+  'not-italic': { fontStyle: 'normal' },
+
+  // Line Height
+  'leading-none': { lineHeight: '1' },
+  'leading-tight': { lineHeight: '1.25' },
+  'leading-snug': { lineHeight: '1.375' },
+  'leading-normal': { lineHeight: '1.5' },
+  'leading-relaxed': { lineHeight: '1.625' },
+  'leading-loose': { lineHeight: '2' },
+
+  // Letter Spacing
+  'tracking-tighter': { letterSpacing: '-0.05em' },
+  'tracking-tight': { letterSpacing: '-0.025em' },
+  'tracking-normal': { letterSpacing: '0em' },
+  'tracking-wide': { letterSpacing: '0.025em' },
+  'tracking-wider': { letterSpacing: '0.05em' },
+  'tracking-widest': { letterSpacing: '0.1em' },
+
+  // Object Fit
+  'object-contain': { objectFit: 'contain' },
+  'object-cover': { objectFit: 'cover' },
+  'object-fill': { objectFit: 'fill' },
+  'object-none': { objectFit: 'none' },
+  'object-scale-down': { objectFit: 'scale-down' },
+
+  // Object Position
+  'object-bottom': { objectPosition: 'bottom' },
+  'object-center': { objectPosition: 'center' },
+  'object-left': { objectPosition: 'left' },
+  'object-left-bottom': { objectPosition: 'left bottom' },
+  'object-left-top': { objectPosition: 'left top' },
+  'object-right': { objectPosition: 'right' },
+  'object-right-bottom': { objectPosition: 'right bottom' },
+  'object-right-top': { objectPosition: 'right top' },
+  'object-top': { objectPosition: 'top' },
+
+  // Background Size
+  'bg-auto': { backgroundSize: 'auto' },
+  'bg-cover': { backgroundSize: 'cover' },
+  'bg-contain': { backgroundSize: 'contain' },
+
+  // Background Position
+  'bg-bottom': { backgroundPosition: 'bottom' },
+  'bg-center': { backgroundPosition: 'center' },
+  'bg-left': { backgroundPosition: 'left' },
+  'bg-left-bottom': { backgroundPosition: 'left bottom' },
+  'bg-left-top': { backgroundPosition: 'left top' },
+  'bg-right': { backgroundPosition: 'right' },
+  'bg-right-bottom': { backgroundPosition: 'right bottom' },
+  'bg-right-top': { backgroundPosition: 'right top' },
+  'bg-top': { backgroundPosition: 'top' },
+
+  // Background Repeat
+  'bg-repeat': { backgroundRepeat: 'repeat' },
+  'bg-no-repeat': { backgroundRepeat: 'no-repeat' },
+  'bg-repeat-x': { backgroundRepeat: 'repeat-x' },
+  'bg-repeat-y': { backgroundRepeat: 'repeat-y' },
+  'bg-repeat-round': { backgroundRepeat: 'round' },
+  'bg-repeat-space': { backgroundRepeat: 'space' },
+
+  // Box Sizing
+  'box-border': { boxSizing: 'border-box' },
+  'box-content': { boxSizing: 'content-box' },
+
   // Rounded
   'rounded': { borderRadius: '0.25rem' },
+  'rounded-none': { borderRadius: '0' },
   'rounded-sm': { borderRadius: '0.125rem' },
   'rounded-md': { borderRadius: '0.375rem' },
   'rounded-lg': { borderRadius: '0.5rem' },
@@ -76,6 +242,17 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'text-black': { color: '#000000' },
   'bg-white': { background: '#ffffff' },
   'bg-black': { background: '#000000' },
+  'bg-transparent': { background: 'transparent' },
+
+  // Shadow
+  'shadow-sm': { boxShadow: '0 1px 2px 0 rgb(0 0 0 / 0.05)' },
+  'shadow': { boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)' },
+  'shadow-md': { boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)' },
+  'shadow-lg': { boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)' },
+  'shadow-xl': { boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)' },
+  'shadow-2xl': { boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.25)' },
+  'shadow-inner': { boxShadow: 'inset 0 2px 4px 0 rgb(0 0 0 / 0.05)' },
+  'shadow-none': { boxShadow: 'none' },
 };
 
 // Spacing map (margin, padding)
@@ -220,6 +397,146 @@ function parseClass(
     return { opacity: parseInt(opacityMatch[1]) / 100 };
   }
 
+  // Parse background opacity
+  const bgOpacityMatch = className.match(/^bg-opacity-(\d+)$/);
+  if (bgOpacityMatch) {
+    return { __bgOpacity: parseInt(bgOpacityMatch[1]) / 100 };
+  }
+
+  // Parse text opacity
+  const textOpacityMatch = className.match(/^text-opacity-(\d+)$/);
+  if (textOpacityMatch) {
+    return { __textOpacity: parseInt(textOpacityMatch[1]) / 100 };
+  }
+
+  // Parse border opacity
+  const borderOpacityMatch = className.match(/^border-opacity-(\d+)$/);
+  if (borderOpacityMatch) {
+    return { __borderOpacity: parseInt(borderOpacityMatch[1]) / 100 };
+  }
+
+  // Parse flex-grow
+  const flexGrowMatch = className.match(/^flex-grow(?:-(\d+))?$/);
+  if (flexGrowMatch) {
+    const value = flexGrowMatch[1] || '1';
+    return { flexGrow: parseInt(value) };
+  }
+
+  // Parse flex-shrink
+  const flexShrinkMatch = className.match(/^flex-shrink(?:-(\d+))?$/);
+  if (flexShrinkMatch) {
+    const value = flexShrinkMatch[1] || '1';
+    return { flexShrink: parseInt(value) };
+  }
+
+  // Parse border width (must come before border color to avoid conflicts)
+  // Only matches: border, border-0, border-2, border-4, border-8, border-t-2, etc.
+  const borderWidthMatch = className.match(/^border(?:-(t|r|b|l|x|y))?(?:-(0|2|4|8))?$/);
+  if (borderWidthMatch) {
+    const [, side, width] = borderWidthMatch;
+
+    // border without side or width means default 1px border
+    if (!side && !width) {
+      // This will be handled by border color parser if it has a color
+      // Only return here if it's truly just "border"
+      if (className === 'border') {
+        return { borderWidth: '1px', borderStyle: 'solid' };
+      }
+    } else {
+      // Has explicit side or width
+      const borderWidth = width ? `${width}px` : '1px';
+
+      if (!side) {
+        return { borderWidth, borderStyle: 'solid' };
+      } else if (side === 'x') {
+        return { borderLeftWidth: borderWidth, borderRightWidth: borderWidth, borderStyle: 'solid' };
+      } else if (side === 'y') {
+        return { borderTopWidth: borderWidth, borderBottomWidth: borderWidth, borderStyle: 'solid' };
+      } else {
+        const sideMap: Record<string, string> = { t: 'Top', r: 'Right', b: 'Bottom', l: 'Left' };
+        return { [`border${sideMap[side]}Width`]: borderWidth, borderStyle: 'solid' };
+      }
+    }
+  }
+
+  // Parse positioning (top, right, bottom, left, inset)
+  const positionMatch = className.match(/^(top|right|bottom|left|inset)(?:-(x|y))?-(\d+|auto)$/);
+  if (positionMatch) {
+    const [, prop, axis, value] = positionMatch;
+    const size = value === 'auto' ? 'auto' : (resolveSpacing(value, tailwindConfig) || SPACING_SCALE[value] || `${parseInt(value) * 0.25}rem`);
+
+    if (prop === 'inset') {
+      if (!axis) {
+        return { top: size, right: size, bottom: size, left: size };
+      } else if (axis === 'x') {
+        return { left: size, right: size };
+      } else if (axis === 'y') {
+        return { top: size, bottom: size };
+      }
+    }
+
+    return { [prop]: size };
+  }
+
+  // Parse rotate
+  const rotateMatch = className.match(/^-?rotate-(\d+)$/);
+  if (rotateMatch) {
+    const degrees = className.startsWith('-') ? `-${rotateMatch[1]}` : rotateMatch[1];
+    return { transform: `rotate(${degrees}deg)` };
+  }
+
+  // Parse scale
+  const scaleMatch = className.match(/^scale(?:-(x|y))?-(\d+)$/);
+  if (scaleMatch) {
+    const [, axis, value] = scaleMatch;
+    const scale = parseInt(value) / 100;
+    if (!axis) {
+      return { transform: `scale(${scale})` };
+    } else if (axis === 'x') {
+      return { transform: `scaleX(${scale})` };
+    } else if (axis === 'y') {
+      return { transform: `scaleY(${scale})` };
+    }
+  }
+
+  // Parse translate
+  const translateMatch = className.match(/^-?translate-(x|y)-(\d+|1\/2|1\/3|2\/3|1\/4|3\/4|full)$/);
+  if (translateMatch) {
+    const isNegative = className.startsWith('-');
+    const [, axis, value] = translateMatch;
+
+    let size: string;
+    if (value === '1/2') size = '50%';
+    else if (value === '1/3') size = '33.333333%';
+    else if (value === '2/3') size = '66.666667%';
+    else if (value === '1/4') size = '25%';
+    else if (value === '3/4') size = '75%';
+    else if (value === 'full') size = '100%';
+    else size = resolveSpacing(value, tailwindConfig) || SPACING_SCALE[value] || `${parseInt(value) * 0.25}rem`;
+
+    if (isNegative && !size.startsWith('-')) size = `-${size}`;
+
+    if (axis === 'x') {
+      return { transform: `translateX(${size})` };
+    } else if (axis === 'y') {
+      return { transform: `translateY(${size})` };
+    }
+  }
+
+  // Parse skew
+  const skewMatch = className.match(/^-?skew-(x|y)-(\d+)$/);
+  if (skewMatch) {
+    const isNegative = className.startsWith('-');
+    const [, axis, degrees] = skewMatch;
+    const deg = isNegative ? `-${degrees}deg` : `${degrees}deg`;
+
+    if (axis === 'x') {
+      return { transform: `skewX(${deg})` };
+    } else if (axis === 'y') {
+      return { transform: `skewY(${deg})` };
+    }
+  }
+
   // Parse colors with optional opacity modifier (e.g., bg-primary/50, text-muted/80)
   const bgMatch = className.match(/^bg-([\w-]+)(?:\/(\d+))?$/);
   if (bgMatch) {
@@ -318,6 +635,39 @@ function parseClass(
     }
   }
 
+  // Note: Gradient classes need to be processed together
+  // We'll mark them for batch processing in the tw() function
+  const gradientMatch = className.match(/^bg-gradient-to-(t|b|l|r|tr|tl|br|bl)$/);
+  if (gradientMatch) {
+    return { __gradientDirection: className };
+  }
+
+  const gradientStopMatch = className.match(/^(from|via|to)-([\w-]+)(?:\/(\d+))?$/);
+  if (gradientStopMatch) {
+    const [, position, colorName, opacityValue] = gradientStopMatch;
+
+    // Try Tailwind config
+    let color = resolveColor(colorName, tailwindConfig);
+
+    // Try dsgn.json
+    if (!color && dsgnConfig?.colors?.[colorName]) {
+      color = dsgnConfig.colors[colorName];
+    }
+
+    if (color) {
+      let finalColor = color;
+      if (opacityValue) {
+        const opacity = parseInt(opacityValue) / 100;
+        const hex = color.replace('#', '');
+        const r = parseInt(hex.substring(0, 2), 16);
+        const g = parseInt(hex.substring(2, 4), 16);
+        const b = parseInt(hex.substring(4, 6), 16);
+        finalColor = `rgba(${r}, ${g}, ${b}, ${opacity})`;
+      }
+      return { [`__gradient${position.charAt(0).toUpperCase() + position.slice(1)}`]: finalColor };
+    }
+  }
+
   return {};
 }
 
@@ -325,6 +675,17 @@ function parseClass(
  * Convert Tailwind classes to inline styles
  * Usage: <div style={tw('flex items-center justify-between p-4')} />
  */
+/**
+ * Convert hex color to rgba
+ */
+function hexToRgba(hex: string, opacity: number): string {
+  const cleanHex = hex.replace('#', '');
+  const r = parseInt(cleanHex.substring(0, 2), 16);
+  const g = parseInt(cleanHex.substring(2, 4), 16);
+  const b = parseInt(cleanHex.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
+
 export function tw(
   classes: string,
   tailwindConfig: TailwindConfig | null = null,
@@ -332,10 +693,83 @@ export function tw(
 ): CSSProperties {
   const classArray = classes.split(' ').filter(Boolean);
   let styles: CSSProperties = {};
+  let gradientData: any = {};
+  let transforms: string[] = [];
+  let opacityModifiers: any = {};
 
   for (const className of classArray) {
     const parsed = parseClass(className, tailwindConfig, dsgnConfig);
-    styles = { ...styles, ...parsed };
+
+    // Collect gradient markers
+    if (parsed.__gradientDirection) {
+      gradientData.direction = parsed.__gradientDirection;
+    } else if (parsed.__gradientFrom) {
+      gradientData.from = parsed.__gradientFrom;
+    } else if (parsed.__gradientVia) {
+      gradientData.via = parsed.__gradientVia;
+    } else if (parsed.__gradientTo) {
+      gradientData.to = parsed.__gradientTo;
+    } else if (parsed.transform) {
+      // Collect transforms to combine them later
+      transforms.push(parsed.transform);
+    } else if (parsed.__bgOpacity !== undefined) {
+      opacityModifiers.bg = parsed.__bgOpacity;
+    } else if (parsed.__textOpacity !== undefined) {
+      opacityModifiers.text = parsed.__textOpacity;
+    } else if (parsed.__borderOpacity !== undefined) {
+      opacityModifiers.border = parsed.__borderOpacity;
+    } else {
+      styles = { ...styles, ...parsed };
+    }
+  }
+
+  // Convert gradient data to backgroundImage if we have enough info
+  if (gradientData.direction && (gradientData.from || gradientData.to)) {
+    const directionMap: Record<string, string> = {
+      'bg-gradient-to-t': 'to top',
+      'bg-gradient-to-b': 'to bottom',
+      'bg-gradient-to-l': 'to left',
+      'bg-gradient-to-r': 'to right',
+      'bg-gradient-to-tr': 'to top right',
+      'bg-gradient-to-tl': 'to top left',
+      'bg-gradient-to-br': 'to bottom right',
+      'bg-gradient-to-bl': 'to bottom left',
+    };
+
+    const direction = directionMap[gradientData.direction] || 'to bottom';
+    const stops = [];
+
+    if (gradientData.from) stops.push(gradientData.from);
+    if (gradientData.via) stops.push(gradientData.via);
+    if (gradientData.to) stops.push(gradientData.to);
+
+    // Build the linear-gradient
+    const gradient = `linear-gradient(${direction}, ${stops.join(', ')})`;
+    styles.backgroundImage = gradient;
+  }
+
+  // Combine multiple transforms
+  if (transforms.length > 0) {
+    styles.transform = transforms.join(' ');
+  }
+
+  // Apply opacity modifiers
+  if (opacityModifiers.bg !== undefined && styles.background && typeof styles.background === 'string') {
+    if (styles.background.startsWith('#')) {
+      styles.background = hexToRgba(styles.background, opacityModifiers.bg);
+    }
+  }
+
+  if (opacityModifiers.text !== undefined && styles.color && typeof styles.color === 'string') {
+    if (styles.color.startsWith('#')) {
+      styles.color = hexToRgba(styles.color, opacityModifiers.text);
+    }
+  }
+
+  if (opacityModifiers.border !== undefined && styles.borderColor && typeof styles.borderColor === 'string') {
+    if (styles.borderColor.startsWith('#')) {
+      styles.borderColor = hexToRgba(styles.borderColor, opacityModifiers.border);
+    }
   }
 
   return styles;

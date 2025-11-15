@@ -29,14 +29,14 @@ program
   .description('List all installed templates')
   .action(listCommand);
 
-// design render <template>
+// design render <template> [props]
 program
-  .command('render <template>')
+  .command('render <template> [props]')
   .description('Render a template to an image or video')
-  .option('-p, --props <file>', 'Props file (JSON)')
+  .option('-p, --props <file>', 'Props file (JSON) - deprecated, use positional argument instead')
   .option('-o, --out <file>', 'Output file path')
   .option('--video', 'Render as video instead of image')
-  .option('--format <format>', 'Output format (png, svg, webp)', 'png')
+  .option('--format <format>', 'Output format (png, svg, webp, jpg, jpeg)', 'png')
   .action(renderCommand);
 
 // design validate

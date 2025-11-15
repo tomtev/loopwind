@@ -5,7 +5,8 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import { build } from 'esbuild';
 import fetch from 'node-fetch';
-import { getTemplatePath, loadTemplateMeta } from './utils.js';
+import sharp from 'sharp';
+import { getTemplatePath, getTemplatePathAsync, loadTemplateMeta } from './utils.js';
 import { loadConfig } from './config.js';
 import { tw } from './tailwind.js';
 import { loadTailwindConfig } from './tailwind-config-loader.js';
@@ -16,7 +17,7 @@ import type { TemplateProps } from '../types/template.js';
  * Transpiles TSX to JS on-the-fly using esbuild
  */
 export async function loadTemplate(templateName: string): Promise<any> {
-  const templatePath = getTemplatePath(templateName);
+  const templatePath = await getTemplatePathAsync(templateName);
 
   // Create a temporary output file
   const tmpDir = path.join(path.dirname(templatePath), '.tmp');
@@ -114,6 +115,42 @@ export async function renderToPNG(
 }
 
 /**
+ * Render a template to WebP
+ */
+export async function renderToWebP(
+  templateName: string,
+  props: TemplateProps = {}
+): Promise<Buffer> {
+  // First render to PNG
+  const pngBuffer = await renderToPNG(templateName, props);
+
+  // Convert PNG to WebP using sharp
+  const webpBuffer = await sharp(pngBuffer)
+    .webp({ quality: 90 }) // High quality WebP
+    .toBuffer();
+
+  return webpBuffer;
+}
+
+/**
+ * Render a template to JPEG
+ */
+export async function renderToJPEG(
+  templateName: string,
+  props: TemplateProps = {}
+): Promise<Buffer> {
+  // First render to PNG
+  const pngBuffer = await renderToPNG(templateName, props);
+
+  // Convert PNG to JPEG using sharp
+  const jpegBuffer = await sharp(pngBuffer)
+    .jpeg({ quality: 90 }) // High quality JPEG
+    .toBuffer();
+
+  return jpegBuffer;
+}
+
+/**
  * Save rendered output to file
  */
 export async function saveToFile(
@@ -146,7 +183,8 @@ async function loadTemplateFonts(templateName: string, meta: any): Promise<any[]
  * Load custom fonts from template directory
  */
 async function loadCustomFonts(templateName: string, fontMetadata: any[]): Promise<any[]> {
-  const templateDir = path.join(path.dirname(getTemplatePath(templateName)));
+  const templatePath = await getTemplatePathAsync(templateName);
+  const templateDir = path.dirname(templatePath);
   const fonts = [];
 
   for (const fontMeta of fontMetadata) {
@@ -206,7 +244,7 @@ export interface RenderOptions {
   templateName: string;
   props?: TemplateProps;
   outputPath?: string;
-  format?: 'png' | 'svg' | 'webp';
+  format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg';
 }
 
 /**
@@ -227,6 +265,18 @@ export async function render(options: RenderOptions): Promise<Buffer | string> {
       await saveToFile(png, options.outputPath);
     }
     return png;
+  } else if (format === 'webp') {
+    const webp = await renderToWebP(templateName, props);
+    if (options.outputPath) {
+      await saveToFile(webp, options.outputPath);
+    }
+    return webp;
+  } else if (format === 'jpg' || format === 'jpeg') {
+    const jpeg = await renderToJPEG(templateName, props);
+    if (options.outputPath) {
+      await saveToFile(jpeg, options.outputPath);
+    }
+    return jpeg;
   }
 
   throw new Error(`Unsupported format: ${format}`);
