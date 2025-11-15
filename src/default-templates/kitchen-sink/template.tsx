@@ -1,15 +1,6 @@
 import React from 'react';
 
-export const meta = {
-  name: "kitchen-sink",
-  description: "Comprehensive example showcasing all supported Tailwind features",
-  type: "image",
-  size: { width: 1200, height: 630 },
-  props: {
-    title: "string",
-    subtitle: "string?"
-  }
-};
+// Template metadata is defined in meta.json
 
 export default function Template({ title, subtitle, tw }) {
   return (

@@ -239,14 +239,8 @@ Examples:
     const eventSource = new EventSource('/events');
     eventSource.onmessage = (event) => {
       if (event.data === 'reload') {
-        // Reload the image
-        const img = document.querySelector('img');
-        if (img) {
-          img.src = '/render.${format}?t=' + Date.now();
-        } else {
-          // If there was an error before, reload the whole page
-          window.location.reload();
-        }
+        // Always reload the whole page to ensure metadata changes (like size) are reflected
+        window.location.reload();
       }
     };
   </script>
