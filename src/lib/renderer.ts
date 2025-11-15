@@ -83,11 +83,14 @@ export async function renderToSVG(
     tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig), // Tailwind class converter with both configs
   };
 
+  // Load fonts (template-specific or default)
+  const fonts = await loadTemplateFonts(templateName, meta);
+
   // Render to SVG using Satori
   const svg = await satori(Component(fullProps), {
     width: meta.size.width,
     height: meta.size.height,
-    fonts: await loadFonts(), // Load default fonts
+    fonts,
   });
 
   return svg;
@@ -121,10 +124,56 @@ export async function saveToFile(
 }
 
 /**
+ * Load fonts for a template
+ * Uses template-specific fonts if available, otherwise falls back to default fonts
+ */
+async function loadTemplateFonts(templateName: string, meta: any): Promise<any[]> {
+  // If template has custom fonts defined, load them
+  if (meta.fonts && meta.fonts.length > 0) {
+    try {
+      return await loadCustomFonts(templateName, meta.fonts);
+    } catch (error) {
+      console.warn(`Warning: Failed to load custom fonts, falling back to defaults: ${(error as Error).message}`);
+      return await loadDefaultFonts();
+    }
+  }
+
+  // Fall back to default fonts
+  return await loadDefaultFonts();
+}
+
+/**
+ * Load custom fonts from template directory
+ */
+async function loadCustomFonts(templateName: string, fontMetadata: any[]): Promise<any[]> {
+  const templateDir = path.join(path.dirname(getTemplatePath(templateName)));
+  const fonts = [];
+
+  for (const fontMeta of fontMetadata) {
+    const fontPath = path.join(templateDir, fontMeta.path);
+
+    try {
+      const fontData = await fs.readFile(fontPath);
+
+      fonts.push({
+        name: fontMeta.name,
+        data: fontData,
+        weight: fontMeta.weight,
+        style: fontMeta.style,
+      });
+    } catch (error) {
+      throw new Error(`Failed to load font ${fontMeta.name} from ${fontMeta.path}: ${(error as Error).message}`);
+    }
+  }
+
+  return fonts;
+}
+
+/**
  * Load default fonts for Satori
  * Fetches a basic font from jsdelivr CDN
  */
-async function loadFonts(): Promise<any[]> {
+async function loadDefaultFonts(): Promise<any[]> {
   try {
     // Fetch Noto Sans from jsDelivr (reliable CDN)
     const fontUrl = 'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5.0.18/files/noto-sans-latin-400-normal.woff';

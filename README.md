@@ -237,6 +237,56 @@ See `TAILWIND.md` for complete documentation.
 
 **Note:** Tailwind v4 uses CSS variables instead of JS config. We're working on CSS parsing support. For now, use `dsgn.json` or `tailwind.config.js` (v3 format).
 
+## Fonts
+
+Templates can use **default fonts** (from CDN) or **bundle custom fonts** for brand-specific typography.
+
+### Default Fonts
+
+By default, templates use **Noto Sans** fetched from jsDelivr CDN. No setup required!
+
+### Custom Fonts
+
+Templates can bundle their own fonts (WOFF, WOFF2, TTF, OTF):
+
+```
+my-template/
+├── my-template.tsx
+├── meta.json
+└── fonts/
+    ├── CustomFont-Regular.woff
+    └── CustomFont-Bold.woff
+```
+
+**meta.json:**
+```json
+{
+  "name": "my-template",
+  "fonts": [
+    {
+      "name": "Custom Font",
+      "path": "fonts/CustomFont-Bold.woff",
+      "weight": 700,
+      "style": "normal"
+    }
+  ]
+}
+```
+
+**Template usage:**
+```tsx
+<h1 style={{ fontFamily: 'Custom Font', fontWeight: 700 }}>
+  Branded Typography
+</h1>
+```
+
+**Use cases:**
+- Brand-specific fonts (company guidelines)
+- Offline rendering (no CDN dependency)
+- Special display typography
+
+See `FONTS.md` for complete font documentation.
+
 ## Template Structure
 
 Templates are TSX files with metadata. Each template can be either an **image** or a **video** template (not both).

@@ -1,17 +1,47 @@
 import type { DesignConfig } from './config.js';
 
+export type TemplateType = "image" | "video" | "presentation" | "website";
+
 export interface TemplateMeta {
   name: string;
   description: string;
-  type?: "image" | "video"; // Defaults to "image"
+  type?: TemplateType; // Defaults to "image"
   size: {
     width: number;
     height: number;
   };
   props: Record<string, string>; // e.g., { title: "string", subtitle: "string?" }
+
+  // Fonts (optional)
+  fonts?: Array<{
+    name: string;
+    path: string; // Relative path within template directory (e.g., "fonts/Inter-Bold.woff")
+    weight: number;
+    style: "normal" | "italic";
+  }>;
+
+  // Type-specific metadata
   video?: {
     fps: number;
     duration: number; // in seconds
+  };
+
+  // Future: Presentation metadata
+  presentation?: {
+    slides: Array<{
+      name: string;
+      size?: { width: number; height: number };
+    }>;
+    transition?: "fade" | "slide" | "none";
+  };
+
+  // Future: Website metadata
+  website?: {
+    pages: Array<{
+      route: string;
+      component: string;
+    }>;
+    output?: "static" | "spa";
   };
 }
 

@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import ora from 'ora';
 import path from 'path';
-import { isTemplateInstalled, parseProps, ensureOutputDir } from '../lib/utils.js';
+import { isTemplateInstalled, parseProps, ensureOutputDir, loadTemplateMeta } from '../lib/utils.js';
 import { render } from '../lib/renderer.js';
 import { OUTPUT_DIR } from '../lib/constants.js';
 
@@ -32,6 +32,26 @@ export async function renderCommand(
     // Ensure output directory exists
     await ensureOutputDir();
 
+    // Load template metadata to check type
+    spinner.text = 'Loading template...';
+    const meta = await loadTemplateMeta(templateName);
+    const templateType = meta.type || 'image';
+
+    // Check for unsupported types
+    if (templateType === 'presentation') {
+      spinner.fail(chalk.yellow('Presentation rendering is not yet implemented'));
+      console.log(chalk.dim(`\nPresentation rendering will be available in a future release.`));
+      console.log(chalk.dim(`Presentations will export multi-page PDFs with React + Tailwind.\n`));
+      process.exit(1);
+    }
+
+    if (templateType === 'website') {
+      spinner.fail(chalk.yellow('Website rendering is not yet implemented'));
+      console.log(chalk.dim(`\nWebsite rendering will be available in a future release.`));
+      console.log(chalk.dim(`Websites will export static HTML/CSS from React + Tailwind.\n`));
+      process.exit(1);
+    }
+
     // Parse props
     spinner.text = 'Loading props...';
     const props = await parseProps(options.props);
@@ -44,9 +64,10 @@ export async function renderCommand(
       : path.join(OUTPUT_DIR, defaultFileName);
 
     // Check if video rendering (future feature)
-    if (options.video) {
+    if (options.video || templateType === 'video') {
       spinner.fail(chalk.yellow('Video rendering is not yet implemented'));
-      console.log(chalk.dim(`\nVideo rendering will be available in a future release.\n`));
+      console.log(chalk.dim(`\nVideo rendering will be available in a future release.`));
+      console.log(chalk.dim(`Videos will use Remotion to render React + Tailwind animations.\n`));
       process.exit(1);
     }
 
