@@ -13,7 +13,7 @@ const program = new Command();
 program
   .name('dsgn')
   .description('A template-based CLI tool for generating images and videos using Tailwind CSS + Satori')
-  .version('0.1.0')
+  .version('0.2.0')
   .action(defaultCommand);
 
 // design add <template>

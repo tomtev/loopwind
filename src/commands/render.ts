@@ -6,6 +6,7 @@ import { isTemplateInstalled, parseProps, ensureOutputDir, loadTemplateMeta } fr
 import { render } from '../lib/renderer.js';
 import { OUTPUT_DIR } from '../lib/constants.js';
 import { validateTemplateForRendering, enhanceSatoriError } from '../lib/template-validator.js';
+import { getResolvedPaths } from '../lib/config.js';
 
 interface RenderOptions {
   props?: string;
@@ -83,12 +84,13 @@ export async function renderCommand(
       process.exit(1);
     }
 
-    // Determine output path (default to /dsgn folder)
+    // Determine output path (default to outputs folder)
+    const paths = await getResolvedPaths();
     const format = options.format || 'png';
     const defaultFileName = `${templateName}-${Date.now()}.${format}`;
     const outputPath = options.out
       ? options.out
-      : path.join(OUTPUT_DIR, defaultFileName);
+      : path.join(paths.outputs, defaultFileName);
 
     // Check if video rendering (future feature)
     if (options.video || templateType === 'video') {

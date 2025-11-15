@@ -25,6 +25,13 @@ export interface DesignConfig {
     height?: number;
     [key: string]: any;
   };
+
+  // Custom paths for dsgn directories
+  paths?: {
+    root?: string;          // Root dsgn directory (default: "_dsgn")
+    templates?: string;     // Templates directory (default: "{root}/templates")
+    outputs?: string;       // Outputs directory (default: "{root}/outputs")
+  };
 }
 
 // shadcn/ui design system defaults (zinc theme)

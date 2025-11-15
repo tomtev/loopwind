@@ -44,5 +44,8 @@
   "defaults": {
     "width": 1200,
     "height": 630
+  },
+  "paths": {
+    "root": "_dsgn"
   }
 }

@@ -1,8 +1,9 @@
 import chalk from 'chalk';
 import ora from 'ora';
-import { fetchTemplate, installTemplate, detectTemplateSource } from '../lib/installer.js';
+import { fetchTemplate, installTemplate, detectTemplateSource, installDefaultTemplate } from '../lib/installer.js';
 import { isTemplateInstalled } from '../lib/utils.js';
 import { DEFAULT_REGISTRY } from '../lib/constants.js';
+import { getResolvedPaths } from '../lib/config.js';
 
 interface AddOptions {
   registry?: string;
@@ -12,6 +13,42 @@ export async function addCommand(
   templateSource: string,
   options: AddOptions
 ): Promise<void> {
+  // Check for default templates (bundled with CLI)
+  if (templateSource === 'image' || templateSource === 'video') {
+    console.log(chalk.blue(`\nInstalling default ${templateSource} template\n`));
+
+    const spinner = ora('Installing template...').start();
+
+    try {
+      // Check if already installed
+      const installed = await isTemplateInstalled(templateSource);
+      if (installed) {
+        spinner.warn(chalk.yellow(`Template ${templateSource} is already installed`));
+        console.log(chalk.dim(`\nTo reinstall, delete the template folder and run this command again.\n`));
+        return;
+      }
+
+      // Install default template
+      await installDefaultTemplate(templateSource);
+
+      spinner.succeed(chalk.green(`Successfully installed ${chalk.bold(templateSource)}`));
+
+      const paths = await getResolvedPaths();
+      const templatesPath = paths.templates.replace(process.cwd() + '/', '');
+      const outputsPath = paths.outputs.replace(process.cwd() + '/', '');
+
+      console.log(chalk.dim(`\nTemplate installed to: ${chalk.cyan(`${templatesPath}/${templateSource}`)}`));
+      console.log(chalk.dim(`Customize the template files to fit your needs!`));
+      console.log(chalk.dim(`\nTo render: ${chalk.cyan(`dsgn render ${templateSource} --props '{"title":"Hello"}'`)}`));
+      console.log(chalk.dim(`Output will be saved to: ${chalk.cyan(`${outputsPath}/`)}\n`));
+      return;
+    } catch (error) {
+      spinner.fail(chalk.red('Failed to install template'));
+      console.error(chalk.red(`\nError: ${(error as Error).message}\n`));
+      process.exit(1);
+    }
+  }
+
   const registryUrl = options.registry || DEFAULT_REGISTRY;
   const source = detectTemplateSource(templateSource);
 

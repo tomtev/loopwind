@@ -1,26 +1,31 @@
 import fs from 'fs/promises';
+import { accessSync } from 'fs';
 import path from 'path';
 import { TEMPLATES_DIR, OUTPUT_DIR, DSGN_DIR } from './constants.js';
+import { getResolvedPaths } from './config.js';
 
 /**
  * Ensure the dsgn directory structure exists
  */
 export async function ensureDsgnDir(): Promise<void> {
-  await fs.mkdir(DSGN_DIR, { recursive: true });
+  const paths = await getResolvedPaths();
+  await fs.mkdir(paths.root, { recursive: true });
 }
 
 /**
  * Ensure the templates directory exists
  */
 export async function ensureTemplatesDir(): Promise<void> {
-  await fs.mkdir(TEMPLATES_DIR, { recursive: true });
+  const paths = await getResolvedPaths();
+  await fs.mkdir(paths.templates, { recursive: true });
 }
 
 /**
  * Ensure the output directory exists
  */
 export async function ensureOutputDir(): Promise<void> {
-  await fs.mkdir(OUTPUT_DIR, { recursive: true });
+  const paths = await getResolvedPaths();
+  await fs.mkdir(paths.outputs, { recursive: true });
 }
 
 /**
@@ -29,7 +34,8 @@ export async function ensureOutputDir(): Promise<void> {
 export async function getInstalledTemplates(): Promise<string[]> {
   try {
     await ensureTemplatesDir();
-    const entries = await fs.readdir(TEMPLATES_DIR, { withFileTypes: true });
+    const paths = await getResolvedPaths();
+    const entries = await fs.readdir(paths.templates, { withFileTypes: true });
     return entries
       .filter(entry => entry.isDirectory())
       .map(entry => entry.name);
@@ -42,7 +48,8 @@ export async function getInstalledTemplates(): Promise<string[]> {
  * Check if a template is installed
  */
 export async function isTemplateInstalled(name: string): Promise<boolean> {
-  const templatePath = path.join(TEMPLATES_DIR, name);
+  const paths = await getResolvedPaths();
+  const templatePath = path.join(paths.templates, name);
   try {
     await fs.access(templatePath);
     return true;
@@ -53,18 +60,55 @@ export async function isTemplateInstalled(name: string): Promise<boolean> {
 
 /**
  * Get the path to a template's main file
+ * Note: This is a sync function for backwards compatibility
+ * It uses default paths - for custom paths, use getTemplatePathAsync
  */
 export function getTemplatePath(name: string): string {
-  // Try common file names
   const basePath = path.join(TEMPLATES_DIR, name);
-  return path.join(basePath, `${name}.tsx`);
+
+  // Try template.tsx first (default templates use this naming)
+  const templatePath = path.join(basePath, 'template.tsx');
+
+  // Fallback to {name}.tsx for backwards compatibility
+  const namedPath = path.join(basePath, `${name}.tsx`);
+
+  // Check which one exists (synchronously for simplicity)
+  try {
+    accessSync(templatePath);
+    return templatePath;
+  } catch {
+    return namedPath;
+  }
+}
+
+/**
+ * Get the path to a template's main file (async version that respects config)
+ */
+export async function getTemplatePathAsync(name: string): Promise<string> {
+  const paths = await getResolvedPaths();
+  const basePath = path.join(paths.templates, name);
+
+  // Try template.tsx first (default templates use this naming)
+  const templatePath = path.join(basePath, 'template.tsx');
+
+  // Fallback to {name}.tsx for backwards compatibility
+  const namedPath = path.join(basePath, `${name}.tsx`);
+
+  // Check which one exists
+  try {
+    await fs.access(templatePath);
+    return templatePath;
+  } catch {
+    return namedPath;
+  }
 }
 
 /**
  * Load template metadata from meta.json
  */
 export async function loadTemplateMeta(name: string): Promise<any> {
-  const metaPath = path.join(TEMPLATES_DIR, name, 'meta.json');
+  const paths = await getResolvedPaths();
+  const metaPath = path.join(paths.templates, name, 'meta.json');
   const content = await fs.readFile(metaPath, 'utf-8');
   return JSON.parse(content);
 }

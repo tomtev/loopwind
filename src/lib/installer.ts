@@ -1,9 +1,14 @@
 import fs from 'fs/promises';
 import path from 'path';
 import fetch from 'node-fetch';
+import { fileURLToPath } from 'url';
 import { TEMPLATES_DIR, CWD } from './constants.js';
 import { ensureTemplatesDir, isTemplateInstalled } from './utils.js';
 import type { RegistryTemplate } from '../types/template.js';
+import { getResolvedPaths } from './config.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 /**
  * Detect the source type of a template
@@ -204,7 +209,8 @@ export async function installTemplate(
 ): Promise<void> {
   await ensureTemplatesDir();
 
-  const templateDir = path.join(TEMPLATES_DIR, templateData.name);
+  const paths = await getResolvedPaths();
+  const templateDir = path.join(paths.templates, templateData.name);
 
   // Create template directory
   await fs.mkdir(templateDir, { recursive: true });
@@ -228,5 +234,36 @@ export async function templateExistsInRegistry(
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Install a default template bundled with the CLI
+ */
+export async function installDefaultTemplate(templateName: 'image' | 'video'): Promise<void> {
+  await ensureTemplatesDir();
+
+  // Path to bundled default template (in dist/default-templates/)
+  const defaultTemplatePath = path.join(__dirname, '..', 'default-templates', templateName);
+
+  // Destination path
+  const paths = await getResolvedPaths();
+  const templateDir = path.join(paths.templates, templateName);
+
+  try {
+    // Create template directory
+    await fs.mkdir(templateDir, { recursive: true });
+
+    // Copy all files from default template
+    const files = await fs.readdir(defaultTemplatePath);
+
+    for (const file of files) {
+      const sourcePath = path.join(defaultTemplatePath, file);
+      const destPath = path.join(templateDir, file);
+      const content = await fs.readFile(sourcePath, 'utf-8');
+      await fs.writeFile(destPath, content, 'utf-8');
+    }
+  } catch (error) {
+    throw new Error(`Failed to install default template: ${(error as Error).message}`);
   }
 }

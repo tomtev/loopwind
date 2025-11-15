@@ -1,7 +1,8 @@
 import chalk from 'chalk';
 import ora from 'ora';
-import { configExists, createSampleConfig, createConfigFromDetected } from '../lib/config.js';
+import { configExists, createSampleConfig, createConfigFromDetected, createAgentsDoc, loadConfig } from '../lib/config.js';
 import { detectAllConfigs } from '../lib/tailwind-detector.js';
+import { ensureDsgnDir } from '../lib/utils.js';
 
 export async function initCommand(): Promise<void> {
   console.log(chalk.blue('\nInitializing dsgn config...\n'));
@@ -69,6 +70,16 @@ export async function initCommand(): Promise<void> {
     console.log(chalk.dim('  • Templates will use colors from your existing config'));
     console.log(chalk.dim('  • Customize design tokens in dsgn.json'));
     console.log(chalk.dim('  • Run: dsgn render <template> to generate images\n'));
+
+    // Create dsgn-for-agents.md file
+    spinner.start('Creating dsgn-for-agents.md documentation...');
+    await ensureDsgnDir();
+    await createAgentsDoc();
+    const config = await loadConfig();
+    const rootDir = config.paths?.root || '_dsgn';
+    spinner.succeed(chalk.green(`Created ${rootDir}/dsgn-for-agents.md`));
+
+    console.log(chalk.dim(`\n  • Agent documentation available at ${rootDir}/dsgn-for-agents.md\n`));
 
   } catch (error) {
     spinner.fail(chalk.red('Failed to create config'));
