@@ -85,11 +85,36 @@ Examples:
       const renderTemplate = async () => {
         try {
           lastError = null;
+
+          // Load and validate metadata
+          const { loadTemplateMeta } = await import('../lib/utils.js');
+          const meta = await loadTemplateMeta(templateName);
+
+          // Validate dimensions
+          if (!meta.size || !meta.size.width || !meta.size.height) {
+            throw new Error('Template metadata is missing size.width or size.height');
+          }
+
+          if (meta.size.width <= 0 || meta.size.height <= 0) {
+            throw new Error(`Invalid template dimensions: ${meta.size.width}x${meta.size.height}`);
+          }
+
           if (format === 'svg') {
             latestRender = await renderToSVG(templateName, props);
           } else {
+            // First render to SVG to validate it
+            const svg = await renderToSVG(templateName, props);
+
+            // Validate SVG contains valid dimensions
+            if (!svg.includes('width=') || !svg.includes('height=')) {
+              throw new Error('Generated SVG is missing width or height attributes');
+            }
+
+            // Convert to PNG (this is where resvg can crash)
+            const { renderToPNG } = await import('../lib/renderer.js');
             latestRender = await renderToPNG(templateName, props);
           }
+
           console.log(chalk.green('✓ Template rendered'));
 
           // Notify all connected clients to refresh
@@ -97,13 +122,31 @@ Examples:
             res.write('data: reload\n\n');
           });
         } catch (error: any) {
-          lastError = error.message;
-          console.error(chalk.red('✖ Render error:'), error.message);
+          lastError = error.message || String(error);
+          console.error(chalk.red('✖ Render error:'), lastError);
+
+          // Provide helpful suggestions
+          if (lastError && (lastError.includes('display: flex') || lastError.includes('Satori'))) {
+            console.log(chalk.yellow('\n  💡 Common fixes:'));
+            console.log(chalk.dim('     • Add tw("flex") to containers with multiple children'));
+            console.log(chalk.dim('     • Ensure all props match the template requirements'));
+            console.log(chalk.dim('     • Try --format svg to see the raw SVG output\n'));
+          } else if (lastError && lastError.includes('dimensions')) {
+            console.log(chalk.yellow('\n  💡 Check your template metadata for valid size.width and size.height\n'));
+          }
         }
       };
 
       // Initial render
+      console.log(chalk.dim('Performing initial render...'));
       await renderTemplate();
+
+      // Show helpful tip if using PNG format
+      if (format === 'png') {
+        console.log(chalk.dim('\n💡 Tip: If the preview crashes, try:'));
+        console.log(chalk.dim(`   ${chalk.cyan(`dsgn preview ${templateName} --format svg`)}`));
+        console.log(chalk.dim('   This helps identify template issues without PNG conversion.\n'));
+      }
 
       // Serve the preview page
       app.get('/', (req, res) => {
