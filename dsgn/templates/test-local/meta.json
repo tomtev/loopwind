@@ -1,0 +1,16 @@
+{
+  "name": "test-local",
+  "version": "1.0.0",
+  "description": "Test local template installation",
+  "size": {
+    "width": 800,
+    "height": 600
+  },
+  "props": {
+    "message": "string"
+  },
+  "capabilities": {
+    "image": true,
+    "video": false
+  }
+}

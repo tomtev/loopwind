@@ -1,0 +1,446 @@
+# dsgn
+
+> The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using Tailwind CSS + Satori.
+
+## Features
+
+- 🎨 **Template-based**: Install design templates like you install UI components
+- 🎨 **Tailwind CSS Support**: Style templates with Tailwind utility classes
+- 🚀 **Framework-agnostic**: Works with Node, Bun, Deno, Laravel, Python, and more
+- 🤖 **Agent-friendly**: Machine-readable metadata for LLMs
+- 📦 **Easy installation**: `npx dsgn add banner-hero`
+- 🎬 **Future-proof**: Built for images now, videos later
+- ⚡ **Powered by Satori**: Generate images from React + Tailwind
+
+## Quick Start
+
+### Installation
+
+```bash
+npm install -g dsgn
+```
+
+Or use with npx:
+
+```bash
+npx dsgn --help
+```
+
+### Install a Template
+
+Templates must be installed from external sources:
+
+```bash
+# From GitHub
+dsgn add github:username/repo/templates/banner
+
+# From a direct URL
+dsgn add https://example.com/templates/my-template.json
+
+# From local filesystem
+dsgn add ./my-local-template
+
+# From custom registry
+dsgn add template-name --registry https://my-registry.com
+```
+
+Templates are installed to: `dsgn/templates/banner-hero/`
+
+**Benefits:**
+- Templates are local to your project (like npm packages)
+- Different projects can use different template versions
+- Version controlled with your project
+- Easy to share within your team
+- Works offline once installed
+
+See `TEMPLATE_SOURCES.md` for all installation options and `REGISTRY_SETUP.md` to create your own registry.
+
+### Render an Image
+
+```bash
+dsgn render banner-hero \
+  --props '{"title":"Hello World","subtitle":"Welcome to dsgn"}'
+```
+
+By default, images are saved to `dsgn/outputs/` in your current project.
+
+You can specify a custom output path:
+
+```bash
+dsgn render banner-hero \
+  --props '{"title":"Hello World","subtitle":"Welcome to dsgn"}' \
+  --out custom/path/banner.png
+```
+
+Or use a props file:
+
+```bash
+# props.json
+{
+  "title": "Hello World",
+  "subtitle": "Welcome to dsgn"
+}
+
+dsgn render banner-hero --props props.json --out banner.png
+```
+
+### List Installed Templates
+
+```bash
+dsgn list
+```
+
+### Validate Templates
+
+```bash
+dsgn validate
+dsgn validate banner-hero
+```
+
+## Configuration (dsgn.json)
+
+Templates automatically use your project's design tokens defined in `dsgn.json`. This allows generated images to match your brand colors and design system.
+
+### Initialize Config
+
+```bash
+dsgn init
+```
+
+This creates a `dsgn.json` file in your project:
+
+```json
+{
+  "colors": {
+    "primary": "#667eea",
+    "secondary": "#764ba2",
+    "background": "#ffffff",
+    "foreground": "#000000",
+    "muted": "#f3f4f6",
+    "accent": "#3b82f6",
+    "destructive": "#ef4444",
+    "border": "#e5e7eb"
+  },
+  "fonts": {
+    "sans": ["Inter", "system-ui", "sans-serif"],
+    "mono": ["JetBrains Mono", "monospace"]
+  },
+  "tokens": {
+    "borderRadius": {
+      "sm": "0.25rem",
+      "md": "0.5rem",
+      "lg": "1rem",
+      "xl": "1.5rem"
+    }
+  },
+  "defaults": {
+    "width": 1200,
+    "height": 630
+  }
+}
+```
+
+### Using Config in Templates
+
+Templates receive the config via props:
+
+```tsx
+export default function MyTemplate({ title, config }) {
+  const primaryColor = config?.colors?.primary || '#000';
+
+  return (
+    <div style={{ background: primaryColor }}>
+      {title}
+    </div>
+  );
+}
+```
+
+This ensures your generated images use the same colors as your Tailwind/Shadcn setup!
+
+## Using Tailwind Classes
+
+Templates can use Tailwind utility classes for styling! The `tw()` function is automatically provided:
+
+```tsx
+export default function MyTemplate({ title, tw }) {
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-primary text-white')}>
+      <h1 style={tw('text-6xl font-bold')}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+Combine with custom styles:
+
+```tsx
+<div
+  style={{
+    ...tw('flex flex-col p-20 text-white'),
+    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+  }}
+>
+  <h1 style={tw('text-8xl font-bold')}>{title}</h1>
+</div>
+```
+
+### Automatic Tailwind Config Support
+
+**dsgn automatically detects and uses your `tailwind.config.js`!**
+
+If you have a Tailwind project:
+
+```js
+// tailwind.config.js
+export default {
+  theme: {
+    extend: {
+      colors: {
+        primary: '#667eea',
+        brand: {
+          500: '#0ea5e9',
+          900: '#0c4a6e',
+        },
+      },
+      spacing: {
+        '72': '18rem',
+      },
+    },
+  },
+};
+```
+
+Your templates can use these values:
+
+```tsx
+<div style={tw('bg-primary text-white p-72')}>
+  <div style={tw('bg-brand-500')}>Custom brand color!</div>
+</div>
+```
+
+**Config priority:**
+1. `tailwind.config.js` (if exists)
+2. `dsgn.json` (fallback)
+3. Default Tailwind values
+
+**Supported classes:**
+- Layout: `flex`, `flex-col`, `items-center`, `justify-between`, etc.
+- Spacing: `p-4`, `px-8`, `m-6`, `gap-4`, etc.
+- Typography: `text-6xl`, `font-bold`, `text-center`, etc.
+- Colors: `bg-primary`, `text-brand-500`, etc. (from your config!)
+- Effects: `opacity-90`, `rounded-xl`, etc.
+
+See `TAILWIND.md` for complete documentation.
+
+**Note:** Tailwind v4 uses CSS variables instead of JS config. We're working on CSS parsing support. For now, use `dsgn.json` or `tailwind.config.js` (v3 format).
+
+## Template Structure
+
+Templates are TSX files with metadata. Each template can be either an **image** or a **video** template (not both).
+
+### Image Template
+
+```tsx
+export const meta = {
+  name: "banner-hero",
+  description: "Hero banner",
+  type: "image", // Optional, defaults to "image"
+  size: { width: 1600, height: 900 },
+  props: {
+    title: "string",
+    subtitle: "string?",
+    image: "string?"
+  }
+};
+
+export default function Template({ title, subtitle, image, config, tw }) {
+  return (
+    <div style={tw('w-full h-full flex flex-col justify-center p-20')}>
+      <h1 style={tw('text-8xl font-bold')}>{title}</h1>
+      {subtitle && <p style={tw('text-4xl')}>{subtitle}</p>}
+    </div>
+  );
+}
+```
+
+### Video Template
+
+```tsx
+export const meta = {
+  name: "animated-banner",
+  description: "Animated hero banner",
+  type: "video",
+  size: { width: 1600, height: 900 },
+  props: {
+    title: "string",
+    subtitle: "string?"
+  },
+  video: {
+    fps: 30,
+    duration: 3
+  }
+};
+
+export default function Template({ title, subtitle, frame, progress, config, tw }) {
+  const opacity = Math.min(1, progress * 2);
+  const translateY = 20 - (progress * 20);
+
+  return (
+    <div style={tw('w-full h-full flex flex-col justify-center items-center')}>
+      <h1
+        style={{
+          ...tw('text-9xl font-bold'),
+          opacity,
+          transform: `translateY(${translateY}px)`
+        }}
+      >
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+## Commands
+
+### `dsgn init`
+
+Initialize a `dsgn.json` config file with default design tokens.
+
+### `dsgn add <template>`
+
+Install a template from the registry.
+
+Options:
+- `-r, --registry <url>` - Custom registry URL
+
+### `dsgn list`
+
+List all installed templates with metadata.
+
+### `dsgn render <template>`
+
+Render a template to an image.
+
+Options:
+- `-p, --props <file>` - Props file (JSON)
+- `-o, --out <file>` - Output file path
+- `--format <format>` - Output format: png, svg, webp (default: png)
+- `--video` - Render as video (coming soon)
+
+### `dsgn validate [template]`
+
+Validate template metadata. If no template is specified, validates all installed templates.
+
+## Creating Custom Templates
+
+Templates are stored in your project's `dsgn/templates/` directory. You can create custom templates:
+
+1. Create a folder:
+
+```bash
+mkdir -p dsgn/templates/my-template
+```
+
+2. Create `meta.json`:
+
+```json
+{
+  "name": "my-template",
+  "description": "My custom template",
+  "type": "image",
+  "size": { "width": 1200, "height": 630 },
+  "props": {
+    "title": "string"
+  }
+}
+```
+
+3. Create `my-template.tsx`:
+
+```tsx
+export default function MyTemplate({ title }) {
+  return (
+    <div style={{
+      display: 'flex',
+      width: '100%',
+      height: '100%',
+      background: '#000',
+      color: '#fff',
+      justifyContent: 'center',
+      alignItems: 'center',
+      fontSize: '48px',
+      fontFamily: 'sans-serif',
+    }}>
+      {title}
+    </div>
+  );
+}
+```
+
+4. Validate and render:
+
+```bash
+dsgn validate my-template
+dsgn render my-template --props '{"title":"Hello"}' --out test.png
+```
+
+## Use Cases
+
+- 🎯 **OG Images**: Generate Open Graph images for websites
+- 📱 **Social Media**: Create social media graphics
+- 📧 **Email Headers**: Generate email banners
+- 🎨 **Marketing**: Automate marketing asset creation
+- 🤖 **AI Agents**: Let LLMs generate images programmatically
+
+## Video Support (Coming Soon)
+
+Video templates use `type: "video"` and support `frame` and `progress` props for animations:
+
+```tsx
+export const meta = {
+  name: "my-video",
+  type: "video",
+  size: { width: 1200, height: 630 },
+  props: { title: "string" },
+  video: {
+    fps: 30,
+    duration: 3
+  }
+};
+
+export default function Template({ title, frame, progress, tw }) {
+  return (
+    <div
+      style={{
+        ...tw('w-full h-full flex items-center justify-center'),
+        opacity: progress,
+        transform: `translateY(${20 - progress * 20}px)`
+      }}
+    >
+      <h1 style={tw('text-6xl font-bold')}>{title}</h1>
+    </div>
+  );
+}
+```
+
+## Registry
+
+Templates are fetched from a registry (similar to shadcn/ui). The default registry is:
+
+```
+https://design.unpeel.dev/r
+```
+
+You can host your own registry and use it with:
+
+```bash
+dsgn add my-template --registry https://my-registry.com
+```
+
+## License
+
+MIT

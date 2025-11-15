@@ -1,0 +1,14 @@
+{
+  "name": "banner-hero",
+  "description": "A hero banner with gradient background",
+  "type": "image",
+  "size": {
+    "width": 1600,
+    "height": 900
+  },
+  "props": {
+    "title": "string",
+    "subtitle": "string?",
+    "image": "string?"
+  }
+}

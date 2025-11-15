@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.env
+.env.local
+
+# Output folder for generated images/videos
+dsgn/outputs/
+
+# Keep example template for development (this will move to dsgn/templates in production)
+design-templates/
