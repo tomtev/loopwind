@@ -23,23 +23,25 @@
     "social-media",
     "marketing"
   ],
-  "author": "Your Name <your.email@example.com>",
+  "author": "Tommy Vedvik",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/dsgn.git"
+    "url": "https://github.com/tomtev/dsgn.git"
   },
-  "homepage": "https://github.com/yourusername/dsgn#readme",
+  "homepage": "https://github.com/tomtev/dsgn#readme",
   "bugs": {
-    "url": "https://github.com/yourusername/dsgn/issues"
+    "url": "https://github.com/tomtev/dsgn/issues"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.0",
     "boxen": "^7.1.1",
     "chalk": "^5.3.0",
+    "chalk-animation": "^2.0.3",
     "clsx": "^2.1.1",
     "commander": "^12.0.0",
     "esbuild": "^0.27.0",
+    "gradient-string": "^3.0.0",
     "node-fetch": "^3.3.2",
     "ora": "^8.0.1",
     "react": "^18.2.0",
@@ -48,6 +50,8 @@
     "tailwindcss": "^3.4.1"
   },
   "devDependencies": {
+    "@types/chalk-animation": "^1.6.3",
+    "@types/gradient-string": "^1.1.6",
     "@types/node": "^20.11.0",
     "@types/react": "^18.2.48",
     "typescript": "^5.3.3"

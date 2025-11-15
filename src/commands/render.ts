@@ -1,5 +1,6 @@
 import chalk from 'chalk';
 import ora from 'ora';
+import gradient from 'gradient-string';
 import path from 'path';
 import { isTemplateInstalled, parseProps, ensureOutputDir, loadTemplateMeta } from '../lib/utils.js';
 import { render } from '../lib/renderer.js';
@@ -17,9 +18,14 @@ export async function renderCommand(
   templateName: string,
   options: RenderOptions
 ): Promise<void> {
-  console.log(chalk.blue(`\nRendering template: ${chalk.bold(templateName)}\n`));
+  const purpleIndigo = gradient(['#a855f7', '#6366f1', '#8b5cf6']);
 
-  const spinner = ora('Checking template...').start();
+  console.log('\n' + purpleIndigo(`Rendering template: ${templateName}`) + '\n');
+
+  const spinner = ora({
+    text: 'Checking template...',
+    color: 'magenta'
+  }).start();
 
   try {
     // Check if template is installed

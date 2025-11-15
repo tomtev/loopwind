@@ -6,13 +6,15 @@ import { listCommand } from './commands/list.js';
 import { renderCommand } from './commands/render.js';
 import { validateCommand } from './commands/validate.js';
 import { initCommand } from './commands/init.js';
+import { defaultCommand } from './commands/default.js';
 
 const program = new Command();
 
 program
   .name('dsgn')
   .description('A template-based CLI tool for generating images and videos using Tailwind CSS + Satori')
-  .version('0.1.0');
+  .version('0.1.0')
+  .action(defaultCommand);
 
 // design add <template>
 program

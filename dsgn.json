@@ -1,13 +1,26 @@
 {
+  "$schema": "https://dsgn.dev/schema.json",
+  "_comment": "Generated from tailwind.config - customize as needed",
   "colors": {
     "primary": "#667eea",
+    "primary-foreground": "#fafafa",
     "secondary": "#764ba2",
+    "secondary-foreground": "#18181b",
     "background": "#ffffff",
-    "foreground": "#000000",
-    "muted": "#f3f4f6",
+    "foreground": "#09090b",
+    "muted": "#f4f4f5",
+    "muted-foreground": "#71717a",
     "accent": "#3b82f6",
+    "accent-foreground": "#18181b",
     "destructive": "#ef4444",
-    "border": "#e5e7eb"
+    "destructive-foreground": "#fafafa",
+    "border": "#e4e4e7",
+    "input": "#e4e4e7",
+    "ring": "#18181b",
+    "card": "#ffffff",
+    "card-foreground": "#09090b",
+    "popover": "#ffffff",
+    "popover-foreground": "#09090b"
   },
   "fonts": {
     "sans": [
@@ -23,9 +36,9 @@
   "tokens": {
     "borderRadius": {
       "sm": "0.25rem",
-      "md": "0.5rem",
-      "lg": "1rem",
-      "xl": "1.5rem"
+      "md": "0.375rem",
+      "lg": "0.5rem",
+      "xl": "0.75rem"
     }
   },
   "defaults": {
