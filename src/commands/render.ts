@@ -11,7 +11,6 @@ import { getResolvedPaths } from '../lib/config.js';
 interface RenderOptions {
   props?: string;
   out?: string;
-  video?: boolean;
   format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg';
 }
 
@@ -95,7 +94,7 @@ export async function renderCommand(
       : path.join(paths.outputs, defaultFileName);
 
     // Check if video rendering (future feature)
-    if (options.video || templateType === 'video') {
+    if (templateType === 'video') {
       spinner.fail(chalk.yellow('Video rendering is not yet implemented'));
       console.log(chalk.dim(`\nVideo rendering will be available in a future release.`));
       console.log(chalk.dim(`Videos will use Remotion to render React + Tailwind animations.\n`));

@@ -49,14 +49,16 @@ export async function defaultCommand(): Promise<void> {
 
   // Always show available commands
   console.log(chalk.dim('Commands:'));
-  console.log(chalk.cyan('  dsgn init') + chalk.dim('              Initialize dsgn.json config'));
-  console.log(chalk.cyan('  dsgn add <template>') + chalk.dim('    Install a template'));
-  console.log(chalk.cyan('  dsgn list') + chalk.dim('              List installed templates'));
-  console.log(chalk.cyan('  dsgn render <template>') + chalk.dim('  Render an image or video'));
-  console.log(chalk.cyan('  dsgn validate') + chalk.dim('           Validate template metadata'));
+  console.log(chalk.cyan('  dsgn init') + chalk.dim('                Initialize dsgn.json config'));
+  console.log(chalk.cyan('  dsgn add <template>') + chalk.dim('      Install a template'));
+  console.log(chalk.cyan('  dsgn render <template>') + chalk.dim('    Render an image or video'));
+  console.log(chalk.cyan('  dsgn list') + chalk.dim('                List installed templates'));
+  console.log(chalk.cyan('  dsgn validate') + chalk.dim('             Validate template metadata'));
+  console.log(chalk.cyan('  dsgn preview <template>') + chalk.dim('   Preview with live reload'));
   console.log();
   console.log(chalk.dim('Examples:'));
   console.log(chalk.dim('  dsgn add banner-hero'));
+  console.log(chalk.dim('  dsgn preview banner-hero --props \'{"title":"Hello"}\''));
   console.log(chalk.dim('  dsgn render banner-hero --props \'{"title":"Hello World"}\''));
   console.log();
   console.log(chalk.dim('Learn more: https://github.com/tomtev/dsgn'));

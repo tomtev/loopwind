@@ -1,0 +1,289 @@
+import { Command } from 'commander';
+import chalk from 'chalk';
+import express from 'express';
+import { watch } from 'chokidar';
+import { renderToSVG, renderToPNG } from '../lib/renderer.js';
+import { loadConfig } from '../lib/config.js';
+import { validateTemplateForRendering } from '../lib/template-validator.js';
+import { getTemplatePathAsync } from '../lib/utils.js';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import fs from 'fs/promises';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+interface PreviewOptions {
+  port?: number;
+  format?: 'svg' | 'png';
+  open?: boolean;
+}
+
+export const previewCommand = new Command('preview')
+  .description('Preview a template with hot module replacement')
+  .argument('<template>', 'Template name to preview')
+  .argument('[props]', 'Template props as JSON string or path to JSON file')
+  .option('-p, --port <port>', 'Port to run the preview server on', '3000')
+  .option('-f, --format <format>', 'Output format (svg or png)', 'png')
+  .option('--no-open', 'Don\'t automatically open the browser')
+  .addHelpText('after', `
+Examples:
+  $ dsgn preview banner-hero
+  $ dsgn preview banner-hero '{"title":"Hello World"}'
+  $ dsgn preview banner-hero props.json
+  $ dsgn preview banner-hero '{"title":"Test"}' --format svg
+  $ dsgn preview banner-hero --port 8080 --no-open
+`)
+  .action(async (templateName: string, propsArg: string | undefined, options: PreviewOptions) => {
+    try {
+      console.log(chalk.blue('\n🎨 Starting preview server...\n'));
+
+      // Get template path
+      const templatePath = await getTemplatePathAsync(templateName);
+
+      // Validate template exists
+      try {
+        await fs.access(path.join(path.dirname(templatePath), 'template.tsx'));
+      } catch {
+        console.error(chalk.red(`✖ Template "${templateName}" not found`));
+        console.log(chalk.dim(`  Run ${chalk.cyan('dsgn list')} to see available templates`));
+        process.exit(1);
+      }
+
+      // Parse props
+      let props: Record<string, any> = {};
+      if (propsArg) {
+        if (propsArg.startsWith('{')) {
+          try {
+            props = JSON.parse(propsArg);
+          } catch (error) {
+            console.error(chalk.red('✖ Invalid JSON props'));
+            process.exit(1);
+          }
+        } else {
+          try {
+            const propsContent = await fs.readFile(propsArg, 'utf-8');
+            props = JSON.parse(propsContent);
+          } catch (error) {
+            console.error(chalk.red(`✖ Could not read props file: ${propsArg}`));
+            process.exit(1);
+          }
+        }
+      }
+
+      // Create Express app
+      const app = express();
+      const port = typeof options.port === 'string' ? parseInt(options.port) : (options.port || 3000);
+      const format = options.format || 'png';
+
+      // Store the latest render
+      let latestRender: string | Buffer = '';
+      let lastError: string | null = null;
+      let clients: Set<any> = new Set();
+
+      // Function to render template
+      const renderTemplate = async () => {
+        try {
+          lastError = null;
+          if (format === 'svg') {
+            latestRender = await renderToSVG(templateName, props);
+          } else {
+            latestRender = await renderToPNG(templateName, props);
+          }
+          console.log(chalk.green('✓ Template rendered'));
+
+          // Notify all connected clients to refresh
+          clients.forEach(res => {
+            res.write('data: reload\n\n');
+          });
+        } catch (error: any) {
+          lastError = error.message;
+          console.error(chalk.red('✖ Render error:'), error.message);
+        }
+      };
+
+      // Initial render
+      await renderTemplate();
+
+      // Serve the preview page
+      app.get('/', (req, res) => {
+        const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preview: ${templateName}</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #0a0a0a;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .header {
+      background: #18181b;
+      border-bottom: 1px solid #27272a;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .badge {
+      background: #3b82f6;
+      color: white;
+      padding: 0.25rem 0.75rem;
+      border-radius: 0.375rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    .container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow: auto;
+    }
+    .image-wrapper {
+      max-width: 100%;
+      max-height: 100%;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+      border-radius: 0.5rem;
+      overflow: hidden;
+    }
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+    .error {
+      background: #7f1d1d;
+      border: 1px solid #991b1b;
+      color: #fecaca;
+      padding: 1rem 1.5rem;
+      border-radius: 0.5rem;
+      font-family: 'Courier New', monospace;
+      white-space: pre-wrap;
+      max-width: 800px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>dsgn preview: ${templateName}</h1>
+    <span class="badge">${format.toUpperCase()}</span>
+  </div>
+  <div class="container" id="container">
+    ${lastError ? `<div class="error">${lastError}</div>` : `
+      <div class="image-wrapper">
+        <img src="/render.${format}?t=${Date.now()}" alt="Template preview" />
+      </div>
+    `}
+  </div>
+  <script>
+    const eventSource = new EventSource('/events');
+    eventSource.onmessage = (event) => {
+      if (event.data === 'reload') {
+        // Reload the image
+        const img = document.querySelector('img');
+        if (img) {
+          img.src = '/render.${format}?t=' + Date.now();
+        } else {
+          // If there was an error before, reload the whole page
+          window.location.reload();
+        }
+      }
+    };
+  </script>
+</body>
+</html>
+        `;
+        res.send(html);
+      });
+
+      // Serve the rendered image/svg
+      app.get(`/render.${format}`, (req, res) => {
+        if (lastError) {
+          res.status(500).send(lastError);
+          return;
+        }
+
+        if (format === 'svg') {
+          res.setHeader('Content-Type', 'image/svg+xml');
+          res.send(latestRender);
+        } else {
+          res.setHeader('Content-Type', 'image/png');
+          res.send(latestRender);
+        }
+      });
+
+      // Server-sent events for HMR
+      app.get('/events', (req, res) => {
+        res.setHeader('Content-Type', 'text/event-stream');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Connection', 'keep-alive');
+        res.flushHeaders();
+
+        clients.add(res);
+
+        req.on('close', () => {
+          clients.delete(res);
+        });
+      });
+
+      // Start server
+      const server = app.listen(port, () => {
+        console.log(chalk.green('✓ Preview server started\n'));
+        console.log(chalk.cyan('  Local: ') + chalk.underline(`http://localhost:${port}`));
+        console.log(chalk.dim('\n  Press Ctrl+C to stop\n'));
+
+        // Open browser if requested
+        if (options.open !== false) {
+          import('open').then(({ default: open }) => {
+            open(`http://localhost:${port}`);
+          }).catch(() => {
+            // Silently fail if open package is not available
+          });
+        }
+      });
+
+      // Watch for changes in the template directory
+      const templateDir = path.dirname(templatePath);
+      const watcher = watch(templateDir, {
+        persistent: true,
+        ignoreInitial: true,
+      });
+
+      watcher.on('change', async (filePath) => {
+        console.log(chalk.blue(`\n📝 ${path.basename(filePath)} changed`));
+        await renderTemplate();
+      });
+
+      // Handle cleanup
+      const cleanup = () => {
+        console.log(chalk.yellow('\n\n👋 Shutting down preview server...'));
+        watcher.close();
+        server.close();
+        process.exit(0);
+      };
+
+      process.on('SIGINT', cleanup);
+      process.on('SIGTERM', cleanup);
+
+    } catch (error: any) {
+      console.error(chalk.red('✖ Error:'), error.message);
+      process.exit(1);
+    }
+  });

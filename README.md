@@ -551,7 +551,7 @@ export default function Template({ title, frame, progress, tw }) {
 Templates are fetched from a registry (similar to shadcn/ui). The default registry is:
 
 ```
-https://design.unpeel.dev/r
+https://dsgncli.com/r
 ```
 
 You can host your own registry and use it with:

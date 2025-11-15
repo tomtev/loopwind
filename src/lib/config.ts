@@ -316,7 +316,7 @@ dsgn add <template>
 Installs a template from the registry. Templates are downloaded to \`_dsgn/templates/<template>/\` by default (customizable in dsgn.json).
 
 **Options:**
-- \`-r, --registry <url>\`: Use a custom registry URL (default: https://design.unpeel.dev/r)
+- \`-r, --registry <url>\`: Use a custom registry URL (default: https://dsgncli.com/r)
 
 **Examples:**
 \`\`\`bash
@@ -561,7 +561,7 @@ dsgn render social-card '{"title":"My Page","description":"Welcome"}'
 
 - Documentation: https://github.com/tomtev/dsgn
 - Issues: https://github.com/tomtev/dsgn/issues
-- Registry: https://design.unpeel.dev
+- Registry: https://dsgncli.com
 `;
 
   await fs.writeFile(agentsPath, content, 'utf-8');
