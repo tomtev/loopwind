@@ -55,16 +55,45 @@ export async function configExists(): Promise<boolean> {
 export async function createSampleConfig(): Promise<void> {
   const configPath = path.join(CWD, CONFIG_FILE);
 
+  // shadcn/ui design system (zinc theme)
   const sampleConfig: DesignConfig = {
     colors: {
-      primary: '#667eea',
-      secondary: '#764ba2',
+      // Primary colors
+      primary: '#18181b',
+      'primary-foreground': '#fafafa',
+
+      // Secondary colors
+      secondary: '#f4f4f5',
+      'secondary-foreground': '#18181b',
+
+      // Background colors
       background: '#ffffff',
-      foreground: '#000000',
-      muted: '#f3f4f6',
-      accent: '#3b82f6',
+      foreground: '#09090b',
+
+      // Muted colors
+      muted: '#f4f4f5',
+      'muted-foreground': '#71717a',
+
+      // Accent colors
+      accent: '#f4f4f5',
+      'accent-foreground': '#18181b',
+
+      // Destructive
       destructive: '#ef4444',
-      border: '#e5e7eb',
+      'destructive-foreground': '#fafafa',
+
+      // Border and input
+      border: '#e4e4e7',
+      input: '#e4e4e7',
+      ring: '#18181b',
+
+      // Card
+      card: '#ffffff',
+      'card-foreground': '#09090b',
+
+      // Popover
+      popover: '#ffffff',
+      'popover-foreground': '#09090b',
     },
     fonts: {
       sans: ['Inter', 'system-ui', 'sans-serif'],
@@ -73,9 +102,9 @@ export async function createSampleConfig(): Promise<void> {
     tokens: {
       borderRadius: {
         sm: '0.25rem',
-        md: '0.5rem',
-        lg: '1rem',
-        xl: '1.5rem',
+        md: '0.375rem',
+        lg: '0.5rem',
+        xl: '0.75rem',
       },
     },
     defaults: {

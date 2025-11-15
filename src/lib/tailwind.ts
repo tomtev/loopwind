@@ -220,36 +220,101 @@ function parseClass(
     return { opacity: parseInt(opacityMatch[1]) / 100 };
   }
 
-  // Parse colors - try Tailwind config first, then dsgn.json
-  const bgMatch = className.match(/^bg-([\w-]+)$/);
+  // Parse colors with optional opacity modifier (e.g., bg-primary/50, text-muted/80)
+  const bgMatch = className.match(/^bg-([\w-]+)(?:\/(\d+))?$/);
   if (bgMatch) {
     const colorName = bgMatch[1];
+    const opacityValue = bgMatch[2];
 
     // Try Tailwind config
-    const twColor = resolveColor(colorName, tailwindConfig);
-    if (twColor) {
-      return { background: twColor };
-    }
+    let color = resolveColor(colorName, tailwindConfig);
 
     // Try dsgn.json
-    if (dsgnConfig?.colors?.[colorName]) {
-      return { background: dsgnConfig.colors[colorName] };
+    if (!color && dsgnConfig?.colors?.[colorName]) {
+      color = dsgnConfig.colors[colorName];
+    }
+
+    if (color) {
+      // Apply opacity modifier if present
+      if (opacityValue) {
+        const opacity = parseInt(opacityValue) / 100;
+        // Convert hex to rgba
+        const hex = color.replace('#', '');
+        const r = parseInt(hex.substring(0, 2), 16);
+        const g = parseInt(hex.substring(2, 4), 16);
+        const b = parseInt(hex.substring(4, 6), 16);
+        return { background: `rgba(${r}, ${g}, ${b}, ${opacity})` };
+      }
+      return { background: color };
     }
   }
 
-  const textMatch = className.match(/^text-([\w-]+)$/);
+  const textMatch = className.match(/^text-([\w-]+)(?:\/(\d+))?$/);
   if (textMatch) {
     const colorName = textMatch[1];
+    const opacityValue = textMatch[2];
 
     // Try Tailwind config
-    const twColor = resolveColor(colorName, tailwindConfig);
-    if (twColor) {
-      return { color: twColor };
-    }
+    let color = resolveColor(colorName, tailwindConfig);
 
     // Try dsgn.json
-    if (dsgnConfig?.colors?.[colorName]) {
-      return { color: dsgnConfig.colors[colorName] };
+    if (!color && dsgnConfig?.colors?.[colorName]) {
+      color = dsgnConfig.colors[colorName];
+    }
+
+    if (color) {
+      // Apply opacity modifier if present
+      if (opacityValue) {
+        const opacity = parseInt(opacityValue) / 100;
+        // Convert hex to rgba
+        const hex = color.replace('#', '');
+        const r = parseInt(hex.substring(0, 2), 16);
+        const g = parseInt(hex.substring(2, 4), 16);
+        const b = parseInt(hex.substring(4, 6), 16);
+        return { color: `rgba(${r}, ${g}, ${b}, ${opacity})` };
+      }
+      return { color: color };
+    }
+  }
+
+  // Parse border color with optional opacity
+  const borderMatch = className.match(/^border(?:-([\w-]+))?(?:\/(\d+))?$/);
+  if (borderMatch) {
+    const colorName = borderMatch[1];
+    const opacityValue = borderMatch[2];
+
+    // If no color specified, use default border
+    if (!colorName) {
+      let borderColor = dsgnConfig?.colors?.border || '#e5e7eb';
+      if (opacityValue) {
+        const opacity = parseInt(opacityValue) / 100;
+        const hex = borderColor.replace('#', '');
+        const r = parseInt(hex.substring(0, 2), 16);
+        const g = parseInt(hex.substring(2, 4), 16);
+        const b = parseInt(hex.substring(4, 6), 16);
+        return { borderWidth: '1px', borderStyle: 'solid', borderColor: `rgba(${r}, ${g}, ${b}, ${opacity})` };
+      }
+      return { borderWidth: '1px', borderStyle: 'solid', borderColor };
+    }
+
+    // Try Tailwind config
+    let color = resolveColor(colorName, tailwindConfig);
+
+    // Try dsgn.json
+    if (!color && dsgnConfig?.colors?.[colorName]) {
+      color = dsgnConfig.colors[colorName];
+    }
+
+    if (color) {
+      if (opacityValue) {
+        const opacity = parseInt(opacityValue) / 100;
+        const hex = color.replace('#', '');
+        const r = parseInt(hex.substring(0, 2), 16);
+        const g = parseInt(hex.substring(2, 4), 16);
+        const b = parseInt(hex.substring(4, 6), 16);
+        return { borderWidth: '1px', borderStyle: 'solid', borderColor: `rgba(${r}, ${g}, ${b}, ${opacity})` };
+      }
+      return { borderWidth: '1px', borderStyle: 'solid', borderColor: color };
     }
   }
 

@@ -1,6 +1,6 @@
 {
   "name": "banner-hero",
-  "description": "A hero banner with gradient background",
+  "description": "A hero banner with shadcn design system",
   "type": "image",
   "size": {
     "width": 1600,

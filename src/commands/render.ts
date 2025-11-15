@@ -4,6 +4,7 @@ import path from 'path';
 import { isTemplateInstalled, parseProps, ensureOutputDir, loadTemplateMeta } from '../lib/utils.js';
 import { render } from '../lib/renderer.js';
 import { OUTPUT_DIR } from '../lib/constants.js';
+import { validateTemplateForRendering, enhanceSatoriError } from '../lib/template-validator.js';
 
 interface RenderOptions {
   props?: string;
@@ -56,6 +57,26 @@ export async function renderCommand(
     spinner.text = 'Loading props...';
     const props = await parseProps(options.props);
 
+    // Validate template and props
+    spinner.text = 'Validating template...';
+    const validation = await validateTemplateForRendering(templateName, props);
+
+    if (!validation.valid) {
+      spinner.fail(chalk.red('Template validation failed'));
+      console.log();
+
+      for (const error of validation.errors) {
+        console.log(chalk.red(`  ✗ ${error.field}: ${error.message}`));
+        if (error.suggestion) {
+          console.log(chalk.dim(`    → ${error.suggestion}`));
+        }
+        console.log();
+      }
+
+      console.log(chalk.yellow('Fix the errors above and try again.\n'));
+      process.exit(1);
+    }
+
     // Determine output path (default to /dsgn folder)
     const format = options.format || 'png';
     const defaultFileName = `${templateName}-${Date.now()}.${format}`;
@@ -87,9 +108,32 @@ export async function renderCommand(
     console.log(chalk.dim(`Output: ${path.resolve(outputPath)}\n`));
   } catch (error) {
     spinner.fail(chalk.red('Failed to render template'));
-    console.error(chalk.red(`\nError: ${(error as Error).message}`));
-    console.error(chalk.dim((error as Error).stack));
+
+    // Check if it's a Satori error and provide enhanced message
+    const err = error as Error;
+    const enhanced = enhanceSatoriError(err);
+
     console.log();
+    console.log(chalk.red(`Error: ${enhanced.message}`));
+    console.log();
+
+    if (enhanced.suggestions.length > 0) {
+      console.log(chalk.yellow('Suggestions:'));
+      for (const suggestion of enhanced.suggestions) {
+        console.log(chalk.dim(`  • ${suggestion}`));
+      }
+      console.log();
+    }
+
+    // Show original error for debugging
+    if (process.env.DEBUG) {
+      console.log(chalk.dim('Original error:'));
+      console.error(chalk.dim(err.stack));
+      console.log();
+    } else {
+      console.log(chalk.dim('Run with DEBUG=1 for full error stack trace\n'));
+    }
+
     process.exit(1);
   }
 }

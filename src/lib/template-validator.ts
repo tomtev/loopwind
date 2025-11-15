@@ -1,0 +1,210 @@
+import { loadTemplate } from './renderer.js';
+import { loadTemplateMeta } from './utils.js';
+import type { TemplateMeta } from '../types/template.js';
+
+interface ValidationError {
+  field: string;
+  message: string;
+  suggestion?: string;
+}
+
+interface ValidationResult {
+  valid: boolean;
+  errors: ValidationError[];
+}
+
+/**
+ * Validate template structure and props
+ */
+export async function validateTemplateForRendering(
+  templateName: string,
+  props: Record<string, any>
+): Promise<ValidationResult> {
+  const errors: ValidationError[] = [];
+
+  try {
+    // Load template module
+    const template = await loadTemplate(templateName);
+
+    // Check for default export
+    if (!template.default || typeof template.default !== 'function') {
+      errors.push({
+        field: 'template',
+        message: 'Template must export a default function',
+        suggestion: 'Add: export default function TemplateName({ ... }) { ... }',
+      });
+    }
+
+    // Load and validate metadata
+    let meta: TemplateMeta;
+    try {
+      meta = await loadTemplateMeta(templateName);
+    } catch (error) {
+      errors.push({
+        field: 'meta',
+        message: 'Failed to load template metadata',
+        suggestion: 'Ensure meta.json or template.tsx exports meta object',
+      });
+      return { valid: false, errors };
+    }
+
+    // Validate required props
+    if (meta.props) {
+      const requiredProps = Object.entries(meta.props)
+        .filter(([, type]) => !type.endsWith('?')) // Not optional
+        .map(([name]) => name);
+
+      for (const requiredProp of requiredProps) {
+        if (!(requiredProp in props)) {
+          errors.push({
+            field: 'props',
+            message: `Missing required prop: "${requiredProp}"`,
+            suggestion: `Add "${requiredProp}" to your props: --props '{"${requiredProp}":"value"}'`,
+          });
+        }
+      }
+
+      // Validate prop types
+      for (const [propName, propType] of Object.entries(meta.props)) {
+        const actualValue = props[propName];
+        if (actualValue !== undefined) {
+          const expectedType = propType.replace('?', '').trim();
+          const actualType = Array.isArray(actualValue)
+            ? 'array'
+            : typeof actualValue;
+
+          // Basic type checking
+          if (expectedType.startsWith('array') && !Array.isArray(actualValue)) {
+            errors.push({
+              field: 'props',
+              message: `Prop "${propName}" should be an array, got ${actualType}`,
+              suggestion: `Change "${propName}" to an array: "${propName}": [...]`,
+            });
+          } else if (
+            expectedType === 'string' &&
+            actualType !== 'string'
+          ) {
+            errors.push({
+              field: 'props',
+              message: `Prop "${propName}" should be a string, got ${actualType}`,
+              suggestion: `Change "${propName}" to a string: "${propName}": "value"`,
+            });
+          } else if (
+            expectedType === 'number' &&
+            actualType !== 'number'
+          ) {
+            errors.push({
+              field: 'props',
+              message: `Prop "${propName}" should be a number, got ${actualType}`,
+              suggestion: `Change "${propName}" to a number: "${propName}": 123`,
+            });
+          } else if (
+            expectedType === 'boolean' &&
+            actualType !== 'boolean'
+          ) {
+            errors.push({
+              field: 'props',
+              message: `Prop "${propName}" should be a boolean, got ${actualType}`,
+              suggestion: `Change "${propName}" to a boolean: "${propName}": true`,
+            });
+          }
+        }
+      }
+    }
+
+    // Check for common Satori issues in template code (if we can access it)
+    // This is a basic check - full validation would require parsing the TSX
+    // For now, we'll catch Satori errors during rendering and provide better messages
+
+  } catch (error) {
+    errors.push({
+      field: 'template',
+      message: `Failed to load template: ${(error as Error).message}`,
+      suggestion: 'Check that template file is valid TypeScript/TSX',
+    });
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+  };
+}
+
+/**
+ * Improve Satori error messages
+ */
+export function enhanceSatoriError(error: Error): {
+  message: string;
+  suggestions: string[];
+} {
+  const errorMessage = error.message;
+  const suggestions: string[] = [];
+
+  // Common Satori errors and their solutions
+  if (errorMessage.includes('display: flex')) {
+    return {
+      message: 'Satori requires explicit display: flex for containers with multiple children',
+      suggestions: [
+        'Add "flex" or "flex-col" to your Tailwind classes: tw("flex items-center")',
+        'Or add display: flex directly: style={{ display: "flex", ...tw("...") }}',
+        'Every <div> with 2+ children MUST have display: flex or display: none',
+      ],
+    };
+  }
+
+  if (errorMessage.includes('No fonts are loaded')) {
+    return {
+      message: 'Satori requires at least one font to be loaded',
+      suggestions: [
+        'Check that fonts are loading correctly',
+        'If using custom fonts, ensure font files exist in template directory',
+        'Default Noto Sans font should load automatically - check network connection',
+      ],
+    };
+  }
+
+  if (errorMessage.includes('Unsupported CSS property')) {
+    return {
+      message: 'Satori does not support all CSS properties',
+      suggestions: [
+        'Satori only supports a subset of CSS properties',
+        'Avoid: animations, transitions, transforms (except basic ones)',
+        'Use Tailwind utilities which are tested to work with Satori',
+        'See: https://github.com/vercel/satori#css',
+      ],
+    };
+  }
+
+  if (errorMessage.includes('Invalid color')) {
+    return {
+      message: 'Invalid color format',
+      suggestions: [
+        'Use hex colors: #000000',
+        'Use rgb/rgba: rgb(0,0,0) or rgba(0,0,0,0.5)',
+        'Use shadcn color tokens: tw("text-primary bg-card")',
+      ],
+    };
+  }
+
+  if (errorMessage.includes('width') || errorMessage.includes('height')) {
+    return {
+      message: 'Invalid width or height specified',
+      suggestions: [
+        'Ensure meta.size.width and meta.size.height are valid numbers',
+        'Use w-full and h-full for responsive containers',
+        'Avoid percentage widths without explicit parent sizes',
+      ],
+    };
+  }
+
+  // Default message
+  return {
+    message: errorMessage,
+    suggestions: [
+      'Check template syntax for common Satori issues',
+      'Ensure all containers with multiple children have display: flex',
+      'Verify all Tailwind classes are supported by Satori',
+      'Run: dsgn validate ' + '${templateName}' + ' to check template metadata',
+    ],
+  };
+}

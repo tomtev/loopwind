@@ -1,15 +1,17 @@
 # dsgn
 
-> The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using Tailwind CSS + Satori.
+> The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using React + Tailwind CSS + Satori.
 
 ## Features
 
-- 🎨 **Template-based**: Install design templates like you install UI components
-- 🎨 **Tailwind CSS Support**: Style templates with Tailwind utility classes
+- 🎨 **shadcn/ui Design System**: Beautiful, semantic colors out of the box (`text-primary`, `bg-card`, etc.)
+- ✨ **Template-based**: Install design templates like you install UI components
+- 🎨 **Tailwind CSS Support**: Style templates with Tailwind utility classes + opacity modifiers (`bg-primary/50`)
+- ✅ **Smart Validation**: Automatic prop and template validation with helpful error messages
 - 🚀 **Framework-agnostic**: Works with Node, Bun, Deno, Laravel, Python, and more
 - 🤖 **Agent-friendly**: Machine-readable metadata for LLMs
-- 📦 **Easy installation**: `npx dsgn add banner-hero`
-- 🎬 **Future-proof**: Built for images now, videos later
+- 📦 **Easy installation**: `npx dsgn add template-name`
+- 🎬 **Future-proof**: Built for images now, videos/presentations/websites later
 - ⚡ **Powered by Satori**: Generate images from React + Tailwind
 
 ## Quick Start
@@ -96,6 +98,25 @@ dsgn list
 dsgn validate
 dsgn validate banner-hero
 ```
+
+## shadcn/ui Design System
+
+dsgn uses **shadcn/ui's design system** by default! All templates have access to semantic color tokens:
+
+```tsx
+// Use shadcn colors in templates
+<div style={tw('bg-card border rounded-xl p-16')}>
+  <h1 style={tw('text-foreground font-bold')}>Title</h1>
+  <p style={tw('text-muted-foreground')}>Subtitle</p>
+</div>
+```
+
+**Supported shadcn classes:**
+- `text-primary`, `bg-secondary`, `text-muted-foreground`, `bg-card`, `border`, `bg-destructive`
+- **Opacity modifiers**: `bg-primary/50`, `text-muted-foreground/75`, `border/30`
+- **Dark mode ready**: Override colors in `dsgn.json`
+
+See `SHADCN_INTEGRATION.md` for complete documentation.
 
 ## Configuration (dsgn.json)
 
@@ -296,21 +317,24 @@ Templates are TSX files with metadata. Each template can be either an **image** 
 ```tsx
 export const meta = {
   name: "banner-hero",
-  description: "Hero banner",
+  description: "Hero banner with shadcn design",
   type: "image", // Optional, defaults to "image"
   size: { width: 1600, height: 900 },
   props: {
     title: "string",
-    subtitle: "string?",
-    image: "string?"
+    subtitle: "string?"
   }
 };
 
-export default function Template({ title, subtitle, image, config, tw }) {
+export default function Template({ title, subtitle, tw }) {
   return (
-    <div style={tw('w-full h-full flex flex-col justify-center p-20')}>
-      <h1 style={tw('text-8xl font-bold')}>{title}</h1>
-      {subtitle && <p style={tw('text-4xl')}>{subtitle}</p>}
+    <div style={tw('w-full h-full flex flex-col justify-center p-20 bg-background')}>
+      <div style={tw('bg-card border rounded-xl p-16 flex flex-col')}>
+        <h1 style={tw('text-8xl font-bold text-foreground')}>{title}</h1>
+        {subtitle && (
+          <p style={tw('text-4xl text-muted-foreground/75')}>{subtitle}</p>
+        )}
+      </div>
     </div>
   );
 }
@@ -321,7 +345,7 @@ export default function Template({ title, subtitle, image, config, tw }) {
 ```tsx
 export const meta = {
   name: "animated-banner",
-  description: "Animated hero banner",
+  description: "Animated hero banner with shadcn design",
   type: "video",
   size: { width: 1600, height: 900 },
   props: {
@@ -334,21 +358,28 @@ export const meta = {
   }
 };
 
-export default function Template({ title, subtitle, frame, progress, config, tw }) {
+export default function Template({ title, subtitle, frame, progress, tw }) {
   const opacity = Math.min(1, progress * 2);
   const translateY = 20 - (progress * 20);
 
   return (
-    <div style={tw('w-full h-full flex flex-col justify-center items-center')}>
-      <h1
-        style={{
-          ...tw('text-9xl font-bold'),
-          opacity,
-          transform: `translateY(${translateY}px)`
-        }}
-      >
-        {title}
-      </h1>
+    <div style={tw('w-full h-full flex flex-col justify-center items-center bg-background p-20')}>
+      <div style={tw('bg-card border rounded-xl p-16 flex flex-col')}>
+        <h1
+          style={{
+            ...tw('text-9xl font-bold text-foreground'),
+            opacity,
+            transform: `translateY(${translateY}px)`
+          }}
+        >
+          {title}
+        </h1>
+        {subtitle && (
+          <p style={tw('text-5xl text-muted-foreground/75 mt-6')}>
+            {subtitle}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -384,6 +415,44 @@ Options:
 ### `dsgn validate [template]`
 
 Validate template metadata. If no template is specified, validates all installed templates.
+
+## Validation & Error Messages
+
+dsgn automatically validates templates and props before rendering, providing helpful error messages.
+
+### Automatic Validation
+
+```bash
+# Missing required props
+$ dsgn render banner-hero --props '{}'
+✖ Template validation failed
+  ✗ props: Missing required prop: "title"
+    → Add "title" to your props: --props '{"title":"value"}'
+
+# Wrong prop type
+$ dsgn render banner-hero --props '{"title":123}'
+✖ Template validation failed
+  ✗ props: Prop "title" should be a string, got number
+    → Change "title" to a string: "title": "value"
+```
+
+### Enhanced Satori Error Messages
+
+When rendering fails, dsgn provides clear suggestions:
+
+```bash
+$ dsgn render my-template --props props.json
+✖ Failed to render template
+
+Error: Satori requires explicit display: flex for containers with multiple children
+
+Suggestions:
+  • Add "flex" or "flex-col" to your Tailwind classes: tw("flex items-center")
+  • Or add display: flex directly: style={{ display: "flex", ...tw("...") }}
+  • Every <div> with 2+ children MUST have display: flex or display: none
+```
+
+See `VALIDATION.md` for complete validation documentation and troubleshooting.
 
 ## Creating Custom Templates
 
