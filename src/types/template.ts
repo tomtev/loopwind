@@ -9,6 +9,7 @@ export interface TemplateMeta {
   size: {
     width: number;
     height: number;
+    scale?: number; // Render scale for high-resolution output (default: 2, e.g. 2 = 2x resolution)
   };
   props: Record<string, string>; // e.g., { title: "string", subtitle: "string?" }
 

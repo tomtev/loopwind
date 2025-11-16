@@ -87,7 +87,8 @@ export async function renderToSVG(
   // Load fonts (template-specific or default)
   const fonts = await loadTemplateFonts(templateName, meta);
 
-  // Render to SVG using Satori
+  // Render to SVG using Satori at the base size
+  // Scale will be applied during PNG conversion
   const svg = await satori(Component(fullProps), {
     width: meta.size.width,
     height: meta.size.height,
@@ -105,9 +106,20 @@ export async function renderToPNG(
   props: TemplateProps = {}
 ): Promise<Buffer> {
   const svg = await renderToSVG(templateName, props);
+  const meta = await loadTemplateMeta(templateName);
 
-  // Convert SVG to PNG using Resvg
-  const resvg = new Resvg(svg);
+  // Get scale for high-resolution rendering (default: 2 for sharp fonts)
+  const scale = meta.size.scale ?? 2;
+
+  // Convert SVG to PNG using Resvg with scale multiplier
+  // This renders the SVG at a higher resolution for sharper output
+  const resvg = new Resvg(svg, {
+    fitTo: {
+      mode: 'width',
+      value: Math.round(meta.size.width * scale),
+    },
+  });
+
   const pngData = resvg.render();
   const pngBuffer = pngData.asPng();
 
