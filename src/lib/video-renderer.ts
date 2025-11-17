@@ -75,7 +75,8 @@ export async function renderVideoFrames(
           const svg = await renderToSVG(templateName, frameProps);
           await fs.writeFile(framePath, svg);
         } else {
-          const png = await renderToPNG(templateName, frameProps);
+          // Use 1x scale for video frames (4x faster rendering, compression reduces quality anyway)
+          const png = await renderToPNG(templateName, frameProps, { scale: 1 });
           await fs.writeFile(framePath, png);
         }
       })();

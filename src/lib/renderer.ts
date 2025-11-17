@@ -319,13 +319,16 @@ export async function renderToSVG(
  */
 export async function renderToPNG(
   templateName: string,
-  props: TemplateProps = {}
+  props: TemplateProps = {},
+  options: { scale?: number } = {}
 ): Promise<Buffer> {
   const svg = await renderToSVG(templateName, props);
   const meta = await loadTemplateMeta(templateName);
 
-  // Get scale for high-resolution rendering (default: 2 for sharp fonts)
-  const scale = meta.size.scale ?? 2;
+  // Get scale for high-resolution rendering
+  // For video frames, use 1x scale (faster, compression reduces quality anyway)
+  // For images, use 2x scale for sharp text
+  const scale = options.scale ?? meta.size.scale ?? 2;
 
   // Convert SVG to PNG using Resvg with scale multiplier
   // This renders the SVG at a higher resolution for sharper output
