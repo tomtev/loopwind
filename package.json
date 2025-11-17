@@ -1,6 +1,6 @@
 {
   "name": "dsgn",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "A CLI tool for AI code agents and developers for generating images and videos.",
   "type": "module",
   "bin": {
