@@ -26,9 +26,10 @@ export async function renderVideoFrames(
   options: {
     format?: 'png' | 'svg';
     onProgress?: (frame: number, total: number) => void;
+    batchSize?: number;
   } = {}
 ): Promise<{ totalFrames: number; fps: number; width: number; height: number }> {
-  const { format = 'png', onProgress } = options;
+  const { format = 'png', onProgress, batchSize = 40 } = options;
 
   // Load template metadata
   const meta = await loadTemplateMeta(templateName);
@@ -48,11 +49,10 @@ export async function renderVideoFrames(
   await fs.mkdir(outputDir, { recursive: true });
 
   // Render frames in parallel batches for much faster rendering
-  const BATCH_SIZE = 10; // Render 10 frames at a time
   let completedFrames = 0;
 
-  for (let batchStart = 0; batchStart < totalFrames; batchStart += BATCH_SIZE) {
-    const batchEnd = Math.min(batchStart + BATCH_SIZE, totalFrames);
+  for (let batchStart = 0; batchStart < totalFrames; batchStart += batchSize) {
+    const batchEnd = Math.min(batchStart + batchSize, totalFrames);
     const batchPromises = [];
 
     for (let frame = batchStart; frame < batchEnd; frame++) {
