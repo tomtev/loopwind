@@ -50,52 +50,96 @@ export async function renderVideoFrames(
   // Ensure output directory exists
   await fs.mkdir(outputDir, { recursive: true });
 
-  // Render frames in parallel batches for much faster rendering
-  let completedFrames = 0;
+  // Two-phase rendering for better performance:
+  // Phase 1: Generate all SVGs (super fast - just string operations)
+  // Phase 2: Convert SVGs to PNG/JPEG in batches (parallelized rasterization)
 
-  for (let batchStart = 0; batchStart < totalFrames; batchStart += batchSize) {
-    const batchEnd = Math.min(batchStart + batchSize, totalFrames);
-    const batchPromises = [];
-
-    for (let frame = batchStart; frame < batchEnd; frame++) {
+  if (format === 'svg') {
+    // For SVG output, just render directly (no conversion needed)
+    const svgPromises = [];
+    for (let frame = 0; frame < totalFrames; frame++) {
       const progress = frame / (totalFrames - 1);
+      const frameProps = { ...props, frame, progress };
+      const framePath = path.join(outputDir, `frame-${String(frame).padStart(4, '0')}.svg`);
 
-      const frameProps = {
-        ...props,
-        frame,
-        progress,
-      };
-
-      const framePath = path.join(
-        outputDir,
-        `frame-${String(frame).padStart(4, '0')}.${format}`
+      svgPromises.push(
+        renderToSVG(templateName, frameProps).then(svg => fs.writeFile(framePath, svg))
       );
-
-      // Create promise for this frame
-      const framePromise = (async () => {
-        if (format === 'svg') {
-          const svg = await renderToSVG(templateName, frameProps);
-          await fs.writeFile(framePath, svg);
-        } else if (format === 'jpeg' || format === 'jpg') {
-          // Use JPEG for fastest encoding (smaller files, faster writes)
-          const jpeg = await renderToJPEG(templateName, frameProps, { scale: 1, quality: 85 });
-          await fs.writeFile(framePath, jpeg);
-        } else {
-          // PNG fallback
-          const png = await renderToPNG(templateName, frameProps, { scale: 1 });
-          await fs.writeFile(framePath, png);
-        }
-      })();
-
-      batchPromises.push(framePromise);
     }
+    await Promise.all(svgPromises);
 
-    // Wait for all frames in this batch to complete
-    await Promise.all(batchPromises);
-
-    completedFrames += batchPromises.length;
     if (onProgress) {
-      onProgress(completedFrames, totalFrames);
+      onProgress(totalFrames, totalFrames);
+    }
+  } else {
+    // For PNG/JPEG: First generate all SVGs, then convert in batches
+    console.log('Phase 1: Generating SVGs...');
+    const svgs: string[] = new Array(totalFrames);
+
+    // Generate all SVGs in parallel (very fast - just React rendering to strings)
+    const svgPromises = [];
+    for (let frame = 0; frame < totalFrames; frame++) {
+      const progress = frame / (totalFrames - 1);
+      const frameProps = { ...props, frame, progress };
+
+      svgPromises.push(
+        renderToSVG(templateName, frameProps).then(svg => {
+          svgs[frame] = svg;
+        })
+      );
+    }
+    await Promise.all(svgPromises);
+
+    console.log('Phase 2: Converting to ' + format.toUpperCase() + '...');
+
+    // Convert SVGs to PNG/JPEG in batches
+    let completedFrames = 0;
+    for (let batchStart = 0; batchStart < totalFrames; batchStart += batchSize) {
+      const batchEnd = Math.min(batchStart + batchSize, totalFrames);
+      const convertPromises = [];
+
+      for (let frame = batchStart; frame < batchEnd; frame++) {
+        const framePath = path.join(
+          outputDir,
+          `frame-${String(frame).padStart(4, '0')}.${format}`
+        );
+
+        const convertPromise = (async () => {
+          const svg = svgs[frame];
+
+          if (format === 'jpeg' || format === 'jpg') {
+            // Convert SVG string directly to JPEG
+            const { Resvg } = await import('@resvg/resvg-js');
+            const resvg = new Resvg(svg, {
+              fitTo: { mode: 'width', value: meta.size.width },
+            });
+            const pngData = resvg.render();
+            const pngBuffer = pngData.asPng();
+
+            const sharp = (await import('sharp')).default;
+            const jpegBuffer = await sharp(pngBuffer).jpeg({ quality: 85 }).toBuffer();
+            await fs.writeFile(framePath, jpegBuffer);
+          } else {
+            // Convert SVG string directly to PNG
+            const { Resvg } = await import('@resvg/resvg-js');
+            const resvg = new Resvg(svg, {
+              fitTo: { mode: 'width', value: meta.size.width },
+            });
+            const pngData = resvg.render();
+            const pngBuffer = pngData.asPng();
+            await fs.writeFile(framePath, pngBuffer);
+          }
+        })();
+
+        convertPromises.push(convertPromise);
+      }
+
+      await Promise.all(convertPromises);
+
+      completedFrames += convertPromises.length;
+      if (onProgress) {
+        onProgress(completedFrames, totalFrames);
+      }
     }
   }
 
