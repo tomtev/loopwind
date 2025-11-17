@@ -1,4 +1,4 @@
-import { renderToSVG, renderToPNG } from './renderer.js';
+import { renderToSVG, renderToPNG, renderToJPEG } from './renderer.js';
 import { loadTemplateMeta } from './utils.js';
 import fs from 'fs/promises';
 import path from 'path';
@@ -24,11 +24,13 @@ export async function renderVideoFrames(
   props: TemplateProps,
   outputDir: string,
   options: {
-    format?: 'png' | 'svg';
+    format?: 'png' | 'svg' | 'jpeg' | 'jpg';
     onProgress?: (frame: number, total: number) => void;
     batchSize?: number;
   } = {}
 ): Promise<{ totalFrames: number; fps: number; width: number; height: number }> {
+  // Default to PNG for video frames (better compression for flat colors/text)
+  // JPEG is available as an option but doesn't provide speed benefits
   const { format = 'png', onProgress, batchSize = 40 } = options;
 
   // Load template metadata
@@ -74,8 +76,12 @@ export async function renderVideoFrames(
         if (format === 'svg') {
           const svg = await renderToSVG(templateName, frameProps);
           await fs.writeFile(framePath, svg);
+        } else if (format === 'jpeg' || format === 'jpg') {
+          // Use JPEG for fastest encoding (smaller files, faster writes)
+          const jpeg = await renderToJPEG(templateName, frameProps, { scale: 1, quality: 85 });
+          await fs.writeFile(framePath, jpeg);
         } else {
-          // Use 1x scale for video frames (4x faster rendering, compression reduces quality anyway)
+          // PNG fallback
           const png = await renderToPNG(templateName, frameProps, { scale: 1 });
           await fs.writeFile(framePath, png);
         }
@@ -109,7 +115,7 @@ export async function framesToVideo(
   outputPath: string,
   options: {
     fps: number;
-    format?: 'png' | 'svg';
+    format?: 'png' | 'svg' | 'jpeg' | 'jpg';
     preset?: 'ultrafast' | 'fast' | 'medium' | 'slow';
     crf?: number;
     onProgress?: (percent: number) => void;
@@ -204,7 +210,7 @@ export async function renderVideo(
   );
 
   try {
-    // Step 1: Render frames
+    // Step 1: Render frames (PNG provides best compression for most content)
     const { fps } = await renderVideoFrames(templateName, props, framesDir, {
       format: 'png',
       onProgress: onFrameProgress,

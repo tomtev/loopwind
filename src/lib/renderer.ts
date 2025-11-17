@@ -346,6 +346,39 @@ export async function renderToPNG(
 }
 
 /**
+ * Render a template to JPEG (faster for video frames)
+ */
+export async function renderToJPEG(
+  templateName: string,
+  props: TemplateProps = {},
+  options: { scale?: number; quality?: number } = {}
+): Promise<Buffer> {
+  const svg = await renderToSVG(templateName, props);
+  const meta = await loadTemplateMeta(templateName);
+
+  const scale = options.scale ?? meta.size.scale ?? 1; // Default 1x for JPEG (video use)
+  const quality = options.quality ?? 85; // JPEG quality (85 is good balance)
+
+  // Convert SVG to PNG using Resvg first
+  const resvg = new Resvg(svg, {
+    fitTo: {
+      mode: 'width',
+      value: Math.round(meta.size.width * scale),
+    },
+  });
+
+  const pngData = resvg.render();
+  const pngBuffer = pngData.asPng();
+
+  // Convert PNG to JPEG using Sharp (faster encoding, smaller files)
+  const jpegBuffer = await sharp(pngBuffer)
+    .jpeg({ quality })
+    .toBuffer();
+
+  return jpegBuffer;
+}
+
+/**
  * Render a template to WebP
  */
 export async function renderToWebP(
@@ -363,23 +396,6 @@ export async function renderToWebP(
   return webpBuffer;
 }
 
-/**
- * Render a template to JPEG
- */
-export async function renderToJPEG(
-  templateName: string,
-  props: TemplateProps = {}
-): Promise<Buffer> {
-  // First render to PNG
-  const pngBuffer = await renderToPNG(templateName, props);
-
-  // Convert PNG to JPEG using sharp
-  const jpegBuffer = await sharp(pngBuffer)
-    .jpeg({ quality: 90 }) // High quality JPEG
-    .toBuffer();
-
-  return jpegBuffer;
-}
 
 /**
  * Save rendered output to file
