@@ -12,7 +12,7 @@
 - 🚀 **Framework-agnostic**: Works with Node, Bun, Deno, Laravel, Python, and more
 - 🤖 **Agent-friendly**: Machine-readable metadata for LLMs
 - 📦 **Easy installation**: `npx dsgn add template-name`
-- 🎬 **Serverless Video Rendering**: Generate MP4 videos without ffmpeg - works on Vercel, Netlify, Cloudflare Workers
+- 🎬 **Serverless Video Rendering**: Pure JavaScript/WASM encoding - works on Vercel, Netlify, Cloudflare Workers
 - ⚡ **12x Faster**: Optimized video rendering (2s for 3-second video vs 24s with traditional methods)
 - 🌐 **Pure JavaScript/WASM**: No native dependencies, works everywhere
 
@@ -797,7 +797,7 @@ Video templates use `type: "video"` and support `frame` and `progress` props for
 
 ### ⚡ No Dependencies Required
 
-**dsgn uses pure JavaScript/WASM for video encoding** - no ffmpeg installation needed!
+**dsgn uses pure JavaScript/WASM for video encoding** - works everywhere!
 
 ✅ Works on **Vercel Edge Functions**
 ✅ Works on **Netlify Functions**
@@ -841,7 +841,7 @@ export default function Template({ title, frame, progress, tw, qr, template }) {
 ### Rendering Videos
 
 ```bash
-# Render to MP4 (no ffmpeg needed!)
+# Render to MP4
 dsgn render my-video '{"title":"Animated Title"}' -o output.mp4
 
 # With custom quality settings
@@ -862,7 +862,7 @@ dsgn render my-video props.json --frames-only -o frames/
 - All standard helpers: `tw`, `qr`, `template`, `config`
 
 **Performance:**
-- **12x faster** than traditional ffmpeg approach
+- **12x faster** than traditional approaches
 - 90 frames (3s @ 30fps) renders in ~2 seconds
 - ~60 frames per second rendering speed
 - Perfect for serverless environments with execution time limits
