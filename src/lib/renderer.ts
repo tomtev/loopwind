@@ -6,10 +6,12 @@ import { pathToFileURL } from 'url';
 import { build } from 'esbuild';
 import fetch from 'node-fetch';
 import sharp from 'sharp';
+import React from 'react';
 import { getTemplatePath, getTemplatePathAsync, loadTemplateMeta } from './utils.js';
 import { loadConfig } from './config.js';
 import { tw } from './tailwind.js';
 import { loadTailwindConfig } from './tailwind-config-loader.js';
+import { qr } from './helpers.js';
 import type { TemplateProps } from '../types/template.js';
 
 /**
@@ -75,13 +77,107 @@ export async function renderToSVG(
     throw new Error(`Template ${templateName} does not export a default component`);
   }
 
-  // Add frame, progress, config, and tw utility if not provided
+  // Pre-generate QR codes for caching
+  // This allows templates to use qr() synchronously
+  const qrCache = new Map<string, string>();
+  const qrHelper = (text: string, options?: any) => {
+    // Check cache first
+    const cacheKey = JSON.stringify({ text, options });
+    if (qrCache.has(cacheKey)) {
+      return qrCache.get(cacheKey)!;
+    }
+
+    // For synchronous use, we need to pre-generate
+    // Templates should call qr() with predictable values from props
+    throw new Error(
+      `QR code not pre-generated for: "${text}". ` +
+      `QR codes must be generated from prop values. ` +
+      `Make sure to pass the URL/text as a prop.`
+    );
+  };
+
+  // Pre-generate QR codes for all string props that look like they might be URLs or text to encode
+  // This way templates can use qr(url) synchronously
+  const qrPromises: Promise<void>[] = [];
+  for (const [key, value] of Object.entries(props)) {
+    if (typeof value === 'string' && value.length > 0) {
+      // Pre-generate QR code for this prop
+      const promise = qr(value).then(dataUri => {
+        qrCache.set(JSON.stringify({ text: value }), dataUri);
+      });
+      qrPromises.push(promise);
+    }
+  }
+
+  // Wait for all QR codes to be generated
+  await Promise.all(qrPromises);
+
+  // Template composition helper - loads templates on-demand with two-pass rendering
+  const templateComponentCache = new Map<string, { Component: any; meta: any }>();
+  const requestedTemplates = new Set<string>();
+
+  const templateHelper = (name: string, templateProps?: Record<string, any>) => {
+    // If template not loaded yet, mark it as requested
+    if (!templateComponentCache.has(name)) {
+      requestedTemplates.add(name);
+      // Return a placeholder that will be replaced in second pass
+      return React.createElement('div', {
+        style: { display: 'flex' },
+        'data-template-placeholder': name
+      });
+    }
+
+    const cached = templateComponentCache.get(name)!;
+
+    // Build full props for the embedded template (include helpers)
+    const embeddedFullProps = {
+      ...(templateProps || {}),
+      tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig),
+      qr: qrHelper,
+      template: templateHelper, // Allow nested templates
+      config: dsgnConfig,
+    };
+
+    // Return JSX wrapped in a sized container (using template's own meta.json size)
+    return React.createElement(
+      'div',
+      { style: { width: cached.meta.size.width, height: cached.meta.size.height, display: 'flex' } },
+      cached.Component(embeddedFullProps)
+    );
+  };
+
+  // First pass: render to collect template dependencies
+  Component({ ...props, tw: () => ({}), qr: () => '', template: templateHelper, config: dsgnConfig });
+
+  // Load all requested templates in parallel
+  if (requestedTemplates.size > 0) {
+    const loadPromises = Array.from(requestedTemplates).map(async (templateName) => {
+      const embeddedTemplate = await loadTemplate(templateName);
+      const embeddedMeta = await loadTemplateMeta(templateName);
+      const EmbeddedComponent = embeddedTemplate.default;
+
+      if (!EmbeddedComponent) {
+        throw new Error(`Template ${templateName} does not export a default component`);
+      }
+
+      templateComponentCache.set(templateName, {
+        Component: EmbeddedComponent,
+        meta: embeddedMeta,
+      });
+    });
+
+    await Promise.all(loadPromises);
+  }
+
+  // Add frame, progress, config, tw, qr, and template utilities
   const fullProps = {
     ...props,
     frame: props.frame ?? 0,
     progress: props.progress ?? 0,
     config: dsgnConfig, // Pass the design config to the template
     tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig), // Tailwind class converter with both configs
+    qr: qrHelper, // QR code generator (cached)
+    template: templateHelper, // Template embedder (cached)
   };
 
   // Load fonts (template-specific or default)

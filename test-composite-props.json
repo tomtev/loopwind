@@ -1,0 +1,8 @@
+{
+  "title": "JSX Embedded",
+  "subtitle": "No data URIs!",
+  "banner": {
+    "title": "Direct JSX",
+    "subtitle": "Rendered inline"
+  }
+}

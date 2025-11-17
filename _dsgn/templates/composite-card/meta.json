@@ -1,0 +1,16 @@
+{
+  "name": "composite-card",
+  "description": "Card that embeds other templates",
+  "type": "image",
+  "size": {
+    "width": 1200,
+    "height": 800
+  },
+  "props": {
+    "title": "string",
+    "subtitle": "string?",
+    "qrUrl": "string?",
+    "bannerTitle": "string?",
+    "bannerSubtitle": "string?"
+  }
+}

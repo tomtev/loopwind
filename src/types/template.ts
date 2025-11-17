@@ -21,6 +21,15 @@ export interface TemplateMeta {
     style: "normal" | "italic";
   }>;
 
+  // Embedded templates (optional - for backward compatibility)
+  // NOTE: Declaration is no longer required! Just call template('name') in your template
+  // Templates are auto-detected and loaded on-demand
+  templates?: string[] | Record<string, {
+    name: string; // Template name to render
+    size?: { width: number; height: number }; // Override size for embedded template (legacy)
+    scale?: number; // Override scale for embedded template (legacy)
+  }>;
+
   // Type-specific metadata
   video?: {
     fps: number;
@@ -52,6 +61,13 @@ export interface TemplateProps {
   progress?: number; // Progress from 0-1 (for video)
   config?: DesignConfig; // Design configuration from dsgn.json
   tw?: (classes: string) => any; // Tailwind class converter
+  qr?: (text: string, options?: {
+    width?: number;
+    margin?: number;
+    errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
+    color?: { dark?: string; light?: string };
+  }) => string; // QR code generator (returns data URI)
+  template?: (name: string, props?: Record<string, any>) => string; // Embed another template (returns data URI)
 }
 
 export interface Template {

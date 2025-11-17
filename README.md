@@ -7,6 +7,7 @@
 - 🎨 **shadcn/ui Design System**: Beautiful, semantic colors out of the box (`text-primary`, `bg-card`, etc.)
 - ✨ **Template-based**: Install design templates like you install UI components
 - 🎨 **Tailwind CSS Support**: Style templates with Tailwind utility classes + opacity modifiers (`bg-primary/50`)
+- 📱 **Built-in Helpers**: QR codes, template composition, and more with simple function calls
 - ✅ **Smart Validation**: Automatic prop and template validation with helpful error messages
 - 🚀 **Framework-agnostic**: Works with Node, Bun, Deno, Laravel, Python, and more
 - 🤖 **Agent-friendly**: Machine-readable metadata for LLMs
@@ -308,6 +309,116 @@ my-template/
 
 See `FONTS.md` for complete font documentation.
 
+## Template Helpers
+
+Templates have access to built-in helper functions alongside `tw()`.
+
+### QR Code Helper
+
+Generate QR codes from any text or URL using the `qr()` helper:
+
+```tsx
+export default function Template({ title, url, qr, tw }) {
+  return (
+    <div style={tw('flex flex-col items-center p-16')}>
+      <h1 style={tw('text-5xl font-bold mb-8')}>{title}</h1>
+
+      {/* QR code auto-generated from url prop */}
+      <img src={qr(url)} width={200} height={200} alt="QR Code" />
+
+      <p style={tw('text-xl mt-4')}>{url}</p>
+    </div>
+  );
+}
+```
+
+**Usage:**
+```bash
+dsgn render qr-card '{
+  "title": "Visit Our Website",
+  "url": "https://dsgncli.com"
+}'
+```
+
+**Customization:**
+```tsx
+// Custom size and error correction
+<img src={qr(url, {
+  width: 300,
+  margin: 2,
+  errorCorrectionLevel: 'H', // L, M, Q, H (higher = more error correction)
+  color: {
+    dark: '#000000',
+    light: '#FFFFFF'
+  }
+})} />
+```
+
+**How it works:**
+- All string props are automatically pre-generated as QR codes
+- Call `qr()` with any prop value (url, text, etc.)
+- Returns a data URI that can be used directly in `<img src={...} />`
+- Cached per render for performance
+
+**Use cases:**
+- Event tickets with QR codes
+- Business cards with contact info
+- Marketing materials with campaign URLs
+- Product labels with tracking codes
+
+### Template Composition Helper
+
+Embed one template inside another using the `template()` helper. This is perfect for creating composite designs where smaller templates are reused as building blocks.
+
+**Just call template() - no declaration needed:**
+```tsx
+export default function Template({ title, bannerTitle, bannerSubtitle, template, tw }) {
+  return (
+    <div style={tw('w-full h-full flex flex-col bg-slate-900 p-12')}>
+      <div style={tw('bg-white rounded-3xl p-10 flex flex-col')}>
+        <h1 style={tw('text-5xl font-bold mb-8')}>{title}</h1>
+
+        {/* Embed any template - auto-loaded on first render */}
+        <div style={tw('rounded-xl overflow-hidden flex')}>
+          {template('image', { title: bannerTitle, subtitle: bannerSubtitle })}
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
+**Usage:**
+```bash
+dsgn render composite-card '{
+  "title": "Product Launch",
+  "bannerTitle": "New Release",
+  "bannerSubtitle": "Coming Soon"
+}'
+```
+
+**How it works:**
+- **No declaration needed** - just call `template('any-template-name')`
+- First render pass detects which templates are needed
+- All templates load in parallel automatically
+- Second render pass completes with loaded templates
+- Each template uses its own `meta.json` for sizing
+- Returns JSX directly (not a data URI)
+- Satori renders everything as a single SVG tree
+
+**Pass props directly:**
+```tsx
+{template('image', { title: 'Custom Title', subtitle: 'Custom Subtitle' })}
+{template('qr-card', { url: 'https://example.com', title: 'Scan Me' })}
+```
+
+**Use cases:**
+- Composite social media graphics with reusable headers/footers
+- Multi-panel infographics
+- Email templates with consistent branding elements
+- Product cards with embedded badges or labels
+- Presentations with reusable slide components
+
 ## Template Structure
 
 Templates are TSX files with metadata. Each template can be either an **image** or a **video** template (not both).
@@ -326,7 +437,7 @@ export const meta = {
   }
 };
 
-export default function Template({ title, subtitle, tw }) {
+export default function Template({ title, subtitle, tw, qr, template }) {
   return (
     <div style={tw('w-full h-full flex flex-col justify-center p-20 bg-background')}>
       <div style={tw('bg-card border rounded-xl p-16 flex flex-col')}>
@@ -358,7 +469,7 @@ export const meta = {
   }
 };
 
-export default function Template({ title, subtitle, frame, progress, tw }) {
+export default function Template({ title, subtitle, frame, progress, tw, qr, template }) {
   const opacity = Math.min(1, progress * 2);
   const translateY = 20 - (progress * 20);
 
@@ -531,7 +642,7 @@ export const meta = {
   }
 };
 
-export default function Template({ title, frame, progress, tw }) {
+export default function Template({ title, frame, progress, tw, qr, template }) {
   return (
     <div
       style={{
