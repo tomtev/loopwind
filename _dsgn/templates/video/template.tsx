@@ -1,5 +1,3 @@
-import React from 'react';
-
 export const meta = {
   name: "video",
   description: "Animated video starter template",

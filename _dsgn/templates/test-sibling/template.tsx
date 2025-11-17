@@ -1,4 +1,3 @@
-import React from 'react';
 
 interface SiblingProps {
   message: string;

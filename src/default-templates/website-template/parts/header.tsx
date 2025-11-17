@@ -1,4 +1,3 @@
-import React from 'react';
 
 // Template metadata is defined in meta.json
 

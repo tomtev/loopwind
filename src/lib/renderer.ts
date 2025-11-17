@@ -42,25 +42,31 @@ export async function loadTemplate(
       bundle: true, // Bundle dependencies so React is included
       format: 'esm',
       outfile: tmpFile,
-      jsx: 'transform',
-      jsxFactory: 'React.createElement',
-      jsxFragment: 'React.Fragment',
+      jsx: 'automatic', // Use automatic JSX runtime (no React import needed)
+      jsxImportSource: 'react', // Import JSX runtime from react package
       platform: 'node',
       target: 'node18',
       external: [], // Don't mark anything as external - bundle everything
+      banner: {
+        js: 'import * as React from "react";' // Inject React for bundled JSX runtime
+      },
     });
 
     // Import the transpiled file
     const fileUrl = pathToFileURL(tmpFile).href;
     const module = await import(fileUrl + '?t=' + Date.now()); // Cache busting
 
-    // Clean up
-    await fs.rm(tmpDir, { recursive: true, force: true });
+    // Clean up (skip in debug mode to inspect transpiled code)
+    if (!process.env.DEBUG) {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
 
     return { module, templatePath };
   } catch (error) {
-    // Clean up on error
-    await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+    // Clean up on error (skip in debug mode)
+    if (!process.env.DEBUG) {
+      await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+    }
     throw error;
   }
 }
