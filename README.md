@@ -6,14 +6,14 @@
 
 - 🎨 **shadcn/ui Design System**: Beautiful, semantic colors out of the box (`text-primary`, `bg-card`, etc.)
 - ✨ **Template-based**: Install design templates like you install UI components
+- 🖼️ **Serverless Image Rendering**: Pure JavaScript rendering with Satori - works on Vercel, Netlify, Cloudflare Workers
+- 🎬 **Serverless Video Rendering**: WASM-based MP4 encoding - 12x faster than traditional approaches
 - 🎨 **Tailwind CSS Support**: Style templates with Tailwind utility classes + opacity modifiers (`bg-primary/50`)
 - 📱 **Built-in Helpers**: QR codes, image embedding, video backgrounds, template composition
 - ✅ **Smart Validation**: Automatic prop and template validation with helpful error messages
 - 🚀 **Framework-agnostic**: Works with Node, Bun, Deno, Laravel, Python, and more
 - 🤖 **Agent-friendly**: Machine-readable metadata for LLMs
 - 📦 **Easy installation**: `npx dsgn add template-name`
-- 🎬 **Serverless Video Rendering**: Pure JavaScript/WASM encoding - works on Vercel, Netlify, Cloudflare Workers
-- ⚡ **12x Faster**: Optimized video rendering (2s for 3-second video vs 24s with traditional methods)
 - 🌐 **Pure JavaScript/WASM**: No native dependencies, works everywhere
 
 ## Quick Start
