@@ -129,10 +129,16 @@ export async function renderCommand(
         let lastUpdate = Date.now();
         const { totalFrames, fps } = await renderVideoFrames(templateName, props, framesDir, {
           format: options.format === 'svg' ? 'svg' : 'png',
-          onProgress: (frame, total) => {
+          onProgress: (frame, total, phase) => {
             // Update spinner every 100ms to avoid too many updates
             if (Date.now() - lastUpdate > 100) {
-              spinner.text = `Rendering frames: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+              if (phase === 'svg') {
+                spinner.text = `Generating SVGs: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+              } else if (phase === 'convert') {
+                spinner.text = `Converting to PNG: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+              } else {
+                spinner.text = `Rendering frames: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+              }
               lastUpdate = Date.now();
             }
           },
@@ -174,9 +180,15 @@ export async function renderCommand(
         keepFrames: options.keepFrames,
         preset: options.preset,
         crf: options.crf,
-        onFrameProgress: (frame, total) => {
+        onFrameProgress: (frame, total, phase) => {
           if (Date.now() - lastFrameUpdate > 100) {
-            spinner.text = `Rendering frames: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+            if (phase === 'svg') {
+              spinner.text = `Generating SVGs: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+            } else if (phase === 'convert') {
+              spinner.text = `Converting to PNG: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+            } else {
+              spinner.text = `Rendering frames: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+            }
             lastFrameUpdate = Date.now();
           }
         },

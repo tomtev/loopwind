@@ -25,7 +25,7 @@ export async function renderVideoFrames(
   outputDir: string,
   options: {
     format?: 'png' | 'svg' | 'jpeg' | 'jpg';
-    onProgress?: (frame: number, total: number) => void;
+    onProgress?: (frame: number, total: number, phase?: 'svg' | 'convert') => void;
     batchSize?: number;
   } = {}
 ): Promise<{ totalFrames: number; fps: number; width: number; height: number }> {
@@ -73,10 +73,13 @@ export async function renderVideoFrames(
     }
   } else {
     // For PNG/JPEG: First generate all SVGs, then convert in batches
-    console.log('Phase 1: Generating SVGs...');
     const svgs: string[] = new Array(totalFrames);
 
     // Generate all SVGs in parallel (very fast - just React rendering to strings)
+    if (onProgress) {
+      onProgress(0, totalFrames, 'svg');
+    }
+
     const svgPromises = [];
     for (let frame = 0; frame < totalFrames; frame++) {
       const progress = frame / (totalFrames - 1);
@@ -90,7 +93,9 @@ export async function renderVideoFrames(
     }
     await Promise.all(svgPromises);
 
-    console.log('Phase 2: Converting to ' + format.toUpperCase() + '...');
+    if (onProgress) {
+      onProgress(totalFrames, totalFrames, 'svg');
+    }
 
     // Convert SVGs to PNG/JPEG in batches
     let completedFrames = 0;
@@ -138,7 +143,7 @@ export async function renderVideoFrames(
 
       completedFrames += convertPromises.length;
       if (onProgress) {
-        onProgress(completedFrames, totalFrames);
+        onProgress(completedFrames, totalFrames, 'convert');
       }
     }
   }
@@ -222,7 +227,7 @@ export async function renderVideo(
     keepFrames?: boolean;
     preset?: 'ultrafast' | 'fast' | 'medium' | 'slow';
     crf?: number;
-    onFrameProgress?: (frame: number, total: number) => void;
+    onFrameProgress?: (frame: number, total: number, phase?: 'svg' | 'convert') => void;
     onEncodeProgress?: (percent: number) => void;
   } = {}
 ): Promise<void> {

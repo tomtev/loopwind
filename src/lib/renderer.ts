@@ -71,6 +71,11 @@ export async function loadTemplate(
     code = code.replace(/from\s+["']react["']/g, `from "${reactPath}"`);
     code = code.replace(/from\s+["']react\/jsx-runtime["']/g, `from "${jsxRuntimePath}"`);
 
+    // If React.createElement is used but React is not imported, inject it
+    if (code.includes('React.createElement') && !code.includes('import') && !code.includes('from')) {
+      code = `import * as React from "${reactPath}";\n` + code;
+    }
+
     // Write back the modified code
     await fs.writeFile(tmpFile, code);
 
