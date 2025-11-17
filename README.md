@@ -2,20 +2,6 @@
 
 > The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using React + Tailwind CSS + Satori.
 
-## 🚀 Now with Serverless Video Rendering
-
-**v0.8.0** removes the ffmpeg dependency entirely! Generate MP4 videos using pure JavaScript/WASM - **works on Vercel, Netlify, Cloudflare Workers, and everywhere else.**
-
-- ⚡ **12x faster** (2s for 3-second video vs 24s)
-- 🌐 **No native dependencies** - pure JavaScript/WASM
-- ☁️ **Serverless-ready** - Vercel Edge, Netlify, CF Workers
-- 📦 **Smaller Docker images** - no ffmpeg binaries needed
-
-```bash
-# Just works everywhere - no ffmpeg installation!
-dsgn render my-video '{"title":"Hello"}' --out video.mp4
-```
-
 ## Features
 
 - 🎨 **shadcn/ui Design System**: Beautiful, semantic colors out of the box (`text-primary`, `bg-card`, etc.)
