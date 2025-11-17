@@ -162,30 +162,52 @@ export async function encodeFramesToVideo(
 ): Promise<void> {
   const { fps, width, height, quality = 23, onProgress } = options;
 
-  // Create encoder
+  // Step 1: Convert all SVGs to RGBA in parallel batches (memory efficient + fast!)
+  const startConversion = Date.now();
+  const batchSize = 30; // Process 30 frames at a time to balance speed/memory
+  const rgbaFrames: Uint8Array[] = new Array(svgs.length);
+
+  for (let batchStart = 0; batchStart < svgs.length; batchStart += batchSize) {
+    const batchEnd = Math.min(batchStart + batchSize, svgs.length);
+    const batchPromises = [];
+
+    for (let i = batchStart; i < batchEnd; i++) {
+      batchPromises.push(
+        sharp(Buffer.from(svgs[i]))
+          .resize(width, height, { fit: 'fill' })
+          .ensureAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true })
+          .then(({ data }) => {
+            rgbaFrames[i] = data;
+          })
+      );
+    }
+
+    await Promise.all(batchPromises);
+  }
+  console.log(`RGBA conversion: ${Date.now() - startConversion}ms`);
+
+  // Step 2: Create encoder and add frames sequentially (must be in order)
+  const startEncoding = Date.now();
   const encoder = await HME.createH264MP4Encoder();
   encoder.width = width;
   encoder.height = height;
   encoder.frameRate = fps;
   encoder.quantizationParameter = quality; // 0-51, lower = better quality (default: 33)
+  encoder.speed = 10; // Speed preset 0-10 (10 = fastest, default: 0)
+  encoder.groupOfPictures = fps; // GOP size = 1 second of frames
   encoder.initialize();
 
-  // Convert each SVG to RGBA and encode
-  for (let i = 0; i < svgs.length; i++) {
-    // Convert SVG to RGBA using Sharp (much faster than Resvg!)
-    const { data } = await sharp(Buffer.from(svgs[i]))
-      .resize(width, height, { fit: 'fill' })
-      .ensureAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-
-    // Add frame to encoder
-    encoder.addFrameRgba(data);
+  // Add all RGBA frames to encoder (must be sequential)
+  for (let i = 0; i < rgbaFrames.length; i++) {
+    encoder.addFrameRgba(rgbaFrames[i]);
 
     if (onProgress) {
       onProgress(i + 1);
     }
   }
+  console.log(`H.264 encoding: ${Date.now() - startEncoding}ms`);
 
   // Finalize encoding
   encoder.finalize();
@@ -227,41 +249,63 @@ export async function renderVideo(
   const totalFrames = Math.floor(fps * duration);
   const { width, height } = meta.size;
 
-  // Phase 1: Generate all SVGs (very fast)
-  if (onFrameProgress) {
-    onFrameProgress(0, totalFrames, 'svg');
-  }
-
+  // Step 1: Generate ALL SVGs in parallel
+  const startTotal = Date.now();
   const svgs: string[] = new Array(totalFrames);
-  const svgPromises = [];
 
+  const svgPromises = [];
   for (let frame = 0; frame < totalFrames; frame++) {
     const progress = frame / (totalFrames - 1);
     const frameProps = { ...props, frame, progress };
-
     svgPromises.push(
       renderToSVG(templateName, frameProps).then(svg => {
         svgs[frame] = svg;
       })
     );
   }
-
   await Promise.all(svgPromises);
 
-  if (onFrameProgress) {
-    onFrameProgress(totalFrames, totalFrames, 'svg');
+  // Step 2: Convert ALL SVGs to RGBA in parallel
+  const rgbaFrames: Uint8Array[] = new Array(totalFrames);
+  const rgbaPromises = [];
+  for (let i = 0; i < totalFrames; i++) {
+    rgbaPromises.push(
+      sharp(Buffer.from(svgs[i]))
+        .resize(width, height, { fit: 'fill' })
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+        .then(({ data }) => {
+          rgbaFrames[i] = data;
+        })
+    );
+  }
+  await Promise.all(rgbaPromises);
+
+  console.log(`SVG + RGBA: ${Date.now() - startTotal}ms`);
+
+  // Step 3: Encode RGBA frames to H.264
+  const startEncoding = Date.now();
+  const encoder = await HME.createH264MP4Encoder();
+  encoder.width = width;
+  encoder.height = height;
+  encoder.frameRate = fps;
+  encoder.quantizationParameter = quality;
+  encoder.speed = 10;
+  encoder.groupOfPictures = fps;
+  encoder.initialize();
+
+  for (let i = 0; i < rgbaFrames.length; i++) {
+    encoder.addFrameRgba(rgbaFrames[i]);
+    if (onFrameProgress && i % 10 === 0) {
+      onFrameProgress(i, totalFrames, 'encode');
+    }
   }
 
-  // Phase 2: Encode to MP4 using h264-mp4-encoder
-  await encodeFramesToVideo(svgs, outputPath, {
-    fps,
-    width,
-    height,
-    quality,
-    onProgress: (frame) => {
-      if (onFrameProgress) {
-        onFrameProgress(frame, totalFrames, 'encode');
-      }
-    },
-  });
+  encoder.finalize();
+  const uint8Array = encoder.FS.readFile(encoder.outputFilename);
+  await fs.writeFile(outputPath, uint8Array);
+  encoder.delete();
+
+  console.log(`H.264 encoding: ${Date.now() - startEncoding}ms`);
 }
