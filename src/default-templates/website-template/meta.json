@@ -1,0 +1,16 @@
+{
+  "name": "website",
+  "description": "Generate websites",
+  "type": "website",
+  "size": {
+    "width": 1200
+  },
+  "props": {
+    "title": "string",
+    "description": "string?"
+  },
+  "url": {
+    "fps": 30,
+    "duration": 3
+  }
+}

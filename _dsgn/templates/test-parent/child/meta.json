@@ -1,0 +1,11 @@
+{
+  "name": "Child Template",
+  "description": "A simple child template for testing relative paths",
+  "size": {
+    "width": 400,
+    "height": 300
+  },
+  "props": {
+    "text": "string"
+  }
+}

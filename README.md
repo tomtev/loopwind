@@ -7,12 +7,12 @@
 - 🎨 **shadcn/ui Design System**: Beautiful, semantic colors out of the box (`text-primary`, `bg-card`, etc.)
 - ✨ **Template-based**: Install design templates like you install UI components
 - 🎨 **Tailwind CSS Support**: Style templates with Tailwind utility classes + opacity modifiers (`bg-primary/50`)
-- 📱 **Built-in Helpers**: QR codes, template composition, and more with simple function calls
+- 📱 **Built-in Helpers**: QR codes, image embedding, video backgrounds, template composition
 - ✅ **Smart Validation**: Automatic prop and template validation with helpful error messages
 - 🚀 **Framework-agnostic**: Works with Node, Bun, Deno, Laravel, Python, and more
 - 🤖 **Agent-friendly**: Machine-readable metadata for LLMs
 - 📦 **Easy installation**: `npx dsgn add template-name`
-- 🎬 **Future-proof**: Built for images now, videos/presentations/websites later
+- 🎬 **Video support**: Render animated videos with frame-by-frame control
 - ⚡ **Powered by Satori**: Generate images from React + Tailwind
 
 ## Quick Start
@@ -31,23 +31,64 @@ npx dsgn --help
 
 ### Install a Template
 
-Templates must be installed from external sources:
+Templates can be installed from multiple sources:
+
+#### 1. Official Registry (Coming Soon)
 
 ```bash
-# From GitHub
-dsgn add github:username/repo/templates/banner
-
-# From a direct URL
-dsgn add https://example.com/templates/my-template.json
-
-# From local filesystem
-dsgn add ./my-local-template
-
-# From custom registry
-dsgn add template-name --registry https://my-registry.com
+dsgn add banner-hero
+dsgn add og-image --registry https://custom-registry.com/r
 ```
 
-Templates are installed to: `dsgn/templates/banner-hero/`
+#### 2. GitHub Repositories
+
+```bash
+# From a GitHub repo (looks for template.json in repo root)
+dsgn add github:username/repo
+
+# From a specific path in the repo
+dsgn add github:username/repo/templates/banner-hero
+
+# From an organization
+dsgn add github:myorg/design-templates/social-media/og-image
+```
+
+**How it works:**
+- Converts to raw GitHub URLs
+- Fetches `template.json` from the specified path
+- Downloads all referenced files
+- Uses `main` branch by default
+
+#### 3. Direct URLs
+
+```bash
+# Install from any publicly accessible URL
+dsgn add https://example.com/templates/my-template.json
+dsgn add https://cdn.example.com/templates/awesome-banner.json
+```
+
+**Requirements:**
+- URL must return JSON in the registry template format
+- Must be publicly accessible (no authentication)
+
+#### 4. Local Filesystem
+
+```bash
+# Relative path
+dsgn add ./my-templates/banner-hero
+dsgn add ../shared-templates/product-card
+
+# Absolute path
+dsgn add /Users/you/templates/social-card
+```
+
+**Use cases:**
+- Development and testing
+- Private templates
+- Shared team templates (monorepo)
+- Before publishing to registry
+
+Templates are installed to: `_dsgn/templates/<template>/` (customizable in `dsgn.json`)
 
 **Benefits:**
 - Templates are local to your project (like npm packages)
@@ -56,7 +97,7 @@ Templates are installed to: `dsgn/templates/banner-hero/`
 - Easy to share within your team
 - Works offline once installed
 
-See `TEMPLATE_SOURCES.md` for all installation options and `REGISTRY_SETUP.md` to create your own registry.
+See `REGISTRY_SETUP.md` to create your own registry.
 
 ### Render an Image
 
@@ -86,6 +127,28 @@ Or use a props file:
 
 dsgn render banner-hero --props props.json --out banner.png
 ```
+
+**Output formats:**
+
+```bash
+# PNG (default) - best for photos and complex gradients
+dsgn render banner-hero --props props.json --format png -o banner.png
+
+# SVG - scalable vector, smaller file size, perfect for template composition
+dsgn render banner-hero --props props.json --format svg -o banner.svg
+
+# WebP - modern format, smaller than PNG with similar quality
+dsgn render banner-hero --props props.json --format webp -o banner.webp
+
+# JPEG - smallest file size, good for photos
+dsgn render banner-hero --props props.json --format jpg -o banner.jpg
+```
+
+**SVG benefits with template composition:**
+- Smaller file size (typically 3-4x smaller than PNG)
+- Infinitely scalable without quality loss
+- Embedded templates remain as native SVG elements
+- Can be edited in design tools (Figma, Illustrator)
 
 ### List Installed Templates
 
@@ -254,8 +317,8 @@ Your templates can use these values:
 - Typography: `text-6xl`, `font-bold`, `text-center`, etc.
 - Colors: `bg-primary`, `text-brand-500`, etc. (from your config!)
 - Effects: `opacity-90`, `rounded-xl`, etc.
-
-See `TAILWIND.md` for complete documentation.
+- shadcn/ui colors: `bg-card`, `text-foreground`, `text-muted-foreground`
+- Opacity modifiers: `bg-primary/50`, `text-muted-foreground/75`
 
 **Note:** Tailwind v4 uses CSS variables instead of JS config. We're working on CSS parsing support. For now, use `dsgn.json` or `tailwind.config.js` (v3 format).
 
@@ -307,11 +370,16 @@ my-template/
 - Offline rendering (no CDN dependency)
 - Special display typography
 
-See `FONTS.md` for complete font documentation.
-
 ## Template Helpers
 
-Templates have access to built-in helper functions alongside `tw()`.
+Templates have access to built-in helper functions:
+
+- **`tw(classes)`** - Convert Tailwind classes to inline styles
+- **`qr(text, options?)`** - Generate QR codes from text/URLs
+- **`image(propKey)`** - Embed images as data URIs
+- **`video(propKey)`** - Embed video frames (for video templates)
+- **`template(name, props)`** - Embed other templates
+- **`config`** - Access dsgn.json configuration
 
 ### QR Code Helper
 
@@ -365,6 +433,102 @@ dsgn render qr-card '{
 - Business cards with contact info
 - Marketing materials with campaign URLs
 - Product labels with tracking codes
+
+### Image Helper
+
+Embed images (jpg, png, gif, webp, svg) as data URIs using the `image()` helper:
+
+```tsx
+export default function Banner({ background, tw, image }) {
+  return (
+    <div style={tw('relative w-full h-full')}>
+      <img src={image('background')} style={tw('absolute inset-0 w-full h-full object-cover')} />
+      <h1 style={tw('relative text-6xl font-bold text-white')}>Hello World</h1>
+    </div>
+  );
+}
+```
+
+**Props format:**
+```json
+{
+  "background": "./path/to/image.jpg"
+}
+```
+
+**Usage:**
+```bash
+dsgn render banner '{
+  "background": "./my-background.jpg"
+}'
+```
+
+**How it works:**
+- The renderer auto-detects props ending in image extensions (.jpg, .png, .gif, .webp, .svg)
+- Images are pre-loaded and converted to data URIs
+- Call `image('propKey')` to get the data URI for that prop
+- Works with any image format
+
+**Use cases:**
+- Background images in banners
+- Logos and brand elements
+- Product photos in cards
+- Avatar images
+
+### Video Helper
+
+For video templates, embed video frames synchronized to the current animation frame using the `video()` helper:
+
+```tsx
+export default function VideoOverlay({ background, title, tw, video, frame, progress }) {
+  const opacity = progress < 0.2 ? progress / 0.2 : 1;
+
+  return (
+    <div style={tw('relative w-full h-full')}>
+      {/* Background video - auto-syncs to current frame */}
+      <img
+        src={video('background')}
+        style={tw('absolute inset-0 w-full h-full object-cover')}
+      />
+
+      {/* Animated overlay */}
+      <h1
+        style={{
+          ...tw('relative text-8xl font-bold text-white'),
+          opacity
+        }}
+      >
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+**Props format:**
+```json
+{
+  "title": "My Video",
+  "background": "./my-video.mp4"
+}
+```
+
+**Usage:**
+```bash
+dsgn render video-overlay props.json --out output.mp4
+```
+
+**How it works:**
+1. First render detects video props (auto-detects .mp4, .mov, etc.)
+2. Extracts all frames at template's FPS
+3. Returns frame matching current template frame number
+4. Frames cached in memory for fast access
+
+**Use cases:**
+- Video backgrounds with text overlays
+- Adding titles/captions to existing videos
+- Combining multiple video sources
+- Dynamic watermarking
 
 ### Template Composition Helper
 
@@ -626,9 +790,30 @@ dsgn render my-template --props '{"title":"Hello"}' --out test.png
 - 🎨 **Marketing**: Automate marketing asset creation
 - 🤖 **AI Agents**: Let LLMs generate images programmatically
 
-## Video Support (Coming Soon)
+## Video Support
 
-Video templates use `type: "video"` and support `frame` and `progress` props for animations:
+Video templates use `type: "video"` and support `frame` and `progress` props for animations.
+
+### Requirements
+
+Video encoding requires **FFmpeg** to be installed:
+
+```bash
+# macOS
+brew install ffmpeg
+
+# Ubuntu/Debian
+sudo apt-get install ffmpeg
+
+# Windows
+choco install ffmpeg
+```
+
+**Don't have FFmpeg?** Use `--frames-only` mode to export frames, then encode with any tool you prefer.
+
+### Creating Video Templates
+
+Video templates are similar to image templates but include `frame` and `progress` props for animations:
 
 ```tsx
 export const meta = {
@@ -656,6 +841,58 @@ export default function Template({ title, frame, progress, tw, qr, template }) {
   );
 }
 ```
+
+### Rendering Videos
+
+```bash
+# Render to MP4 (requires ffmpeg)
+dsgn render my-video '{"title":"Animated Title"}' -o output.mp4
+
+# With custom encoding settings
+dsgn render my-video props.json --preset ultrafast  # Faster encoding
+dsgn render my-video props.json --crf 18            # Higher quality (lower CRF)
+
+# Export frames only (no ffmpeg needed)
+dsgn render my-video props.json --frames-only -o frames/
+
+# Keep frames after encoding
+dsgn render my-video props.json --keep-frames
+```
+
+**How it works:**
+1. **Frame Rendering**: Each frame is rendered as SVG → PNG (~5 frames/sec per our benchmarks)
+2. **Video Encoding**: Frames are encoded to MP4 using ffmpeg
+3. **Fast SVG rendering** makes this practical for production use
+
+**Props available in video templates:**
+- `frame` - Current frame number (0 to totalFrames-1)
+- `progress` - Animation progress from 0 to 1
+- All standard helpers: `tw`, `qr`, `template`, `config`
+
+**Performance:**
+- 90 frames (3s @ 30fps) renders in ~16s on M1 Mac
+- That's ~17 seconds per second of video
+- Use `--preset ultrafast` for faster encoding with slightly larger files
+
+## Documentation Website
+
+A full documentation website is available in the `website/` folder, built with Astro.
+
+**Local development:**
+
+```bash
+cd website
+npm install
+npm run dev
+```
+
+Open http://localhost:4321
+
+**Deployment:**
+
+The site is ready to deploy on Netlify, Vercel, or Cloudflare Pages. A `netlify.toml` is included for easy Netlify deployment.
+
+See `website/README.md` for more details.
 
 ## Registry
 

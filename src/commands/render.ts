@@ -4,6 +4,7 @@ import gradient from 'gradient-string';
 import path from 'path';
 import { isTemplateInstalled, parseProps, ensureOutputDir, loadTemplateMeta } from '../lib/utils.js';
 import { render } from '../lib/renderer.js';
+import { renderVideo, renderVideoFrames, checkFFmpegInstalled } from '../lib/video-renderer.js';
 import { OUTPUT_DIR } from '../lib/constants.js';
 import { validateTemplateForRendering, enhanceSatoriError } from '../lib/template-validator.js';
 import { getResolvedPaths } from '../lib/config.js';
@@ -12,6 +13,10 @@ interface RenderOptions {
   props?: string;
   out?: string;
   format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg';
+  framesOnly?: boolean;
+  keepFrames?: boolean;
+  preset?: 'ultrafast' | 'fast' | 'medium' | 'slow';
+  crf?: number;
 }
 
 export async function renderCommand(
@@ -87,19 +92,95 @@ export async function renderCommand(
 
     // Determine output path (default to outputs folder)
     const paths = await getResolvedPaths();
+
+    // Handle video templates
+    if (templateType === 'video') {
+      const defaultFileName = `${templateName}-${Date.now()}.mp4`;
+      const outputPath = options.out
+        ? options.out
+        : path.join(paths.outputs, defaultFileName);
+
+      // Frames-only mode
+      if (options.framesOnly) {
+        const framesDir = options.out || path.join(paths.outputs, `${templateName}-frames-${Date.now()}`);
+        spinner.text = 'Rendering video frames...';
+
+        let lastUpdate = Date.now();
+        const { totalFrames, fps } = await renderVideoFrames(templateName, props, framesDir, {
+          format: options.format === 'svg' ? 'svg' : 'png',
+          onProgress: (frame, total) => {
+            // Update spinner every 100ms to avoid too many updates
+            if (Date.now() - lastUpdate > 100) {
+              spinner.text = `Rendering frames: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+              lastUpdate = Date.now();
+            }
+          },
+        });
+
+        spinner.succeed(chalk.green(`Successfully rendered ${totalFrames} frames to ${chalk.bold(framesDir)}`));
+        console.log(chalk.dim(`\nTemplate: ${templateName}`));
+        console.log(chalk.dim(`Frames: ${totalFrames} at ${fps}fps`));
+        console.log(chalk.dim(`Format: ${options.format === 'svg' ? 'SVG' : 'PNG'}`));
+        console.log(chalk.dim(`Output: ${path.resolve(framesDir)}`));
+        console.log(chalk.dim(`\nTo encode to video with ffmpeg:`));
+        console.log(chalk.cyan(`  ffmpeg -framerate ${fps} -i ${framesDir}/frame-%04d.${options.format === 'svg' ? 'svg' : 'png'} -c:v libx264 -pix_fmt yuv420p output.mp4`));
+        console.log();
+        return;
+      }
+
+      // Check ffmpeg availability
+      const hasFFmpeg = await checkFFmpegInstalled();
+      if (!hasFFmpeg) {
+        spinner.fail(chalk.yellow('FFmpeg is not installed'));
+        console.log();
+        console.log(chalk.yellow('Video rendering requires FFmpeg. Install it:'));
+        console.log(chalk.cyan('  macOS:   brew install ffmpeg'));
+        console.log(chalk.cyan('  Ubuntu:  apt-get install ffmpeg'));
+        console.log(chalk.cyan('  Windows: choco install ffmpeg'));
+        console.log();
+        console.log(chalk.dim('Or render frames only:'));
+        console.log(chalk.cyan(`  dsgn render ${templateName} --frames-only`));
+        console.log();
+        process.exit(1);
+      }
+
+      // Render video
+      spinner.text = 'Rendering video frames...';
+      let lastFrameUpdate = Date.now();
+      let lastEncodeUpdate = Date.now();
+
+      await renderVideo(templateName, props, outputPath, {
+        keepFrames: options.keepFrames,
+        preset: options.preset,
+        crf: options.crf,
+        onFrameProgress: (frame, total) => {
+          if (Date.now() - lastFrameUpdate > 100) {
+            spinner.text = `Rendering frames: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+            lastFrameUpdate = Date.now();
+          }
+        },
+        onEncodeProgress: (frame) => {
+          if (Date.now() - lastEncodeUpdate > 100) {
+            spinner.text = `Encoding video: frame ${frame}...`;
+            lastEncodeUpdate = Date.now();
+          }
+        },
+      });
+
+      spinner.succeed(chalk.green(`Successfully rendered video to ${chalk.bold(outputPath)}`));
+
+      console.log(chalk.dim(`\nTemplate: ${templateName}`));
+      console.log(chalk.dim(`Format: MP4`));
+      console.log(chalk.dim(`Output: ${path.resolve(outputPath)}\n`));
+      return;
+    }
+
+    // Handle image templates
     const format = options.format || 'png';
     const defaultFileName = `${templateName}-${Date.now()}.${format}`;
     const outputPath = options.out
       ? options.out
       : path.join(paths.outputs, defaultFileName);
-
-    // Check if video rendering (future feature)
-    if (templateType === 'video') {
-      spinner.fail(chalk.yellow('Video rendering is not yet implemented'));
-      console.log(chalk.dim(`\nVideo rendering will be available in a future release.`));
-      console.log(chalk.dim(`Videos will use Remotion to render React + Tailwind animations.\n`));
-      process.exit(1);
-    }
 
     // Render
     spinner.text = `Rendering to ${format.toUpperCase()}...`;

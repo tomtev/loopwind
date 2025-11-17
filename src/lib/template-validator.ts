@@ -24,7 +24,7 @@ export async function validateTemplateForRendering(
 
   try {
     // Load template module
-    const template = await loadTemplate(templateName);
+    const { module: template } = await loadTemplate(templateName);
 
     // Check for default export
     if (!template.default || typeof template.default !== 'function') {

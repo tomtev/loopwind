@@ -1,0 +1,12 @@
+{
+  "name": "Parent Template",
+  "description": "A parent template that uses relative paths to load child templates",
+  "size": {
+    "width": 800,
+    "height": 600
+  },
+  "props": {
+    "title": "string",
+    "childText": "string"
+  }
+}

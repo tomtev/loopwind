@@ -71,15 +71,15 @@ export async function initCommand(): Promise<void> {
     console.log(chalk.dim('  • Customize design tokens in dsgn.json'));
     console.log(chalk.dim('  • Run: dsgn render <template> to generate images\n'));
 
-    // Create dsgn-for-agents.md file
-    spinner.start('Creating dsgn-for-agents.md documentation...');
+    // Copy AGENTS.md file
+    spinner.start('Creating agent documentation...');
     await ensureDsgnDir();
     await createAgentsDoc();
     const config = await loadConfig();
     const rootDir = config.paths?.root || '_dsgn';
-    spinner.succeed(chalk.green(`Created ${rootDir}/dsgn-for-agents.md`));
+    spinner.succeed(chalk.green(`Created ${rootDir}/AGENTS.md`));
 
-    console.log(chalk.dim(`\n  • Agent documentation available at ${rootDir}/dsgn-for-agents.md\n`));
+    console.log(chalk.dim(`\n  • Agent documentation available at ${rootDir}/AGENTS.md\n`));
 
   } catch (error) {
     spinner.fail(chalk.red('Failed to create config'));

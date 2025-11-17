@@ -10,3 +10,8 @@ dsgn/outputs/
 
 # Keep example template for development (this will move to dsgn/templates in production)
 design-templates/
+
+# Website (Astro docs)
+website/node_modules/
+website/dist/
+website/.astro/

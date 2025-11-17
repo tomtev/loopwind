@@ -1,0 +1,205 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: Helpers - dsgn
+description: QR codes and template composition
+---
+
+# Template Helpers
+
+Additional helpers for creating powerful, composable templates.
+
+## Overview
+
+Beyond the basics, dsgn provides:
+- `template()` - Compose templates together
+- `qr()` - Generate QR codes on the fly
+- `config` - Access user configuration
+
+For image and video embedding, see the [Images](/images) and [Video](/video) pages.
+
+## Template Composition
+
+Compose multiple templates together to create complex designs.
+
+### Usage
+
+```tsx
+export default function CompositeCard({ tw, template, title, author, avatar }) {
+  return (
+    <div style={tw('w-full h-full bg-gradient-to-br from-purple-600 to-blue-500 p-12')}>
+      <div style={tw('bg-white rounded-2xl p-8 shadow-xl')}>
+        <h1 style={tw('text-4xl font-bold text-gray-900 mb-6')}>{title}</h1>
+        
+        {/* Embed another template */}
+        <div style={tw('mb-6')}>
+          {template('user-badge', {
+            name: author,
+            avatar: avatar
+          })}
+        </div>
+        
+        <p style={tw('text-gray-600')}>Published by {author}</p>
+      </div>
+    </div>
+  );
+}
+```
+
+**How it works:**
+1. `template(name, props)` renders another installed template
+2. The embedded template is rendered at its specified size
+3. You can embed multiple templates in one design
+4. Templates can be nested (template within a template)
+
+### Use Cases
+
+**1. Reusable components:**
+```tsx
+// Create a logo template once, use it everywhere
+<div>{template('company-logo', { variant: 'dark' })}</div>
+```
+
+**2. Complex layouts:**
+```tsx
+// Combine multiple templates into one design
+<div style={tw('grid grid-cols-2 gap-4')}>
+  {template('product-card', { product: product1 })}
+  {template('product-card', { product: product2 })}
+</div>
+```
+
+**3. Dynamic content:**
+```tsx
+// Render templates based on data
+{users.map(user => 
+  template('user-avatar', { name: user.name, image: user.avatar })
+)}
+```
+
+### Best Practices
+
+1. **Keep templates focused** - Each template should do one thing well
+2. **Pass minimal props** - Only pass what the embedded template needs
+3. **Document dependencies** - Note which templates are required in your README
+4. **Avoid deep nesting** - Too many nested templates can be hard to debug
+
+## QR Codes
+
+Generate QR codes dynamically in your templates.
+
+### Usage
+
+```tsx
+export default function QRCard({ tw, qr, title, url }) {
+  return (
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-white p-10')}>
+      <h1 style={tw('text-4xl font-bold text-black mb-8')}>{title}</h1>
+      
+      {/* Generate QR code for the URL */}
+      <img src={qr(url)} style={tw('w-64 h-64')} />
+      
+      <p style={tw('text-gray-600 mt-4')}>{url}</p>
+    </div>
+  );
+}
+```
+
+**Props format:**
+```json
+{
+  "title": "Scan Me",
+  "url": "https://example.com"
+}
+```
+
+### QR Options
+
+You can customize QR code appearance:
+
+```tsx
+// Basic QR code
+<img src={qr('https://example.com')} />
+
+// With error correction level
+<img src={qr('https://example.com', { errorCorrectionLevel: 'H' })} />
+
+// With custom size
+<img src={qr('https://example.com', { width: 512 })} />
+```
+
+**Error correction levels:**
+- `L` - Low (~7% correction)
+- `M` - Medium (~15% correction) - default
+- `Q` - Quartile (~25% correction)
+- `H` - High (~30% correction)
+
+## User Configuration
+
+Access user settings from `dsgn.json` using the `config` prop:
+
+```tsx
+export default function BrandedTemplate({ tw, config, title }) {
+  // Access custom colors from dsgn.json
+  const primaryColor = config?.colors?.brand || '#6366f1';
+  
+  return (
+    <div style={tw('w-full h-full p-12')}>
+      <h1 style={{ 
+        ...tw('text-6xl font-bold'),
+        color: primaryColor 
+      }}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+**User's dsgn.json:**
+```json
+{
+  "colors": {
+    "brand": "#ff6b6b"
+  },
+  "fonts": {
+    "sans": ["Inter", "system-ui", "sans-serif"]
+  }
+}
+```
+
+This allows templates to adapt to user preferences and brand guidelines.
+
+## All Props Reference
+
+Every template receives these props:
+
+```tsx
+export default function MyTemplate({ 
+  // Core helpers
+  tw,        // Tailwind class converter
+  qr,        // QR code generator (this page)
+  template,  // Template composer (this page)
+  config,    // User config from dsgn.json (this page)
+  
+  // Media helpers (see dedicated pages)
+  image,     // Image embedder → see /images
+  video,     // Video frame getter → see /video
+  
+  // Video-specific (only in video templates)
+  frame,     // Current frame number → see /video
+  progress,  // Animation progress 0-1 → see /video
+  
+  // Your custom props
+  ...props   // Any props from your props.json
+}) {
+  // Your template code
+}
+```
+
+## Next Steps
+
+- [Image Rendering and Embedding](/images)
+- [Video Rendering and Animation](/video)
+- [Styling with Tailwind & shadcn/ui](/styling)
+- [Custom Fonts](/fonts)
+

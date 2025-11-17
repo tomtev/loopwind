@@ -11,19 +11,26 @@ import { getTemplatePath, getTemplatePathAsync, loadTemplateMeta } from './utils
 import { loadConfig } from './config.js';
 import { tw } from './tailwind.js';
 import { loadTailwindConfig } from './tailwind-config-loader.js';
-import { qr } from './helpers.js';
+import { qr, image, extractVideoFramesForCache } from './helpers.js';
 import type { TemplateProps } from '../types/template.js';
 
 /**
  * Load a template module dynamically
  * Transpiles TSX to JS on-the-fly using esbuild
+ * @param templateName - Template name or relative path
+ * @param relativeTo - Optional path to resolve relative paths against
+ * @returns The loaded template module and its resolved path
  */
-export async function loadTemplate(templateName: string): Promise<any> {
-  const templatePath = await getTemplatePathAsync(templateName);
+export async function loadTemplate(
+  templateName: string,
+  relativeTo?: string
+): Promise<{ module: any; templatePath: string }> {
+  const templatePath = await getTemplatePathAsync(templateName, relativeTo);
 
   // Create a temporary output file
   const tmpDir = path.join(path.dirname(templatePath), '.tmp');
-  const tmpFile = path.join(tmpDir, `${templateName}.mjs`);
+  const baseName = path.basename(templatePath, '.tsx');
+  const tmpFile = path.join(tmpDir, `${baseName}-${Date.now()}.mjs`);
 
   try {
     // Ensure tmp directory exists
@@ -49,7 +56,7 @@ export async function loadTemplate(templateName: string): Promise<any> {
     // Clean up
     await fs.rm(tmpDir, { recursive: true, force: true });
 
-    return module;
+    return { module, templatePath };
   } catch (error) {
     // Clean up on error
     await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
@@ -65,7 +72,7 @@ export async function renderToSVG(
   props: TemplateProps = {}
 ): Promise<string> {
   // Load template and config
-  const template = await loadTemplate(templateName);
+  const { module: template, templatePath: currentTemplatePath } = await loadTemplate(templateName);
   const meta = await loadTemplateMeta(templateName);
   const dsgnConfig = await loadConfig();
   const tailwindConfig = await loadTailwindConfig();
@@ -112,48 +119,130 @@ export async function renderToSVG(
   // Wait for all QR codes to be generated
   await Promise.all(qrPromises);
 
-  // Template composition helper - loads templates on-demand with two-pass rendering
-  const templateComponentCache = new Map<string, { Component: any; meta: any }>();
-  const requestedTemplates = new Set<string>();
+  // Pre-generate images and videos for caching
+  const imageCache = new Map<string, string>();
+  const videoCache = new Map<string, string[]>();
+  const requestedVideos = new Set<string>();
 
-  const templateHelper = (name: string, templateProps?: Record<string, any>) => {
-    // If template not loaded yet, mark it as requested
-    if (!templateComponentCache.has(name)) {
-      requestedTemplates.add(name);
-      // Return a placeholder that will be replaced in second pass
-      return React.createElement('div', {
-        style: { display: 'flex' },
-        'data-template-placeholder': name
-      });
+  // Image helper - pre-generates data URIs for image files
+  const imageHelper = (filePath: string) => {
+    if (!imageCache.has(filePath)) {
+      throw new Error(
+        `Image not pre-loaded: "${filePath}". ` +
+        `Images must be passed as props or discovered in first render pass.`
+      );
     }
-
-    const cached = templateComponentCache.get(name)!;
-
-    // Build full props for the embedded template (include helpers)
-    const embeddedFullProps = {
-      ...(templateProps || {}),
-      tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig),
-      qr: qrHelper,
-      template: templateHelper, // Allow nested templates
-      config: dsgnConfig,
-    };
-
-    // Return JSX wrapped in a sized container (using template's own meta.json size)
-    return React.createElement(
-      'div',
-      { style: { width: cached.meta.size.width, height: cached.meta.size.height, display: 'flex' } },
-      cached.Component(embeddedFullProps)
-    );
+    return imageCache.get(filePath)!;
   };
 
-  // First pass: render to collect template dependencies
-  Component({ ...props, tw: () => ({}), qr: () => '', template: templateHelper, config: dsgnConfig });
+  // Video helper - returns frame matching current frame number
+  const videoHelper = (filePath: string) => {
+    // Mark video as requested for pre-generation
+    requestedVideos.add(filePath);
+
+    // If not cached yet, return placeholder (will be replaced in second pass)
+    if (!videoCache.has(filePath)) {
+      return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    }
+
+    const frames = videoCache.get(filePath)!;
+    const currentFrame = props.frame ?? 0;
+    const frameIndex = currentFrame % frames.length;
+    return frames[frameIndex];
+  };
+
+  // Pre-load images from props (any prop ending in .jpg, .png, .gif, .webp, .svg)
+  const imagePromises: Promise<void>[] = [];
+  for (const [key, value] of Object.entries(props)) {
+    if (typeof value === 'string' && /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(value)) {
+      const promise = image(value).then(dataUri => {
+        imageCache.set(value, dataUri);
+      }).catch(err => {
+        console.warn(`Failed to load image ${value}:`, err.message);
+      });
+      imagePromises.push(promise);
+    }
+  }
+  await Promise.all(imagePromises);
+
+  // Template composition helper - loads templates on-demand with two-pass rendering
+  const templateComponentCache = new Map<string, { Component: any; meta: any; templatePath: string }>();
+  // Map of template name -> parent template path (for relative resolution)
+  const requestedTemplates = new Map<string, string>();
+
+  // Create a template helper factory that knows its context
+  const createTemplateHelper = (contextPath: string) => {
+    return (name: string, templateProps?: Record<string, any>) => {
+      // If template not loaded yet, mark it as requested with its context
+      if (!templateComponentCache.has(name)) {
+        requestedTemplates.set(name, contextPath);
+        // Return a placeholder that will be replaced in second pass
+        return React.createElement('div', {
+          style: { display: 'flex' },
+          'data-template-placeholder': name
+        });
+      }
+
+      const cached = templateComponentCache.get(name)!;
+
+      // Build full props for the embedded template (include helpers)
+      // Create a new template helper with the embedded template's path as context
+      const embeddedFullProps = {
+        ...(templateProps || {}),
+        tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig),
+        qr: qrHelper,
+        image: imageHelper,
+        video: videoHelper,
+        template: createTemplateHelper(cached.templatePath), // Allow nested templates with proper context
+        config: dsgnConfig,
+      };
+
+      // Return JSX wrapped in a sized container (using template's own meta.json size)
+      return React.createElement(
+        'div',
+        { style: { width: cached.meta.size.width, height: cached.meta.size.height, display: 'flex' } },
+        cached.Component(embeddedFullProps)
+      );
+    };
+  };
+
+  // Create the root template helper with the current template's path as context
+  const templateHelper = createTemplateHelper(currentTemplatePath);
+
+  // First pass: render to collect template and video dependencies
+  Component({
+    ...props,
+    tw: () => ({}),
+    qr: () => '',
+    image: () => '',
+    video: videoHelper,
+    template: templateHelper,
+    config: dsgnConfig
+  });
+
+  // Load all requested videos in parallel
+  if (requestedVideos.size > 0) {
+    const fps = meta.video?.fps ?? 30; // Default to 30fps if not a video template
+    const videoPromises = Array.from(requestedVideos).map(async (videoPath) => {
+      try {
+        // Extract all frames from the video and cache them
+        const frames = await extractVideoFramesForCache(videoPath, fps);
+        videoCache.set(videoPath, frames);
+      } catch (err) {
+        console.warn(`Failed to load video ${videoPath}:`, (err as Error).message);
+      }
+    });
+    await Promise.all(videoPromises);
+  }
 
   // Load all requested templates in parallel
   if (requestedTemplates.size > 0) {
-    const loadPromises = Array.from(requestedTemplates).map(async (templateName) => {
-      const embeddedTemplate = await loadTemplate(templateName);
-      const embeddedMeta = await loadTemplateMeta(templateName);
+    const loadPromises = Array.from(requestedTemplates.entries()).map(async ([templateName, parentTemplatePath]) => {
+      const { module: embeddedTemplate, templatePath: embeddedTemplatePath } = await loadTemplate(
+        templateName,
+        parentTemplatePath
+      );
+      const embeddedMeta = await loadTemplateMeta(templateName, parentTemplatePath);
       const EmbeddedComponent = embeddedTemplate.default;
 
       if (!EmbeddedComponent) {
@@ -163,13 +252,14 @@ export async function renderToSVG(
       templateComponentCache.set(templateName, {
         Component: EmbeddedComponent,
         meta: embeddedMeta,
+        templatePath: embeddedTemplatePath,
       });
     });
 
     await Promise.all(loadPromises);
   }
 
-  // Add frame, progress, config, tw, qr, and template utilities
+  // Add frame, progress, config, tw, qr, image, video, and template utilities
   const fullProps = {
     ...props,
     frame: props.frame ?? 0,
@@ -177,6 +267,8 @@ export async function renderToSVG(
     config: dsgnConfig, // Pass the design config to the template
     tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig), // Tailwind class converter with both configs
     qr: qrHelper, // QR code generator (cached)
+    image: imageHelper, // Image loader (cached)
+    video: videoHelper, // Video frame loader (cached)
     template: templateHelper, // Template embedder (cached)
   };
 
@@ -270,27 +362,44 @@ export async function saveToFile(
 
 /**
  * Load fonts for a template
- * Uses template-specific fonts if available, otherwise falls back to default fonts
+ * Priority: 1) dsgn.json fonts 2) template meta.json fonts 3) default Noto Sans
  */
 async function loadTemplateFonts(templateName: string, meta: any): Promise<any[]> {
-  // If template has custom fonts defined, load them
+  // First try to load fonts from dsgn.json
+  const dsgnConfig = await loadConfig();
+  if (dsgnConfig.fonts) {
+    const dsgnFonts = await loadFontsFromConfig(dsgnConfig);
+    if (dsgnFonts.length > 0) {
+      return dsgnFonts;
+    }
+  }
+
+  // Then try template-specific fonts
   if (meta.fonts && meta.fonts.length > 0) {
     try {
       return await loadCustomFonts(templateName, meta.fonts);
     } catch (error) {
-      console.warn(`Warning: Failed to load custom fonts, falling back to defaults: ${(error as Error).message}`);
+      console.warn(`Warning: Failed to load template fonts, falling back to defaults: ${(error as Error).message}`);
       return await loadDefaultFonts();
     }
   }
 
-  // Fall back to default fonts
+  // Finally fall back to default fonts
   return await loadDefaultFonts();
 }
 
 /**
- * Load custom fonts from template directory
+ * Load custom fonts from template directory (cached)
  */
 async function loadCustomFonts(templateName: string, fontMetadata: any[]): Promise<any[]> {
+  // Create cache key from template name and font metadata
+  const cacheKey = `${templateName}:${JSON.stringify(fontMetadata)}`;
+
+  // Return cached fonts if available
+  if (fontCache.has(cacheKey)) {
+    return fontCache.get(cacheKey)!;
+  }
+
   const templatePath = await getTemplatePathAsync(templateName);
   const templateDir = path.dirname(templatePath);
   const fonts = [];
@@ -312,14 +421,81 @@ async function loadCustomFonts(templateName: string, fontMetadata: any[]): Promi
     }
   }
 
+  // Cache the fonts
+  fontCache.set(cacheKey, fonts);
+
+  return fonts;
+}
+
+/**
+ * Font cache to avoid re-downloading/re-reading fonts
+ */
+const fontCache = new Map<string, any[]>();
+
+/**
+ * Load fonts from dsgn.json config
+ */
+async function loadFontsFromConfig(config: any): Promise<any[]> {
+  const cacheKey = `config-fonts:${JSON.stringify(config.fonts)}`;
+
+  // Return cached fonts if available
+  if (fontCache.has(cacheKey)) {
+    return fontCache.get(cacheKey)!;
+  }
+
+  const fonts = [];
+
+  // Iterate through font families (sans, serif, mono, etc.)
+  for (const [key, value] of Object.entries(config.fonts || {})) {
+    if (!value) continue;
+
+    // Check if it's the new object format with files
+    if (typeof value === 'object' && !Array.isArray(value)) {
+      const fontDef = value as { family: string[]; files?: Array<{ path: string; weight?: number; style?: string }> };
+
+      if (fontDef.files && fontDef.files.length > 0) {
+        const fontName = fontDef.family[0]; // Use first font in family as the name
+
+        for (const fileDef of fontDef.files) {
+          try {
+            // Resolve path relative to CWD (where dsgn.json is)
+            const fontPath = path.resolve(fileDef.path);
+            const fontData = await fs.readFile(fontPath);
+
+            fonts.push({
+              name: fontName,
+              data: fontData,
+              weight: fileDef.weight || 400,
+              style: fileDef.style || 'normal',
+            });
+          } catch (error) {
+            console.warn(`Warning: Failed to load font ${fontName} from ${fileDef.path}: ${(error as Error).message}`);
+          }
+        }
+      }
+    }
+  }
+
+  // Cache the fonts
+  if (fonts.length > 0) {
+    fontCache.set(cacheKey, fonts);
+  }
+
   return fonts;
 }
 
 /**
  * Load default fonts for Satori
- * Fetches a basic font from jsdelivr CDN
+ * Fetches a basic font from jsdelivr CDN (cached)
  */
 async function loadDefaultFonts(): Promise<any[]> {
+  const cacheKey = 'default-fonts';
+
+  // Return cached fonts if available
+  if (fontCache.has(cacheKey)) {
+    return fontCache.get(cacheKey)!;
+  }
+
   try {
     // Fetch Noto Sans from jsDelivr (reliable CDN)
     const fontUrl = 'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5.0.18/files/noto-sans-latin-400-normal.woff';
@@ -332,7 +508,7 @@ async function loadDefaultFonts(): Promise<any[]> {
 
     const fontData = await response.arrayBuffer();
 
-    return [
+    const fonts = [
       {
         name: 'Noto Sans',
         data: fontData,
@@ -340,6 +516,11 @@ async function loadDefaultFonts(): Promise<any[]> {
         style: 'normal',
       },
     ];
+
+    // Cache the fonts
+    fontCache.set(cacheKey, fonts);
+
+    return fonts;
   } catch (error) {
     throw new Error(`Failed to load fonts: ${(error as Error).message}`);
   }

@@ -1,0 +1,229 @@
+# dsgn CLI - Quick Reference for AI Agents
+
+> Template-based CLI for generating images and videos using Tailwind CSS + Satori
+
+## Essential Commands
+
+### 1. Initialize Project
+```bash
+dsgn init
+```
+Creates `dsgn.json` config file. Run this first in new projects.
+
+### 2. Add Templates
+```bash
+dsgn add <template>   # From registry ('image' or 'video' default)
+```
+
+### 3. List Installed Templates
+```bash
+dsgn list
+```
+
+### 4. Render Images
+```bash
+# With inline props (JSON string)
+dsgn render banner-hero '{"title":"Hello World"}'
+
+# With props file
+dsgn render banner-hero props.json
+
+# Specify output path and format
+dsgn render banner-hero props.json --out output.png --format png
+
+# Supported formats: png (default), svg, webp, jpg, jpeg
+```
+
+### 5. Render Videos
+```bash
+# Requires ffmpeg installed
+dsgn render my-video '{"title":"Video Title"}'
+
+# With options
+dsgn render my-video props.json --preset fast --crf 23
+
+# Export frames only (no ffmpeg needed)
+dsgn render my-video props.json --frames-only
+
+# Keep frames after encoding
+dsgn render my-video props.json --keep-frames
+```
+
+### 6. Validate Templates
+```bash
+dsgn validate [template]  # Validate one or all templates
+```
+
+## Project Structure
+
+```
+project/
+├── dsgn.json           # Config (colors, fonts, paths)
+└── _dsgn/
+    ├── AGENTS.md       # This file
+    ├── templates/      # Installed templates
+    └── outputs/        # Generated files
+```
+
+## Template Types
+
+### Image Template
+**meta.json:**
+```json
+{
+  "name": "my-template",
+  "type": "image",
+  "size": { "width": 1200, "height": 630 },
+  "props": { "title": "string" }
+}
+```
+
+**template.tsx:**
+```tsx
+export default function Template({ title, tw }) {
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-primary')}>
+      <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
+    </div>
+  );
+}
+```
+
+### Video Template
+**meta.json:**
+```json
+{
+  "name": "my-video",
+  "type": "video",
+  "size": { "width": 1920, "height": 1080 },
+  "video": { "fps": 30, "duration": 3 },
+  "props": { "title": "string" }
+}
+```
+
+**template.tsx:**
+```tsx
+export default function VideoTemplate({ title, tw, progress }) {
+  const opacity = progress < 0.2 ? progress / 0.2 : 1;
+
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
+      <h1 style={{ ...tw('text-8xl font-bold text-white'), opacity }}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+## Template Helpers
+
+All templates receive these helper functions:
+
+```tsx
+export default function Template({
+  // User props
+  title,
+  subtitle,
+
+  // Built-in helpers
+  tw,        // Convert Tailwind classes to inline styles
+  qr,        // Generate QR code data URIs
+  image,     // Load images as data URIs
+  video,     // Load video frames (video templates only)
+  template,  // Embed other templates
+  config,    // Access dsgn.json config
+
+  // Video template props
+  frame,     // Current frame number (0, 1, 2, ...)
+  progress,  // Animation progress (0 to 1)
+}) {
+  return (
+    <div style={tw('flex w-full h-full')}>
+      {/* Your template code */}
+    </div>
+  );
+}
+```
+
+### Helper Examples
+
+**`tw()` - Tailwind to inline styles:**
+```tsx
+<div style={tw('flex items-center justify-center bg-primary text-white p-8')}>
+  <h1 style={tw('text-6xl font-bold')}>Title</h1>
+</div>
+```
+
+**`qr()` - Generate QR codes:**
+```tsx
+<img src={qr('https://example.com')} width={200} height={200} />
+```
+
+**`image()` - Embed images:**
+```tsx
+// Props: { background: "./bg.jpg" }
+<img src={image('background')} style={tw('w-full h-full')} />
+```
+
+**`video()` - Embed videos (auto-syncs to frame):**
+```tsx
+// Props: { background: "./video.mp4" }
+<img src={video('background')} style={tw('absolute inset-0')} />
+```
+
+**`template()` - Embed templates:**
+```tsx
+{template('banner-hero', { title: 'Nested', subtitle: 'Template' })}
+```
+
+## Common Workflows
+
+### Generate Image
+```bash
+dsgn init
+dsgn add banner-hero
+dsgn render banner-hero '{"title":"Hello","subtitle":"World"}'
+```
+
+### Generate Video
+```bash
+dsgn add my-video
+dsgn render my-video '{"title":"Amazing Video"}'  # Requires ffmpeg
+```
+
+### Use Custom Branding
+```bash
+dsgn init  # Detects tailwind.config.js automatically
+# Edit dsgn.json to customize colors/fonts
+dsgn add og-image
+dsgn render og-image '{"title":"My Page"}'
+```
+
+## Satori Limitations
+
+**Not Supported:**
+- Backdrop filters, 3D transforms, calc(), z-index
+
+**Workarounds:**
+- Pre-calculate values instead of calc()
+- Use DOM order instead of z-index
+
+**Fully Supported:**
+- Flexbox, colors, gradients, typography, spacing, borders, opacity, shadows, text-shadow, filters (blur, brightness, contrast, etc.)
+
+## Key Points for Agents
+
+1. Always run `dsgn init` first in new projects
+2. Check `dsgn list` to see available templates
+3. Video rendering requires ffmpeg (or use `--frames-only`)
+4. Image props are auto-detected (any prop ending in .jpg, .png, etc.)
+5. Video props are extracted at template FPS and cached
+6. Use `tw()` for all styling - it uses project's Tailwind config
+7. Templates use React/JSX but render to static images/videos
+8. Default output: `_dsgn/outputs/<template>.<format>`
+
+## Need Help?
+
+- Documentation: https://github.com/tomtev/dsgn
+- Issues: https://github.com/tomtev/dsgn/issues

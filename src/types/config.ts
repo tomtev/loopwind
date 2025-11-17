@@ -6,10 +6,19 @@ export interface DesignConfig {
 
   // Font families
   fonts?: {
-    sans?: string[];
-    serif?: string[];
-    mono?: string[];
-    [key: string]: string[] | undefined;
+    sans?: string[] | {
+      family: string[];
+      files?: Array<{ path: string; weight?: number; style?: string }>;
+    };
+    serif?: string[] | {
+      family: string[];
+      files?: Array<{ path: string; weight?: number; style?: string }>;
+    };
+    mono?: string[] | {
+      family: string[];
+      files?: Array<{ path: string; weight?: number; style?: string }>;
+    };
+    [key: string]: string[] | { family: string[]; files?: Array<{ path: string; weight?: number; style?: string }> } | undefined;
   };
 
   // Custom tokens
@@ -75,8 +84,9 @@ export const DEFAULT_CONFIG: DesignConfig = {
     'popover-foreground': '#09090b',
   },
   fonts: {
-    sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-    mono: ['JetBrains Mono', 'Courier New', 'monospace'],
+    sans: ['Noto Sans', 'system-ui', '-apple-system', 'sans-serif'],
+    serif: ['Georgia', 'serif'],
+    mono: ['Courier New', 'monospace'],
   },
   tokens: {
     borderRadius: {

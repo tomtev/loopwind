@@ -83,9 +83,49 @@ export function getTemplatePath(name: string): string {
 
 /**
  * Get the path to a template's main file (async version that respects config)
+ * Supports relative paths when relativeTo is provided:
+ * - './child' resolves relative to relativeTo directory
+ * - '../sibling' resolves relative to relativeTo parent directory
+ * - 'template-name' uses default template resolution
  */
-export async function getTemplatePathAsync(name: string): Promise<string> {
+export async function getTemplatePathAsync(name: string, relativeTo?: string): Promise<string> {
   const paths = await getResolvedPaths();
+
+  // Check if this is a relative path
+  const isRelativePath = name.startsWith('./') || name.startsWith('../');
+
+  if (isRelativePath && relativeTo) {
+    // Resolve relative to the provided template directory
+    const resolvedPath = path.resolve(path.dirname(relativeTo), name);
+
+    // Try template.tsx first
+    const templatePath = path.join(resolvedPath, 'template.tsx');
+
+    // Fallback to checking if the path itself is a .tsx file
+    const directPath = resolvedPath.endsWith('.tsx') ? resolvedPath : null;
+
+    // Fallback to {name}.tsx using the last segment of the path
+    const baseName = path.basename(resolvedPath);
+    const namedPath = path.join(resolvedPath, `${baseName}.tsx`);
+
+    // Check which one exists
+    try {
+      await fs.access(templatePath);
+      return templatePath;
+    } catch {
+      if (directPath) {
+        try {
+          await fs.access(directPath);
+          return directPath;
+        } catch {
+          // Continue to namedPath
+        }
+      }
+      return namedPath;
+    }
+  }
+
+  // Default behavior: resolve from templates directory
   const basePath = path.join(paths.templates, name);
 
   // Try template.tsx first (default templates use this naming)
@@ -105,10 +145,14 @@ export async function getTemplatePathAsync(name: string): Promise<string> {
 
 /**
  * Load template metadata from meta.json
+ * Supports relative paths when relativeTo is provided
  */
-export async function loadTemplateMeta(name: string): Promise<any> {
-  const paths = await getResolvedPaths();
-  const metaPath = path.join(paths.templates, name, 'meta.json');
+export async function loadTemplateMeta(name: string, relativeTo?: string): Promise<any> {
+  // Get the template path to determine where meta.json should be
+  const templatePath = await getTemplatePathAsync(name, relativeTo);
+  const templateDir = path.dirname(templatePath);
+  const metaPath = path.join(templateDir, 'meta.json');
+
   const content = await fs.readFile(metaPath, 'utf-8');
   return JSON.parse(content);
 }

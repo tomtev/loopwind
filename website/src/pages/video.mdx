@@ -1,0 +1,739 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: Video Rendering - dsgn
+description: Generate animated videos from React components
+---
+
+# Video Rendering
+
+Create animated videos programmatically using React components. Perfect for automated video generation, social media content, and dynamic animations.
+
+## Quick Start
+
+```bash
+# Render a video template with inline props
+dsgn render video-intro '{"title":"Welcome!"}' --out intro.mp4
+
+# With custom encoding
+dsgn render video-intro '{"title":"Welcome!"}' --preset ultrafast
+
+# Or use a props file
+dsgn render video-intro props.json --out intro.mp4
+```
+
+## Video Template Structure
+
+### Basic Template
+
+```tsx
+// video-intro.tsx
+export default function VideoIntro({ tw, title, frame, progress }) {
+  // Animate opacity based on progress
+  const titleOpacity = progress < 0.3 ? progress / 0.3 : 1;
+  
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700')}>
+      <h1 
+        style={{
+          ...tw('text-8xl font-bold text-white'),
+          opacity: titleOpacity
+        }}
+      >
+        {title}
+      </h1>
+      
+      {/* Show frame counter */}
+      <div style={tw('absolute bottom-10 right-10 text-white text-sm')}>
+        Frame: {frame}
+      </div>
+    </div>
+  );
+}
+```
+
+### Metadata (meta.json)
+
+```json
+{
+  "name": "video-intro",
+  "type": "video",
+  "description": "Animated intro with fade-in title",
+  "size": {
+    "width": 1920,
+    "height": 1080
+  },
+  "video": {
+    "fps": 30,
+    "duration": 3
+  },
+  "props": {
+    "title": "string"
+  }
+}
+```
+
+### Props File
+
+```json
+{
+  "title": "Welcome!"
+}
+```
+
+## Video-Specific Props
+
+Every video template receives these additional props:
+
+### `frame`
+Current frame number (0 to totalFrames - 1)
+
+```tsx
+export default function MyVideo({ frame }) {
+  // Frame 0, 1, 2, 3, ... 89 (for 3s @ 30fps)
+  return <div>Frame: {frame}</div>;
+}
+```
+
+### `progress`
+Animation progress from 0 to 1
+
+```tsx
+export default function MyVideo({ progress }) {
+  // 0.0 at start, 0.5 at middle, 1.0 at end
+  const x = progress * 100; // Move from 0 to 100
+  
+  return (
+    <div style={{ transform: `translateX(${x}px)` }}>
+      Moving element
+    </div>
+  );
+}
+```
+
+## Animation Patterns
+
+### Fade In/Out
+
+```tsx
+export default function FadeVideo({ progress, title, tw }) {
+  // Fade in first 20%, stay visible, fade out last 20%
+  let opacity = 1;
+  if (progress < 0.2) {
+    opacity = progress / 0.2;
+  } else if (progress > 0.8) {
+    opacity = (1 - progress) / 0.2;
+  }
+  
+  return (
+    <h1 style={{ ...tw('text-6xl font-bold'), opacity }}>
+      {title}
+    </h1>
+  );
+}
+```
+
+### Slide In
+
+```tsx
+export default function SlideVideo({ progress, tw }) {
+  // Slide in from left
+  const x = -100 + (progress * 100); // -100 to 0
+  
+  return (
+    <div style={{ 
+      ...tw('text-4xl font-bold'),
+      transform: `translateX(${x}%)`
+    }}>
+      Sliding Text
+    </div>
+  );
+}
+```
+
+### Scale Animation
+
+```tsx
+export default function ScaleVideo({ progress, tw }) {
+  // Scale from 0 to 1
+  const scale = progress;
+  
+  return (
+    <div style={{ 
+      ...tw('text-6xl font-bold'),
+      transform: `scale(${scale})`
+    }}>
+      Growing Text
+    </div>
+  );
+}
+```
+
+### Rotation
+
+```tsx
+export default function RotateVideo({ progress, tw }) {
+  // Rotate 360 degrees
+  const rotation = progress * 360;
+  
+  return (
+    <div style={{ 
+      ...tw('w-32 h-32 bg-blue-500 rounded-lg'),
+      transform: `rotate(${rotation}deg)`
+    }}>
+    </div>
+  );
+}
+```
+
+### Easing Functions
+
+Create smooth animations with easing:
+
+```tsx
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+export default function EasedVideo({ progress, tw }) {
+  const easedProgress = easeOutCubic(progress);
+  const x = easedProgress * 100;
+  
+  return (
+    <div style={{ transform: `translateX(${x}px)` }}>
+      Smooth animation
+    </div>
+  );
+}
+```
+
+## Embedding Videos
+
+Use the `video()` helper to embed video backgrounds that auto-sync with your animation.
+
+### Basic Usage
+
+```tsx
+export default function VideoOverlay({ tw, video, title, background }) {
+  return (
+    <div style={tw('relative w-full h-full')}>
+      {/* Background video - automatically synced to current frame */}
+      <img 
+        src={video(background)} 
+        style={tw('absolute inset-0 w-full h-full object-cover')}
+      />
+      
+      {/* Text overlay */}
+      <div style={tw('relative z-10 flex items-center justify-center w-full h-full')}>
+        <h1 style={tw('text-7xl font-bold text-white drop-shadow-lg')}>
+          {title}
+        </h1>
+      </div>
+    </div>
+  );
+}
+```
+
+**Props:**
+```json
+{
+  "title": "Amazing Video",
+  "background": "./footage/background.mp4"
+}
+```
+
+### How Video Sync Works
+
+1. **First pass**: Template calls `video()` to register needed videos
+2. **Pre-processing**: dsgn extracts all frames at template's FPS
+3. **Rendering**: Each frame uses the corresponding video frame
+4. **Caching**: Frames are cached in memory for fast access
+
+### Animated Overlay Example
+
+```tsx
+export default function VideoWithText({ tw, video, frame, progress, title, clip }) {
+  // Fade in title
+  const titleOpacity = progress < 0.2 ? progress / 0.2 : 1;
+  
+  return (
+    <div style={tw('relative w-full h-full')}>
+      {/* Synced video background */}
+      <img 
+        src={video(clip)} 
+        style={tw('absolute inset-0 w-full h-full object-cover')}
+      />
+      
+      {/* Dark overlay */}
+      <div style={tw('absolute inset-0 bg-black/40')} />
+      
+      {/* Animated title */}
+      <div style={tw('relative z-10 flex items-center justify-center w-full h-full')}>
+        <h1 
+          style={{
+            ...tw('text-8xl font-bold text-white text-center'),
+            opacity: titleOpacity
+          }}
+        >
+          {title}
+        </h1>
+      </div>
+      
+      {/* Frame counter */}
+      <div style={tw('absolute bottom-4 right-4 text-white text-sm bg-black/50 px-3 py-1 rounded')}>
+        {frame} / {Math.floor(3 * 30)}
+      </div>
+    </div>
+  );
+}
+```
+
+## Combining Videos and Images
+
+Use both `video()` and `image()` helpers together to create rich, branded video content.
+
+### Video Background with Logo
+
+```tsx
+export default function BrandedVideo({ tw, video, image, progress, background, logo, title }) {
+  // Logo slides in from top
+  const logoY = progress < 0.3 ? -100 + (progress / 0.3) * 100 : 0;
+  // Title fades in after logo
+  const titleOpacity = progress > 0.3 ? Math.min((progress - 0.3) / 0.3, 1) : 0;
+  
+  return (
+    <div style={tw('relative w-full h-full')}>
+      {/* Video background */}
+      <img 
+        src={video(background)} 
+        style={tw('absolute inset-0 w-full h-full object-cover')}
+      />
+      
+      {/* Gradient overlay */}
+      <div style={tw('absolute inset-0 bg-gradient-to-t from-black/80 to-transparent')} />
+      
+      {/* Animated logo */}
+      <div 
+        style={{
+          ...tw('absolute top-12 left-12'),
+          transform: `translateY(${logoY}px)`
+        }}
+      >
+        <img 
+          src={image(logo)} 
+          style={tw('h-16 w-auto')}
+        />
+      </div>
+      
+      {/* Animated title */}
+      <div style={tw('absolute bottom-20 left-12 right-12')}>
+        <h1 
+          style={{
+            ...tw('text-7xl font-bold text-white'),
+            opacity: titleOpacity
+          }}
+        >
+          {title}
+        </h1>
+      </div>
+    </div>
+  );
+}
+```
+
+**Props:**
+```json
+{
+  "title": "Introducing Our New Product",
+  "background": "./footage/product-demo.mp4",
+  "logo": "./images/company-logo.png"
+}
+```
+
+### Multi-Element Video Composition
+
+```tsx
+export default function ProductShowcase({ 
+  tw, 
+  video, 
+  image, 
+  progress, 
+  backgroundVideo,
+  productImage,
+  badge,
+  title,
+  price 
+}) {
+  // Product image zooms in
+  const scale = 0.8 + (Math.min(progress / 0.5, 1) * 0.2); // 0.8 to 1.0
+  
+  // Badge rotates in
+  const badgeRotation = progress < 0.4 ? (progress / 0.4) * 360 : 360;
+  const badgeOpacity = Math.min(progress / 0.4, 1);
+  
+  // Price slides up
+  const priceY = progress > 0.6 ? (1 - Math.min((progress - 0.6) / 0.4, 1)) * 50 : 50;
+  
+  return (
+    <div style={tw('relative w-full h-full bg-white')}>
+      {/* Video background (blurred) */}
+      <div style={tw('absolute inset-0 overflow-hidden')}>
+        <img 
+          src={video(backgroundVideo)} 
+          style={{
+            ...tw('w-full h-full object-cover'),
+            filter: 'blur(20px)',
+            transform: 'scale(1.1)' // Prevent blur edge artifacts
+          }}
+        />
+        <div style={tw('absolute inset-0 bg-white/50')} />
+      </div>
+      
+      {/* Main product image */}
+      <div style={tw('relative z-10 flex items-center justify-center w-full h-full p-20')}>
+        <div style={{ transform: `scale(${scale})` }}>
+          <img 
+            src={image(productImage)} 
+            style={tw('w-96 h-96 object-contain drop-shadow-2xl')}
+          />
+        </div>
+      </div>
+      
+      {/* Animated badge */}
+      <div 
+        style={{
+          ...tw('absolute top-20 right-20'),
+          opacity: badgeOpacity,
+          transform: `rotate(${badgeRotation}deg)`
+        }}
+      >
+        <img 
+          src={image(badge)} 
+          style={tw('w-32 h-32')}
+        />
+      </div>
+      
+      {/* Title */}
+      <div style={tw('absolute top-20 left-20')}>
+        <h2 style={tw('text-5xl font-bold text-gray-900')}>
+          {title}
+        </h2>
+      </div>
+      
+      {/* Animated price */}
+      <div 
+        style={{
+          ...tw('absolute bottom-20 left-20'),
+          transform: `translateY(${priceY}px)`
+        }}
+      >
+        <div style={tw('text-6xl font-black text-blue-600')}>
+          ${price}
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
+**Props:**
+```json
+{
+  "title": "Premium Headphones",
+  "price": "299",
+  "backgroundVideo": "./footage/studio-background.mp4",
+  "productImage": "./images/headphones.png",
+  "badge": "./images/new-badge.png"
+}
+```
+
+### Video with Multiple Image Overlays
+
+```tsx
+export default function TutorialVideo({ 
+  tw, 
+  video, 
+  image, 
+  progress, 
+  frame,
+  screencast,
+  avatar,
+  logo,
+  instructor,
+  lesson
+}) {
+  // Avatar pulses
+  const avatarScale = 1 + Math.sin(frame * 0.2) * 0.05;
+  
+  // Logo stays visible
+  const logoOpacity = 1;
+  
+  return (
+    <div style={tw('relative w-full h-full bg-gray-900')}>
+      {/* Main screencast video */}
+      <img 
+        src={video(screencast)} 
+        style={tw('absolute inset-0 w-full h-full object-contain')}
+      />
+      
+      {/* Company logo (top left) */}
+      <div style={{
+        ...tw('absolute top-8 left-8'),
+        opacity: logoOpacity
+      }}>
+        <img 
+          src={image(logo)} 
+          style={tw('h-12 w-auto')}
+        />
+      </div>
+      
+      {/* Instructor avatar (bottom right) */}
+      <div style={tw('absolute bottom-8 right-8')}>
+        <div 
+          style={{
+            ...tw('relative'),
+            transform: `scale(${avatarScale})`
+          }}
+        >
+          <img 
+            src={image(avatar)} 
+            style={tw('w-24 h-24 rounded-full border-4 border-blue-500')}
+          />
+          {/* Red recording dot */}
+          <div style={tw('absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full animate-pulse')} />
+        </div>
+      </div>
+      
+      {/* Lesson info overlay */}
+      <div style={tw('absolute bottom-8 left-8 bg-black/80 backdrop-blur px-6 py-4 rounded-lg')}>
+        <p style={tw('text-sm text-gray-400')}>Instructor</p>
+        <p style={tw('text-xl font-bold text-white mb-2')}>{instructor}</p>
+        <p style={tw('text-sm text-blue-400')}>{lesson}</p>
+      </div>
+    </div>
+  );
+}
+```
+
+**Props:**
+```json
+{
+  "instructor": "Sarah Johnson",
+  "lesson": "Lesson 3: Advanced Techniques",
+  "screencast": "./footage/screen-recording.mp4",
+  "avatar": "./images/instructor.jpg",
+  "logo": "./images/course-logo.png"
+}
+```
+
+### Supported Formats
+
+**Video formats** (via `video()` helper):
+- ✅ MP4 (`.mp4`)
+- ✅ MOV (`.mov`)
+- ✅ WebM (`.webm`)
+- ✅ AVI (`.avi`)
+
+**Image formats** (via `image()` helper):
+- ✅ JPEG (`.jpg`, `.jpeg`)
+- ✅ PNG (`.png`) - with transparency
+- ✅ GIF (`.gif`)
+- ✅ WebP (`.webp`)
+- ✅ SVG (`.svg`)
+
+### Best Practices
+
+1. **Pre-optimize assets**: Resize images and videos to match your output resolution
+2. **Use PNG for logos**: Transparency works perfectly with video backgrounds
+3. **Match frame rates**: If possible, use videos with the same FPS as your template
+4. **Consider file sizes**: Large videos take longer to process
+5. **Test opacity**: Ensure overlays are visible against video backgrounds
+
+## FPS and Duration
+
+### Common Frame Rates
+
+```json
+{
+  "video": {
+    "fps": 24,      // Film standard
+    "duration": 5
+  }
+}
+```
+
+```json
+{
+  "video": {
+    "fps": 30,      // YouTube/web standard
+    "duration": 3
+  }
+}
+```
+
+```json
+{
+  "video": {
+    "fps": 60,      // Smooth animations
+    "duration": 2
+  }
+}
+```
+
+**Total frames = fps × duration**
+- 24fps × 5s = 120 frames
+- 30fps × 3s = 90 frames
+- 60fps × 2s = 120 frames
+
+### Choosing FPS
+
+- **24fps**: Cinematic look, smaller files
+- **30fps**: Standard web video, good balance
+- **60fps**: Smooth animations, larger files
+
+## Encoding Options
+
+### Default (Balanced)
+
+```bash
+dsgn render video-intro '{"title":"Welcome"}'
+```
+
+Uses H.264 codec with good quality/size balance.
+
+### Fast Encoding
+
+```bash
+dsgn render video-intro '{"title":"Welcome"}' --preset ultrafast
+```
+
+Faster encoding, slightly larger files. Good for previews.
+
+### High Quality
+
+```bash
+dsgn render video-intro '{"title":"Welcome"}' --preset slow
+```
+
+Better compression, slower encoding. Good for final output.
+
+## Performance
+
+### Rendering Speed
+
+On an M1 Mac:
+- **30fps, 3s video** (90 frames): ~15-20 seconds
+- **60fps, 3s video** (180 frames): ~30-40 seconds
+
+Speed depends on:
+- Template complexity
+- Image/video embedding
+- CPU performance
+- Frame count
+
+### Optimization Tips
+
+1. **Lower FPS for previews**: Test at 15fps, render final at 30fps
+2. **Shorter duration**: Preview with 1s, expand for final
+3. **Simplify templates**: Complex layouts take longer
+4. **Pre-optimize media**: Resize images/videos before embedding
+
+### Memory Usage
+
+Video frames are cached in memory during rendering:
+- **1920x1080 @ 30fps for 3s**: ~500MB RAM
+- **1920x1080 @ 60fps for 5s**: ~1.7GB RAM
+
+For long videos, consider rendering in segments.
+
+## Common Video Templates
+
+### Social Media Intro
+
+```tsx
+export default function SocialIntro({ tw, progress, brand, tagline }) {
+  const logoScale = progress < 0.4 ? progress / 0.4 : 1;
+  const taglineOpacity = progress > 0.5 ? (progress - 0.5) / 0.5 : 0;
+  
+  return (
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-pink-500 to-purple-600')}>
+      <h1 
+        style={{
+          ...tw('text-9xl font-black text-white mb-8'),
+          transform: `scale(${logoScale})`
+        }}
+      >
+        {brand}
+      </h1>
+      
+      <p 
+        style={{
+          ...tw('text-3xl text-white'),
+          opacity: taglineOpacity
+        }}
+      >
+        {tagline}
+      </p>
+    </div>
+  );
+}
+```
+
+### Progress Bar Animation
+
+```tsx
+export default function ProgressVideo({ tw, progress, title, subtitle }) {
+  return (
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gray-900 p-12')}>
+      <h2 style={tw('text-5xl font-bold text-white mb-12')}>
+        {title}
+      </h2>
+      
+      {/* Progress bar */}
+      <div style={tw('w-full max-w-2xl h-4 bg-gray-700 rounded-full overflow-hidden')}>
+        <div 
+          style={{
+            ...tw('h-full bg-gradient-to-r from-blue-500 to-green-500'),
+            width: `${progress * 100}%`
+          }}
+        />
+      </div>
+      
+      <p style={tw('text-2xl text-gray-400 mt-8')}>
+        {subtitle}
+      </p>
+    </div>
+  );
+}
+```
+
+### Countdown Timer
+
+```tsx
+export default function CountdownVideo({ tw, frame, message }) {
+  const fps = 30;
+  const secondsRemaining = Math.ceil((90 - frame) / fps); // 3s countdown
+  
+  return (
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-black')}>
+      <div style={tw('text-[200px] font-black text-white')}>
+        {secondsRemaining}
+      </div>
+      <p style={tw('text-3xl text-gray-400 mt-8')}>
+        {message}
+      </p>
+    </div>
+  );
+}
+```
+
+## Output Format
+
+Videos are always rendered as MP4 (H.264 codec) for maximum compatibility.
+
+## Next Steps
+
+- [Learn about Image Rendering](/images)
+- [QR Codes and Template Composition](/helpers)
+- [Styling with Tailwind & shadcn/ui](/styling)
+- [Custom Fonts in Videos](/fonts)
+

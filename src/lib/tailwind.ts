@@ -253,6 +253,82 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'shadow-2xl': { boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.25)' },
   'shadow-inner': { boxShadow: 'inset 0 2px 4px 0 rgb(0 0 0 / 0.05)' },
   'shadow-none': { boxShadow: 'none' },
+
+  // Text Shadow
+  'text-shadow-sm': { textShadow: '0 1px 2px rgb(0 0 0 / 0.5)' },
+  'text-shadow': { textShadow: '0 2px 4px rgb(0 0 0 / 0.5)' },
+  'text-shadow-md': { textShadow: '0 4px 8px rgb(0 0 0 / 0.5)' },
+  'text-shadow-lg': { textShadow: '0 8px 16px rgb(0 0 0 / 0.5)' },
+  'text-shadow-xl': { textShadow: '0 12px 24px rgb(0 0 0 / 0.5)' },
+  'text-shadow-none': { textShadow: 'none' },
+
+  // Drop Shadow (filter-based)
+  'drop-shadow-sm': { filter: 'drop-shadow(0 1px 1px rgb(0 0 0 / 0.05))' },
+  'drop-shadow': { filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.1)) drop-shadow(0 1px 1px rgb(0 0 0 / 0.06))' },
+  'drop-shadow-md': { filter: 'drop-shadow(0 4px 3px rgb(0 0 0 / 0.07)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.06))' },
+  'drop-shadow-lg': { filter: 'drop-shadow(0 10px 8px rgb(0 0 0 / 0.04)) drop-shadow(0 4px 3px rgb(0 0 0 / 0.1))' },
+  'drop-shadow-xl': { filter: 'drop-shadow(0 20px 13px rgb(0 0 0 / 0.03)) drop-shadow(0 8px 5px rgb(0 0 0 / 0.08))' },
+  'drop-shadow-2xl': { filter: 'drop-shadow(0 25px 25px rgb(0 0 0 / 0.15))' },
+  'drop-shadow-none': { filter: 'drop-shadow(0 0 #0000)' },
+
+  // Blur
+  'blur-none': { filter: 'blur(0)' },
+  'blur-sm': { filter: 'blur(4px)' },
+  'blur': { filter: 'blur(8px)' },
+  'blur-md': { filter: 'blur(12px)' },
+  'blur-lg': { filter: 'blur(16px)' },
+  'blur-xl': { filter: 'blur(24px)' },
+  'blur-2xl': { filter: 'blur(40px)' },
+  'blur-3xl': { filter: 'blur(64px)' },
+
+  // Brightness
+  'brightness-0': { filter: 'brightness(0)' },
+  'brightness-50': { filter: 'brightness(.5)' },
+  'brightness-75': { filter: 'brightness(.75)' },
+  'brightness-90': { filter: 'brightness(.9)' },
+  'brightness-95': { filter: 'brightness(.95)' },
+  'brightness-100': { filter: 'brightness(1)' },
+  'brightness-105': { filter: 'brightness(1.05)' },
+  'brightness-110': { filter: 'brightness(1.1)' },
+  'brightness-125': { filter: 'brightness(1.25)' },
+  'brightness-150': { filter: 'brightness(1.5)' },
+  'brightness-200': { filter: 'brightness(2)' },
+
+  // Contrast
+  'contrast-0': { filter: 'contrast(0)' },
+  'contrast-50': { filter: 'contrast(.5)' },
+  'contrast-75': { filter: 'contrast(.75)' },
+  'contrast-100': { filter: 'contrast(1)' },
+  'contrast-125': { filter: 'contrast(1.25)' },
+  'contrast-150': { filter: 'contrast(1.5)' },
+  'contrast-200': { filter: 'contrast(2)' },
+
+  // Grayscale
+  'grayscale-0': { filter: 'grayscale(0)' },
+  'grayscale': { filter: 'grayscale(100%)' },
+
+  // Invert
+  'invert-0': { filter: 'invert(0)' },
+  'invert': { filter: 'invert(100%)' },
+
+  // Sepia
+  'sepia-0': { filter: 'sepia(0)' },
+  'sepia': { filter: 'sepia(100%)' },
+
+  // Saturate
+  'saturate-0': { filter: 'saturate(0)' },
+  'saturate-50': { filter: 'saturate(.5)' },
+  'saturate-100': { filter: 'saturate(1)' },
+  'saturate-150': { filter: 'saturate(1.5)' },
+  'saturate-200': { filter: 'saturate(2)' },
+
+  // Hue Rotate
+  'hue-rotate-0': { filter: 'hue-rotate(0deg)' },
+  'hue-rotate-15': { filter: 'hue-rotate(15deg)' },
+  'hue-rotate-30': { filter: 'hue-rotate(30deg)' },
+  'hue-rotate-60': { filter: 'hue-rotate(60deg)' },
+  'hue-rotate-90': { filter: 'hue-rotate(90deg)' },
+  'hue-rotate-180': { filter: 'hue-rotate(180deg)' },
 };
 
 // Spacing map (margin, padding)
@@ -537,6 +613,37 @@ function parseClass(
     }
   }
 
+  // Parse font family
+  const fontFamilyMatch = className.match(/^font-(sans|serif|mono)$/);
+  if (fontFamilyMatch) {
+    const fontType = fontFamilyMatch[1];
+
+    // Try to get font from dsgnConfig
+    if (dsgnConfig?.fonts?.[fontType]) {
+      const fontDef = dsgnConfig.fonts[fontType];
+
+      // Handle both formats: string[] or { family: string[], files: [...] }
+      let fontFamily: string;
+      if (Array.isArray(fontDef)) {
+        fontFamily = fontDef.join(', ');
+      } else if (typeof fontDef === 'object' && fontDef.family) {
+        fontFamily = fontDef.family.join(', ');
+      } else {
+        fontFamily = String(fontDef);
+      }
+
+      return { fontFamily };
+    }
+
+    // Fallback to system defaults
+    const fallbacks: Record<string, string> = {
+      'sans': 'system-ui, -apple-system, sans-serif',
+      'serif': 'Georgia, serif',
+      'mono': 'monospace',
+    };
+    return { fontFamily: fallbacks[fontType] };
+  }
+
   // Parse colors with optional opacity modifier (e.g., bg-primary/50, text-muted/80)
   const bgMatch = className.match(/^bg-([\w-]+)(?:\/(\d+))?$/);
   if (bgMatch) {
@@ -695,6 +802,7 @@ export function tw(
   let styles: CSSProperties = {};
   let gradientData: any = {};
   let transforms: string[] = [];
+  let filters: string[] = [];
   let opacityModifiers: any = {};
 
   for (const className of classArray) {
@@ -712,6 +820,9 @@ export function tw(
     } else if (parsed.transform) {
       // Collect transforms to combine them later
       transforms.push(parsed.transform);
+    } else if (parsed.filter) {
+      // Collect filters to combine them later
+      filters.push(parsed.filter);
     } else if (parsed.__bgOpacity !== undefined) {
       opacityModifiers.bg = parsed.__bgOpacity;
     } else if (parsed.__textOpacity !== undefined) {
@@ -751,6 +862,11 @@ export function tw(
   // Combine multiple transforms
   if (transforms.length > 0) {
     styles.transform = transforms.join(' ');
+  }
+
+  // Combine multiple filters
+  if (filters.length > 0) {
+    styles.filter = filters.join(' ');
   }
 
   // Apply opacity modifiers

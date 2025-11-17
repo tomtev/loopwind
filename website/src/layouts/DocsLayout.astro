@@ -1,0 +1,84 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const currentPath = Astro.url.pathname;
+const showHero = currentPath === '/';
+
+const navigation = [
+  { title: 'Getting Started', href: '/' },
+  { title: 'Templates', href: '/templates' },
+  { title: 'Images', href: '/images' },
+  { title: 'Video', href: '/video' },
+  { title: 'Helpers', href: '/helpers' },
+  { title: 'Styling', href: '/styling' },
+  { title: 'Fonts', href: '/fonts' },
+  { title: 'AI Agents', href: '/agents' },
+  { title: 'llm.txt', href: '/llm.txt' },
+];
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="min-h-screen">
+    <!-- Sidebar -->
+    <aside class="fixed top-0 left-0 h-screen w-64 border-r border-border bg-card overflow-y-auto z-10">
+      <div class="p-6">
+        <a href="/" class="block mb-8 no-underline">
+          <h1 class="text-3xl font-bold bg-gradient-to-r from-[var(--color-brand-from)] to-[var(--color-brand-to)] bg-clip-text text-transparent">
+            _dsgn
+          </h1>
+        </a>
+        <nav>
+          <ul class="space-y-1">
+            {navigation.map(item => (
+              <li>
+                <a 
+                  href={item.href}
+                  class={`block px-3 py-2 rounded-md text-sm transition-colors no-underline ${
+                    currentPath === item.href 
+                      ? 'bg-accent text-accent-foreground font-medium' 
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
+                  }`}
+                >
+                  {item.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="ml-64">
+      {showHero && <Hero />}
+      
+      <div class={showHero ? "p-12 pt-0" : "p-12"}>
+        <article class={showHero ? "home-prose prose-invert max-w-4xl" : "prose prose-invert max-w-4xl"}>
+          <slot />
+        </article>
+      </div>
+    </main>
+  </div>
+</BaseLayout>
+
+<style>
+  /* Mobile responsive styles */
+  @media (max-width: 768px) {
+    aside {
+      display: none;
+    }
+    
+    main {
+      margin-left: 0;
+      padding: 1.5rem;
+    }
+  }
+</style>
+

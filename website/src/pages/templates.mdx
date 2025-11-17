@@ -1,0 +1,159 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: Installing Templates - dsgn
+description: Learn how to install templates from different sources
+---
+
+# Installing Templates from Different Sources
+
+## Overview
+
+dsgn supports installing templates from multiple sources:
+
+1. **Official Registry** (default)
+2. **Direct URLs**
+3. **GitHub Repositories**
+4. **Local Filesystem**
+
+## 1. Official Registry (Default)
+
+Install templates from the official dsgn registry at `https://dsgncli.com/r`
+
+```bash
+dsgn add banner-hero
+dsgn add product-card
+dsgn add social-og-image
+```
+
+**How it works:**
+- Fetches from: `https://dsgncli.com/r/banner-hero`
+- Returns JSON with template files
+- Installs to: `_dsgn/templates/banner-hero/`
+
+### Custom Registry
+
+Use a different registry:
+
+```bash
+dsgn add banner-hero --registry https://my-registry.com/templates
+```
+
+## 2. Direct URLs
+
+Install a template from any publicly accessible URL:
+
+```bash
+dsgn add https://example.com/templates/my-template.json
+dsgn add https://cdn.example.com/templates/awesome-banner.json
+```
+
+**Requirements:**
+- URL must return JSON in the registry template format
+- Must be publicly accessible (no authentication)
+
+**Example template JSON:**
+
+```json
+{
+  "name": "my-template",
+  "version": "1.0.0",
+  "description": "My custom template",
+  "files": [
+    {
+      "path": "my-template.tsx",
+      "content": "import React from 'react';\n\nexport default function..."
+    },
+    {
+      "path": "meta.json",
+      "content": "{\"name\":\"my-template\"...}"
+    }
+  ]
+}
+```
+
+## 3. GitHub Repositories
+
+Install templates directly from GitHub repos:
+
+```bash
+# From a GitHub repo (looks for template.json in repo root)
+dsgn add github:username/repo
+
+# From a specific path in the repo
+dsgn add github:username/repo/templates/banner-hero
+
+# From an organization
+dsgn add github:myorg/design-templates/social-media/og-image
+```
+
+**How it works:**
+1. Detects `github:` prefix
+2. Converts to raw GitHub URL
+3. Fetches `template.json` (or `meta.json` + template file)
+4. Downloads all referenced files
+5. Installs locally
+
+**Template structure on GitHub:**
+
+Option A: Single template.json (self-contained)
+```
+username/repo/
+└── template.json  # Contains all files inline
+```
+
+Option B: Separate files
+```
+username/repo/
+├── meta.json
+├── banner-hero.tsx
+└── fonts/
+    └── Inter-Bold.woff
+```
+
+## 4. Local Filesystem
+
+Install templates from your local filesystem:
+
+```bash
+# Relative path
+dsgn add ./my-templates/banner-hero
+dsgn add ../shared-templates/product-card
+
+# Absolute path
+dsgn add /Users/you/templates/social-card
+```
+
+**Use cases:**
+- Development and testing
+- Private templates
+- Shared team templates (monorepo)
+- Before publishing to registry
+
+## Template Installation Directory
+
+Templates are installed to `_dsgn/templates/<template-name>/` by default.
+
+Customize this in `dsgn.json`:
+
+```json
+{
+  "templatesDir": "my-custom-templates"
+}
+```
+
+## Benefits of Local Installation
+
+- **Version Control**: Templates are part of your project
+- **Offline**: Works without internet once installed
+- **Team Sharing**: Everyone on the team has the same templates
+- **Customization**: Fork and modify templates per project
+- **Consistency**: Different projects can use different template versions
+
+## Next Steps
+
+- [Learn about Helpers](/helpers)
+- [Styling with Tailwind & shadcn/ui](/styling)
+- [Custom Fonts](/fonts)
+- [Image Rendering](/images)
+- [Video Rendering](/video)
+
