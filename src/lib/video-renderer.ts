@@ -2,19 +2,9 @@ import { renderToSVG, renderToPNG, renderToJPEG } from './renderer.js';
 import { loadTemplateMeta } from './utils.js';
 import fs from 'fs/promises';
 import path from 'path';
-import { spawn } from 'child_process';
 import type { TemplateProps } from '../types/template.js';
-
-/**
- * Check if ffmpeg is installed
- */
-export async function checkFFmpegInstalled(): Promise<boolean> {
-  return new Promise((resolve) => {
-    const ffmpeg = spawn('ffmpeg', ['-version']);
-    ffmpeg.on('error', () => resolve(false));
-    ffmpeg.on('close', (code) => resolve(code === 0));
-  });
-}
+import HME from 'h264-mp4-encoder';
+import sharp from 'sharp';
 
 /**
  * Render video frames to a directory
@@ -157,132 +147,121 @@ export async function renderVideoFrames(
 }
 
 /**
- * Convert frames directory to video using ffmpeg
+ * Encode SVG frames to MP4 using h264-mp4-encoder (WASM, no ffmpeg required)
  */
-export async function framesToVideo(
-  framesDir: string,
+export async function encodeFramesToVideo(
+  svgs: string[],
   outputPath: string,
   options: {
     fps: number;
-    format?: 'png' | 'svg' | 'jpeg' | 'jpg';
-    preset?: 'ultrafast' | 'fast' | 'medium' | 'slow';
-    crf?: number;
-    onProgress?: (percent: number) => void;
+    width: number;
+    height: number;
+    quality?: number;
+    onProgress?: (frame: number) => void;
   }
 ): Promise<void> {
-  const { fps, format = 'png', preset = 'fast', crf = 23, onProgress } = options;
+  const { fps, width, height, quality = 23, onProgress } = options;
 
-  return new Promise((resolve, reject) => {
-    const args = [
-      '-y', // Overwrite output
-      '-framerate', String(fps),
-      '-i', path.join(framesDir, `frame-%04d.${format}`),
-      '-c:v', 'libx264',
-      '-preset', preset,
-      '-crf', String(crf),
-      '-pix_fmt', 'yuv420p',
-      outputPath,
-    ];
+  // Create encoder
+  const encoder = await HME.createH264MP4Encoder();
+  encoder.width = width;
+  encoder.height = height;
+  encoder.frameRate = fps;
+  encoder.quantizationParameter = quality; // 0-51, lower = better quality (default: 33)
+  encoder.initialize();
 
-    const ffmpeg = spawn('ffmpeg', args);
+  // Convert each SVG to RGBA and encode
+  for (let i = 0; i < svgs.length; i++) {
+    // Convert SVG to RGBA using Sharp (much faster than Resvg!)
+    const { data } = await sharp(Buffer.from(svgs[i]))
+      .resize(width, height, { fit: 'fill' })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
 
-    let stderr = '';
+    // Add frame to encoder
+    encoder.addFrameRgba(data);
 
-    ffmpeg.stderr.on('data', (data) => {
-      stderr += data.toString();
+    if (onProgress) {
+      onProgress(i + 1);
+    }
+  }
 
-      // Parse progress from ffmpeg output
-      const match = stderr.match(/frame=\s*(\d+)/);
-      if (match && onProgress) {
-        const currentFrame = parseInt(match[1], 10);
-        // We don't know total frames here, so can't calculate exact percent
-        // This is just a progress indicator
-        onProgress(currentFrame);
-      }
-    });
+  // Finalize encoding
+  encoder.finalize();
 
-    ffmpeg.on('error', (err) => {
-      reject(new Error(`Failed to spawn ffmpeg: ${err.message}`));
-    });
+  // Write output file
+  const uint8Array = encoder.FS.readFile(encoder.outputFilename);
+  await fs.writeFile(outputPath, uint8Array);
 
-    ffmpeg.on('close', (code) => {
-      if (code === 0) {
-        resolve();
-      } else {
-        reject(new Error(`ffmpeg exited with code ${code}\n${stderr}`));
-      }
-    });
-  });
+  // Cleanup
+  encoder.delete();
 }
 
 /**
- * Render a video template to MP4
+ * Render a video template to MP4 using WASM encoder (works everywhere, no ffmpeg!)
  */
 export async function renderVideo(
   templateName: string,
   props: TemplateProps,
   outputPath: string,
   options: {
-    framesDir?: string;
-    keepFrames?: boolean;
-    preset?: 'ultrafast' | 'fast' | 'medium' | 'slow';
-    crf?: number;
-    onFrameProgress?: (frame: number, total: number, phase?: 'svg' | 'convert') => void;
-    onEncodeProgress?: (percent: number) => void;
+    quality?: number;
+    onFrameProgress?: (frame: number, total: number, phase?: 'svg' | 'encode') => void;
   } = {}
 ): Promise<void> {
-  const {
-    framesDir: customFramesDir,
-    keepFrames = false,
-    preset = 'fast',
-    crf = 23,
-    onFrameProgress,
-    onEncodeProgress,
-  } = options;
+  const { quality = 23, onFrameProgress } = options;
 
-  // Check ffmpeg availability
-  const hasFFmpeg = await checkFFmpegInstalled();
-  if (!hasFFmpeg) {
-    throw new Error(
-      'Video rendering requires FFmpeg. Install it:\n' +
-      '  macOS:   brew install ffmpeg\n' +
-      '  Ubuntu:  apt-get install ffmpeg\n' +
-      '  Windows: choco install ffmpeg\n\n' +
-      'Or render frames only with: --frames-only'
+  // Load template metadata
+  const meta = await loadTemplateMeta(templateName);
+
+  if (meta.type !== 'video') {
+    throw new Error(`Template "${templateName}" is not a video template (type: ${meta.type || 'image'})`);
+  }
+
+  if (!meta.video) {
+    throw new Error(`Template "${templateName}" is missing video metadata`);
+  }
+
+  const { fps, duration } = meta.video;
+  const totalFrames = Math.floor(fps * duration);
+  const { width, height } = meta.size;
+
+  // Phase 1: Generate all SVGs (very fast)
+  if (onFrameProgress) {
+    onFrameProgress(0, totalFrames, 'svg');
+  }
+
+  const svgs: string[] = new Array(totalFrames);
+  const svgPromises = [];
+
+  for (let frame = 0; frame < totalFrames; frame++) {
+    const progress = frame / (totalFrames - 1);
+    const frameProps = { ...props, frame, progress };
+
+    svgPromises.push(
+      renderToSVG(templateName, frameProps).then(svg => {
+        svgs[frame] = svg;
+      })
     );
   }
 
-  // Use custom frames dir or create temp dir
-  const framesDir = customFramesDir || path.join(
-    path.dirname(outputPath),
-    `.frames-${Date.now()}`
-  );
+  await Promise.all(svgPromises);
 
-  try {
-    // Step 1: Render frames (PNG provides best compression for most content)
-    const { fps } = await renderVideoFrames(templateName, props, framesDir, {
-      format: 'png',
-      onProgress: onFrameProgress,
-    });
-
-    // Step 2: Encode video
-    await framesToVideo(framesDir, outputPath, {
-      fps,
-      format: 'png',
-      preset,
-      crf,
-      onProgress: onEncodeProgress,
-    });
-
-    // Clean up temp frames unless keepFrames is true
-    if (!keepFrames && !customFramesDir) {
-      await fs.rm(framesDir, { recursive: true, force: true });
-    }
-  } catch (error) {
-    // Clean up on error unless keepFrames is true
-    if (!keepFrames && !customFramesDir) {
-      await fs.rm(framesDir, { recursive: true, force: true }).catch(() => {});
-    }
-    throw error;
+  if (onFrameProgress) {
+    onFrameProgress(totalFrames, totalFrames, 'svg');
   }
+
+  // Phase 2: Encode to MP4 using h264-mp4-encoder
+  await encodeFramesToVideo(svgs, outputPath, {
+    fps,
+    width,
+    height,
+    quality,
+    onProgress: (frame) => {
+      if (onFrameProgress) {
+        onFrameProgress(frame, totalFrames, 'encode');
+      }
+    },
+  });
 }

@@ -4,7 +4,7 @@ import gradient from 'gradient-string';
 import path from 'path';
 import { isTemplateInstalled, parseProps, ensureOutputDir, loadTemplateMeta } from '../lib/utils.js';
 import { render } from '../lib/renderer.js';
-import { renderVideo, renderVideoFrames, checkFFmpegInstalled } from '../lib/video-renderer.js';
+import { renderVideo, renderVideoFrames } from '../lib/video-renderer.js';
 import { OUTPUT_DIR } from '../lib/constants.js';
 import { validateTemplateForRendering, enhanceSatoriError } from '../lib/template-validator.js';
 import { getResolvedPaths } from '../lib/config.js';
@@ -15,8 +15,6 @@ interface RenderOptions {
   out?: string;
   format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg';
   framesOnly?: boolean;
-  keepFrames?: boolean;
-  preset?: 'ultrafast' | 'fast' | 'medium' | 'slow';
   crf?: number;
 }
 
@@ -155,47 +153,20 @@ export async function renderCommand(
         return;
       }
 
-      // Check ffmpeg availability
-      const hasFFmpeg = await checkFFmpegInstalled();
-      if (!hasFFmpeg) {
-        spinner.fail(chalk.yellow('FFmpeg is not installed'));
-        console.log();
-        console.log(chalk.yellow('Video rendering requires FFmpeg. Install it:'));
-        console.log(chalk.cyan('  macOS:   brew install ffmpeg'));
-        console.log(chalk.cyan('  Ubuntu:  apt-get install ffmpeg'));
-        console.log(chalk.cyan('  Windows: choco install ffmpeg'));
-        console.log();
-        console.log(chalk.dim('Or render frames only:'));
-        console.log(chalk.cyan(`  dsgn render ${templateName} --frames-only`));
-        console.log();
-        process.exit(1);
-      }
-
-      // Render video
-      spinner.text = 'Rendering video frames...';
-      let lastFrameUpdate = Date.now();
-      let lastEncodeUpdate = Date.now();
+      // Render video (no ffmpeg required - uses WASM encoder!)
+      spinner.text = 'Rendering video...';
+      let lastUpdate = Date.now();
 
       await renderVideo(templateName, props, outputPath, {
-        keepFrames: options.keepFrames,
-        preset: options.preset,
-        crf: options.crf,
+        quality: options.crf ? parseInt(String(options.crf), 10) : undefined,
         onFrameProgress: (frame, total, phase) => {
-          if (Date.now() - lastFrameUpdate > 100) {
+          if (Date.now() - lastUpdate > 100) {
             if (phase === 'svg') {
               spinner.text = `Generating SVGs: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
-            } else if (phase === 'convert') {
-              spinner.text = `Converting to PNG: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
-            } else {
-              spinner.text = `Rendering frames: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+            } else if (phase === 'encode') {
+              spinner.text = `Encoding video: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
             }
-            lastFrameUpdate = Date.now();
-          }
-        },
-        onEncodeProgress: (frame) => {
-          if (Date.now() - lastEncodeUpdate > 100) {
-            spinner.text = `Encoding video: frame ${frame}...`;
-            lastEncodeUpdate = Date.now();
+            lastUpdate = Date.now();
           }
         },
       });
