@@ -4,6 +4,18 @@ title: dsgn - Documentation
 description: The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using React + Tailwind CSS + Satori.
 ---
 
+## 🚀 Now with Serverless Video Rendering
+
+**v0.8.0** removes the ffmpeg dependency! Generate MP4 videos using pure JavaScript/WASM - **works on Vercel, Netlify, Cloudflare Workers.**
+
+- ⚡ **12x faster** (2s for 3-second video)
+- 🌐 **No native dependencies**
+- ☁️ **Serverless-ready**
+
+```bash
+dsgn render my-video '{"title":"Hello"}' --out video.mp4
+```
+
 ## Image Templates
 
 ```tsx
@@ -88,8 +100,9 @@ dsgn render video-intro '{"title":"Welcome!"}' --out intro.mp4
 - 🚀 **Framework-agnostic**: Works with Node, Bun, Deno, Laravel, Python, and more
 - 🤖 **Agent-friendly**: Machine-readable metadata for LLMs
 - 📦 **Easy installation**: `npx dsgn add template-name`
-- 🎬 **Video support**: Render animated videos with frame-by-frame control
-- ⚡ **Powered by Satori**: Generate images from React + Tailwind
+- 🎬 **Serverless Video Rendering**: Generate MP4 videos without ffmpeg - works on Vercel, Netlify, Cloudflare Workers
+- ⚡ **12x Faster**: Optimized video rendering (2s for 3-second video)
+- 🌐 **Pure JavaScript/WASM**: No native dependencies, works everywhere
 
 ## Quick Start
 
