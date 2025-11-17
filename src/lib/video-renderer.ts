@@ -47,31 +47,48 @@ export async function renderVideoFrames(
   // Ensure output directory exists
   await fs.mkdir(outputDir, { recursive: true });
 
-  // Render each frame
-  for (let frame = 0; frame < totalFrames; frame++) {
-    const progress = frame / (totalFrames - 1);
+  // Render frames in parallel batches for much faster rendering
+  const BATCH_SIZE = 10; // Render 10 frames at a time
+  let completedFrames = 0;
 
-    const frameProps = {
-      ...props,
-      frame,
-      progress,
-    };
+  for (let batchStart = 0; batchStart < totalFrames; batchStart += BATCH_SIZE) {
+    const batchEnd = Math.min(batchStart + BATCH_SIZE, totalFrames);
+    const batchPromises = [];
 
-    const framePath = path.join(
-      outputDir,
-      `frame-${String(frame).padStart(4, '0')}.${format}`
-    );
+    for (let frame = batchStart; frame < batchEnd; frame++) {
+      const progress = frame / (totalFrames - 1);
 
-    if (format === 'svg') {
-      const svg = await renderToSVG(templateName, frameProps);
-      await fs.writeFile(framePath, svg);
-    } else {
-      const png = await renderToPNG(templateName, frameProps);
-      await fs.writeFile(framePath, png);
+      const frameProps = {
+        ...props,
+        frame,
+        progress,
+      };
+
+      const framePath = path.join(
+        outputDir,
+        `frame-${String(frame).padStart(4, '0')}.${format}`
+      );
+
+      // Create promise for this frame
+      const framePromise = (async () => {
+        if (format === 'svg') {
+          const svg = await renderToSVG(templateName, frameProps);
+          await fs.writeFile(framePath, svg);
+        } else {
+          const png = await renderToPNG(templateName, frameProps);
+          await fs.writeFile(framePath, png);
+        }
+      })();
+
+      batchPromises.push(framePromise);
     }
 
+    // Wait for all frames in this batch to complete
+    await Promise.all(batchPromises);
+
+    completedFrames += batchPromises.length;
     if (onProgress) {
-      onProgress(frame + 1, totalFrames);
+      onProgress(completedFrames, totalFrames);
     }
   }
 

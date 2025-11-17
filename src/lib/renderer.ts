@@ -17,6 +17,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
+ * Template cache to avoid re-transpiling the same template
+ * Key: template path, Value: loaded module and path
+ */
+const templateCache = new Map<string, { module: any; templatePath: string }>();
+
+/**
  * Load a template module dynamically
  * Transpiles TSX to JS on-the-fly using esbuild
  * @param templateName - Template name or relative path
@@ -27,6 +33,11 @@ export async function loadTemplate(
   templateName: string,
   relativeTo?: string
 ): Promise<{ module: any; templatePath: string }> {
+  // Check cache first
+  const cacheKey = relativeTo ? `${templateName}::${relativeTo}` : templateName;
+  if (templateCache.has(cacheKey)) {
+    return templateCache.get(cacheKey)!;
+  }
   const templatePath = await getTemplatePathAsync(templateName, relativeTo);
 
   // Create a temporary output file
@@ -67,17 +78,16 @@ export async function loadTemplate(
     const fileUrl = pathToFileURL(tmpFile).href;
     const module = await import(fileUrl + '?t=' + Date.now()); // Cache busting
 
-    // Clean up (skip in debug mode to inspect transpiled code)
-    if (!process.env.DEBUG) {
-      await fs.rm(tmpDir, { recursive: true, force: true });
-    }
+    const result = { module, templatePath };
 
-    return { module, templatePath };
+    // Cache the result for reuse (especially important for video rendering)
+    templateCache.set(cacheKey, result);
+
+    // Don't clean up - we need the transpiled files for the cache
+    // They'll be cleaned up when the process exits or can be manually removed from .tmp directories
+
+    return result;
   } catch (error) {
-    // Clean up on error (skip in debug mode)
-    if (!process.env.DEBUG) {
-      await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
-    }
     throw error;
   }
 }
