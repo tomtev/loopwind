@@ -38,14 +38,14 @@ export async function loadTemplate(
     // Transpile TSX to JS using esbuild
     await build({
       entryPoints: [templatePath],
-      bundle: true, // Bundle dependencies so React is included
+      bundle: true, // Bundle dependencies
       format: 'esm',
       outfile: tmpFile,
       jsx: 'automatic', // Use automatic JSX runtime (no React import needed)
       jsxImportSource: 'react', // Import JSX runtime from react package
       platform: 'node',
       target: 'node18',
-      external: [], // Don't mark anything as external - bundle everything
+      external: ['react', 'react/jsx-runtime'], // Mark React as external
       banner: {
         js: 'import * as React from "react";' // Inject React for bundled JSX runtime
       },
