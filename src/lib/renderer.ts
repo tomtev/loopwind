@@ -38,47 +38,30 @@ export async function loadTemplate(
     // Ensure tmp directory exists
     await fs.mkdir(tmpDir, { recursive: true });
 
-    // Transpile TSX to JS using esbuild with React resolution
+    // Transpile TSX to JS using esbuild
     await build({
       entryPoints: [templatePath],
-      bundle: true, // Bundle dependencies including React
+      bundle: false, // Don't bundle - just transpile
       format: 'esm',
       outfile: tmpFile,
-      jsx: 'automatic', // Use automatic JSX runtime (no React import needed)
-      jsxImportSource: 'react', // Import JSX runtime from react package
+      jsx: 'automatic', // Use automatic JSX runtime
+      jsxImportSource: 'react',
       platform: 'node',
       target: 'node18',
-      external: [], // Bundle everything, including react
-      banner: {
-        js: 'import * as React from "react";', // Inject React import for bundled jsx-runtime
-      },
-      // Plugin to resolve react from dsgn's dependencies (works globally and locally)
-      plugins: [
-        {
-          name: 'resolve-react',
-          setup(build) {
-            build.onResolve({ filter: /^react$/ }, async () => {
-              try {
-                // Use dynamic import to resolve react from dsgn's context
-                const reactPath = await import.meta.resolve('react');
-                return { path: reactPath.replace('file://', '') };
-              } catch {
-                // Fallback: try to find it relative to this file
-                return { path: path.join(__dirname, '../../node_modules/react/index.js') };
-              }
-            });
-            build.onResolve({ filter: /^react\/jsx-runtime$/ }, async () => {
-              try {
-                const jsxRuntimePath = await import.meta.resolve('react/jsx-runtime');
-                return { path: jsxRuntimePath.replace('file://', '') };
-              } catch {
-                return { path: path.join(__dirname, '../../node_modules/react/jsx-runtime.js') };
-              }
-            });
-          },
-        },
-      ],
     });
+
+    // Read the transpiled file and inject React at runtime
+    let code = await fs.readFile(tmpFile, 'utf-8');
+
+    // Replace react imports with dynamically resolved imports
+    const reactPath = await import.meta.resolve('react');
+    const jsxRuntimePath = await import.meta.resolve('react/jsx-runtime');
+
+    code = code.replace(/from\s+["']react["']/g, `from "${reactPath}"`);
+    code = code.replace(/from\s+["']react\/jsx-runtime["']/g, `from "${jsxRuntimePath}"`);
+
+    // Write back the modified code
+    await fs.writeFile(tmpFile, code);
 
     // Import the transpiled file
     const fileUrl = pathToFileURL(tmpFile).href;
