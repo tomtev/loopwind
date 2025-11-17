@@ -96,9 +96,17 @@ export async function renderCommand(
     // Handle video templates
     if (templateType === 'video') {
       const defaultFileName = `${templateName}-${Date.now()}.mp4`;
-      const outputPath = options.out
+      let outputPath = options.out
         ? options.out
         : path.join(paths.outputs, defaultFileName);
+
+      // Auto-correct extension if user provided wrong format
+      if (options.out && !outputPath.endsWith('.mp4')) {
+        const wrongExt = path.extname(outputPath);
+        outputPath = outputPath.replace(/\.[^.]+$/, '.mp4');
+        spinner.warn(chalk.yellow(`Video templates must output to .mp4 (changed ${wrongExt} → .mp4)`));
+        spinner.start();
+      }
 
       // Frames-only mode
       if (options.framesOnly) {

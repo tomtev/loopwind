@@ -39,7 +39,7 @@ export async function loadTemplate(
     // Transpile TSX to JS using esbuild
     await build({
       entryPoints: [templatePath],
-      bundle: false, // Don't bundle dependencies
+      bundle: true, // Bundle dependencies so React is included
       format: 'esm',
       outfile: tmpFile,
       jsx: 'transform',
@@ -47,6 +47,7 @@ export async function loadTemplate(
       jsxFragment: 'React.Fragment',
       platform: 'node',
       target: 'node18',
+      external: [], // Don't mark anything as external - bundle everything
     });
 
     // Import the transpiled file
