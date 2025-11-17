@@ -8,6 +8,7 @@ import { renderVideo, renderVideoFrames, checkFFmpegInstalled } from '../lib/vid
 import { OUTPUT_DIR } from '../lib/constants.js';
 import { validateTemplateForRendering, enhanceSatoriError } from '../lib/template-validator.js';
 import { getResolvedPaths } from '../lib/config.js';
+import { checkForUpdates } from '../lib/version-check.js';
 
 interface RenderOptions {
   props?: string;
@@ -24,6 +25,18 @@ export async function renderCommand(
   propsArg: string | undefined,
   options: RenderOptions
 ): Promise<void> {
+  // Start version check early (non-blocking)
+  const updateCheck = checkForUpdates();
+
+  // Helper to show update notification at the end
+  const showUpdateNotification = async () => {
+    const result = await updateCheck;
+    if (result?.isOutdated) {
+      console.log(chalk.dim(`Update available: ${result.currentVersion} → ${chalk.green(result.latestVersion)}`));
+      console.log(chalk.dim(`Run: ${chalk.cyan('npm install -g dsgn@latest')}\n`));
+    }
+  };
+
   const purpleIndigo = gradient(['#a855f7', '#6366f1', '#8b5cf6']);
 
   console.log('\n' + purpleIndigo(`Rendering template: ${templateName}`) + '\n');
@@ -180,6 +193,8 @@ export async function renderCommand(
       console.log(chalk.dim(`\nTemplate: ${templateName}`));
       console.log(chalk.dim(`Format: MP4`));
       console.log(chalk.dim(`Output: ${path.resolve(outputPath)}\n`));
+
+      await showUpdateNotification();
       return;
     }
 
@@ -204,6 +219,8 @@ export async function renderCommand(
     console.log(chalk.dim(`\nTemplate: ${templateName}`));
     console.log(chalk.dim(`Format: ${format.toUpperCase()}`));
     console.log(chalk.dim(`Output: ${path.resolve(outputPath)}\n`));
+
+    await showUpdateNotification();
   } catch (error) {
     spinner.fail(chalk.red('Failed to render template'));
 

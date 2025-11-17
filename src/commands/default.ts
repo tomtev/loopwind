@@ -4,9 +4,13 @@ import ora from 'ora';
 import fs from 'fs/promises';
 import path from 'path';
 import { CWD } from '../lib/constants.js';
+import { checkForUpdates, displayUpdateNotification } from '../lib/version-check.js';
 
 export async function defaultCommand(): Promise<void> {
   console.log();
+
+  // Check for updates asynchronously (non-blocking)
+  const updateCheck = checkForUpdates();
 
   // Create purple to indigo gradient
   const purpleIndigo = gradient(['#a855f7', '#6366f1', '#8b5cf6']);
@@ -63,4 +67,10 @@ export async function defaultCommand(): Promise<void> {
   console.log();
   console.log(chalk.dim('Learn more: https://github.com/tomtev/dsgn'));
   console.log();
+
+  // Display update notification if available
+  const updateResult = await updateCheck;
+  if (updateResult) {
+    displayUpdateNotification(updateResult);
+  }
 }
