@@ -2,7 +2,7 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'fs/promises';
 import path from 'path';
-import { pathToFileURL } from 'url';
+import { pathToFileURL, fileURLToPath } from 'url';
 import { build } from 'esbuild';
 import sharp from 'sharp';
 import React from 'react';
@@ -12,6 +12,9 @@ import { tw } from './tailwind.js';
 import { loadTailwindConfig } from './tailwind-config-loader.js';
 import { qr, image, extractVideoFramesForCache } from './helpers.js';
 import type { TemplateProps } from '../types/template.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 /**
  * Load a template module dynamically
@@ -35,20 +38,46 @@ export async function loadTemplate(
     // Ensure tmp directory exists
     await fs.mkdir(tmpDir, { recursive: true });
 
-    // Transpile TSX to JS using esbuild
+    // Transpile TSX to JS using esbuild with React resolution
     await build({
       entryPoints: [templatePath],
-      bundle: true, // Bundle dependencies
+      bundle: true, // Bundle dependencies including React
       format: 'esm',
       outfile: tmpFile,
       jsx: 'automatic', // Use automatic JSX runtime (no React import needed)
       jsxImportSource: 'react', // Import JSX runtime from react package
       platform: 'node',
       target: 'node18',
-      external: ['react', 'react/jsx-runtime'], // Mark React as external
+      external: [], // Bundle everything, including react
       banner: {
-        js: 'import * as React from "react";' // Inject React for bundled JSX runtime
+        js: 'import * as React from "react";', // Inject React import for bundled jsx-runtime
       },
+      // Plugin to resolve react from dsgn's dependencies (works globally and locally)
+      plugins: [
+        {
+          name: 'resolve-react',
+          setup(build) {
+            build.onResolve({ filter: /^react$/ }, async () => {
+              try {
+                // Use dynamic import to resolve react from dsgn's context
+                const reactPath = await import.meta.resolve('react');
+                return { path: reactPath.replace('file://', '') };
+              } catch {
+                // Fallback: try to find it relative to this file
+                return { path: path.join(__dirname, '../../node_modules/react/index.js') };
+              }
+            });
+            build.onResolve({ filter: /^react\/jsx-runtime$/ }, async () => {
+              try {
+                const jsxRuntimePath = await import.meta.resolve('react/jsx-runtime');
+                return { path: jsxRuntimePath.replace('file://', '') };
+              } catch {
+                return { path: path.join(__dirname, '../../node_modules/react/jsx-runtime.js') };
+              }
+            });
+          },
+        },
+      ],
     });
 
     // Import the transpiled file
