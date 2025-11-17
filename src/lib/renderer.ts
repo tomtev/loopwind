@@ -4,7 +4,6 @@ import fs from 'fs/promises';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { build } from 'esbuild';
-import fetch from 'node-fetch';
 import sharp from 'sharp';
 import React from 'react';
 import { getTemplatePath, getTemplatePathAsync, loadTemplateMeta } from './utils.js';

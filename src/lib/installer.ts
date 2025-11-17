@@ -1,6 +1,5 @@
 import fs from 'fs/promises';
 import path from 'path';
-import fetch from 'node-fetch';
 import { fileURLToPath } from 'url';
 import { TEMPLATES_DIR, CWD } from './constants.js';
 import { ensureTemplatesDir, isTemplateInstalled } from './utils.js';
