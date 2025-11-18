@@ -8,6 +8,13 @@ import { DEFAULT_CONFIG } from '../types/config.js';
 const CONFIG_FILE = 'loopwind.json';
 
 /**
+ * Get the config file path (inside _loopwind directory)
+ */
+function getConfigPath(): string {
+  return path.join(CWD, DEFAULT_LOOPWIND_DIR_NAME, CONFIG_FILE);
+}
+
+/**
  * Resolved paths for loopwind directories
  */
 export interface ResolvedPaths {
@@ -56,7 +63,7 @@ async function getVersion(): Promise<string> {
  * Load loopwind.json config from the current project
  */
 export async function loadConfig(): Promise<DesignConfig> {
-  const configPath = path.join(CWD, CONFIG_FILE);
+  const configPath = getConfigPath();
 
   try {
     const content = await fs.readFile(configPath, 'utf-8');
@@ -87,7 +94,7 @@ function mergeConfig(base: DesignConfig, override: Partial<DesignConfig>): Desig
  * Check if config file exists
  */
 export async function configExists(): Promise<boolean> {
-  const configPath = path.join(CWD, CONFIG_FILE);
+  const configPath = getConfigPath();
   try {
     await fs.access(configPath);
     return true;
@@ -100,7 +107,10 @@ export async function configExists(): Promise<boolean> {
  * Create a sample config file
  */
 export async function createSampleConfig(): Promise<void> {
-  const configPath = path.join(CWD, CONFIG_FILE);
+  const configPath = getConfigPath();
+
+  // Ensure _loopwind directory exists
+  await fs.mkdir(path.dirname(configPath), { recursive: true });
 
   // shadcn/ui design system (zinc theme)
   const sampleConfig: DesignConfig = {
@@ -174,7 +184,10 @@ export async function createSampleConfig(): Promise<void> {
  * Create config from detected Tailwind/shadcn settings
  */
 export async function createConfigFromDetected(detected: any): Promise<void> {
-  const configPath = path.join(CWD, CONFIG_FILE);
+  const configPath = getConfigPath();
+
+  // Ensure _loopwind directory exists
+  await fs.mkdir(path.dirname(configPath), { recursive: true });
 
   // Start with shadcn defaults
   const config: DesignConfig = {

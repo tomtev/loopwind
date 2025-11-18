@@ -16,18 +16,11 @@ const { code, videoSrc, title } = Astro.props;
   )}
   
   <div class="flex flex-col gap-6">
-    <!-- Code -->
-    <div>
-      <div class="text-xs text-muted-foreground mb-2 font-mono">Template Code</div>
-      <div class="overflow-hidden rounded-lg border border-border">
-        <Code code={code} lang="tsx" theme="github-dark" />
-      </div>
-    </div>
+  
     
     <!-- Video Below -->
     <div>
-      <div class="text-xs text-muted-foreground mb-2 font-mono">Live Preview</div>
-      <div class="relative bg-muted border border-border rounded-lg overflow-hidden aspect-video max-w-3xl">
+      <div class="relative bg-muted border border-border rounded-lg overflow-hidden aspect-video">
         <video 
           src={videoSrc} 
           autoplay 
@@ -40,6 +33,13 @@ const { code, videoSrc, title } = Astro.props;
         </video>
       </div>
     </div>
+
+      <!-- Code -->
+      <div>
+        <div class="overflow-hidden rounded-lg border border-border">
+          <Code code={code} lang="tsx" theme="github-dark" class="!m-0 p-0" />
+        </div>
+      </div>
   </div>
 </div>
 

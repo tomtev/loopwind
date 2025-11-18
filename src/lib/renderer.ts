@@ -2,6 +2,8 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import fs from 'fs/promises';
 import path from 'path';
+import os from 'os';
+import crypto from 'crypto';
 import { pathToFileURL, fileURLToPath } from 'url';
 import { build } from 'esbuild';
 import sharp from 'sharp';
@@ -54,10 +56,12 @@ export async function loadTemplate(
   const loadingPromise = (async () => {
   const templatePath = await getTemplatePathAsync(templateName, relativeTo);
 
-  // Create a temporary output file
-  const tmpDir = path.join(path.dirname(templatePath), '.tmp');
+  // Create a temporary output file in OS temp directory
+  // Use hash of template path to create unique but consistent filename
+  const pathHash = crypto.createHash('md5').update(templatePath).digest('hex').slice(0, 8);
   const baseName = path.basename(templatePath, '.tsx');
-  const tmpFile = path.join(tmpDir, `${baseName}-${Date.now()}.mjs`);
+  const tmpDir = path.join(os.tmpdir(), 'loopwind');
+  const tmpFile = path.join(tmpDir, `${baseName}-${pathHash}-${Date.now()}.mjs`);
 
   try {
     // Ensure tmp directory exists

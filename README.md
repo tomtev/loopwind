@@ -89,7 +89,7 @@ loopwind add /Users/you/templates/social-card
 - Shared team templates (monorepo)
 - Before publishing to registry
 
-Templates are installed to: `_loopwind/templates/<template>/` (customizable in `loopwind.json`)
+Templates are installed to: `_loopwind/templates/<template>/` (customizable in `_loopwind/loopwind.json`)
 
 **Benefits:**
 - Templates are local to your project (like npm packages)
@@ -299,7 +299,7 @@ See `SHADCN_INTEGRATION.md` for complete documentation.
 
 ## Configuration (loopwind.json)
 
-Templates automatically use your project's design tokens defined in `loopwind.json`. This allows generated images to match your brand colors and design system.
+Templates automatically use your project's design tokens defined in `_loopwind/loopwind.json`. This allows generated images to match your brand colors and design system.
 
 ### Initialize Config
 
@@ -307,7 +307,7 @@ Templates automatically use your project's design tokens defined in `loopwind.js
 loopwind init
 ```
 
-This creates a `loopwind.json` file in your project:
+This creates a `_loopwind/loopwind.json` file in your project:
 
 ```json
 {
@@ -780,7 +780,7 @@ export default function Template({ title, subtitle, frame, progress, tw, qr, tem
 
 ### `loopwind init`
 
-Initialize a `loopwind.json` config file with default design tokens.
+Initialize a `_loopwind/loopwind.json` config file with default design tokens.
 
 ### `loopwind add <template>`
 

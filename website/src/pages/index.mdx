@@ -6,20 +6,36 @@ description: The Shadcn for design and marketing. A template-based CLI tool for 
 
 import CodeVideoDemo from '../components/CodeVideoDemo.astro';
 
-export const videoCode = `export default function VideoIntro({ tw, title, subtitle }) {
+export const videoCode = `// _loopwind/templates/video-intro.tsx
+export const meta = {
+  name: 'video-intro',
+  type: 'video',
+  size: { width: 1200, height: 676 },
+  video: { fps: 30, duration: 3 },
+  props: {
+    title: 'string',
+    subtitle: 'string'
+  }
+};
+
+export default function VideoIntro({ tw, title, subtitle }) {
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 gap-4')}>
-      <h1 style={tw('text-8xl font-bold text-white ease-out animate-bounce-in/0/0.4')}>
+      <div style={tw('relative flex flex-row items-center gap-2 ease-out')}>
+        <div style={tw('w-3 h-3 bg-white rounded-full animate-ping/15')} />
+        <div style={tw('text-white')}>Label</div>
+      </div>
+      <h1 style={tw('text-7xl font-bold text-white animate-fade-in/0/0.4')}>
         {title}
       </h1>
-      <p style={tw('text-2xl text-white/80 ease-out animate-fade-in-up/0.3/0.7')}>
+      <p style={tw('text-2xl text-white/80 ease-out animate-fade-in/0.1/0.5')}>
         {subtitle}
       </p>
     </div>
   );
-}`;
+}
 
-## Video Templates
+`;
 
 <CodeVideoDemo 
   code={videoCode}
@@ -29,7 +45,7 @@ export const videoCode = `export default function VideoIntro({ tw, title, subtit
 
 **Render it:**
 ```bash
-loopwind render video-intro '{"title":"Welcome!","subtitle":"Built with loopwind"}' --out intro.mp4
+loopwind render video-intro '{"title":"Welcome!","subtitle":"Built with loopwind"}'
 ```
 
 **Output:** `_loopwind/outputs/intro.mp4` (1920×1080px, 3 seconds @ 30fps)
@@ -40,6 +56,13 @@ loopwind render video-intro '{"title":"Welcome!","subtitle":"Built with loopwind
 
 ```tsx
 // Social media card template
+export const meta = {
+  name: 'og-image',
+  type: 'image',
+  size: { width: 1200, height: 630 },
+  props: { title: 'string', description: 'string' }
+};
+
 export default function OGImage({ tw, image, title, description, logo }) {
   return (
     <div style={tw('flex w-full h-full bg-card')}>
@@ -114,7 +137,7 @@ Navigate to any project folder and run:
 loopwind init
 ```
 
-This creates a `_loopwind/` folder where templates and outputs will be located.
+This creates a `_loopwind/` folder with `loopwind.json` config, templates, and outputs.
 
 ### Install a Template
 
@@ -125,7 +148,7 @@ loopwind add image-template
 loopwind add video-template
 ```
 
-Templates are installed to: `_loopwind/templates/<template>/` (customizable in `loopwind.json`)
+Templates are installed to: `_loopwind/templates/<template>/` (customizable in `_loopwind/loopwind.json`)
 
 **Benefits:**
 - Templates are local to your project
@@ -175,7 +198,7 @@ Render an image or video:
 loopwind render banner-hero '{"title":"Hello World"}'
 
 # Video with inline props
-loopwind render video-intro '{"title":"Welcome"}' --out intro.mp4
+loopwind render video-intro '{"title":"Welcome"}'
 
 # Using a props file
 loopwind render banner-hero props.json
@@ -214,7 +237,7 @@ Initialize loopwind in a project:
 loopwind init
 ```
 
-Creates `loopwind.json` configuration file.
+Creates `_loopwind/loopwind.json` configuration file.
 
 ## Next Steps
 

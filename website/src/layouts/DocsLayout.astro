@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import Hero from '../components/Hero.astro';
+import Logo from '../components/Logo.astro';
 
 interface Props {
   title: string;
@@ -28,15 +29,50 @@ const navigation = [
 
 <BaseLayout title={title} description={description}>
   <div class="min-h-screen">
-    <!-- Sidebar -->
-    <aside class="fixed top-0 left-0 h-screen w-64 border-r border-border bg-card overflow-y-auto z-10">
+    <!-- Mobile Header -->
+    <header class="mobile-header fixed top-0 left-0 right-0 h-16 bg-card border-b border-border z-50 md:hidden">
+      <div class="flex items-center justify-between h-full px-4">
+        <Logo size="sm" />
+        <button id="mobile-menu-button" class="p-2 text-foreground hover:bg-accent rounded-md transition-colors" aria-label="Toggle menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Menu Overlay -->
+    <div id="mobile-menu" class="mobile-menu fixed inset-0 bg-background/80 backdrop-blur-sm z-40 md:hidden hidden">
+      <div class="fixed top-0 left-0 h-screen w-64 bg-card border-r border-border overflow-y-auto">
+        <div class="p-6 pt-20">
+          <nav>
+            <ul class="space-y-1">
+              {navigation.map(item => (
+                <li>
+                  <a 
+                    href={item.href}
+                    class={`mobile-menu-link block px-3 py-2 rounded-md text-sm transition-colors no-underline ${
+                      currentPath === item.href 
+                        ? 'bg-accent text-accent-foreground font-medium' 
+                        : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
+                    }`}
+                  >
+                    {item.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- Desktop Sidebar -->
+    <aside class="desktop-sidebar fixed top-0 left-0 h-screen w-64 border-r border-border bg-card overflow-y-auto z-10">
       <div class="p-6">
-        <a href="/" class="block mb-8 no-underline">
-          <h1 class="text-3xl flex items-center gap-2 bg-gradient-to-r from-[var(--color-brand-from)] to-[var(--color-brand-to)] bg-clip-text text-transparent">
-            <span class="text-5xl">↫</span>
-            <span>loopwind</span>
-          </h1>
-        </a>
+        <div class="block mb-8">
+          <Logo size="lg" />
+        </div>
         <nav>
           <ul class="space-y-1">
             {navigation.map(item => (
@@ -72,16 +108,51 @@ const navigation = [
 </BaseLayout>
 
 <style>
+  /* Desktop styles */
+  .mobile-header {
+    display: none;
+  }
+
   /* Mobile responsive styles */
   @media (max-width: 768px) {
-    aside {
+    .mobile-header {
+      display: block;
+    }
+
+    .desktop-sidebar {
       display: none;
     }
     
     main {
       margin-left: 0;
       padding: 1.5rem;
+      padding-top: 5rem;
     }
   }
 </style>
+
+<script>
+  // Mobile menu toggle
+  const menuButton = document.getElementById('mobile-menu-button');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuLinks = document.querySelectorAll('.mobile-menu-link');
+
+  menuButton?.addEventListener('click', () => {
+    mobileMenu?.classList.toggle('hidden');
+  });
+
+  // Close menu when clicking outside
+  mobileMenu?.addEventListener('click', (e) => {
+    if (e.target === mobileMenu) {
+      mobileMenu.classList.add('hidden');
+    }
+  });
+
+  // Close menu when clicking a link
+  menuLinks.forEach(link => {
+    link.addEventListener('click', () => {
+      mobileMenu?.classList.add('hidden');
+    });
+  });
+</script>
 
