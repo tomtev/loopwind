@@ -6,17 +6,99 @@ interface Props {
   description?: string;
   image?: string;
   type?: string;
+  article?: {
+    publishedTime?: string;
+    modifiedTime?: string;
+    author?: string;
+    section?: string;
+    tags?: string[];
+  };
 }
 
 const { 
   title, 
   description = 'CLI-based Image & Video Generator for developers and AI Agents. Generate stunning visuals from React + Tailwind templates.',
   image = '/og-image.png',
-  type = 'website'
+  type = 'website',
+  article
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const socialImage = new URL(image, Astro.site);
+
+// Structured Data (JSON-LD) for SEO
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'loopwind',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Cross-platform',
+  description: description,
+  url: Astro.site?.toString(),
+  author: {
+    '@type': 'Organization',
+    name: 'loopwind',
+    url: Astro.site?.toString()
+  },
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD'
+  },
+  softwareVersion: '0.11.0',
+  releaseNotes: 'https://github.com/loopwind/loopwind/releases',
+  screenshot: socialImage.toString(),
+  featureList: [
+    'Image generation from React templates',
+    'Video generation with animations',
+    'Tailwind CSS support',
+    'shadcn/ui design system',
+    'CLI-based workflow',
+    'Serverless rendering',
+    'TypeScript support',
+    'AI Agent friendly'
+  ]
+};
+
+// Organization structured data
+const organizationData = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'loopwind',
+  url: Astro.site?.toString(),
+  logo: new URL('/favicon.svg', Astro.site).toString(),
+  sameAs: [
+    'https://github.com/loopwind/loopwind',
+    'https://www.npmjs.com/package/loopwind'
+  ]
+};
+
+// Breadcrumb structured data
+const breadcrumbData = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: 'Home',
+      item: Astro.site?.toString()
+    }
+  ]
+};
+
+// Add current page to breadcrumb if not home
+if (Astro.url.pathname !== '/') {
+  const pathParts = Astro.url.pathname.split('/').filter(Boolean);
+  pathParts.forEach((part, index) => {
+    breadcrumbData.itemListElement.push({
+      '@type': 'ListItem',
+      position: index + 2,
+      name: part.charAt(0).toUpperCase() + part.slice(1).replace(/-/g, ' '),
+      item: new URL(pathParts.slice(0, index + 1).join('/'), Astro.site).toString()
+    });
+  });
+}
 ---
 
 <!doctype html>
@@ -32,7 +114,7 @@ const socialImage = new URL(image, Astro.site);
     <title>{title}</title>
     <meta name="title" content={title} />
     <meta name="description" content={description} />
-    <meta name="keywords" content="loopwind, image generation, video generation, React, Tailwind CSS, Satori, CLI tool, templates, shadcn/ui, AI agents, Cursor, automation" />
+    <meta name="keywords" content="loopwind, image generation, video generation, React, Tailwind CSS, Satori, CLI tool, templates, shadcn/ui, AI agents, Cursor, automation, serverless, WASM, Open Graph, social media, marketing automation" />
     <meta name="author" content="loopwind" />
     
     <!-- Open Graph / Facebook -->
@@ -41,7 +123,22 @@ const socialImage = new URL(image, Astro.site);
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={socialImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
     <meta property="og:site_name" content="loopwind" />
+    <meta property="og:locale" content="en_US" />
+    {article && (
+      <>
+        <meta property="article:published_time" content={article.publishedTime} />
+        <meta property="article:modified_time" content={article.modifiedTime} />
+        <meta property="article:author" content={article.author} />
+        <meta property="article:section" content={article.section} />
+        {article.tags?.map(tag => (
+          <meta property="article:tag" content={tag} />
+        ))}
+      </>
+    )}
     
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -49,13 +146,32 @@ const socialImage = new URL(image, Astro.site);
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
+    <meta name="twitter:image:alt" content={title} />
+    <meta name="twitter:creator" content="@loopwind" />
+    <meta name="twitter:site" content="@loopwind" />
     
     <!-- Theme Color -->
     <meta name="theme-color" content="#0a0a0a" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
     
     <!-- Additional SEO -->
     <meta name="robots" content="index, follow" />
+    <meta name="googlebot" content="index, follow" />
     <meta name="language" content="English" />
+    <meta name="revisit-after" content="7 days" />
+    <meta name="rating" content="general" />
+    
+    <!-- Mobile Web App -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="loopwind" />
+    
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    <script type="application/ld+json" set:html={JSON.stringify(organizationData)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
   </head>
   <body class="antialiased">
     <slot />

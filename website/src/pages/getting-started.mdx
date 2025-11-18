@@ -1,0 +1,142 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: Getting Started - loopwind
+description: Learn how to install and use loopwind to generate images and videos with React and Tailwind CSS.
+---
+
+## Quick Start
+
+### Installation
+
+```bash
+npm install -g loopwind
+```
+
+Or use with npx:
+
+```bash
+npx loopwind --help
+```
+
+### Initialize in Your Project
+
+Navigate to any project folder and run:
+
+```bash
+loopwind init
+```
+
+This creates a `_loopwind/` folder with `loopwind.json` config, templates, and outputs.
+
+### Install a Template
+
+#### 1. Official Templates
+
+```bash
+loopwind add image-template
+loopwind add video-template
+```
+
+Templates are installed to: `_loopwind/templates/<template>/` (customizable in `_loopwind/loopwind.json`)
+
+**Benefits:**
+- Templates are local to your project
+- Version controlled with your project
+- Easy to share within your team
+
+### Render a Template
+
+```bash
+loopwind render template-name '{"title":"Hello World","subtitle":"Built with loopwind"}'
+```
+
+## Commands
+
+### `loopwind add <source>`
+
+Install a template from various sources:
+
+```bash
+# From registry
+loopwind add banner-hero
+
+# From GitHub
+loopwind add github:username/repo/path/to/template
+
+# From URL
+loopwind add https://example.com/my-template.json
+
+# From local path
+loopwind add ./my-templates/custom-banner
+```
+
+### `loopwind list`
+
+List all installed templates:
+
+```bash
+loopwind list
+```
+
+### `loopwind render <template> <props> [options]`
+
+Render an image or video:
+
+```bash
+# Image with inline props
+loopwind render banner-hero '{"title":"Hello World"}'
+
+# Video with inline props
+loopwind render video-intro '{"title":"Welcome"}'
+
+# Using a props file
+loopwind render banner-hero props.json
+
+# Custom output
+loopwind render banner-hero '{"title":"Hello"}' --out custom-name.png
+
+# Different format
+loopwind render banner-hero '{"title":"Hello"}' --format jpeg
+```
+
+Options:
+- `--out, -o` - Output filename (default: `_loopwind/outputs/<template>.<ext>`)
+- `--format` - Output format: `png`, `jpeg`, `svg` (images only)
+- `--quality` - JPEG quality 1-100 (default: 92)
+
+### `loopwind validate <template>`
+
+Validate a template:
+
+```bash
+loopwind validate banner-hero
+```
+
+Checks:
+- Template file exists and is valid React
+- `export const meta` exists and is valid
+- Required props are defined
+- Fonts exist (if specified)
+
+### `loopwind init`
+
+Initialize loopwind in a project:
+
+```bash
+loopwind init
+```
+
+Creates `_loopwind/loopwind.json` configuration file.
+
+## Next Steps
+
+- [Learn about Templates](/templates)
+- [Image Rendering](/images)
+- [Video Rendering](/video)
+- [Animation](/animation)
+- [Helpers (QR, Template Composition)](/helpers)
+- [Styling with Tailwind & shadcn/ui](/styling)
+- [Custom Fonts](/fonts)
+- [SDK Usage](/sdk)
+- [AI Agent Integration](/agents)
+

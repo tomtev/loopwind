@@ -1,0 +1,20 @@
+{
+  "name": "og-loopwind",
+  "type": "image",
+  "description": "Open Graph image for loopwind website",
+  "size": {
+    "width": 1200,
+    "height": 630
+  },
+  "props": {
+    "title": {
+      "type": "string",
+      "default": "loopwind"
+    },
+    "description": {
+      "type": "string",
+      "default": "CLI Image & Video Generator for React + Tailwind"
+    }
+  }
+}
+
