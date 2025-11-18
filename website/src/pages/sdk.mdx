@@ -1,0 +1,490 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: SDK - dsgn
+description: Use dsgn programmatically in Next.js, serverless functions, and Node.js applications
+---
+
+# SDK
+
+Use **dsgn** programmatically in your Next.js API routes, serverless functions, or Node.js applications. Perfect for building image/video generation APIs!
+
+## Installation
+
+```bash
+npm install dsgn
+```
+
+## Quick Start
+
+```typescript
+import { defineTemplate, renderImage } from 'dsgn/sdk';
+
+// Define template programmatically
+const ogTemplate = defineTemplate({
+  name: 'og-image',
+  size: { width: 1200, height: 630 },
+  render: ({ tw, title, description }) => (
+    <div style={tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12')}>
+      <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
+      <p style={tw('text-2xl text-white/80')}>{description}</p>
+    </div>
+  ),
+});
+
+// Render to buffer
+const png = await renderImage(ogTemplate, {
+  title: 'Hello World',
+  description: 'Generated with dsgn SDK',
+});
+```
+
+## Core Functions
+
+### defineTemplate()
+
+Define a template programmatically without any file system dependencies:
+
+```typescript
+import { defineTemplate } from 'dsgn/sdk';
+
+const template = defineTemplate({
+  name: 'my-template',           // Template name
+  type: 'image',                 // 'image' or 'video'
+  size: { width: 1200, height: 630 },
+
+  // For videos only
+  video: { fps: 30, duration: 3 },
+
+  // Optional fonts
+  fonts: ['Inter', 'Roboto'],
+
+  // The render function
+  render: ({ tw, title }) => (
+    <div style={tw('flex items-center justify-center w-full h-full bg-white')}>
+      <h1 style={tw('text-6xl font-bold')}>{title}</h1>
+    </div>
+  ),
+});
+```
+
+### renderImage()
+
+Render an image template to a Buffer:
+
+```typescript
+import { renderImage } from 'dsgn/sdk';
+
+const buffer = await renderImage(template, props, {
+  format: 'png',    // 'png', 'jpeg', 'jpg', 'webp', 'svg'
+  quality: 92,      // JPEG/WebP quality (1-100)
+});
+```
+
+**Supported formats:**
+- `png` - Best for graphics with transparency
+- `jpeg`/`jpg` - Smaller file size for photos
+- `webp` - Modern format, good compression
+- `svg` - Vector format, infinitely scalable
+
+### renderVideo()
+
+Render a video template to an MP4 Buffer:
+
+```typescript
+import { renderVideo } from 'dsgn/sdk';
+
+const buffer = await renderVideo(template, props, {
+  quality: 23,      // H.264 quality (0-51, lower = better)
+  onProgress: (frame, total, phase) => {
+    console.log(`${phase}: ${frame}/${total}`);
+  },
+});
+```
+
+## Next.js API Routes
+
+### Image Generation
+
+```typescript
+// pages/api/og-image.ts
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { defineTemplate, renderImage } from 'dsgn/sdk';
+
+const ogTemplate = defineTemplate({
+  name: 'og-image',
+  size: { width: 1200, height: 630 },
+  render: ({ tw, title, description }) => (
+    <div style={tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12 justify-between')}>
+      <div style={tw('flex items-center gap-4')}>
+        <div style={tw('w-12 h-12 rounded-full bg-white/20')} />
+        <span style={tw('text-white/80 text-2xl')}>yoursite.com</span>
+      </div>
+      <div>
+        <h1 style={tw('text-6xl font-bold text-white mb-4')}>{title}</h1>
+        <p style={tw('text-2xl text-white/80')}>{description}</p>
+      </div>
+    </div>
+  ),
+});
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const { title = 'Welcome', description = 'Generated with dsgn' } = req.query;
+
+  const png = await renderImage(ogTemplate, {
+    title: String(title),
+    description: String(description),
+  });
+
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate');
+  res.send(png);
+}
+```
+
+**Usage:**
+```
+https://yoursite.com/api/og-image?title=Hello&description=World
+```
+
+### Video Generation
+
+```typescript
+// pages/api/intro-video.ts
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { defineTemplate, renderVideo } from 'dsgn/sdk';
+
+const introTemplate = defineTemplate({
+  name: 'intro-video',
+  type: 'video',
+  size: { width: 1920, height: 1080 },
+  video: { fps: 30, duration: 3 },
+  render: ({ tw, progress, title }) => {
+    // Fade in animation
+    const opacity = progress < 0.5 ? progress / 0.5 : 1;
+
+    return (
+      <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-black to-gray-900')}>
+        <h1 style={{ ...tw('text-8xl font-bold text-white'), opacity }}>
+          {title}
+        </h1>
+      </div>
+    );
+  },
+});
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const { title = 'Welcome!' } = req.query;
+
+  const mp4 = await renderVideo(introTemplate, {
+    title: String(title),
+  });
+
+  res.setHeader('Content-Type', 'video/mp4');
+  res.setHeader('Cache-Control', 's-maxage=3600');
+  res.send(mp4);
+}
+```
+
+## Template Props
+
+Templates receive these props in their render function:
+
+```typescript
+render: ({
+  tw,          // Tailwind style function
+  qr,          // QR code generator
+  image,       // Image embedding helper
+  template,    // Template composition helper
+  frame,       // Current frame (video only)
+  progress,    // Progress 0-1 (video only)
+  ...props     // Your custom props
+}) => (/* JSX */)
+```
+
+### Using tw()
+
+The `tw` function converts Tailwind classes to inline styles:
+
+```typescript
+render: ({ tw, title }) => (
+  <div style={tw('flex flex-col gap-4 p-8 bg-gradient-to-br from-blue-600 to-purple-700')}>
+    <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
+  </div>
+)
+```
+
+### Video Animations
+
+Use Tailwind-style animation classes for easy video animations!
+
+#### Transition Animations
+
+Format: `animate-{type}/{start}/{end}` with optional easing
+
+```typescript
+render: ({ tw, title }) => (
+  <div style={tw('flex items-center justify-center w-full h-full')}>
+    {/* Fade in from progress 0 to 0.5 */}
+    <h1 style={tw('text-8xl font-bold animate-fade-in/0/0.5')}>
+      {title}
+    </h1>
+  </div>
+)
+```
+
+**Available transition animations:**
+- `animate-fade-in/0/1` - Fade in
+- `animate-fade-out/0/1` - Fade out
+- `animate-slide-left/0/1` - Slide in from left
+- `animate-slide-right/0/1` - Slide in from right
+- `animate-slide-up/0/1` - Slide in from bottom
+- `animate-slide-down/0/1` - Slide in from top
+- `animate-scale-in/0/1` - Scale up from 50%
+- `animate-scale-out/0/1` - Scale up and fade out
+- `animate-rotate-in/0/1` - Rotate in
+- `animate-rotate-out/0/1` - Rotate out
+
+**Easing modifiers:**
+```typescript
+// Add easing before animation class
+<h1 style={tw('ease-in-out animate-fade-in/0/0.5')}>
+```
+
+- `linear` - Linear
+- `ease-in` - Accelerate
+- `ease-out` - Decelerate (default)
+- `ease-in-out` - Accelerate then decelerate
+- `ease-in-cubic` - Strong accelerate
+- `ease-out-cubic` - Strong decelerate
+- `ease-in-out-cubic` - Strong ease in/out
+
+#### Loop Animations
+
+Format: `animate-{type}/{frameLength}`
+
+```typescript
+render: ({ tw, title }) => (
+  <div style={tw('flex items-center justify-center w-full h-full')}>
+    {/* Pulse every 15 frames */}
+    <h1 style={tw('text-8xl font-bold animate-pulse/15')}>
+      {title}
+    </h1>
+  </div>
+)
+```
+
+**Available loop animations:**
+- `animate-pulse/10` - Opacity pulse
+- `animate-bounce/10` - Bounce up and down
+- `animate-spin/30` - Full rotation
+- `animate-ping/20` - Scale up and fade out
+- `animate-wiggle/10` - Side to side wiggle
+- `animate-float/30` - Gentle floating
+
+#### Staggered Animations
+
+Combine multiple animations with different timings:
+
+```typescript
+render: ({ tw, title, subtitle }) => (
+  <div style={tw('flex flex-col items-center justify-center w-full h-full')}>
+    {/* Title fades in first */}
+    <h1 style={tw('text-8xl font-bold ease-out animate-slide-up/0/0.3')}>
+      {title}
+    </h1>
+    {/* Subtitle fades in after */}
+    <p style={tw('text-2xl mt-4 ease-out animate-slide-up/0.2/0.5')}>
+      {subtitle}
+    </p>
+  </div>
+)
+```
+
+#### Manual Animations
+
+You can still use `progress` and `frame` directly for custom animations:
+
+```typescript
+render: ({ tw, progress, frame, title }) => {
+  // Custom easing
+  const opacity = Math.pow(progress, 2);
+
+  // Custom transform
+  const rotation = Math.sin(frame * 0.1) * 10;
+
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full')}>
+      <h1 style={{
+        ...tw('text-8xl font-bold'),
+        opacity,
+        transform: `rotate(${rotation}deg)`
+      }}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+## Template Registry
+
+Create a registry of reusable templates:
+
+```typescript
+// lib/templates.ts
+import { defineTemplate } from 'dsgn/sdk';
+
+export const templates = {
+  ogImage: defineTemplate({
+    name: 'og-image',
+    size: { width: 1200, height: 630 },
+    render: ({ tw, title }) => (/* ... */),
+  }),
+
+  twitterCard: defineTemplate({
+    name: 'twitter-card',
+    size: { width: 1200, height: 600 },
+    render: ({ tw, title, author }) => (/* ... */),
+  }),
+
+  videoIntro: defineTemplate({
+    name: 'video-intro',
+    type: 'video',
+    size: { width: 1920, height: 1080 },
+    video: { fps: 30, duration: 3 },
+    render: ({ tw, progress, title }) => (/* ... */),
+  }),
+};
+
+// pages/api/render/[template].ts
+import { templates } from '@/lib/templates';
+import { renderImage, renderVideo } from 'dsgn/sdk';
+
+export default async function handler(req, res) {
+  const { template: templateName } = req.query;
+  const template = templates[templateName];
+
+  if (!template) {
+    return res.status(404).json({ error: 'Template not found' });
+  }
+
+  if (template.type === 'video') {
+    const mp4 = await renderVideo(template, req.query);
+    res.setHeader('Content-Type', 'video/mp4');
+    res.send(mp4);
+  } else {
+    const png = await renderImage(template, req.query);
+    res.setHeader('Content-Type', 'image/png');
+    res.send(png);
+  }
+}
+```
+
+## TypeScript Support
+
+Define typed props for your templates:
+
+```typescript
+interface OGImageProps {
+  title: string;
+  description: string;
+  author?: string;
+}
+
+const ogTemplate = defineTemplate<OGImageProps>({
+  name: 'og-image',
+  size: { width: 1200, height: 630 },
+  render: ({ tw, title, description, author }) => (
+    // Props are fully typed!
+    <div style={tw('flex flex-col w-full h-full')}>
+      <h1 style={tw('text-6xl font-bold')}>{title}</h1>
+      <p style={tw('text-2xl')}>{description}</p>
+      {author && <span style={tw('text-xl')}>By {author}</span>}
+    </div>
+  ),
+});
+
+// TypeScript will enforce correct props
+const png = await renderImage(ogTemplate, {
+  title: 'Hello',
+  description: 'World',
+  // author is optional
+});
+```
+
+## Deployment
+
+### Vercel
+
+The SDK works out of the box on Vercel serverless functions:
+
+```bash
+npm install dsgn
+vercel deploy
+```
+
+### Netlify
+
+Works with Netlify Functions:
+
+```typescript
+// netlify/functions/og-image.ts
+import { defineTemplate, renderImage } from 'dsgn/sdk';
+
+export const handler = async (event) => {
+  const { title } = event.queryStringParameters || {};
+
+  const png = await renderImage(template, { title });
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'image/png' },
+    body: png.toString('base64'),
+    isBase64Encoded: true,
+  };
+};
+```
+
+### Docker
+
+For self-hosted deployments:
+
+```dockerfile
+FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+CMD ["npm", "start"]
+```
+
+## Performance
+
+- **Images**: ~50-100ms per image (PNG/JPEG/WebP)
+- **Videos**: ~7s for 3-second Full HD video (1920×1080 @ 30fps)
+- **Pure JavaScript/WASM**: No native dependencies, works everywhere
+
+## Use Cases
+
+- **Dynamic OG images** for blogs and marketing sites
+- **Programmatic videos** for social media automation
+- **Email images** generated on-the-fly
+- **User-generated content** like certificates, cards, badges
+- **Batch processing** of images or videos
+- **Image/video generation APIs** that you can monetize
+
+## Example Project
+
+See the full Next.js example at [examples/nextjs-api/](https://github.com/tomtev/dsgn/tree/main/examples/nextjs-api)
+
+```bash
+git clone https://github.com/tomtev/dsgn.git
+cd dsgn/examples/nextjs-api
+npm install
+npm run dev
+```
+
+Then visit:
+- `http://localhost:3000/api/og-image?title=Hello`
+- `http://localhost:3000/api/intro-video?title=Welcome`

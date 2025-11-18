@@ -220,9 +220,11 @@ export async function renderToSVG(
 
       // Build full props for the embedded template (include helpers)
       // Create a new template helper with the embedded template's path as context
+      const embeddedFrame = templateProps?.frame ?? props.frame ?? 0;
+      const embeddedProgress = templateProps?.progress ?? props.progress ?? 0;
       const embeddedFullProps = {
         ...(templateProps || {}),
-        tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig),
+        tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig, { progress: embeddedProgress, frame: embeddedFrame }),
         qr: qrHelper,
         image: imageHelper,
         video: videoHelper,
@@ -293,12 +295,14 @@ export async function renderToSVG(
   }
 
   // Add frame, progress, config, tw, qr, image, video, and template utilities
+  const frame = props.frame ?? 0;
+  const progress = props.progress ?? 0;
   const fullProps = {
     ...props,
-    frame: props.frame ?? 0,
-    progress: props.progress ?? 0,
+    frame,
+    progress,
     config: dsgnConfig, // Pass the design config to the template
-    tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig), // Tailwind class converter with both configs
+    tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig, { progress, frame }), // Tailwind class converter with animation context
     qr: qrHelper, // QR code generator (cached)
     image: imageHelper, // Image loader (cached)
     video: videoHelper, // Video frame loader (cached)

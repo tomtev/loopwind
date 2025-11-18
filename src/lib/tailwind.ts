@@ -793,10 +793,146 @@ function hexToRgba(hex: string, opacity: number): string {
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
 
+// Easing functions for animations
+const easingFunctions: Record<string, (t: number) => number> = {
+  'linear': (t) => t,
+  'ease-in': (t) => t * t,
+  'ease-out': (t) => t * (2 - t),
+  'ease-in-out': (t) => t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t,
+  'ease-in-cubic': (t) => t * t * t,
+  'ease-out-cubic': (t) => (--t) * t * t + 1,
+  'ease-in-out-cubic': (t) => t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1,
+  'ease-in-quart': (t) => t * t * t * t,
+  'ease-out-quart': (t) => 1 - (--t) * t * t * t,
+  'ease-in-out-quart': (t) => t < 0.5 ? 8 * t * t * t * t : 1 - 8 * (--t) * t * t * t,
+};
+
+// Animation context for video frames
+export interface AnimationContext {
+  progress?: number;  // 0-1 progress through video
+  frame?: number;     // Current frame number
+}
+
+/**
+ * Parse animation classes and return computed styles
+ * Supports:
+ * - Transition animations: animate-fade-in/0/1, animate-slide-left/0.2/0.8
+ * - Loop animations: animate-pulse/10, animate-bounce/20
+ */
+function parseAnimationClass(
+  className: string,
+  context: AnimationContext,
+  easing: string
+): { opacity?: number; transform?: string } | null {
+  const { progress = 0, frame = 0 } = context;
+  const easeFn = easingFunctions[easing] || easingFunctions['ease-out'];
+
+  // Match transition animations: animate-{type}/start/end
+  // e.g., animate-fade-in/0/1, animate-slide-left/0.2/0.8
+  const transitionMatch = className.match(/^animate-([\w-]+)\/(\d*\.?\d+)\/(\d*\.?\d+)$/);
+  if (transitionMatch) {
+    const [, type, startStr, endStr] = transitionMatch;
+    const start = parseFloat(startStr);
+    const end = parseFloat(endStr);
+
+    // Calculate local progress within this animation's window
+    let localProgress = 0;
+    if (progress <= start) {
+      localProgress = 0;
+    } else if (progress >= end) {
+      localProgress = 1;
+    } else {
+      localProgress = (progress - start) / (end - start);
+    }
+
+    // Apply easing
+    const easedProgress = easeFn(localProgress);
+
+    // Generate styles based on animation type
+    switch (type) {
+      case 'fade-in':
+        return { opacity: easedProgress };
+      case 'fade-out':
+        return { opacity: 1 - easedProgress };
+
+      case 'slide-left':
+        return { transform: `translateX(${(1 - easedProgress) * -100}px)`, opacity: easedProgress };
+      case 'slide-right':
+        return { transform: `translateX(${(1 - easedProgress) * 100}px)`, opacity: easedProgress };
+      case 'slide-up':
+        return { transform: `translateY(${(1 - easedProgress) * 100}px)`, opacity: easedProgress };
+      case 'slide-down':
+        return { transform: `translateY(${(1 - easedProgress) * -100}px)`, opacity: easedProgress };
+
+      case 'scale-in':
+        return { transform: `scale(${0.5 + easedProgress * 0.5})`, opacity: easedProgress };
+      case 'scale-out':
+        return { transform: `scale(${1 + easedProgress * 0.5})`, opacity: 1 - easedProgress };
+
+      case 'rotate-in':
+        return { transform: `rotate(${(1 - easedProgress) * -180}deg)`, opacity: easedProgress };
+      case 'rotate-out':
+        return { transform: `rotate(${easedProgress * 180}deg)`, opacity: 1 - easedProgress };
+
+      default:
+        return null;
+    }
+  }
+
+  // Match loop animations: animate-{type}/{frameLength}
+  // e.g., animate-pulse/10, animate-bounce/20
+  const loopMatch = className.match(/^animate-([\w-]+)\/(\d+)$/);
+  if (loopMatch) {
+    const [, type, frameLengthStr] = loopMatch;
+    const frameLength = parseInt(frameLengthStr);
+
+    // Calculate position within loop (0-1)
+    const loopProgress = (frame % frameLength) / frameLength;
+
+    switch (type) {
+      case 'pulse':
+        // Sine wave for smooth pulsing (0.5 to 1 to 0.5)
+        const pulseValue = 0.5 + Math.sin(loopProgress * Math.PI * 2) * 0.5;
+        return { opacity: pulseValue };
+
+      case 'bounce':
+        // Bounce effect using absolute sine
+        const bounceY = Math.abs(Math.sin(loopProgress * Math.PI)) * -20;
+        return { transform: `translateY(${bounceY}px)` };
+
+      case 'spin':
+        // Full rotation
+        return { transform: `rotate(${loopProgress * 360}deg)` };
+
+      case 'ping':
+        // Scale up and fade out, then reset
+        const pingScale = 1 + loopProgress;
+        const pingOpacity = 1 - loopProgress;
+        return { transform: `scale(${pingScale})`, opacity: pingOpacity };
+
+      case 'wiggle':
+        // Side to side wiggle
+        const wiggleX = Math.sin(loopProgress * Math.PI * 4) * 5;
+        return { transform: `translateX(${wiggleX}px)` };
+
+      case 'float':
+        // Gentle up and down floating
+        const floatY = Math.sin(loopProgress * Math.PI * 2) * 10;
+        return { transform: `translateY(${floatY}px)` };
+
+      default:
+        return null;
+    }
+  }
+
+  return null;
+}
+
 export function tw(
   classes: string,
   tailwindConfig: TailwindConfig | null = null,
-  dsgnConfig: any = null
+  dsgnConfig: any = null,
+  animationContext: AnimationContext = {}
 ): CSSProperties {
   const classArray = classes.split(' ').filter(Boolean);
   let styles: CSSProperties = {};
@@ -804,8 +940,27 @@ export function tw(
   let transforms: string[] = [];
   let filters: string[] = [];
   let opacityModifiers: any = {};
+  let animationEasing = 'ease-out';  // Default easing
 
   for (const className of classArray) {
+    // Check for easing modifiers first
+    if (easingFunctions[className]) {
+      animationEasing = className;
+      continue;
+    }
+
+    // Check for animation classes
+    const animationResult = parseAnimationClass(className, animationContext, animationEasing);
+    if (animationResult) {
+      if (animationResult.opacity !== undefined) {
+        styles.opacity = animationResult.opacity;
+      }
+      if (animationResult.transform) {
+        transforms.push(animationResult.transform);
+      }
+      continue;
+    }
+
     const parsed = parseClass(className, tailwindConfig, dsgnConfig);
 
     // Collect gradient markers
