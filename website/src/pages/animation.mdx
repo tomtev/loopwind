@@ -1,0 +1,416 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: Animation - dsgn
+description: Tailwind-style animation classes for video templates
+---
+
+# Animation
+
+dsgn provides **Tailwind-style animation classes** that work with `progress` and `frame` to create smooth video animations without writing custom code.
+
+## Quick Start
+
+```tsx
+export default function MyVideo({ tw, title, subtitle }) {
+  return (
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-black')}>
+      {/* Bounce in from below during first 40% */}
+      <h1 style={tw('text-8xl font-bold text-white ease-out animate-bounce-in-up/0/0.4')}>
+        {title}
+      </h1>
+
+      {/* Fade in with upward motion from 30% to 70% */}
+      <p style={tw('text-2xl text-white/80 mt-4 ease-out animate-fade-in-up/0.3/0.7')}>
+        {subtitle}
+      </p>
+    </div>
+  );
+}
+```
+
+## Transition Animations
+
+Format: `animate-{type}/{start}/{end}`
+
+- `{type}` - The animation type (fade-in, bounce-in-up, etc.)
+- `{start}` - Progress value to start (0-1)
+- `{end}` - Progress value to end (0-1)
+
+### Fade Animations
+
+Simple opacity transitions with optional direction.
+
+```tsx
+// Fade in from 0% to 50% of the video
+<h1 style={tw('animate-fade-in/0/0.5')}>Hello</h1>
+
+// Fade out from 50% to 100%
+<h1 style={tw('animate-fade-out/0.5/1')}>Goodbye</h1>
+```
+
+| Class | Description |
+|-------|-------------|
+| `animate-fade-in/0/1` | Fade in (opacity 0 → 1) |
+| `animate-fade-out/0/1` | Fade out (opacity 1 → 0) |
+| `animate-fade-in-up/0/1` | Fade in + slide up (30px) |
+| `animate-fade-in-down/0/1` | Fade in + slide down (30px) |
+| `animate-fade-in-left/0/1` | Fade in + slide from left (30px) |
+| `animate-fade-in-right/0/1` | Fade in + slide from right (30px) |
+| `animate-fade-out-up/0/1` | Fade out + slide up |
+| `animate-fade-out-down/0/1` | Fade out + slide down |
+| `animate-fade-out-left/0/1` | Fade out + slide left |
+| `animate-fade-out-right/0/1` | Fade out + slide right |
+
+### Slide Animations
+
+Larger movement (100px) with fade.
+
+```tsx
+// Slide in from left
+<div style={tw('animate-slide-left/0/0.5')}>Content</div>
+
+// Slide up from bottom
+<div style={tw('animate-slide-up/0.2/0.8')}>Content</div>
+```
+
+| Class | Description |
+|-------|-------------|
+| `animate-slide-left/0/1` | Slide in from left (100px) |
+| `animate-slide-right/0/1` | Slide in from right (100px) |
+| `animate-slide-up/0/1` | Slide in from bottom (100px) |
+| `animate-slide-down/0/1` | Slide in from top (100px) |
+
+### Bounce Animations
+
+Playful entrance with overshoot effect.
+
+```tsx
+// Bounce in with scale overshoot
+<h1 style={tw('animate-bounce-in/0/0.5')}>Bouncy!</h1>
+
+// Bounce in from below
+<div style={tw('animate-bounce-in-up/0/0.6')}>Pop!</div>
+```
+
+| Class | Description |
+|-------|-------------|
+| `animate-bounce-in/0/1` | Bounce in with scale overshoot |
+| `animate-bounce-in-up/0/1` | Bounce in from below |
+| `animate-bounce-in-down/0/1` | Bounce in from above |
+| `animate-bounce-in-left/0/1` | Bounce in from left |
+| `animate-bounce-in-right/0/1` | Bounce in from right |
+
+### Scale & Zoom Animations
+
+Size-based transitions.
+
+```tsx
+// Scale in from 50%
+<div style={tw('animate-scale-in/0/0.5')}>Growing</div>
+
+// Zoom in from 0%
+<div style={tw('animate-zoom-in/0/1')}>Zooming</div>
+```
+
+| Class | Description |
+|-------|-------------|
+| `animate-scale-in/0/1` | Scale up from 50% to 100% |
+| `animate-scale-out/0/1` | Scale up to 150% + fade out |
+| `animate-zoom-in/0/1` | Zoom in from 0% to 100% |
+| `animate-zoom-out/0/1` | Zoom out from 100% to 200% + fade |
+
+### Rotate & Flip Animations
+
+Rotation-based transitions.
+
+```tsx
+// Rotate in 180 degrees
+<div style={tw('animate-rotate-in/0/0.5')}>Spinning</div>
+
+// 3D flip on X axis
+<div style={tw('animate-flip-in-x/0/0.5')}>Flipping</div>
+```
+
+| Class | Description |
+|-------|-------------|
+| `animate-rotate-in/0/1` | Rotate in from -180° |
+| `animate-rotate-out/0/1` | Rotate out to 180° |
+| `animate-flip-in-x/0/1` | 3D flip on horizontal axis |
+| `animate-flip-in-y/0/1` | 3D flip on vertical axis |
+
+## Loop Animations
+
+Format: `animate-{type}/{frameLength}`
+
+Loop animations repeat every `{frameLength}` frames. At 30fps:
+- `/30` = 1 second loop
+- `/15` = 0.5 second loop
+- `/60` = 2 second loop
+
+```tsx
+// Pulse opacity every 15 frames (0.5s at 30fps)
+<div style={tw('animate-pulse/15')}>Pulsing</div>
+
+// Bounce every 20 frames
+<div style={tw('animate-bounce/20')}>Bouncing</div>
+
+// Full rotation every 60 frames (2s)
+<div style={tw('animate-spin/60')}>Spinning</div>
+```
+
+| Class | Description |
+|-------|-------------|
+| `animate-pulse/{n}` | Opacity pulse (0.5 → 1 → 0.5) |
+| `animate-bounce/{n}` | Bounce up and down |
+| `animate-spin/{n}` | Full 360° rotation |
+| `animate-ping/{n}` | Scale up + fade out (radar effect) |
+| `animate-wiggle/{n}` | Side to side wiggle |
+| `animate-float/{n}` | Gentle up and down floating |
+
+## Easing Functions
+
+Add an easing class **before** the animation class to control the timing curve.
+
+```tsx
+// Ease in (accelerate)
+<h1 style={tw('ease-in animate-fade-in/0/1')}>Accelerating</h1>
+
+// Ease out (decelerate) - default
+<h1 style={tw('ease-out animate-fade-in/0/1')}>Decelerating</h1>
+
+// Ease in-out (smooth)
+<h1 style={tw('ease-in-out animate-fade-in/0/1')}>Smooth</h1>
+
+// Strong cubic easing
+<h1 style={tw('ease-out-cubic animate-bounce-in/0/0.5')}>Dramatic</h1>
+```
+
+| Class | Description | Best For |
+|-------|-------------|----------|
+| `linear` | Constant speed | Mechanical motion |
+| `ease-in` | Slow start, fast end | Exit animations |
+| `ease-out` | Fast start, slow end (default) | Enter animations |
+| `ease-in-out` | Slow start and end | Subtle transitions |
+| `ease-in-cubic` | Strong slow start | Dramatic exits |
+| `ease-out-cubic` | Strong fast start | Impactful entrances |
+| `ease-in-out-cubic` | Strong both ends | Emphasis animations |
+| `ease-in-quart` | Very strong slow start | Powerful exits |
+| `ease-out-quart` | Very strong fast start | Punchy entrances |
+| `ease-in-out-quart` | Very strong both ends | Maximum drama |
+
+## Staggered Animations
+
+Create sequenced animations by offsetting the start/end times:
+
+```tsx
+export default function StaggeredList({ tw, items }) {
+  return (
+    <div style={tw('flex flex-col gap-4')}>
+      {/* First item: 0% to 30% */}
+      <div style={tw('ease-out animate-fade-in-left/0/0.3')}>
+        {items[0]}
+      </div>
+
+      {/* Second item: 10% to 40% */}
+      <div style={tw('ease-out animate-fade-in-left/0.1/0.4')}>
+        {items[1]}
+      </div>
+
+      {/* Third item: 20% to 50% */}
+      <div style={tw('ease-out animate-fade-in-left/0.2/0.5')}>
+        {items[2]}
+      </div>
+    </div>
+  );
+}
+```
+
+### Dynamic Staggering
+
+For dynamic lists, calculate the timing programmatically:
+
+```tsx
+export default function DynamicStagger({ tw, items }) {
+  return (
+    <div style={tw('flex flex-col gap-4')}>
+      {items.map((item, i) => {
+        const start = i * 0.1;           // Each item starts 10% later
+        const end = start + 0.3;          // Each animation lasts 30%
+
+        return (
+          <div
+            key={i}
+            style={tw(`ease-out animate-fade-in-up/${start}/${end}`)}
+          >
+            {item}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+```
+
+## Combining Animations
+
+You can combine multiple animation classes. They will be applied together:
+
+```tsx
+// Note: Multiple transforms will be combined
+<h1 style={tw('animate-fade-in/0/0.5 animate-scale-in/0/0.5')}>
+  Fade + Scale
+</h1>
+```
+
+For more complex combinations, use manual animation with `progress`:
+
+```tsx
+export default function ComplexAnimation({ tw, progress, title }) {
+  // Custom compound animation
+  const opacity = Math.min(1, progress * 3);
+  const scale = 0.8 + progress * 0.2;
+  const rotation = (1 - progress) * -10;
+
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full')}>
+      <h1 style={{
+        ...tw('text-8xl font-bold'),
+        opacity,
+        transform: `scale(${scale}) rotate(${rotation}deg)`
+      }}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+## Common Patterns
+
+### Intro Sequence
+
+```tsx
+export default function IntroVideo({ tw, title, subtitle, logo }) {
+  return (
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700')}>
+      {/* Logo appears first */}
+      <img
+        src={logo}
+        style={tw('h-20 mb-8 ease-out animate-scale-in/0/0.3')}
+      />
+
+      {/* Title bounces in */}
+      <h1 style={tw('text-7xl font-bold text-white ease-out animate-bounce-in-up/0.2/0.5')}>
+        {title}
+      </h1>
+
+      {/* Subtitle fades in last */}
+      <p style={tw('text-2xl text-white/80 mt-4 ease-out animate-fade-in-up/0.4/0.7')}>
+        {subtitle}
+      </p>
+    </div>
+  );
+}
+```
+
+### Text Reveal
+
+```tsx
+export default function TextReveal({ tw, words }) {
+  return (
+    <div style={tw('flex flex-wrap gap-2 justify-center')}>
+      {words.split(' ').map((word, i) => (
+        <span
+          key={i}
+          style={tw(`text-4xl font-bold ease-out animate-fade-in-up/${i * 0.1}/${i * 0.1 + 0.2}`)}
+        >
+          {word}
+        </span>
+      ))}
+    </div>
+  );
+}
+```
+
+### Looping Background Element
+
+```tsx
+export default function AnimatedBackground({ tw, children }) {
+  return (
+    <div style={tw('relative w-full h-full')}>
+      {/* Floating background circles */}
+      <div style={tw('absolute top-10 left-10 w-20 h-20 rounded-full bg-white/10 animate-float/60')} />
+      <div style={tw('absolute bottom-20 right-20 w-32 h-32 rounded-full bg-white/10 animate-pulse/45')} />
+
+      {/* Main content */}
+      <div style={tw('relative z-10')}>
+        {children}
+      </div>
+    </div>
+  );
+}
+```
+
+### Exit Animation
+
+```tsx
+export default function ExitAnimation({ tw, title }) {
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
+      {/* Visible from 0-70%, then exits */}
+      <h1 style={tw('text-8xl font-bold text-white ease-in animate-fade-out-up/0.7/1')}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+## Manual Animation
+
+For complete control, use `progress` and `frame` directly:
+
+```tsx
+export default function CustomAnimation({ tw, progress, frame, title }) {
+  // Custom easing
+  const eased = progress * progress * (3 - 2 * progress); // smoothstep
+
+  // Custom properties
+  const opacity = eased;
+  const scale = 0.5 + eased * 0.5;
+  const hue = frame * 2; // Color cycling
+
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full')}>
+      <h1 style={{
+        ...tw('text-8xl font-bold'),
+        opacity,
+        transform: `scale(${scale})`,
+        color: `hsl(${hue}, 70%, 60%)`
+      }}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+### Available Context
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `progress` | `number` | 0 to 1 through the video |
+| `frame` | `number` | Current frame number (0, 1, 2, ...) |
+
+## Performance Tips
+
+1. **Use Tailwind classes** when possible - they're optimized for the renderer
+2. **Avoid too many nested animations** - each adds computation per frame
+3. **Use loop animations sparingly** - they're computed every frame
+4. **Prefer opacity and transform** - they're the most performant properties
+
+## Next Steps
+
+- [Video Templates](/video) - Creating video templates
+- [SDK](/sdk) - Programmatic rendering with animations
+- [Helpers](/helpers) - QR codes, images, and more
