@@ -309,3 +309,101 @@ export async function renderVideo(
 
   console.log(`H.264 encoding: ${Date.now() - startEncoding}ms`);
 }
+
+/**
+ * Render a video template to GIF using gifenc (pure JS, no ffmpeg required)
+ */
+export async function renderVideoToGif(
+  templateName: string,
+  props: TemplateProps,
+  outputPath: string,
+  options: {
+    onFrameProgress?: (frame: number, total: number, phase?: 'svg' | 'encode') => void;
+  } = {}
+): Promise<void> {
+  const { onFrameProgress } = options;
+
+  // Load template metadata
+  const meta = await loadTemplateMeta(templateName);
+
+  if (meta.type !== 'video') {
+    throw new Error(`Template "${templateName}" is not a video template (type: ${meta.type || 'image'})`);
+  }
+
+  if (!meta.video) {
+    throw new Error(`Template "${templateName}" is missing video metadata`);
+  }
+
+  const { fps, duration } = meta.video;
+  const totalFrames = Math.floor(fps * duration);
+  const { width, height } = meta.size;
+
+  // Step 1: Generate ALL SVGs in parallel
+  const startTotal = Date.now();
+  const svgs: string[] = new Array(totalFrames);
+
+  const svgPromises = [];
+  for (let frame = 0; frame < totalFrames; frame++) {
+    const progress = frame / (totalFrames - 1);
+    const frameProps = { ...props, frame, progress };
+    svgPromises.push(
+      renderToSVG(templateName, frameProps).then(svg => {
+        svgs[frame] = svg;
+      })
+    );
+  }
+  await Promise.all(svgPromises);
+
+  // Step 2: Convert ALL SVGs to raw RGBA buffers in parallel
+  const rgbaBuffers: Uint8Array[] = new Array(totalFrames);
+  const rgbaPromises = [];
+  for (let i = 0; i < totalFrames; i++) {
+    rgbaPromises.push(
+      sharp(Buffer.from(svgs[i]))
+        .resize(width, height, { fit: 'fill' })
+        .ensureAlpha()
+        .raw()
+        .toBuffer()
+        .then((buffer) => {
+          rgbaBuffers[i] = new Uint8Array(buffer);
+        })
+    );
+  }
+  await Promise.all(rgbaPromises);
+
+  console.log(`SVG + RGBA: ${Date.now() - startTotal}ms`);
+
+  // Step 3: Create animated GIF using gifenc
+  const startEncoding = Date.now();
+  const gifenc = (await import('gifenc')).default;
+  const { GIFEncoder, quantize, applyPalette } = gifenc;
+
+  const gif = GIFEncoder();
+
+  // Calculate delay in centiseconds (GIF uses 1/100th of a second)
+  const delay = Math.round(100 / fps);
+
+  // Add each frame to the GIF
+  for (let i = 0; i < totalFrames; i++) {
+    const rgba = rgbaBuffers[i];
+
+    // Quantize the RGBA data to a 256-color palette
+    const palette = quantize(rgba, 256);
+
+    // Apply the palette to get indexed pixel data
+    const index = applyPalette(rgba, palette);
+
+    // Write frame to GIF
+    gif.writeFrame(index, width, height, {
+      palette,
+      delay,
+    });
+  }
+
+  // Finish and write to file
+  gif.finish();
+  const output = gif.bytes();
+  await fs.writeFile(outputPath, output);
+
+  console.log(`GIF encoding: ${Date.now() - startEncoding}ms`);
+}

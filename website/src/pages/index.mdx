@@ -4,6 +4,38 @@ title: loopwind - Documentation
 description: The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using React + Tailwind CSS + Satori.
 ---
 
+## Video Templates
+
+```tsx
+// Animated intro video
+export default function VideoIntro({ tw, progress, title }) {
+  // Fade in animation
+  const titleOpacity = progress < 0.3 ? progress / 0.3 : 1;
+
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700')}>
+      <h1
+        style={{
+          ...tw('text-8xl font-bold text-white'),
+          opacity: titleOpacity
+        }}
+      >
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+**Render it:**
+```bash
+loopwind render video-intro '{"title":"Welcome!"}' --out intro.mp4
+```
+
+**Output:** `_loopwind/outputs/intro.mp4` (1920×1080px, 3 seconds @ 30fps)
+
+**Perfect for:** Social media intros, animated logos, tutorial overlays, and product showcases.
+
 ## Image Templates
 
 ```tsx
@@ -45,38 +77,6 @@ loopwind render og-image '{"title":"Hello World","description":"My awesome blog 
 **Output:** `_loopwind/outputs/og-image.png` (1200×630px)
 
 **Perfect for:** Open Graph images, Twitter cards, blog headers, product cards, and quote graphics.
-
-## Video Templates
-
-```tsx
-// Animated intro video
-export default function VideoIntro({ tw, progress, title }) {
-  // Fade in animation
-  const titleOpacity = progress < 0.3 ? progress / 0.3 : 1;
-
-  return (
-    <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700')}>
-      <h1
-        style={{
-          ...tw('text-8xl font-bold text-white'),
-          opacity: titleOpacity
-        }}
-      >
-        {title}
-      </h1>
-    </div>
-  );
-}
-```
-
-**Render it:**
-```bash
-loopwind render video-intro '{"title":"Welcome!"}' --out intro.mp4
-```
-
-**Output:** `_loopwind/outputs/intro.mp4` (1920×1080px, 3 seconds @ 30fps)
-
-**Perfect for:** Social media intros, animated logos, tutorial overlays, and product showcases.
 
 ## Features
 

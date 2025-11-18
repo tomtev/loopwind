@@ -36,18 +36,23 @@ loopwind render banner-hero props.json --out output.png --format png
 
 ### 5. Render Videos
 ```bash
-# Requires ffmpeg installed
+# Render to MP4 (default)
 loopwind render my-video '{"title":"Video Title"}'
 
-# With options
-loopwind render my-video props.json --preset fast --crf 23
+# Render to GIF (great for emails, GitHub, Slack)
+loopwind render my-video '{"title":"Video Title"}' --format gif
 
-# Export frames only (no ffmpeg needed)
+# With quality options
+loopwind render my-video props.json --crf 23
+
+# Export frames only
 loopwind render my-video props.json --frames-only
 
 # Keep frames after encoding
 loopwind render my-video props.json --keep-frames
 ```
+
+**Formats:** MP4 (default), GIF
 
 ### 6. Validate Templates
 ```bash
@@ -189,7 +194,8 @@ loopwind render banner-hero '{"title":"Hello","subtitle":"World"}'
 ### Generate Video
 ```bash
 loopwind add my-video
-loopwind render my-video '{"title":"Amazing Video"}'  # Requires ffmpeg
+loopwind render my-video '{"title":"Amazing Video"}'  # MP4 output
+loopwind render my-video '{"title":"Amazing Video"}' --format gif  # GIF output
 ```
 
 ### Use Custom Branding
@@ -216,7 +222,7 @@ loopwind render og-image '{"title":"My Page"}'
 
 1. Always run `loopwind init` first in new projects
 2. Check `loopwind list` to see available templates
-3. Video rendering requires ffmpeg (or use `--frames-only`)
+3. Videos can be rendered to MP4 or GIF (use `--format gif`)
 4. Image props are auto-detected (any prop ending in .jpg, .png, etc.)
 5. Video props are extracted at template FPS and cached
 6. Use `tw()` for all styling - it uses project's Tailwind config

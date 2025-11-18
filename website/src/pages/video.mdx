@@ -726,9 +726,56 @@ export default function CountdownVideo({ tw, frame, message }) {
 }
 ```
 
-## Output Format
+## Output Formats
 
-Videos are always rendered as MP4 (H.264 codec) for maximum compatibility.
+Videos can be rendered in two formats:
+
+### MP4 (Default)
+
+```bash
+# MP4 - H.264 codec, smaller file size, best quality
+loopwind render video-intro '{"title":"Welcome"}' --out intro.mp4
+
+# With custom quality (lower CRF = better quality)
+loopwind render video-intro '{"title":"Welcome"}' --crf 18
+```
+
+**Benefits:**
+- Smaller file sizes
+- Better color reproduction
+- Universal playback support
+- Best for social media, websites
+
+### GIF
+
+```bash
+# GIF - animated, works everywhere
+loopwind render video-intro '{"title":"Welcome"}' --format gif --out intro.gif
+
+# Or just use .gif extension
+loopwind render video-intro '{"title":"Welcome"}' --out intro.gif
+```
+
+**Benefits:**
+- Works in emails, GitHub READMEs, Slack
+- No video player needed
+- Auto-loops by default
+- Great for short animations
+
+**Limitations:**
+- Limited to 256 colors per frame
+- Larger file sizes than MP4
+- Some color banding with gradients
+
+**When to use GIF:**
+- Short loops (< 5 seconds)
+- Simple animations with solid colors
+- Platforms that don't support video (email, GitHub)
+
+**When to use MP4:**
+- Longer videos
+- Complex gradients or photos
+- Best quality and smallest size
 
 ## Next Steps
 

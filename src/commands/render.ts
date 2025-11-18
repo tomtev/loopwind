@@ -4,7 +4,7 @@ import gradient from 'gradient-string';
 import path from 'path';
 import { isTemplateInstalled, parseProps, ensureOutputDir, loadTemplateMeta } from '../lib/utils.js';
 import { render } from '../lib/renderer.js';
-import { renderVideo, renderVideoFrames } from '../lib/video-renderer.js';
+import { renderVideo, renderVideoFrames, renderVideoToGif } from '../lib/video-renderer.js';
 import { OUTPUT_DIR } from '../lib/constants.js';
 import { validateTemplateForRendering, enhanceSatoriError } from '../lib/template-validator.js';
 import { getResolvedPaths } from '../lib/config.js';
@@ -13,7 +13,7 @@ import { checkForUpdates } from '../lib/version-check.js';
 interface RenderOptions {
   props?: string;
   out?: string;
-  format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg';
+  format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg' | 'mp4' | 'gif';
   framesOnly?: boolean;
   crf?: number;
 }
@@ -106,17 +106,23 @@ export async function renderCommand(
 
     // Handle video templates
     if (templateType === 'video') {
-      const defaultFileName = `${templateName}-${Date.now()}.mp4`;
+      // Determine video format (mp4 or gif)
+      const videoFormat = options.format === 'gif' ? 'gif' : 'mp4';
+      const defaultFileName = `${templateName}-${Date.now()}.${videoFormat}`;
       let outputPath = options.out
         ? options.out
         : path.join(paths.outputs, defaultFileName);
 
       // Auto-correct extension if user provided wrong format
-      if (options.out && !outputPath.endsWith('.mp4')) {
-        const wrongExt = path.extname(outputPath);
-        outputPath = outputPath.replace(/\.[^.]+$/, '.mp4');
-        spinner.warn(chalk.yellow(`Video templates must output to .mp4 (changed ${wrongExt} → .mp4)`));
+      const validVideoExts = ['.mp4', '.gif'];
+      const currentExt = path.extname(outputPath).toLowerCase();
+      if (options.out && !validVideoExts.includes(currentExt)) {
+        outputPath = outputPath.replace(/\.[^.]+$/, `.${videoFormat}`);
+        spinner.warn(chalk.yellow(`Video templates must output to .mp4 or .gif (changed ${currentExt} → .${videoFormat})`));
         spinner.start();
+      } else if (options.out && currentExt === '.gif') {
+        // If user specified .gif extension, use gif format
+        // videoFormat is already set based on options.format
       }
 
       // Frames-only mode
@@ -154,27 +160,42 @@ export async function renderCommand(
       }
 
       // Render video (no ffmpeg required - uses WASM encoder!)
-      spinner.text = 'Rendering video...';
+      spinner.text = `Rendering ${videoFormat.toUpperCase()}...`;
       let lastUpdate = Date.now();
 
-      await renderVideo(templateName, props, outputPath, {
-        quality: options.crf ? parseInt(String(options.crf), 10) : undefined,
-        onFrameProgress: (frame, total, phase) => {
-          if (Date.now() - lastUpdate > 100) {
-            if (phase === 'svg') {
-              spinner.text = `Generating SVGs: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
-            } else if (phase === 'encode') {
-              spinner.text = `Encoding video: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+      if (videoFormat === 'gif') {
+        await renderVideoToGif(templateName, props, outputPath, {
+          onFrameProgress: (frame, total, phase) => {
+            if (Date.now() - lastUpdate > 100) {
+              if (phase === 'svg') {
+                spinner.text = `Generating SVGs: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+              } else if (phase === 'encode') {
+                spinner.text = `Encoding GIF: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+              }
+              lastUpdate = Date.now();
             }
-            lastUpdate = Date.now();
-          }
-        },
-      });
+          },
+        });
+      } else {
+        await renderVideo(templateName, props, outputPath, {
+          quality: options.crf ? parseInt(String(options.crf), 10) : undefined,
+          onFrameProgress: (frame, total, phase) => {
+            if (Date.now() - lastUpdate > 100) {
+              if (phase === 'svg') {
+                spinner.text = `Generating SVGs: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+              } else if (phase === 'encode') {
+                spinner.text = `Encoding video: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+              }
+              lastUpdate = Date.now();
+            }
+          },
+        });
+      }
 
-      spinner.succeed(chalk.green(`Successfully rendered video to ${chalk.bold(outputPath)}`));
+      spinner.succeed(chalk.green(`Successfully rendered ${videoFormat.toUpperCase()} to ${chalk.bold(outputPath)}`));
 
       console.log(chalk.dim(`\nTemplate: ${templateName}`));
-      console.log(chalk.dim(`Format: MP4`));
+      console.log(chalk.dim(`Format: ${videoFormat.toUpperCase()}`));
       console.log(chalk.dim(`Output: ${path.resolve(outputPath)}\n`));
 
       await showUpdateNotification();
@@ -182,25 +203,28 @@ export async function renderCommand(
     }
 
     // Handle image templates
-    const format = options.format || 'png';
-    const defaultFileName = `${templateName}-${Date.now()}.${format}`;
+    // Filter out video formats for image templates
+    const imageFormat = (options.format === 'mp4' || options.format === 'gif')
+      ? 'png'
+      : (options.format || 'png');
+    const defaultFileName = `${templateName}-${Date.now()}.${imageFormat}`;
     const outputPath = options.out
       ? options.out
       : path.join(paths.outputs, defaultFileName);
 
     // Render
-    spinner.text = `Rendering to ${format.toUpperCase()}...`;
+    spinner.text = `Rendering to ${imageFormat.toUpperCase()}...`;
     await render({
       templateName,
       props,
       outputPath,
-      format,
+      format: imageFormat,
     });
 
     spinner.succeed(chalk.green(`Successfully rendered to ${chalk.bold(outputPath)}`));
 
     console.log(chalk.dim(`\nTemplate: ${templateName}`));
-    console.log(chalk.dim(`Format: ${format.toUpperCase()}`));
+    console.log(chalk.dim(`Format: ${imageFormat.toUpperCase()}`));
     console.log(chalk.dim(`Output: ${path.resolve(outputPath)}\n`));
 
     await showUpdateNotification();

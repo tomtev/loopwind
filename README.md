@@ -955,8 +955,11 @@ export default function Template({ title, frame, progress, tw, qr, template }) {
 ### Rendering Videos
 
 ```bash
-# Render to MP4
+# Render to MP4 (default)
 loopwind render my-video '{"title":"Animated Title"}' -o output.mp4
+
+# Render to GIF (great for emails, GitHub, Slack)
+loopwind render my-video '{"title":"Animated Title"}' --format gif -o output.gif
 
 # With custom quality settings
 loopwind render my-video props.json --crf 18   # Higher quality (lower CRF = better quality)
@@ -964,6 +967,10 @@ loopwind render my-video props.json --crf 18   # Higher quality (lower CRF = bet
 # Export frames only (for manual encoding)
 loopwind render my-video props.json --frames-only -o frames/
 ```
+
+**Output formats:**
+- **MP4** - H.264 codec, smaller files, best quality (default)
+- **GIF** - Animated, works everywhere (emails, GitHub READMEs, Slack)
 
 **How it works:**
 1. **SVG Generation**: All frames generated in parallel (~0.8s for 90 frames)
