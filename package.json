@@ -7,6 +7,16 @@
     "dsgn": "./dist/cli.js",
     "design": "./dist/cli.js"
   },
+  "exports": {
+    ".": {
+      "types": "./dist/cli.d.ts",
+      "default": "./dist/cli.js"
+    },
+    "./sdk": {
+      "types": "./dist/sdk/index.d.ts",
+      "default": "./dist/sdk/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc && npm run copy-templates",
     "copy-templates": "cp -r src/default-templates dist/",

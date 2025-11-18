@@ -164,6 +164,120 @@ dsgn validate
 dsgn validate banner-hero
 ```
 
+## SDK for Programmatic Use
+
+Use **dsgn** programmatically in your Next.js API routes, serverless functions, or Node.js applications!
+
+### Installation
+
+```bash
+npm install dsgn
+```
+
+### Quick Example
+
+```typescript
+import { defineTemplate, renderImage } from 'dsgn/sdk';
+
+// Define template programmatically
+const ogTemplate = defineTemplate({
+  name: 'og-image',
+  size: { width: 1200, height: 630 },
+  render: ({ tw, title, description }) => (
+    <div style={tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12')}>
+      <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
+      <p style={tw('text-2xl text-white/80')}>{description}</p>
+    </div>
+  ),
+});
+
+// Render to buffer
+const png = await renderImage(ogTemplate, {
+  title: 'Hello World',
+  description: 'Generated with dsgn SDK',
+});
+
+// Use in Next.js API route
+export default async function handler(req, res) {
+  const png = await renderImage(ogTemplate, req.query);
+  res.setHeader('Content-Type', 'image/png');
+  res.send(png);
+}
+```
+
+### Video Rendering
+
+```typescript
+import { defineTemplate, renderVideo } from 'dsgn/sdk';
+
+const introTemplate = defineTemplate({
+  name: 'intro-video',
+  type: 'video',
+  size: { width: 1920, height: 1080 },
+  video: { fps: 30, duration: 3 },
+  render: ({ tw, progress, title }) => {
+    const opacity = progress; // 0 to 1 animation
+
+    return (
+      <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
+        <h1 style={{ ...tw('text-8xl font-bold text-white'), opacity }}>
+          {title}
+        </h1>
+      </div>
+    );
+  },
+});
+
+const mp4 = await renderVideo(introTemplate, { title: 'Welcome!' });
+```
+
+### Key Features
+
+- ✅ **No file system dependencies** - templates defined in code
+- ✅ **Returns buffers** - integrate with any framework or storage
+- ✅ **Serverless-first** - works on Vercel, Netlify, Cloudflare Workers
+- ✅ **Full TypeScript support** - type-safe props and templates
+- ✅ **Same Tailwind + shadcn/ui styling** - consistent with CLI
+
+### Use Cases
+
+- 🖼️ **Dynamic OG images** for blogs and marketing sites
+- 🎬 **Programmatic videos** for social media automation
+- 📧 **Email images** generated on-the-fly
+- 🎨 **User-generated content** like certificates, cards, badges
+- 🔄 **Batch processing** of images or videos
+
+### Example: Next.js API Route
+
+See the full example in [`examples/nextjs-api/`](examples/nextjs-api/)
+
+```typescript
+// pages/api/og-image.ts
+import { defineTemplate, renderImage } from 'dsgn/sdk';
+
+const template = defineTemplate({
+  name: 'og-image',
+  size: { width: 1200, height: 630 },
+  render: ({ tw, title }) => (
+    <div style={tw('flex items-center justify-center w-full h-full bg-white')}>
+      <h1 style={tw('text-6xl font-bold')}>{title}</h1>
+    </div>
+  ),
+});
+
+export default async function handler(req, res) {
+  const png = await renderImage(template, req.query);
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Cache-Control', 's-maxage=86400');
+  res.send(png);
+}
+```
+
+**Usage:**
+```
+https://yoursite.com/api/og-image?title=Hello+World
+```
+
 ## shadcn/ui Design System
 
 dsgn uses **shadcn/ui's design system** by default! All templates have access to semantic color tokens:
