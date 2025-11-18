@@ -48,6 +48,24 @@ export async function validateTemplateForRendering(
       return { valid: false, errors };
     }
 
+    // Validate video settings
+    if (meta.video) {
+      if (meta.video.fps > 60) {
+        errors.push({
+          field: 'video.fps',
+          message: `FPS cannot exceed 60 (got ${meta.video.fps})`,
+          suggestion: 'Set fps to 60 or lower in your template meta: video: { fps: 60, duration: 3 }',
+        });
+      }
+      if (meta.video.fps < 1) {
+        errors.push({
+          field: 'video.fps',
+          message: `FPS must be at least 1 (got ${meta.video.fps})`,
+          suggestion: 'Set fps to a positive number in your template meta: video: { fps: 30, duration: 3 }',
+        });
+      }
+    }
+
     // Validate required props
     if (meta.props) {
       const requiredProps = Object.entries(meta.props)

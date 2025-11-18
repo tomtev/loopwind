@@ -4,7 +4,7 @@ export const meta = {
     name: 'video-intro',
     type: 'video',
     size: { width: 1200, height: 676 },
-    video: { fps: 30, duration: 3 },
+    video: { fps: 60, duration: 3 },
     props: {
       title: 'string',
       subtitle: 'string'
