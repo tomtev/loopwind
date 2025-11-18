@@ -29,12 +29,8 @@ loopwind.dev/
   "description": "Hero banner with gradient background",
   "files": [
     {
-      "path": "banner-hero.tsx",
-      "content": "import React from 'react';\n\nexport const meta = {...};\n\nexport default function BannerHero({...}) {...}"
-    },
-    {
-      "path": "meta.json",
-      "content": "{\"name\":\"banner-hero\",\"size\":{\"width\":1600,\"height\":900},...}"
+      "path": "template.tsx",
+      "content": "export const meta = {...};\n\nexport default function BannerHero({...}) {...}"
     }
   ]
 }
@@ -89,12 +85,8 @@ function getTemplate(name) {
       description: 'Hero banner',
       files: [
         {
-          path: 'banner-hero.tsx',
+          path: 'template.tsx',
           content: require('./templates/banner-hero.tsx.txt')
-        },
-        {
-          path: 'meta.json',
-          content: require('./templates/banner-hero-meta.json')
         }
       ]
     }
@@ -121,11 +113,9 @@ Until you set up a real registry, use GitHub:
 ```
 github.com/yourusername/loopwind-templates/
 ├── banner-hero/
-│   ├── template.json
-│   ├── banner-hero.tsx
-│   └── meta.json
+│   └── template.tsx    # Contains export const meta + component
 ├── product-card/
-│   └── ...
+│   └── template.tsx
 └── README.md
 ```
 

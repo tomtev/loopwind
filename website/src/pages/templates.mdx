@@ -60,12 +60,8 @@ loopwind add https://cdn.example.com/templates/awesome-banner.json
   "description": "My custom template",
   "files": [
     {
-      "path": "my-template.tsx",
-      "content": "import React from 'react';\n\nexport default function..."
-    },
-    {
-      "path": "meta.json",
-      "content": "{\"name\":\"my-template\"...}"
+      "path": "template.tsx",
+      "content": "export const meta = {...};\n\nexport default function..."
     }
   ]
 }
@@ -89,7 +85,7 @@ loopwind add github:myorg/design-templates/social-media/og-image
 **How it works:**
 1. Detects `github:` prefix
 2. Converts to raw GitHub URL
-3. Fetches `template.json` (or `meta.json` + template file)
+3. Fetches `template.json` or finds `template.tsx`
 4. Downloads all referenced files
 5. Installs locally
 
@@ -101,11 +97,10 @@ username/repo/
 └── template.json  # Contains all files inline
 ```
 
-Option B: Separate files
+Option B: Template folder
 ```
 username/repo/
-├── meta.json
-├── banner-hero.tsx
+├── template.tsx    # Contains export const meta + component
 └── fonts/
     └── Inter-Bold.woff
 ```

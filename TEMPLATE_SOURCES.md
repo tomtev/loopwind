@@ -54,12 +54,8 @@ loopwind add https://cdn.example.com/templates/awesome-banner.json
   "description": "My custom template",
   "files": [
     {
-      "path": "my-template.tsx",
-      "content": "import React from 'react';\n\nexport default function..."
-    },
-    {
-      "path": "meta.json",
-      "content": "{\"name\":\"my-template\"...}"
+      "path": "template.tsx",
+      "content": "export const meta = {...};\n\nexport default function..."
     }
   ]
 }
@@ -90,9 +86,7 @@ loopwind add github:myorg/design-templates/social-media/og-image
 
 ```
 username/repo/
-├── template.json          # Required
-├── banner-hero.tsx
-└── meta.json
+└── template.tsx    # Contains export const meta + component
 ```
 
 Or with path:
@@ -101,12 +95,10 @@ Or with path:
 username/repo/
 └── templates/
     └── banner-hero/
-        ├── template.json  # Required
-        ├── banner-hero.tsx
-        └── meta.json
+        └── template.tsx    # Contains export const meta + component
 ```
 
-**template.json format:**
+**template.json format (for registry):**
 
 ```json
 {
@@ -115,12 +107,8 @@ username/repo/
   "description": "Hero banner template",
   "files": [
     {
-      "path": "banner-hero.tsx",
-      "content": "..."
-    },
-    {
-      "path": "meta.json",
-      "content": "..."
+      "path": "template.tsx",
+      "content": "export const meta = {...};\n\nexport default function..."
     }
   ]
 }
@@ -140,15 +128,15 @@ loopwind add /Users/you/templates/social-card
 ```
 
 **Requirements:**
-- Directory must contain `template.json` or `meta.json`
+- Directory must contain `template.tsx` with `export const meta`
+- Or a single file `template-name.tsx` with `export const meta`
 - All template files should be in the directory
 
 **Example local structure:**
 
 ```
 my-templates/banner-hero/
-├── meta.json           # Required (or template.json)
-├── banner-hero.tsx
+├── template.tsx        # Contains export const meta + component
 └── assets/
     └── logo.png
 ```
@@ -193,8 +181,8 @@ loopwind add github:mycompany/design-templates/marketing/hero-banner
 mkdir -p my-template
 cd my-template
 
-# Create files...
-# (banner.tsx, meta.json, etc.)
+# Create template.tsx with export const meta
+# ...
 
 # Install from local
 cd ../my-project
@@ -235,13 +223,9 @@ my-templates/
 ├── README.md
 └── templates/
     ├── banner-hero/
-    │   ├── template.json
-    │   ├── banner-hero.tsx
-    │   └── meta.json
+    │   └── template.tsx    # Contains export const meta + component
     └── product-card/
-        ├── template.json
-        ├── product-card.tsx
-        └── meta.json
+        └── template.tsx    # Contains export const meta + component
 ```
 
 2. Share installation command:
@@ -319,7 +303,7 @@ loopwind add ../../design-templates/banner
 
 **Local:**
 - Check path is correct
-- Ensure `meta.json` or `template.json` exists
+- Ensure `template.tsx` exists with `export const meta`
 - Verify file permissions
 
 ### "Template already installed"
