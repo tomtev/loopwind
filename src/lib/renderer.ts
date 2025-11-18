@@ -252,9 +252,14 @@ export async function renderToSVG(
       // Create a new template helper with the embedded template's path as context
       const embeddedFrame = templateProps?.frame ?? props.frame ?? 0;
       const embeddedProgress = templateProps?.progress ?? props.progress ?? 0;
+      
+      // Calculate animation context for embedded template
+      const embeddedTotalFrames = cached.meta.video ? Math.floor(cached.meta.video.fps * cached.meta.video.duration) : undefined;
+      const embeddedDurationMs = cached.meta.video ? cached.meta.video.duration * 1000 : undefined;
+      
       const embeddedFullProps = {
         ...(templateProps || {}),
-        tw: (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress: embeddedProgress, frame: embeddedFrame }),
+        tw: (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress: embeddedProgress, frame: embeddedFrame, totalFrames: embeddedTotalFrames, durationMs: embeddedDurationMs }),
         qr: qrHelper,
         image: imageHelper,
         video: videoHelper,
@@ -327,12 +332,17 @@ export async function renderToSVG(
   // Add frame, progress, config, tw, qr, image, video, and template utilities
   const frame = props.frame ?? 0;
   const progress = props.progress ?? 0;
+  
+  // Calculate animation context for video templates
+  const totalFrames = meta.video ? Math.floor(meta.video.fps * meta.video.duration) : undefined;
+  const durationMs = meta.video ? meta.video.duration * 1000 : undefined;
+  
   const fullProps = {
     ...props,
     frame,
     progress,
     config: loopwindConfig, // Pass the design config to the template
-    tw: (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress, frame }), // Tailwind class converter with animation context
+    tw: (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress, frame, totalFrames, durationMs }), // Tailwind class converter with animation context
     qr: qrHelper, // QR code generator (cached)
     image: imageHelper, // Image loader (cached)
     video: videoHelper, // Video frame loader (cached)
