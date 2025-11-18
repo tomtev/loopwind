@@ -1,4 +1,4 @@
-
+import React from 'react';
 
 export const meta = {
   "name": "video",
@@ -18,32 +18,15 @@ export const meta = {
   }
 };
 
-export default function Template({ title, description, frame, progress, tw }) {
-  // Fade in animation
-  const opacity = Math.min(1, progress * 2);
-
-  // Slide up animation
-  const translateY = 20 - (progress * 20);
-
+export default function Template({ title, description, tw }) {
   return (
     <div style={tw('w-full h-full flex flex-col justify-center items-center bg-background p-16')}>
       <div style={tw('bg-card border rounded-xl p-12 flex flex-col max-w-4xl')}>
-        <h1
-          style={{
-            ...tw('text-7xl font-bold text-foreground mb-4'),
-            opacity,
-            transform: `translateY(${translateY}px)`
-          }}
-        >
+        <h1 style={tw('text-7xl font-bold text-foreground mb-4 ease-out enter-fade-in-up/0/500')}>
           {title}
         </h1>
         {description && (
-          <p
-            style={{
-              ...tw('text-3xl text-muted-foreground'),
-              opacity: Math.min(1, (progress - 0.3) * 2)
-            }}
-          >
+          <p style={tw('text-3xl text-muted-foreground ease-out enter-fade-in-up/300/500')}>
             {description}
           </p>
         )}

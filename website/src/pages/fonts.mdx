@@ -140,12 +140,14 @@ export default function Template({ title, tw }) {
 }
 ```
 
+> **Note:** The `meta` export and default function are in the same `template.tsx` file.
+
 ## Font Loading Priority
 
 loopwind loads fonts in this order:
 
 1. **loopwind.json fonts** (if configured with `files`)
-2. **Template meta fonts** (if specified in `export const meta`)
+2. **Template meta fonts** (if specified in `export const meta` in template.tsx)
 3. **Default Noto Sans** (from CDN)
 
 This means loopwind.json fonts override template fonts, ensuring consistency.
