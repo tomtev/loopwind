@@ -258,7 +258,7 @@ export async function renderToSVG(
         config: loopwindConfig,
       };
 
-      // Return JSX wrapped in a sized container (using template's own meta.json size)
+      // Return JSX wrapped in a sized container (using template's own meta size)
       return React.createElement(
         'div',
         { style: { width: cached.meta.size.width, height: cached.meta.size.height, display: 'flex' } },
@@ -444,7 +444,7 @@ export async function saveToFile(
 
 /**
  * Load fonts for a template
- * Priority: 1) loopwind.json fonts 2) template meta.json fonts 3) default Noto Sans
+ * Priority: 1) loopwind.json fonts 2) template meta fonts 3) default Noto Sans
  */
 async function loadTemplateFonts(templateName: string, meta: any): Promise<any[]> {
   // First try to load fonts from loopwind.json

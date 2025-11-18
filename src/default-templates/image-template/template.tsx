@@ -14,8 +14,6 @@ export const meta = {
   }
 };
 
-// Template metadata is defined in meta.json
-
 export default function Template({ title, description, tw }) {
   return (
     <div style={tw('w-full h-full flex flex-col justify-center items-center bg-background p-16')}>

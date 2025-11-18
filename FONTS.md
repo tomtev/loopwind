@@ -23,36 +23,41 @@ Templates can bundle their own fonts for:
 
 ```
 my-template/
-├── my-template.tsx
-├── meta.json
+├── template.tsx
 └── fonts/
     ├── Inter-Regular.woff
     ├── Inter-Bold.woff
     └── Playfair-Bold.woff
 ```
 
-**Metadata with Custom Fonts:**
+**Template with Custom Fonts:**
 
-```json
-{
-  "name": "my-template",
-  "type": "image",
-  "size": { "width": 1200, "height": 630 },
-  "props": { "title": "string" },
-  "fonts": [
+```tsx
+export const meta = {
+  name: "my-template",
+  type: "image",
+  size: { width: 1200, height: 630 },
+  props: { title: "string" },
+  fonts: [
     {
-      "name": "Inter",
-      "path": "fonts/Inter-Regular.woff",
-      "weight": 400,
-      "style": "normal"
+      name: "Inter",
+      path: "fonts/Inter-Regular.woff",
+      weight: 400,
+      style: "normal"
     },
     {
-      "name": "Inter",
-      "path": "fonts/Inter-Bold.woff",
-      "weight": 700,
-      "style": "normal"
+      name: "Inter",
+      path: "fonts/Inter-Bold.woff",
+      weight: 700,
+      style: "normal"
     }
   ]
+};
+
+export default function Template({ title, tw }) {
+  return (
+    <h1 style={tw('font-sans font-bold text-6xl')}>{title}</h1>
+  );
 }
 ```
 
@@ -103,19 +108,31 @@ export default function({ title, tw }) {
 
 ## How It Works Together
 
-1. **Font data** is loaded from template's `meta.json` (or default Noto Sans)
+1. **Font data** is loaded from template's exported `meta` (or default Noto Sans)
 2. **Font classes** (`font-sans`) apply CSS `fontFamily` from `loopwind.json`
 3. The font name in CSS must match a loaded font for Satori to use it
 
 **Example:**
 
-```json
-// Template meta.json - Loads the actual font files
-{
-  "fonts": [
-    { "name": "Inter", "path": "fonts/Inter-Regular.woff", "weight": 400 },
-    { "name": "Inter", "path": "fonts/Inter-Bold.woff", "weight": 700 }
+```tsx
+// template.tsx - Loads the actual font files
+export const meta = {
+  name: "my-template",
+  // ...
+  fonts: [
+    { name: "Inter", path: "fonts/Inter-Regular.woff", weight: 400, style: "normal" },
+    { name: "Inter", path: "fonts/Inter-Bold.woff", weight: 700, style: "normal" }
   ]
+};
+
+export default function Template({ title, tw }) {
+  return (
+    <h1 style={tw('font-sans font-bold')}>
+      {/* font-sans → fontFamily: "Inter, system-ui, sans-serif" */}
+      {/* Satori uses loaded "Inter" font from meta */}
+      {title}
+    </h1>
+  );
 }
 ```
 
@@ -125,19 +142,6 @@ export default function({ title, tw }) {
   "fonts": {
     "sans": ["Inter", "system-ui", "sans-serif"]
   }
-}
-```
-
-```tsx
-// Template - Uses both
-export default function({ title, tw }) {
-  return (
-    <h1 style={tw('font-sans font-bold')}>
-      {/* font-sans → fontFamily: "Inter, system-ui, sans-serif" */}
-      {/* Satori uses loaded "Inter" font from meta.json */}
-      {title}
-    </h1>
-  );
 }
 ```
 

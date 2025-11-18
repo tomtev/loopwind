@@ -109,34 +109,35 @@ For templates that need unique fonts not shared across the project:
 **Template structure:**
 ```
 _loopwind/templates/my-template/
-├── my-template.tsx
-├── meta.json
+├── template.tsx
 └── fonts/
     └── SpecialFont.woff
 ```
 
-**meta.json:**
-```json
-{
-  "name": "my-template",
-  "type": "image",
-  "size": { "width": 1200, "height": 630 },
-  "fonts": [
+**template.tsx:**
+```tsx
+export const meta = {
+  name: "my-template",
+  type: "image",
+  size: { width: 1200, height: 630 },
+  props: { title: "string" },
+  fonts: [
     {
-      "name": "Special Font",
-      "path": "fonts/SpecialFont.woff",
-      "weight": 400,
-      "style": "normal"
+      name: "Special Font",
+      path: "fonts/SpecialFont.woff",
+      weight: 400,
+      style: "normal"
     }
   ]
-}
-```
+};
 
-**Template usage:**
-```tsx
-<h1 style={{ fontFamily: 'Special Font', fontWeight: 400 }}>
-  {title}
-</h1>
+export default function Template({ title, tw }) {
+  return (
+    <h1 style={{ fontFamily: 'Special Font', fontWeight: 400 }}>
+      {title}
+    </h1>
+  );
+}
 ```
 
 ## Font Loading Priority
@@ -144,7 +145,7 @@ _loopwind/templates/my-template/
 loopwind loads fonts in this order:
 
 1. **loopwind.json fonts** (if configured with `files`)
-2. **Template meta.json fonts** (if specified)
+2. **Template meta fonts** (if specified in `export const meta`)
 3. **Default Noto Sans** (from CDN)
 
 This means loopwind.json fonts override template fonts, ensuring consistency.
@@ -160,7 +161,7 @@ If no fonts are configured, loopwind automatically fetches **Noto Sans** from js
 3. ✅ **Include fallbacks** - Always add system fonts: `["Inter", "system-ui", "sans-serif"]`
 4. ✅ **Match names** - First font in `family` array is used as the loaded font name
 5. ✅ **Relative paths** - Font paths are relative to `loopwind.json` location
-6. ⚠️ **Template fonts for special cases** - Only use meta.json fonts for template-specific typography
+6. ⚠️ **Template fonts for special cases** - Only use template meta fonts for template-specific typography
 
 ## Examples
 

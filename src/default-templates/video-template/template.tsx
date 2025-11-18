@@ -18,8 +18,6 @@ export const meta = {
   }
 };
 
-// Template metadata is defined in meta.json
-
 export default function Template({ title, description, frame, progress, tw }) {
   // Fade in animation
   const opacity = Math.min(1, progress * 2);

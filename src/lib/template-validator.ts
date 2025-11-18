@@ -43,7 +43,7 @@ export async function validateTemplateForRendering(
       errors.push({
         field: 'meta',
         message: 'Failed to load template metadata',
-        suggestion: 'Ensure meta.json or template.tsx exports meta object',
+        suggestion: 'Ensure template.tsx exports a meta object: export const meta = { ... }',
       });
       return { valid: false, errors };
     }

@@ -17,17 +17,15 @@ When you use `loopwind` in your project, this is the structure:
 
 ```
 my-project/
-├── loopwind/
+├── _loopwind/
 │   ├── templates/          # Installed templates (like node_modules)
 │   │   ├── banner-hero/
-│   │   │   ├── banner-hero.tsx
-│   │   │   └── meta.json
+│   │   │   └── template.tsx    # Contains export const meta + component
 │   │   └── product-card/
-│   │       ├── product-card.tsx
-│   │       └── meta.json
+│   │       └── template.tsx
 │   └── outputs/            # Generated images/videos
-│       ├── banner-hero-1234567890.png
-│       └── product-card-1234567891.png
+│       ├── banner-hero.png
+│       └── product-card.png
 ├── loopwind.json              # Your project's design tokens (optional)
 └── package.json
 ```

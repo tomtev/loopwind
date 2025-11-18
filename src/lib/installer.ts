@@ -135,17 +135,34 @@ export async function loadFromLocal(localPath: string): Promise<RegistryTemplate
     // Check if path exists
     await fs.access(absolutePath);
 
-    // Look for template.json or meta.json
-    let metaPath: string;
+    // Find template file and extract meta
+    let templatePath: string;
+    let meta: any = {};
+
+    // Try template.tsx first
     try {
-      metaPath = path.join(absolutePath, 'template.json');
-      await fs.access(metaPath);
+      templatePath = path.join(absolutePath, 'template.tsx');
+      await fs.access(templatePath);
     } catch {
-      metaPath = path.join(absolutePath, 'meta.json');
+      // Try {dirname}.tsx
+      const dirName = path.basename(absolutePath);
+      templatePath = path.join(absolutePath, `${dirName}.tsx`);
     }
 
-    const metaContent = await fs.readFile(metaPath, 'utf-8');
-    const meta = JSON.parse(metaContent);
+    // Read template and extract meta using regex
+    const templateContent = await fs.readFile(templatePath, 'utf-8');
+    const metaMatch = templateContent.match(/export\s+const\s+meta\s*=\s*(\{[\s\S]*?\});/);
+    if (metaMatch) {
+      try {
+        // Use Function to safely evaluate the object literal
+        meta = new Function(`return ${metaMatch[1]}`)();
+      } catch {
+        // If parsing fails, use defaults
+        meta = { name: path.basename(absolutePath) };
+      }
+    } else {
+      meta = { name: path.basename(absolutePath) };
+    }
 
     // Read all files in the directory
     const entries = await fs.readdir(absolutePath, { withFileTypes: true });

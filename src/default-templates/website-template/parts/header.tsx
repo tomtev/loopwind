@@ -1,5 +1,4 @@
 
-// Template metadata is defined in meta.json
 
 export default function Template({ title, description}) {
   return (

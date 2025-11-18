@@ -17,9 +17,7 @@ export const meta = {
   }
 };
 
-// Template metadata is defined in meta.json
-
-export default function Template({ title, description}) {
+export default function Template({ title, description }) {
   return (
     <html>
       <head>

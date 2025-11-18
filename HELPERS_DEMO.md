@@ -70,7 +70,15 @@ Then use the `video()` helper with the prop value.
 ## Example: Video with Text Overlay
 
 ```tsx
-// Template: _loopwind/templates/video-overlay/index.tsx
+// Template: _loopwind/templates/video-overlay/template.tsx
+export const meta = {
+  name: "video-overlay",
+  type: "video",
+  size: { width: 1920, height: 1080 },
+  video: { fps: 30, duration: 3 },
+  props: { title: "string", background: "string" }
+};
+
 export default function VideoOverlay({ tw, video, frame, progress, title }) {
   // Animate title opacity
   const opacity = progress < 0.2 ? progress / 0.2 : 1;
@@ -79,7 +87,7 @@ export default function VideoOverlay({ tw, video, frame, progress, title }) {
     <div style={tw('relative w-full h-full flex items-center justify-center')}>
       {/* Background video - auto-syncs to current frame */}
       <img
-        src={video('background.mp4')}
+        src={video('background')}
         style={tw('absolute inset-0 w-full h-full object-cover')}
       />
 
@@ -94,22 +102,6 @@ export default function VideoOverlay({ tw, video, frame, progress, title }) {
       </h1>
     </div>
   );
-}
-```
-
-```json
-// meta.json
-{
-  "name": "video-overlay",
-  "type": "video",
-  "size": {
-    "width": 1920,
-    "height": 1080
-  },
-  "video": {
-    "fps": 30,
-    "duration": 3
-  }
 }
 ```
 
