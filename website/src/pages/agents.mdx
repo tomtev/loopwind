@@ -1,16 +1,16 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: AI Agents - dsgn
-description: Using dsgn with Cursor and Claude Code
+title: AI Agents - loopwind
+description: Using loopwind with Cursor and Claude Code
 ---
 
 # AI Agents
 
-dsgn is designed to work with AI coding assistants. Simply add the `_dsgn` folder to context.
+loopwind is designed to work with AI coding assistants. Simply add the `_loopwind` folder to context.
 
 ## Using with AI Code Agents
 
-In Cursor or Claude Code (Cline), type `@_dsgn` to add the folder to context, then ask:
+In Cursor or Claude Code (Cline), type `@_loopwind` to add the folder to context, then ask:
 
 ```
 Generate an Open Graph image for my blog post about React hooks
@@ -20,12 +20,12 @@ The AI will read the templates and generate the appropriate command.
 
 ## The AGENTS.md File
 
-When you run `dsgn init`, a `_dsgn/AGENTS.md` file is created with:
+When you run `loopwind init`, a `_loopwind/AGENTS.md` file is created with:
 - Essential commands
 - Template helpers reference
 - Common workflows
 
-This gives AI agents everything they need to use dsgn effectively.
+This gives AI agents everything they need to use loopwind effectively.
 
 ## Example Workflows
 
@@ -40,10 +40,10 @@ Create a social media card using the og-image template:
 
 **AI generates:**
 ```bash
-dsgn render og-image '{"title":"10 React Tips","description":"Learn advanced patterns"}'
+loopwind render og-image '{"title":"10 React Tips","description":"Learn advanced patterns"}'
 ```
 
-**Output:** `_dsgn/outputs/og-image.png`
+**Output:** `_loopwind/outputs/og-image.png`
 
 ### Changelog Image
 
@@ -57,17 +57,17 @@ Create a changelog image for 3 recent changes:
 
 **AI generates:**
 ```bash
-dsgn render changelog-card '{
+loopwind render changelog-card '{
   "title":"Version 1.2.0",
   "changes":[
     "Added video rendering support",
-    "Improved template validation", 
+    "Improved template validation",
     "Fixed font loading issues"
   ]
 }'
 ```
 
-**Output:** `_dsgn/outputs/changelog-card.png`
+**Output:** `_loopwind/outputs/changelog-card.png`
 
 ## Next Steps
 

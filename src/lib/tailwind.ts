@@ -376,7 +376,7 @@ const FONT_SIZE_MAP: Record<string, { fontSize: string; lineHeight?: string }> =
 function parseClass(
   className: string,
   tailwindConfig: TailwindConfig | null = null,
-  dsgnConfig: any = null
+  loopwindConfig: any = null
 ): Record<string, any> {
   // Check static map first
   if (TAILWIND_MAP[className]) {
@@ -575,14 +575,17 @@ function parseClass(
     }
   }
 
-  // Parse translate
-  const translateMatch = className.match(/^-?translate-(x|y)-(\d+|1\/2|1\/3|2\/3|1\/4|3\/4|full)$/);
+  // Parse translate (including arbitrary values like translate-x-[896px])
+  const translateMatch = className.match(/^-?translate-(x|y)-(\d+|1\/2|1\/3|2\/3|1\/4|3\/4|full|\[.+\])$/);
   if (translateMatch) {
     const isNegative = className.startsWith('-');
     const [, axis, value] = translateMatch;
 
     let size: string;
-    if (value === '1/2') size = '50%';
+    if (value.startsWith('[') && value.endsWith(']')) {
+      // Arbitrary value like [896px] or [50%]
+      size = value.slice(1, -1);
+    } else if (value === '1/2') size = '50%';
     else if (value === '1/3') size = '33.333333%';
     else if (value === '2/3') size = '66.666667%';
     else if (value === '1/4') size = '25%';
@@ -618,9 +621,9 @@ function parseClass(
   if (fontFamilyMatch) {
     const fontType = fontFamilyMatch[1];
 
-    // Try to get font from dsgnConfig
-    if (dsgnConfig?.fonts?.[fontType]) {
-      const fontDef = dsgnConfig.fonts[fontType];
+    // Try to get font from loopwindConfig
+    if (loopwindConfig?.fonts?.[fontType]) {
+      const fontDef = loopwindConfig.fonts[fontType];
 
       // Handle both formats: string[] or { family: string[], files: [...] }
       let fontFamily: string;
@@ -653,9 +656,9 @@ function parseClass(
     // Try Tailwind config
     let color = resolveColor(colorName, tailwindConfig);
 
-    // Try dsgn.json
-    if (!color && dsgnConfig?.colors?.[colorName]) {
-      color = dsgnConfig.colors[colorName];
+    // Try loopwind.json
+    if (!color && loopwindConfig?.colors?.[colorName]) {
+      color = loopwindConfig.colors[colorName];
     }
 
     if (color) {
@@ -681,9 +684,9 @@ function parseClass(
     // Try Tailwind config
     let color = resolveColor(colorName, tailwindConfig);
 
-    // Try dsgn.json
-    if (!color && dsgnConfig?.colors?.[colorName]) {
-      color = dsgnConfig.colors[colorName];
+    // Try loopwind.json
+    if (!color && loopwindConfig?.colors?.[colorName]) {
+      color = loopwindConfig.colors[colorName];
     }
 
     if (color) {
@@ -709,7 +712,7 @@ function parseClass(
 
     // If no color specified, use default border
     if (!colorName) {
-      let borderColor = dsgnConfig?.colors?.border || '#e5e7eb';
+      let borderColor = loopwindConfig?.colors?.border || '#e5e7eb';
       if (opacityValue) {
         const opacity = parseInt(opacityValue) / 100;
         const hex = borderColor.replace('#', '');
@@ -724,9 +727,9 @@ function parseClass(
     // Try Tailwind config
     let color = resolveColor(colorName, tailwindConfig);
 
-    // Try dsgn.json
-    if (!color && dsgnConfig?.colors?.[colorName]) {
-      color = dsgnConfig.colors[colorName];
+    // Try loopwind.json
+    if (!color && loopwindConfig?.colors?.[colorName]) {
+      color = loopwindConfig.colors[colorName];
     }
 
     if (color) {
@@ -756,9 +759,9 @@ function parseClass(
     // Try Tailwind config
     let color = resolveColor(colorName, tailwindConfig);
 
-    // Try dsgn.json
-    if (!color && dsgnConfig?.colors?.[colorName]) {
-      color = dsgnConfig.colors[colorName];
+    // Try loopwind.json
+    if (!color && loopwindConfig?.colors?.[colorName]) {
+      color = loopwindConfig.colors[colorName];
     }
 
     if (color) {
@@ -823,7 +826,7 @@ function parseAnimationClass(
   className: string,
   context: AnimationContext,
   easing: string
-): { opacity?: number; transform?: string } | null {
+): { opacity?: number; transform?: string; transformOrigin?: string } | null {
   const { progress = 0, frame = 0 } = context;
   const easeFn = easingFunctions[easing] || easingFunctions['ease-out'];
 
@@ -893,36 +896,40 @@ function parseAnimationClass(
       case 'fade-out-right':
         return { transform: `translateX(${easedProgress * 30}px)`, opacity: 1 - easedProgress };
 
-      // Bounce entrance animations
+      // Bounce entrance animations - using smooth sine-based bounce
       case 'bounce-in': {
-        // Overshoot then settle
-        const bounce = easedProgress < 0.6
-          ? easedProgress / 0.6 * 1.2
-          : 1.2 - (easedProgress - 0.6) / 0.4 * 0.2;
+        // Scale from 0 to 1 with overshoot
+        const bounce = easedProgress < 0.7
+          ? easedProgress / 0.7 * 1.1
+          : 1.1 - Math.sin((easedProgress - 0.7) / 0.3 * Math.PI / 2) * 0.1;
         return { transform: `scale(${bounce})`, opacity: Math.min(1, easedProgress * 2) };
       }
       case 'bounce-in-up': {
-        const bounceY = easedProgress < 0.6
-          ? (1 - easedProgress / 0.6) * 50
-          : -(easedProgress - 0.6) / 0.4 * 10 + 10;
+        // Start from below (50px), overshoot above (-8px), settle at 0
+        const bounceY = easedProgress < 0.7
+          ? (1 - easedProgress / 0.7) * 50 - (easedProgress / 0.7) * 8
+          : -8 + (easedProgress - 0.7) / 0.3 * 8;
         return { transform: `translateY(${bounceY}px)`, opacity: Math.min(1, easedProgress * 2) };
       }
       case 'bounce-in-down': {
-        const bounceY = easedProgress < 0.6
-          ? (1 - easedProgress / 0.6) * -50
-          : (easedProgress - 0.6) / 0.4 * 10 - 10;
+        // Start from above (-50px), overshoot below (8px), settle at 0
+        const bounceY = easedProgress < 0.7
+          ? (1 - easedProgress / 0.7) * -50 + (easedProgress / 0.7) * 8
+          : 8 - (easedProgress - 0.7) / 0.3 * 8;
         return { transform: `translateY(${bounceY}px)`, opacity: Math.min(1, easedProgress * 2) };
       }
       case 'bounce-in-left': {
-        const bounceX = easedProgress < 0.6
-          ? (1 - easedProgress / 0.6) * -50
-          : (easedProgress - 0.6) / 0.4 * 10 - 10;
+        // Start from left (-50px), overshoot right (8px), settle at 0
+        const bounceX = easedProgress < 0.7
+          ? (1 - easedProgress / 0.7) * -50 + (easedProgress / 0.7) * 8
+          : 8 - (easedProgress - 0.7) / 0.3 * 8;
         return { transform: `translateX(${bounceX}px)`, opacity: Math.min(1, easedProgress * 2) };
       }
       case 'bounce-in-right': {
-        const bounceX = easedProgress < 0.6
-          ? (1 - easedProgress / 0.6) * 50
-          : -(easedProgress - 0.6) / 0.4 * 10 + 10;
+        // Start from right (50px), overshoot left (-8px), settle at 0
+        const bounceX = easedProgress < 0.7
+          ? (1 - easedProgress / 0.7) * 50 - (easedProgress / 0.7) * 8
+          : -8 + (easedProgress - 0.7) / 0.3 * 8;
         return { transform: `translateX(${bounceX}px)`, opacity: Math.min(1, easedProgress * 2) };
       }
 
@@ -966,7 +973,8 @@ function parseAnimationClass(
 
       case 'spin':
         // Full rotation
-        return { transform: `rotate(${loopProgress * 360}deg)` };
+        const spinAngle = loopProgress * 360;
+        return { transform: `rotate(${spinAngle}deg)` };
 
       case 'ping':
         // Scale up and fade out, then reset
@@ -995,7 +1003,7 @@ function parseAnimationClass(
 export function tw(
   classes: string,
   tailwindConfig: TailwindConfig | null = null,
-  dsgnConfig: any = null,
+  loopwindConfig: any = null,
   animationContext: AnimationContext = {}
 ): CSSProperties {
   const classArray = classes.split(' ').filter(Boolean);
@@ -1022,10 +1030,13 @@ export function tw(
       if (animationResult.transform) {
         transforms.push(animationResult.transform);
       }
+      if (animationResult.transformOrigin) {
+        styles.transformOrigin = animationResult.transformOrigin;
+      }
       continue;
     }
 
-    const parsed = parseClass(className, tailwindConfig, dsgnConfig);
+    const parsed = parseClass(className, tailwindConfig, loopwindConfig);
 
     // Collect gradient markers
     if (parsed.__gradientDirection) {

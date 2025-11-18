@@ -55,7 +55,7 @@ export async function fetchFromRegistry(
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch template from registry: ${response.statusText}\n\nInstall from GitHub: dsgn add github:username/repo/template\nOr from a URL: dsgn add https://example.com/template.json\nOr from local: dsgn add ./my-template`);
+    throw new Error(`Failed to fetch template from registry: ${response.statusText}\n\nInstall from GitHub: loopwind add github:username/repo/template\nOr from a URL: loopwind add https://example.com/template.json\nOr from local: loopwind add ./my-template`);
   }
 
   return await response.json() as RegistryTemplate;

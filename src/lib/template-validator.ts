@@ -204,7 +204,7 @@ export function enhanceSatoriError(error: Error): {
       'Check template syntax for common Satori issues',
       'Ensure all containers with multiple children have display: flex',
       'Verify all Tailwind classes are supported by Satori',
-      'Run: dsgn validate ' + '${templateName}' + ' to check template metadata',
+      'Run: loopwind validate ' + '${templateName}' + ' to check template metadata',
     ],
   };
 }

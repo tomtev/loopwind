@@ -1,6 +1,6 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Installing Templates - dsgn
+title: Installing Templates - loopwind
 description: Learn how to install templates from different sources
 ---
 
@@ -8,7 +8,7 @@ description: Learn how to install templates from different sources
 
 ## Overview
 
-dsgn supports installing templates from multiple sources:
+loopwind supports installing templates from multiple sources:
 
 1. **Official Registry** (default)
 2. **Direct URLs**
@@ -17,25 +17,25 @@ dsgn supports installing templates from multiple sources:
 
 ## 1. Official Registry (Default)
 
-Install templates from the official dsgn registry at `https://dsgncli.com/r`
+Install templates from the official loopwind registry at `https://loopwind.dev/r`
 
 ```bash
-dsgn add banner-hero
-dsgn add product-card
-dsgn add social-og-image
+loopwind add banner-hero
+loopwind add product-card
+loopwind add social-og-image
 ```
 
 **How it works:**
-- Fetches from: `https://dsgncli.com/r/banner-hero`
+- Fetches from: `https://loopwind.dev/r/banner-hero`
 - Returns JSON with template files
-- Installs to: `_dsgn/templates/banner-hero/`
+- Installs to: `_loopwind/templates/banner-hero/`
 
 ### Custom Registry
 
 Use a different registry:
 
 ```bash
-dsgn add banner-hero --registry https://my-registry.com/templates
+loopwind add banner-hero --registry https://my-registry.com/templates
 ```
 
 ## 2. Direct URLs
@@ -43,8 +43,8 @@ dsgn add banner-hero --registry https://my-registry.com/templates
 Install a template from any publicly accessible URL:
 
 ```bash
-dsgn add https://example.com/templates/my-template.json
-dsgn add https://cdn.example.com/templates/awesome-banner.json
+loopwind add https://example.com/templates/my-template.json
+loopwind add https://cdn.example.com/templates/awesome-banner.json
 ```
 
 **Requirements:**
@@ -77,13 +77,13 @@ Install templates directly from GitHub repos:
 
 ```bash
 # From a GitHub repo (looks for template.json in repo root)
-dsgn add github:username/repo
+loopwind add github:username/repo
 
 # From a specific path in the repo
-dsgn add github:username/repo/templates/banner-hero
+loopwind add github:username/repo/templates/banner-hero
 
 # From an organization
-dsgn add github:myorg/design-templates/social-media/og-image
+loopwind add github:myorg/design-templates/social-media/og-image
 ```
 
 **How it works:**
@@ -116,11 +116,11 @@ Install templates from your local filesystem:
 
 ```bash
 # Relative path
-dsgn add ./my-templates/banner-hero
-dsgn add ../shared-templates/product-card
+loopwind add ./my-templates/banner-hero
+loopwind add ../shared-templates/product-card
 
 # Absolute path
-dsgn add /Users/you/templates/social-card
+loopwind add /Users/you/templates/social-card
 ```
 
 **Use cases:**
@@ -131,9 +131,9 @@ dsgn add /Users/you/templates/social-card
 
 ## Template Installation Directory
 
-Templates are installed to `_dsgn/templates/<template-name>/` by default.
+Templates are installed to `_loopwind/templates/<template-name>/` by default.
 
-Customize this in `dsgn.json`:
+Customize this in `loopwind.json`:
 
 ```json
 {

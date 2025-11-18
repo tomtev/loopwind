@@ -70,7 +70,7 @@ Then use the `video()` helper with the prop value.
 ## Example: Video with Text Overlay
 
 ```tsx
-// Template: _dsgn/templates/video-overlay/index.tsx
+// Template: _loopwind/templates/video-overlay/index.tsx
 export default function VideoOverlay({ tw, video, frame, progress, title }) {
   // Animate title opacity
   const opacity = progress < 0.2 ? progress / 0.2 : 1;
@@ -123,7 +123,7 @@ export default function VideoOverlay({ tw, video, frame, progress, title }) {
 
 ```bash
 # Render
-dsgn render video-overlay props.json --out output.mp4
+loopwind render video-overlay props.json --out output.mp4
 ```
 
 This will:

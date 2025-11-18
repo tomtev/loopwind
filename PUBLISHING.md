@@ -1,12 +1,12 @@
 # Publishing Guide
 
-This guide explains how to publish `dsgn` to npm.
+This guide explains how to publish `loopwind` to npm.
 
 ## Prerequisites
 
 1. npm account (create at https://www.npmjs.com/signup)
 2. npm CLI logged in: `npm login`
-3. Package name availability check: `npm search dsgn`
+3. Package name availability check: `npm search loopwind`
 
 ## Pre-publish Checklist
 
@@ -37,8 +37,8 @@ You can test the package locally before publishing:
 
 ```bash
 npm pack
-npm install -g ./dsgn-0.1.0.tgz
-dsgn --help
+npm install -g ./loopwind-0.1.0.tgz
+loopwind --help
 ```
 
 ### 3. Publish to npm
@@ -58,13 +58,13 @@ npm publish --access public
 Check that it's published:
 
 ```bash
-npm view dsgn
+npm view loopwind
 ```
 
 Test installation:
 
 ```bash
-npx dsgn@latest --help
+npx loopwind@latest --help
 ```
 
 ## Post-publish
@@ -92,13 +92,13 @@ npm version major  # 0.1.0 -> 1.0.0
 
 ## Package Name Alternatives
 
-If `dsgn` is taken, consider:
+If `loopwind` is taken, consider:
 
-- `@yourusername/dsgn` (scoped package)
+- `@yourusername/loopwind` (scoped package)
 - `design-cli`
 - `designkit-cli`
-- `dsgn-cli`
-- `template-dsgn`
+- `loopwind-cli`
+- `template-loopwind`
 
 Check availability:
 
@@ -111,13 +111,13 @@ npm search <package-name>
 If you need to unpublish (within 72 hours):
 
 ```bash
-npm unpublish dsgn@0.1.0
+npm unpublish loopwind@0.1.0
 ```
 
 Note: Unpublishing is discouraged. Use `npm deprecate` instead for older versions:
 
 ```bash
-npm deprecate dsgn@0.1.0 "Please upgrade to 0.2.0"
+npm deprecate loopwind@0.1.0 "Please upgrade to 0.2.0"
 ```
 
 ## CI/CD Publishing (GitHub Actions)
@@ -161,7 +161,7 @@ npm publish --tag beta
 Install beta:
 
 ```bash
-npm install dsgn@beta
+npm install loopwind@beta
 ```
 
 ## Resources

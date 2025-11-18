@@ -1,6 +1,6 @@
-# dsgn Documentation Website
+# loopwind Documentation Website
 
-This is the documentation website for dsgn, built with [Astro](https://astro.build/) and styled with [Tailwind CSS 4](https://tailwindcss.com/) using shadcn/ui design tokens.
+This is the documentation website for loopwind, built with [Astro](https://astro.build/) and styled with [Tailwind CSS 4](https://tailwindcss.com/) using shadcn/ui design tokens.
 
 ## Development
 

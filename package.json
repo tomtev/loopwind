@@ -1,11 +1,11 @@
 {
-  "name": "dsgn",
-  "version": "0.9.1",
+  "name": "loopwind",
+  "version": "0.9.2",
   "description": "A CLI tool for AI code agents and developers for generating images and videos.",
   "type": "module",
   "bin": {
-    "dsgn": "./dist/cli.js",
-    "design": "./dist/cli.js"
+    "loopwind": "./dist/cli.js",
+    "lw": "./dist/cli.js"
   },
   "exports": {
     ".": {
@@ -38,11 +38,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tomtev/dsgn.git"
+    "url": "https://github.com/tomtev/loopwind.git"
   },
-  "homepage": "https://github.com/tomtev/dsgn#readme",
+  "homepage": "https://loopwind.dev",
   "bugs": {
-    "url": "https://github.com/tomtev/dsgn/issues"
+    "url": "https://github.com/tomtev/loopwind/issues"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.0",
@@ -62,7 +62,7 @@
     "pngjs": "^7.0.0",
     "qrcode": "^1.5.4",
     "react": "^18.2.0",
-    "satori": "^0.10.14",
+    "satori": "^0.18.3",
     "sharp": "^0.34.5",
     "tailwind-merge": "^3.4.0",
     "tailwindcss": "^3.4.1"
@@ -74,6 +74,7 @@
     "@types/node": "^20.11.0",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^18.2.48",
+    "patch-package": "^8.0.1",
     "typescript": "^5.3.3"
   },
   "engines": {

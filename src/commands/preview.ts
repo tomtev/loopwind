@@ -28,11 +28,11 @@ export const previewCommand = new Command('preview')
   .option('--no-open', 'Don\'t automatically open the browser')
   .addHelpText('after', `
 Examples:
-  $ dsgn preview banner-hero
-  $ dsgn preview banner-hero '{"title":"Hello World"}'
-  $ dsgn preview banner-hero props.json
-  $ dsgn preview banner-hero '{"title":"Test"}' --format svg
-  $ dsgn preview banner-hero --port 8080 --no-open
+  $ loopwind preview banner-hero
+  $ loopwind preview banner-hero '{"title":"Hello World"}'
+  $ loopwind preview banner-hero props.json
+  $ loopwind preview banner-hero '{"title":"Test"}' --format svg
+  $ loopwind preview banner-hero --port 8080 --no-open
 `)
   .action(async (templateName: string, propsArg: string | undefined, options: PreviewOptions) => {
     try {
@@ -46,7 +46,7 @@ Examples:
         await fs.access(path.join(path.dirname(templatePath), 'template.tsx'));
       } catch {
         console.error(chalk.red(`✖ Template "${templateName}" not found`));
-        console.log(chalk.dim(`  Run ${chalk.cyan('dsgn list')} to see available templates`));
+        console.log(chalk.dim(`  Run ${chalk.cyan('loopwind list')} to see available templates`));
         process.exit(1);
       }
 
@@ -144,7 +144,7 @@ Examples:
       // Show helpful tip if using PNG format
       if (format === 'png') {
         console.log(chalk.dim('\n💡 Tip: If the preview crashes, try:'));
-        console.log(chalk.dim(`   ${chalk.cyan(`dsgn preview ${templateName} --format svg`)}`));
+        console.log(chalk.dim(`   ${chalk.cyan(`loopwind preview ${templateName} --format svg`)}`));
         console.log(chalk.dim('   This helps identify template issues without PNG conversion.\n'));
       }
 
@@ -225,7 +225,7 @@ Examples:
 </head>
 <body>
   <div class="header">
-    <h1>dsgn preview: ${templateName}</h1>
+    <h1>loopwind preview: ${templateName}</h1>
     <span class="badge">${format.toUpperCase()}</span>
   </div>
   <div class="container" id="container">

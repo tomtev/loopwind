@@ -1,27 +1,27 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Image Rendering - dsgn
+title: Image Rendering - loopwind
 description: Generate images from React components with Satori
 ---
 
 # Image Rendering
 
-Generate beautiful images from React components using dsgn's powerful image rendering engine powered by Satori.
+Generate beautiful images from React components using loopwind's powerful image rendering engine powered by Satori.
 
 ## Quick Start
 
 ```bash
 # Render an image template with inline props
-dsgn render banner-hero '{"title":"Hello World","subtitle":"Welcome"}'
+loopwind render banner-hero '{"title":"Hello World","subtitle":"Welcome"}'
 
 # Custom output name
-dsgn render banner-hero '{"title":"Hello"}' --out custom-name.png
+loopwind render banner-hero '{"title":"Hello"}' --out custom-name.png
 
 # Different format
-dsgn render banner-hero '{"title":"Hello"}' --format jpeg --quality 95
+loopwind render banner-hero '{"title":"Hello"}' --format jpeg --quality 95
 
 # Or use a props file
-dsgn render banner-hero props.json
+loopwind render banner-hero props.json
 ```
 
 ## Image Template Structure
@@ -66,7 +66,7 @@ export default function BannerHero({ title, subtitle, tw }) {
 
 ```json
 {
-  "title": "Welcome to dsgn",
+  "title": "Welcome to loopwind",
   "subtitle": "Generate beautiful images from React"
 }
 ```
@@ -76,8 +76,8 @@ export default function BannerHero({ title, subtitle, tw }) {
 ### PNG (Default)
 
 ```bash
-dsgn render my-template '{"title":"Hello"}'
-# Output: _dsgn/outputs/my-template.png
+loopwind render my-template '{"title":"Hello"}'
+# Output: _loopwind/outputs/my-template.png
 ```
 
 **Best for:**
@@ -89,7 +89,7 @@ dsgn render my-template '{"title":"Hello"}'
 ### JPEG
 
 ```bash
-dsgn render my-template '{"title":"Hello"}' --format jpeg --quality 92
+loopwind render my-template '{"title":"Hello"}' --format jpeg --quality 92
 ```
 
 **Options:**
@@ -104,7 +104,7 @@ dsgn render my-template '{"title":"Hello"}' --format jpeg --quality 92
 ### SVG
 
 ```bash
-dsgn render my-template '{"title":"Hello"}' --format svg
+loopwind render my-template '{"title":"Hello"}' --format svg
 ```
 
 **Best for:**
@@ -304,13 +304,13 @@ Render multiple images at once:
 
 ```bash
 # Using a script with inline props
-dsgn render my-template '{"title":"Image 1"}'
-dsgn render my-template '{"title":"Image 2"}'
-dsgn render my-template '{"title":"Image 3"}'
+loopwind render my-template '{"title":"Image 1"}'
+loopwind render my-template '{"title":"Image 2"}'
+loopwind render my-template '{"title":"Image 3"}'
 
 # Or loop through props files
 for props in props/*.json; do
-  dsgn render my-template "$props"
+  loopwind render my-template "$props"
 done
 ```
 

@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./dsgn/templates/**/*.{js,ts,jsx,tsx}'],
+  content: ['./_loopwind/templates/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {

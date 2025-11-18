@@ -1,0 +1,9 @@
+{
+  "name": "qr-code",
+  "type": "image",
+  "size": { "width": 800, "height": 800 },
+  "props": {
+    "url": "string",
+    "title": "string"
+  }
+}

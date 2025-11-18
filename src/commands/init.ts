@@ -2,10 +2,10 @@ import chalk from 'chalk';
 import ora from 'ora';
 import { configExists, createSampleConfig, createConfigFromDetected, createAgentsDoc, loadConfig } from '../lib/config.js';
 import { detectAllConfigs } from '../lib/tailwind-detector.js';
-import { ensureDsgnDir } from '../lib/utils.js';
+import { ensureLoopwindDir } from '../lib/utils.js';
 
 export async function initCommand(): Promise<void> {
-  console.log(chalk.blue('\nInitializing dsgn config...\n'));
+  console.log(chalk.blue('\nInitializing loopwind config...\n'));
 
   const spinner = ora('Checking for existing config...').start();
 
@@ -13,7 +13,7 @@ export async function initCommand(): Promise<void> {
     const exists = await configExists();
 
     if (exists) {
-      spinner.warn(chalk.yellow('dsgn.json already exists'));
+      spinner.warn(chalk.yellow('loopwind.json already exists'));
       console.log(chalk.dim('\nTo recreate, delete the file and run this command again.\n'));
       return;
     }
@@ -53,30 +53,30 @@ export async function initCommand(): Promise<void> {
     console.log();
 
     // Create config
-    spinner.start('Creating dsgn.json...');
+    spinner.start('Creating loopwind.json...');
 
     if (detected.jsColors || detected.shadcn.hasShadcn) {
       // Create config based on detected settings
       await createConfigFromDetected(detected);
-      spinner.succeed(chalk.green('Created dsgn.json from existing Tailwind config'));
+      spinner.succeed(chalk.green('Created loopwind.json from existing Tailwind config'));
     } else {
       // Use default shadcn config
       await createSampleConfig();
-      spinner.succeed(chalk.green('Created dsgn.json with shadcn defaults'));
+      spinner.succeed(chalk.green('Created loopwind.json with shadcn defaults'));
     }
 
     console.log();
     console.log(chalk.dim('Configuration summary:'));
     console.log(chalk.dim('  • Templates will use colors from your existing config'));
-    console.log(chalk.dim('  • Customize design tokens in dsgn.json'));
-    console.log(chalk.dim('  • Run: dsgn render <template> to generate images\n'));
+    console.log(chalk.dim('  • Customize design tokens in loopwind.json'));
+    console.log(chalk.dim('  • Run: loopwind render <template> to generate images\n'));
 
     // Copy AGENTS.md file
     spinner.start('Creating agent documentation...');
-    await ensureDsgnDir();
+    await ensureLoopwindDir();
     await createAgentsDoc();
     const config = await loadConfig();
-    const rootDir = config.paths?.root || '_dsgn';
+    const rootDir = config.paths?.root || '_loopwind';
     spinner.succeed(chalk.green(`Created ${rootDir}/AGENTS.md`));
 
     console.log(chalk.dim(`\n  • Agent documentation available at ${rootDir}/AGENTS.md\n`));

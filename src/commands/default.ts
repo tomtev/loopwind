@@ -16,12 +16,12 @@ export async function defaultCommand(): Promise<void> {
   const purpleIndigo = gradient(['#a855f7', '#6366f1', '#8b5cf6']);
 
   // Show title with gradient
-  console.log(purpleIndigo('dsgn') + chalk.dim(' - Template-based image & video generation'));
-  console.log(chalk.dim('For templates: https://dsgncli.com/templates'));
+  console.log(purpleIndigo('loopwind') + chalk.dim(' - Template-based image & video generation'));
+  console.log(chalk.dim('For templates: https://loopwind.dev/templates'));
   console.log();
 
   // Check if project is initialized
-  const configPath = path.join(CWD, 'dsgn.json');
+  const configPath = path.join(CWD, 'loopwind.json');
   let isInitialized = false;
 
   try {
@@ -37,13 +37,13 @@ export async function defaultCommand(): Promise<void> {
     console.log();
     console.log(chalk.dim('Quick start:'));
     console.log(chalk.dim('  1. Initialize configuration:'));
-    console.log(chalk.cyan('     dsgn init'));
+    console.log(chalk.cyan('     loopwind init'));
     console.log();
     console.log(chalk.dim('  2. Install a template:'));
-    console.log(chalk.cyan('     dsgn add banner-hero'));
+    console.log(chalk.cyan('     loopwind add banner-hero'));
     console.log();
     console.log(chalk.dim('  3. Render an image:'));
-    console.log(chalk.cyan('     dsgn render banner-hero --props \'{"title":"Hello"}\''));
+    console.log(chalk.cyan('     loopwind render banner-hero --props \'{"title":"Hello"}\''));
     console.log();
   } else {
     // Show project status
@@ -53,19 +53,19 @@ export async function defaultCommand(): Promise<void> {
 
   // Always show available commands
   console.log(chalk.dim('Commands:'));
-  console.log(chalk.cyan('  dsgn init') + chalk.dim('                Initialize dsgn.json config'));
-  console.log(chalk.cyan('  dsgn add <template>') + chalk.dim('      Install a template'));
-  console.log(chalk.cyan('  dsgn render <template>') + chalk.dim('    Render an image or video'));
-  console.log(chalk.cyan('  dsgn list') + chalk.dim('                List installed templates'));
-  console.log(chalk.cyan('  dsgn validate') + chalk.dim('             Validate template metadata'));
-  console.log(chalk.cyan('  dsgn preview <template>') + chalk.dim('   Preview with live reload'));
+  console.log(chalk.cyan('  loopwind init') + chalk.dim('                Initialize loopwind.json config'));
+  console.log(chalk.cyan('  loopwind add <template>') + chalk.dim('      Install a template'));
+  console.log(chalk.cyan('  loopwind render <template>') + chalk.dim('    Render an image or video'));
+  console.log(chalk.cyan('  loopwind list') + chalk.dim('                List installed templates'));
+  console.log(chalk.cyan('  loopwind validate') + chalk.dim('             Validate template metadata'));
+  console.log(chalk.cyan('  loopwind preview <template>') + chalk.dim('   Preview with live reload'));
   console.log();
   console.log(chalk.dim('Examples:'));
-  console.log(chalk.dim('  dsgn add banner-hero'));
-  console.log(chalk.dim('  dsgn preview banner-hero --props \'{"title":"Hello"}\''));
-  console.log(chalk.dim('  dsgn render banner-hero --props \'{"title":"Hello World"}\''));
+  console.log(chalk.dim('  loopwind add banner-hero'));
+  console.log(chalk.dim('  loopwind preview banner-hero --props \'{"title":"Hello"}\''));
+  console.log(chalk.dim('  loopwind render banner-hero --props \'{"title":"Hello World"}\''));
   console.log();
-  console.log(chalk.dim('Learn more: https://github.com/tomtev/dsgn'));
+  console.log(chalk.dim('Learn more: https://github.com/tomtev/loopwind'));
   console.log();
 
   // Display update notification if available

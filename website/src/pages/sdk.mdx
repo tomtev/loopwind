@@ -1,23 +1,23 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: SDK - dsgn
-description: Use dsgn programmatically in Next.js, serverless functions, and Node.js applications
+title: SDK - loopwind
+description: Use loopwind programmatically in Next.js, serverless functions, and Node.js applications
 ---
 
 # SDK
 
-Use **dsgn** programmatically in your Next.js API routes, serverless functions, or Node.js applications. Perfect for building image/video generation APIs!
+Use **loopwind** programmatically in your Next.js API routes, serverless functions, or Node.js applications. Perfect for building image/video generation APIs!
 
 ## Installation
 
 ```bash
-npm install dsgn
+npm install loopwind
 ```
 
 ## Quick Start
 
 ```typescript
-import { defineTemplate, renderImage } from 'dsgn/sdk';
+import { defineTemplate, renderImage } from 'loopwind/sdk';
 
 // Define template programmatically
 const ogTemplate = defineTemplate({
@@ -34,7 +34,7 @@ const ogTemplate = defineTemplate({
 // Render to buffer
 const png = await renderImage(ogTemplate, {
   title: 'Hello World',
-  description: 'Generated with dsgn SDK',
+  description: 'Generated with loopwind SDK',
 });
 ```
 
@@ -45,7 +45,7 @@ const png = await renderImage(ogTemplate, {
 Define a template programmatically without any file system dependencies:
 
 ```typescript
-import { defineTemplate } from 'dsgn/sdk';
+import { defineTemplate } from 'loopwind/sdk';
 
 const template = defineTemplate({
   name: 'my-template',           // Template name
@@ -72,7 +72,7 @@ const template = defineTemplate({
 Render an image template to a Buffer:
 
 ```typescript
-import { renderImage } from 'dsgn/sdk';
+import { renderImage } from 'loopwind/sdk';
 
 const buffer = await renderImage(template, props, {
   format: 'png',    // 'png', 'jpeg', 'jpg', 'webp', 'svg'
@@ -91,7 +91,7 @@ const buffer = await renderImage(template, props, {
 Render a video template to an MP4 Buffer:
 
 ```typescript
-import { renderVideo } from 'dsgn/sdk';
+import { renderVideo } from 'loopwind/sdk';
 
 const buffer = await renderVideo(template, props, {
   quality: 23,      // H.264 quality (0-51, lower = better)
@@ -108,7 +108,7 @@ const buffer = await renderVideo(template, props, {
 ```typescript
 // pages/api/og-image.ts
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { defineTemplate, renderImage } from 'dsgn/sdk';
+import { defineTemplate, renderImage } from 'loopwind/sdk';
 
 const ogTemplate = defineTemplate({
   name: 'og-image',
@@ -128,7 +128,7 @@ const ogTemplate = defineTemplate({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const { title = 'Welcome', description = 'Generated with dsgn' } = req.query;
+  const { title = 'Welcome', description = 'Generated with loopwind' } = req.query;
 
   const png = await renderImage(ogTemplate, {
     title: String(title),
@@ -151,7 +151,7 @@ https://yoursite.com/api/og-image?title=Hello&description=World
 ```typescript
 // pages/api/intro-video.ts
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { defineTemplate, renderVideo } from 'dsgn/sdk';
+import { defineTemplate, renderVideo } from 'loopwind/sdk';
 
 const introTemplate = defineTemplate({
   name: 'intro-video',
@@ -357,7 +357,7 @@ Create a registry of reusable templates:
 
 ```typescript
 // lib/templates.ts
-import { defineTemplate } from 'dsgn/sdk';
+import { defineTemplate } from 'loopwind/sdk';
 
 export const templates = {
   ogImage: defineTemplate({
@@ -383,7 +383,7 @@ export const templates = {
 
 // pages/api/render/[template].ts
 import { templates } from '@/lib/templates';
-import { renderImage, renderVideo } from 'dsgn/sdk';
+import { renderImage, renderVideo } from 'loopwind/sdk';
 
 export default async function handler(req, res) {
   const { template: templateName } = req.query;
@@ -444,7 +444,7 @@ const png = await renderImage(ogTemplate, {
 The SDK works out of the box on Vercel serverless functions:
 
 ```bash
-npm install dsgn
+npm install loopwind
 vercel deploy
 ```
 
@@ -454,7 +454,7 @@ Works with Netlify Functions:
 
 ```typescript
 // netlify/functions/og-image.ts
-import { defineTemplate, renderImage } from 'dsgn/sdk';
+import { defineTemplate, renderImage } from 'loopwind/sdk';
 
 export const handler = async (event) => {
   const { title } = event.queryStringParameters || {};
@@ -501,11 +501,11 @@ CMD ["npm", "start"]
 
 ## Example Project
 
-See the full Next.js example at [examples/nextjs-api/](https://github.com/tomtev/dsgn/tree/main/examples/nextjs-api)
+See the full Next.js example at [examples/nextjs-api/](https://github.com/tomtev/loopwind/tree/main/examples/nextjs-api)
 
 ```bash
-git clone https://github.com/tomtev/dsgn.git
-cd dsgn/examples/nextjs-api
+git clone https://github.com/tomtev/loopwind.git
+cd loopwind/examples/nextjs-api
 npm install
 npm run dev
 ```

@@ -84,7 +84,7 @@ async function extractVideoFrames(
   }
 
   // Create temp directory for frames
-  const tmpDir = path.join(os.tmpdir(), `dsgn-video-${Date.now()}`);
+  const tmpDir = path.join(os.tmpdir(), `loopwind-video-${Date.now()}`);
   await fs.mkdir(tmpDir, { recursive: true });
 
   try {

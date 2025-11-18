@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { defineTemplate, renderImage } from 'dsgn/sdk';
+import { defineTemplate, renderImage } from 'loopwind/sdk';
 
 // Define template programmatically
 const ogTemplate = defineTemplate({
@@ -29,7 +29,7 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
-  const { title = 'Welcome', description = 'Generated with dsgn SDK' } =
+  const { title = 'Welcome', description = 'Generated with loopwind SDK' } =
     req.query;
 
   try {

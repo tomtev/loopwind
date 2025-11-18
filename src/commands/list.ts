@@ -50,7 +50,7 @@ export async function listCommand(): Promise<void> {
 
     if (templates.length === 0) {
       console.log(chalk.dim('  No templates installed yet.'));
-      console.log(chalk.dim(`  Install a template with: ${chalk.cyan('dsgn add <template>')}\n`));
+      console.log(chalk.dim(`  Install a template with: ${chalk.cyan('loopwind add <template>')}\n`));
       return;
     }
 
@@ -67,7 +67,7 @@ export async function listCommand(): Promise<void> {
         console.log(chalk.dim(`  Size: ${meta.size.width}x${meta.size.height} • Type: ${templateType}`));
         console.log();
         console.log(chalk.dim(`  Example:`));
-        console.log(chalk.cyan(`    dsgn render ${templateName} '${propsJson}'`));
+        console.log(chalk.cyan(`    loopwind render ${templateName} '${propsJson}'`));
         console.log();
       } catch (error) {
         console.log(chalk.yellow(`  ${templateName} (metadata not found)`));

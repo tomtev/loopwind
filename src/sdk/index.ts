@@ -55,7 +55,7 @@ export async function renderImage<TProps = any>(
   }
 
   // Save template to temp file so we can use the existing renderer
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsgn-sdk-'));
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'loopwind-sdk-'));
   const templatePath = path.join(tempDir, 'template.tsx');
   const metaPath = path.join(tempDir, 'meta.json');
 
@@ -129,7 +129,7 @@ export async function renderVideo<TProps = any>(
   }
 
   // Save template to temp file so we can use the existing renderer
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsgn-sdk-'));
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'loopwind-sdk-'));
   const templatePath = path.join(tempDir, 'template.tsx');
   const metaPath = path.join(tempDir, 'meta.json');
   const outputPath = path.join(tempDir, 'output.mp4');

@@ -1,6 +1,6 @@
-# dsgn Next.js API Example
+# loopwind Next.js API Example
 
-This example demonstrates how to use the **dsgn SDK** in Next.js API routes to generate images and videos programmatically.
+This example demonstrates how to use the **loopwind SDK** in Next.js API routes to generate images and videos programmatically.
 
 ## Features
 
@@ -33,7 +33,7 @@ This example demonstrates how to use the **dsgn SDK** in Next.js API routes to g
 Generate Open Graph images dynamically:
 
 ```typescript
-import { defineTemplate, renderImage } from 'dsgn/sdk';
+import { defineTemplate, renderImage } from 'loopwind/sdk';
 
 const ogTemplate = defineTemplate({
   name: 'og-image',
@@ -67,7 +67,7 @@ curl http://localhost:3000/api/og-image?title=Hello&description=World > image.pn
 Generate MP4 videos dynamically:
 
 ```typescript
-import { defineTemplate, renderVideo } from 'dsgn/sdk';
+import { defineTemplate, renderVideo } from 'loopwind/sdk';
 
 const introTemplate = defineTemplate({
   name: 'intro-video',
@@ -100,7 +100,7 @@ curl http://localhost:3000/api/intro-video?title=Welcome > video.mp4
 
 ## Deploy to Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/tomtev/dsgn/tree/main/examples/nextjs-api)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/tomtev/loopwind/tree/main/examples/nextjs-api)
 
 ```bash
 npm install -g vercel
@@ -175,6 +175,6 @@ render: ({ tw, progress, title }) => {
 
 ## Learn More
 
-- [dsgn Documentation](https://dsgncli.com)
+- [loopwind Documentation](https://loopwind.dev)
 - [Next.js API Routes](https://nextjs.org/docs/api-routes/introduction)
 - [Vercel Deployment](https://vercel.com/docs)

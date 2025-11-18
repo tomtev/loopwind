@@ -31,7 +31,7 @@ export async function renderCommand(
     const result = await updateCheck;
     if (result?.isOutdated) {
       console.log(chalk.dim(`Update available: ${result.currentVersion} → ${chalk.green(result.latestVersion)}`));
-      console.log(chalk.dim(`Run: ${chalk.cyan('npm install -g dsgn@latest')}\n`));
+      console.log(chalk.dim(`Run: ${chalk.cyan('npm install -g loopwind@latest')}\n`));
     }
   };
 
@@ -49,7 +49,7 @@ export async function renderCommand(
     const installed = await isTemplateInstalled(templateName);
     if (!installed) {
       spinner.fail(chalk.red(`Template ${templateName} is not installed`));
-      console.log(chalk.dim(`\nInstall it with: ${chalk.cyan(`dsgn add ${templateName}`)}\n`));
+      console.log(chalk.dim(`\nInstall it with: ${chalk.cyan(`loopwind add ${templateName}`)}\n`));
       process.exit(1);
     }
 

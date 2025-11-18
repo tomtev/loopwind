@@ -1,6 +1,6 @@
 # shadcn/ui Design System Integration
 
-dsgn uses **shadcn/ui's design system** by default, providing beautiful and consistent colors, typography, and components.
+loopwind uses **shadcn/ui's design system** by default, providing beautiful and consistent colors, typography, and components.
 
 ## Default Color Palette
 
@@ -139,7 +139,7 @@ export default function ShadcnCard({ title, description, status, tw }) {
         {/* Subtle border */}
         <div style={tw('border-t/50 mt-6 pt-6')}>
           <p style={tw('text-muted-foreground/75 text-sm')}>
-            Powered by dsgn + shadcn
+            Powered by loopwind + shadcn
           </p>
         </div>
       </div>
@@ -150,7 +150,7 @@ export default function ShadcnCard({ title, description, status, tw }) {
 
 ## Customizing Colors
 
-Users can override the default shadcn colors in their `dsgn.json`:
+Users can override the default shadcn colors in their `loopwind.json`:
 
 ```json
 {
@@ -164,11 +164,11 @@ Users can override the default shadcn colors in their `dsgn.json`:
 }
 ```
 
-Or use their existing `tailwind.config.js` colors - dsgn automatically detects and uses them!
+Or use their existing `tailwind.config.js` colors - loopwind automatically detects and uses them!
 
 ## shadcn Themes
 
-dsgn uses the **Zinc theme** by default. Users can easily switch to other shadcn themes:
+loopwind uses the **Zinc theme** by default. Users can easily switch to other shadcn themes:
 
 ### Slate Theme
 ```json
@@ -263,7 +263,7 @@ Much cleaner and themeable!
 | **Foreground variants** | ✅ | `text-muted-foreground` |
 | **Opacity modifiers** | ✅ | `bg-primary/50`, `text-muted/75` |
 | **Border colors** | ✅ | `border`, `border-destructive/50` |
-| **Dark mode** | ✅ | Override in dsgn.json |
+| **Dark mode** | ✅ | Override in loopwind.json |
 | **Custom themes** | ✅ | Full shadcn palette customizable |
 
-**dsgn templates automatically work with shadcn's design system!** 🎨
+**loopwind templates automatically work with shadcn's design system!** 🎨

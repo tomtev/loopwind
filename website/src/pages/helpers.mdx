@@ -1,6 +1,6 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Helpers - dsgn
+title: Helpers - loopwind
 description: QR codes and template composition
 ---
 
@@ -10,7 +10,7 @@ Additional helpers for creating powerful, composable templates.
 
 ## Overview
 
-Beyond the basics, dsgn provides:
+Beyond the basics, loopwind provides:
 - `template()` - Compose templates together
 - `qr()` - Generate QR codes on the fly
 - `config` - Access user configuration
@@ -135,11 +135,11 @@ You can customize QR code appearance:
 
 ## User Configuration
 
-Access user settings from `dsgn.json` using the `config` prop:
+Access user settings from `loopwind.json` using the `config` prop:
 
 ```tsx
 export default function BrandedTemplate({ tw, config, title }) {
-  // Access custom colors from dsgn.json
+  // Access custom colors from loopwind.json
   const primaryColor = config?.colors?.brand || '#6366f1';
   
   return (
@@ -155,7 +155,7 @@ export default function BrandedTemplate({ tw, config, title }) {
 }
 ```
 
-**User's dsgn.json:**
+**User's loopwind.json:**
 ```json
 {
   "colors": {
@@ -179,7 +179,7 @@ export default function MyTemplate({
   tw,        // Tailwind class converter
   qr,        // QR code generator (this page)
   template,  // Template composer (this page)
-  config,    // User config from dsgn.json (this page)
+  config,    // User config from loopwind.json (this page)
   
   // Media helpers (see dedicated pages)
   image,     // Image embedder → see /images

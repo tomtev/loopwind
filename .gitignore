@@ -6,9 +6,9 @@ dist/
 .env.local
 
 # Output folder for generated images/videos
-dsgn/outputs/
+_loopwind/outputs/
 
-# Keep example template for development (this will move to dsgn/templates in production)
+# Keep example template for development (this will move to loopwind/templates in production)
 design-templates/
 
 # Website (Astro docs)

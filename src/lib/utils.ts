@@ -1,13 +1,13 @@
 import fs from 'fs/promises';
 import { accessSync } from 'fs';
 import path from 'path';
-import { TEMPLATES_DIR, OUTPUT_DIR, DSGN_DIR } from './constants.js';
+import { TEMPLATES_DIR, OUTPUT_DIR, LOOPWIND_DIR } from './constants.js';
 import { getResolvedPaths } from './config.js';
 
 /**
- * Ensure the dsgn directory structure exists
+ * Ensure the loopwind directory structure exists
  */
-export async function ensureDsgnDir(): Promise<void> {
+export async function ensureLoopwindDir(): Promise<void> {
   const paths = await getResolvedPaths();
   await fs.mkdir(paths.root, { recursive: true });
 }
@@ -90,6 +90,20 @@ export function getTemplatePath(name: string): string {
  */
 export async function getTemplatePathAsync(name: string, relativeTo?: string): Promise<string> {
   const paths = await getResolvedPaths();
+
+  // Check if this is an absolute path (e.g., from SDK temp dir)
+  if (path.isAbsolute(name)) {
+    // Try template.tsx first
+    const templatePath = path.join(name, 'template.tsx');
+    try {
+      await fs.access(templatePath);
+      return templatePath;
+    } catch {
+      // Fallback to {basename}.tsx
+      const baseName = path.basename(name);
+      return path.join(name, `${baseName}.tsx`);
+    }
+  }
 
   // Check if this is a relative path
   const isRelativePath = name.startsWith('./') || name.startsWith('../');
@@ -195,7 +209,7 @@ export async function parseProps(propsInput?: string): Promise<Record<string, an
       throw new Error(
         `Failed to parse props. It looks like you forgot to quote the JSON string.\n\n` +
         `Try this instead:\n` +
-        `  dsgn render <template> '${propsInput}'\n\n` +
+        `  loopwind render <template> '${propsInput}'\n\n` +
         `Note: JSON must be wrapped in quotes when used in the shell.`
       );
     }
@@ -205,9 +219,9 @@ export async function parseProps(propsInput?: string): Promise<Record<string, an
       throw new Error(
         `Failed to parse JSON props: ${err.message}\n\n` +
         `Make sure your JSON is valid and properly quoted:\n` +
-        `  ✓ Correct: dsgn render <template> '{"title":"value"}'\n` +
-        `  ✓ Correct: dsgn render <template> props.json\n` +
-        `  ✗ Wrong:   dsgn render <template> {"title":"value"} (missing quotes)`
+        `  ✓ Correct: loopwind render <template> '{"title":"value"}'\n` +
+        `  ✓ Correct: loopwind render <template> props.json\n` +
+        `  ✗ Wrong:   loopwind render <template> {"title":"value"} (missing quotes)`
       );
     }
 

@@ -1,4 +1,4 @@
-# dsgn CLI - Quick Reference for AI Agents
+# loopwind CLI - Quick Reference for AI Agents
 
 > Template-based CLI for generating images and videos using Tailwind CSS + Satori
 
@@ -6,30 +6,30 @@
 
 ### 1. Initialize Project
 ```bash
-dsgn init
+loopwind init
 ```
-Creates `dsgn.json` config file. Run this first in new projects.
+Creates `loopwind.json` config file. Run this first in new projects.
 
 ### 2. Add Templates
 ```bash
-dsgn add <template>   # From registry ('image' or 'video' default)
+loopwind add <template>   # From registry ('image' or 'video' default)
 ```
 
 ### 3. List Installed Templates
 ```bash
-dsgn list
+loopwind list
 ```
 
 ### 4. Render Images
 ```bash
 # With inline props (JSON string)
-dsgn render banner-hero '{"title":"Hello World"}'
+loopwind render banner-hero '{"title":"Hello World"}'
 
 # With props file
-dsgn render banner-hero props.json
+loopwind render banner-hero props.json
 
 # Specify output path and format
-dsgn render banner-hero props.json --out output.png --format png
+loopwind render banner-hero props.json --out output.png --format png
 
 # Supported formats: png (default), svg, webp, jpg, jpeg
 ```
@@ -37,29 +37,29 @@ dsgn render banner-hero props.json --out output.png --format png
 ### 5. Render Videos
 ```bash
 # Requires ffmpeg installed
-dsgn render my-video '{"title":"Video Title"}'
+loopwind render my-video '{"title":"Video Title"}'
 
 # With options
-dsgn render my-video props.json --preset fast --crf 23
+loopwind render my-video props.json --preset fast --crf 23
 
 # Export frames only (no ffmpeg needed)
-dsgn render my-video props.json --frames-only
+loopwind render my-video props.json --frames-only
 
 # Keep frames after encoding
-dsgn render my-video props.json --keep-frames
+loopwind render my-video props.json --keep-frames
 ```
 
 ### 6. Validate Templates
 ```bash
-dsgn validate [template]  # Validate one or all templates
+loopwind validate [template]  # Validate one or all templates
 ```
 
 ## Project Structure
 
 ```
 project/
-├── dsgn.json           # Config (colors, fonts, paths)
-└── _dsgn/
+├── loopwind.json           # Config (colors, fonts, paths)
+└── _loopwind/
     ├── AGENTS.md       # This file
     ├── templates/      # Installed templates
     └── outputs/        # Generated files
@@ -132,7 +132,7 @@ export default function Template({
   image,     // Load images as data URIs
   video,     // Load video frames (video templates only)
   template,  // Embed other templates
-  config,    // Access dsgn.json config
+  config,    // Access loopwind.json config
 
   // Video template props
   frame,     // Current frame number (0, 1, 2, ...)
@@ -181,23 +181,23 @@ export default function Template({
 
 ### Generate Image
 ```bash
-dsgn init
-dsgn add banner-hero
-dsgn render banner-hero '{"title":"Hello","subtitle":"World"}'
+loopwind init
+loopwind add banner-hero
+loopwind render banner-hero '{"title":"Hello","subtitle":"World"}'
 ```
 
 ### Generate Video
 ```bash
-dsgn add my-video
-dsgn render my-video '{"title":"Amazing Video"}'  # Requires ffmpeg
+loopwind add my-video
+loopwind render my-video '{"title":"Amazing Video"}'  # Requires ffmpeg
 ```
 
 ### Use Custom Branding
 ```bash
-dsgn init  # Detects tailwind.config.js automatically
-# Edit dsgn.json to customize colors/fonts
-dsgn add og-image
-dsgn render og-image '{"title":"My Page"}'
+loopwind init  # Detects tailwind.config.js automatically
+# Edit loopwind.json to customize colors/fonts
+loopwind add og-image
+loopwind render og-image '{"title":"My Page"}'
 ```
 
 ## Satori Limitations
@@ -214,16 +214,16 @@ dsgn render og-image '{"title":"My Page"}'
 
 ## Key Points for Agents
 
-1. Always run `dsgn init` first in new projects
-2. Check `dsgn list` to see available templates
+1. Always run `loopwind init` first in new projects
+2. Check `loopwind list` to see available templates
 3. Video rendering requires ffmpeg (or use `--frames-only`)
 4. Image props are auto-detected (any prop ending in .jpg, .png, etc.)
 5. Video props are extracted at template FPS and cached
 6. Use `tw()` for all styling - it uses project's Tailwind config
 7. Templates use React/JSX but render to static images/videos
-8. Default output: `_dsgn/outputs/<template>.<format>`
+8. Default output: `_loopwind/outputs/<template>.<format>`
 
 ## Need Help?
 
-- Documentation: https://github.com/tomtev/dsgn
-- Issues: https://github.com/tomtev/dsgn/issues
+- Documentation: https://github.com/tomtev/loopwind
+- Issues: https://github.com/tomtev/loopwind/issues

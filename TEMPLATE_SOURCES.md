@@ -2,7 +2,7 @@
 
 ## Overview
 
-dsgn supports installing templates from multiple sources:
+loopwind supports installing templates from multiple sources:
 
 1. **Official Registry** (default)
 2. **Direct URLs**
@@ -11,25 +11,25 @@ dsgn supports installing templates from multiple sources:
 
 ## 1. Official Registry (Default)
 
-Install templates from the official dsgn registry at `https://dsgncli.com/r`
+Install templates from the official loopwind registry at `https://loopwind.dev/r`
 
 ```bash
-dsgn add banner-hero
-dsgn add product-card
-dsgn add social-og-image
+loopwind add banner-hero
+loopwind add product-card
+loopwind add social-og-image
 ```
 
 **How it works:**
-- Fetches from: `https://dsgncli.com/r/banner-hero`
+- Fetches from: `https://loopwind.dev/r/banner-hero`
 - Returns JSON with template files
-- Installs to: `dsgn/templates/banner-hero/`
+- Installs to: `loopwind/templates/banner-hero/`
 
 ### Custom Registry
 
 Use a different registry:
 
 ```bash
-dsgn add banner-hero --registry https://my-registry.com/templates
+loopwind add banner-hero --registry https://my-registry.com/templates
 ```
 
 ## 2. Direct URLs
@@ -37,8 +37,8 @@ dsgn add banner-hero --registry https://my-registry.com/templates
 Install a template from any publicly accessible URL:
 
 ```bash
-dsgn add https://example.com/templates/my-template.json
-dsgn add https://cdn.example.com/templates/awesome-banner.json
+loopwind add https://example.com/templates/my-template.json
+loopwind add https://cdn.example.com/templates/awesome-banner.json
 ```
 
 **Requirements:**
@@ -71,13 +71,13 @@ Install templates directly from GitHub repos:
 
 ```bash
 # From a GitHub repo (looks for template.json in repo root)
-dsgn add github:username/repo
+loopwind add github:username/repo
 
 # From a specific path in the repo
-dsgn add github:username/repo/templates/banner-hero
+loopwind add github:username/repo/templates/banner-hero
 
 # From an organization
-dsgn add github:myorg/design-templates/social-media/og-image
+loopwind add github:myorg/design-templates/social-media/og-image
 ```
 
 **How it works:**
@@ -132,11 +132,11 @@ Install templates from your local filesystem:
 
 ```bash
 # Relative path
-dsgn add ./my-templates/banner-hero
-dsgn add ../shared-templates/product-card
+loopwind add ./my-templates/banner-hero
+loopwind add ../shared-templates/product-card
 
 # Absolute path
-dsgn add /Users/you/templates/social-card
+loopwind add /Users/you/templates/social-card
 ```
 
 **Requirements:**
@@ -181,9 +181,9 @@ interface RegistryTemplate {
 
 ```bash
 # Install from company repo
-dsgn add github:mycompany/design-templates/marketing/hero-banner
+loopwind add github:mycompany/design-templates/marketing/hero-banner
 
-# Result: Installs to dsgn/templates/hero-banner/
+# Result: Installs to loopwind/templates/hero-banner/
 ```
 
 ### Example 2: Local Development
@@ -198,30 +198,30 @@ cd my-template
 
 # Install from local
 cd ../my-project
-dsgn add ../my-template
+loopwind add ../my-template
 
 # Test it
-dsgn render banner --props props.json
+loopwind render banner --props props.json
 ```
 
 ### Example 3: Direct URL
 
 ```bash
 # Install from CDN
-dsgn add https://cdn.mycompany.com/templates/v2/social-card.json
+loopwind add https://cdn.mycompany.com/templates/v2/social-card.json
 
 # Install from gist (if formatted correctly)
-dsgn add https://gist.githubusercontent.com/user/id/raw/template.json
+loopwind add https://gist.githubusercontent.com/user/id/raw/template.json
 ```
 
 ### Example 4: Custom Registry
 
 ```bash
 # Team's private registry
-dsgn add product-card --registry https://templates.mycompany.com/api
+loopwind add product-card --registry https://templates.mycompany.com/api
 
 # Alternative registry
-dsgn add banner --registry https://awesome-templates.dev/registry
+loopwind add banner --registry https://awesome-templates.dev/registry
 ```
 
 ## Creating Shareable Templates
@@ -247,7 +247,7 @@ my-templates/
 2. Share installation command:
 
 ```bash
-dsgn add github:username/my-templates/templates/banner-hero
+loopwind add github:username/my-templates/templates/banner-hero
 ```
 
 ### For Direct URL
@@ -257,7 +257,7 @@ dsgn add github:username/my-templates/templates/banner-hero
 3. Share the URL:
 
 ```bash
-dsgn add https://my-cdn.com/templates/banner.json
+loopwind add https://my-cdn.com/templates/banner.json
 ```
 
 ### For Local Sharing (Teams)
@@ -277,7 +277,7 @@ company-monorepo/
 2. Team members install with relative paths:
 
 ```bash
-dsgn add ../../design-templates/banner
+loopwind add ../../design-templates/banner
 ```
 
 ## Security Considerations
@@ -327,8 +327,8 @@ dsgn add ../../design-templates/banner
 Delete existing template and reinstall:
 
 ```bash
-rm -rf dsgn/templates/banner-hero
-dsgn add github:user/repo/banner-hero
+rm -rf loopwind/templates/banner-hero
+loopwind add github:user/repo/banner-hero
 ```
 
 ## Advanced: Publishing Your Own Registry
@@ -353,7 +353,7 @@ Returns:
 Users can install with:
 
 ```bash
-dsgn add your-template --registry https://your-registry.com
+loopwind add your-template --registry https://your-registry.com
 ```
 
 See `ROADMAP.md` for future registry features (versioning, search, marketplace).

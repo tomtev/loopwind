@@ -123,7 +123,7 @@ export async function extractColorsFromCss(cssPath: string): Promise<Record<stri
       // Convert HSL to hex (basic conversion)
       // Note: This is a simplified version - full implementation would parse HSL properly
       if (varValue.includes('%')) {
-        // For now, we'll store the HSL value and document that users should use dsgn.json for hex
+        // For now, we'll store the HSL value and document that users should use loopwind.json for hex
         colors[varName] = varValue;
       }
     }

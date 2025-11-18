@@ -1,6 +1,6 @@
-# Font Handling in dsgn
+# Font Handling in loopwind
 
-dsgn has a two-part font system:
+loopwind has a two-part font system:
 1. **Font Data** (template-specific) - Actual font files loaded by Satori
 2. **Font Classes** (project-wide) - CSS font-family applied via `tw()`
 
@@ -62,11 +62,11 @@ my-template/
 - ✅ **TTF** (`.ttf`) - Also supported
 - ✅ **OTF** (`.otf`) - Also supported
 
-## Font Classes (from dsgn.json)
+## Font Classes (from loopwind.json)
 
-Use Tailwind font-family classes in templates. These reference the font stacks in `dsgn.json`:
+Use Tailwind font-family classes in templates. These reference the font stacks in `loopwind.json`:
 
-**dsgn.json:**
+**loopwind.json:**
 ```json
 {
   "fonts": {
@@ -82,12 +82,12 @@ Use Tailwind font-family classes in templates. These reference the font stacks i
 export default function({ title, tw }) {
   return (
     <div style={tw('w-full h-full')}>
-      {/* Uses fonts.sans from dsgn.json */}
+      {/* Uses fonts.sans from loopwind.json */}
       <h1 style={tw('font-sans text-6xl font-bold')}>
         {title}
       </h1>
 
-      {/* Uses fonts.mono from dsgn.json */}
+      {/* Uses fonts.mono from loopwind.json */}
       <code style={tw('font-mono text-sm')}>
         Hello World
       </code>
@@ -97,14 +97,14 @@ export default function({ title, tw }) {
 ```
 
 **Available classes:**
-- `font-sans` - Uses `fonts.sans` from dsgn.json (default: system-ui, -apple-system, sans-serif)
-- `font-serif` - Uses `fonts.serif` from dsgn.json (default: Georgia, serif)
-- `font-mono` - Uses `fonts.mono` from dsgn.json (default: monospace)
+- `font-sans` - Uses `fonts.sans` from loopwind.json (default: system-ui, -apple-system, sans-serif)
+- `font-serif` - Uses `fonts.serif` from loopwind.json (default: Georgia, serif)
+- `font-mono` - Uses `fonts.mono` from loopwind.json (default: monospace)
 
 ## How It Works Together
 
 1. **Font data** is loaded from template's `meta.json` (or default Noto Sans)
-2. **Font classes** (`font-sans`) apply CSS `fontFamily` from `dsgn.json`
+2. **Font classes** (`font-sans`) apply CSS `fontFamily` from `loopwind.json`
 3. The font name in CSS must match a loaded font for Satori to use it
 
 **Example:**
@@ -120,7 +120,7 @@ export default function({ title, tw }) {
 ```
 
 ```json
-// dsgn.json - Defines font stacks for CSS
+// loopwind.json - Defines font stacks for CSS
 {
   "fonts": {
     "sans": ["Inter", "system-ui", "sans-serif"]
@@ -152,5 +152,5 @@ export default function({ title, tw }) {
 1. **For most templates:** Use default Noto Sans, no font setup needed
 2. **For branded templates:** Bundle custom fonts in template's `fonts/` folder
 3. **Use font classes:** `tw('font-sans')` instead of raw `fontFamily: 'Inter'`
-4. **Match names:** Ensure `dsgn.json` font names match template's loaded fonts
+4. **Match names:** Ensure `loopwind.json` font names match template's loaded fonts
 5. **Include fallbacks:** Always include system fallbacks in font stacks

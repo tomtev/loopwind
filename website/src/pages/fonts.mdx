@@ -1,16 +1,16 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Font Handling - dsgn
+title: Font Handling - loopwind
 description: Using custom fonts in templates
 ---
 
-# Font Handling in dsgn
+# Font Handling in loopwind
 
-The recommended way to use fonts is through `dsgn.json` - configure fonts once, use everywhere.
+The recommended way to use fonts is through `loopwind.json` - configure fonts once, use everywhere.
 
-## Using Fonts from dsgn.json (Recommended)
+## Using Fonts from loopwind.json (Recommended)
 
-Configure fonts in your `dsgn.json` and use Tailwind classes in templates.
+Configure fonts in your `loopwind.json` and use Tailwind classes in templates.
 
 ### Simple Setup
 
@@ -31,12 +31,12 @@ Define font families without loading custom fonts (uses system fonts):
 export default function({ title, tw }) {
   return (
     <div style={tw('w-full h-full')}>
-      {/* Uses fonts.sans from dsgn.json */}
+      {/* Uses fonts.sans from loopwind.json */}
       <h1 style={tw('font-sans text-6xl font-bold')}>
         {title}
       </h1>
 
-      {/* Uses fonts.mono from dsgn.json */}
+      {/* Uses fonts.mono from loopwind.json */}
       <code style={tw('font-mono text-sm')}>
         {code}
       </code>
@@ -74,27 +74,27 @@ Load custom font files for brand-specific typography:
 **Project structure:**
 ```
 your-project/
-├── dsgn.json
+├── loopwind.json
 ├── fonts/
 │   ├── Inter-Regular.woff
 │   ├── Inter-Bold.woff
 │   └── JetBrainsMono-Regular.woff
-└── _dsgn/
+└── _loopwind/
     └── templates/
 ```
 
 **Template usage (same as before):**
 ```tsx
 <h1 style={tw('font-sans font-bold')}>
-  {/* Uses Inter Bold from dsgn.json */}
+  {/* Uses Inter Bold from loopwind.json */}
   {title}
 </h1>
 ```
 
 **Available classes:**
-- `font-sans` - Uses `fonts.sans` from dsgn.json
-- `font-serif` - Uses `fonts.serif` from dsgn.json
-- `font-mono` - Uses `fonts.mono` from dsgn.json
+- `font-sans` - Uses `fonts.sans` from loopwind.json
+- `font-serif` - Uses `fonts.serif` from loopwind.json
+- `font-mono` - Uses `fonts.mono` from loopwind.json
 
 **Supported formats:**
 - ✅ **WOFF** (`.woff`) - Recommended
@@ -108,7 +108,7 @@ For templates that need unique fonts not shared across the project:
 
 **Template structure:**
 ```
-_dsgn/templates/my-template/
+_loopwind/templates/my-template/
 ├── my-template.tsx
 ├── meta.json
 └── fonts/
@@ -141,25 +141,25 @@ _dsgn/templates/my-template/
 
 ## Font Loading Priority
 
-dsgn loads fonts in this order:
+loopwind loads fonts in this order:
 
-1. **dsgn.json fonts** (if configured with `files`)
+1. **loopwind.json fonts** (if configured with `files`)
 2. **Template meta.json fonts** (if specified)
 3. **Default Noto Sans** (from CDN)
 
-This means dsgn.json fonts override template fonts, ensuring consistency.
+This means loopwind.json fonts override template fonts, ensuring consistency.
 
 ## Default Fonts
 
-If no fonts are configured, dsgn automatically fetches **Noto Sans** from jsDelivr CDN.
+If no fonts are configured, loopwind automatically fetches **Noto Sans** from jsDelivr CDN.
 
 ## Best Practices
 
-1. ✅ **Use dsgn.json for project-wide fonts** - Configure once, use everywhere
+1. ✅ **Use loopwind.json for project-wide fonts** - Configure once, use everywhere
 2. ✅ **Use font classes** - `tw('font-sans')` instead of `fontFamily: 'Inter'`
 3. ✅ **Include fallbacks** - Always add system fonts: `["Inter", "system-ui", "sans-serif"]`
 4. ✅ **Match names** - First font in `family` array is used as the loaded font name
-5. ✅ **Relative paths** - Font paths are relative to `dsgn.json` location
+5. ✅ **Relative paths** - Font paths are relative to `loopwind.json` location
 6. ⚠️ **Template fonts for special cases** - Only use meta.json fonts for template-specific typography
 
 ## Examples

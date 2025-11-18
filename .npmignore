@@ -14,9 +14,9 @@ node_modules/
 example-props.json
 test-tailwind-props.json
 test-local-props.json
-dsgn.json
+loopwind.json
 tailwind.config.js
-dsgn/
+_loopwind/
 .claude/
 PUBLISH_NOW.md
 SETUP_COMPLETE.md

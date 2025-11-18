@@ -1,14 +1,14 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { CWD, DSGN_DIR, DEFAULT_DSGN_DIR_NAME } from './constants.js';
+import { CWD, LOOPWIND_DIR, DEFAULT_LOOPWIND_DIR_NAME } from './constants.js';
 import type { DesignConfig } from '../types/config.js';
 import { DEFAULT_CONFIG } from '../types/config.js';
 
-const CONFIG_FILE = 'dsgn.json';
+const CONFIG_FILE = 'loopwind.json';
 
 /**
- * Resolved paths for dsgn directories
+ * Resolved paths for loopwind directories
  */
 export interface ResolvedPaths {
   root: string;
@@ -25,7 +25,7 @@ export async function getResolvedPaths(config?: DesignConfig): Promise<ResolvedP
     config = await loadConfig();
   }
 
-  const rootDir = config.paths?.root || DEFAULT_DSGN_DIR_NAME;
+  const rootDir = config.paths?.root || DEFAULT_LOOPWIND_DIR_NAME;
   const resolvedRoot = path.isAbsolute(rootDir) ? rootDir : path.join(CWD, rootDir);
 
   return {
@@ -42,7 +42,7 @@ export async function getResolvedPaths(config?: DesignConfig): Promise<ResolvedP
 // Get version from package.json
 async function getVersion(): Promise<string> {
   try {
-    // Read package.json from the dsgn package installation
+    // Read package.json from the loopwind package installation
     const packagePath = new URL('../../package.json', import.meta.url).pathname;
     const content = await fs.readFile(packagePath, 'utf-8');
     const pkg = JSON.parse(content);
@@ -53,7 +53,7 @@ async function getVersion(): Promise<string> {
 }
 
 /**
- * Load dsgn.json config from the current project
+ * Load loopwind.json config from the current project
  */
 export async function loadConfig(): Promise<DesignConfig> {
   const configPath = path.join(CWD, CONFIG_FILE);
@@ -159,7 +159,7 @@ export async function createSampleConfig(): Promise<void> {
       height: 630,
     },
     paths: {
-      root: DEFAULT_DSGN_DIR_NAME,
+      root: DEFAULT_LOOPWIND_DIR_NAME,
     },
   };
 
@@ -196,7 +196,7 @@ export async function createConfigFromDetected(detected: any): Promise<void> {
       height: 630,
     },
     paths: {
-      root: DEFAULT_DSGN_DIR_NAME,
+      root: DEFAULT_LOOPWIND_DIR_NAME,
     },
   };
 
@@ -263,7 +263,7 @@ export async function createConfigFromDetected(detected: any): Promise<void> {
 
   // Write config file with a comment about the source
   const configWithComment = {
-    $schema: 'https://dsgn.dev/schema.json',
+    $schema: 'https://loopwind.dev/schema.json',
     _comment: detected.shadcn.hasShadcn
       ? 'Generated from shadcn/ui components.json and tailwind.config'
       : 'Generated from tailwind.config - customize as needed',

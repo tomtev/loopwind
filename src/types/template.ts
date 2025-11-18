@@ -59,7 +59,7 @@ export interface TemplateProps {
   [key: string]: any;
   frame?: number; // Current frame number (for video)
   progress?: number; // Progress from 0-1 (for video)
-  config?: DesignConfig; // Design configuration from dsgn.json
+  config?: DesignConfig; // Design configuration from loopwind.json
   tw?: (classes: string) => any; // Tailwind class converter
   qr?: (text: string, options?: {
     width?: number;

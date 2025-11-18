@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { defineTemplate, renderVideo } from 'dsgn/sdk';
+import { defineTemplate, renderVideo } from 'loopwind/sdk';
 
 // Define video template programmatically
 const introTemplate = defineTemplate({

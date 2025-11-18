@@ -23,6 +23,12 @@ const __dirname = path.dirname(__filename);
 const templateCache = new Map<string, { module: any; templatePath: string }>();
 
 /**
+ * Loading promises to prevent cache stampede during parallel video frame rendering
+ * Key: cache key, Value: loading promise
+ */
+const loadingPromises = new Map<string, Promise<{ module: any; templatePath: string }>>();
+
+/**
  * Load a template module dynamically
  * Transpiles TSX to JS on-the-fly using esbuild
  * @param templateName - Template name or relative path
@@ -38,6 +44,14 @@ export async function loadTemplate(
   if (templateCache.has(cacheKey)) {
     return templateCache.get(cacheKey)!;
   }
+
+  // Check if already loading (prevents cache stampede during parallel video rendering)
+  if (loadingPromises.has(cacheKey)) {
+    return loadingPromises.get(cacheKey)!;
+  }
+
+  // Create loading promise
+  const loadingPromise = (async () => {
   const templatePath = await getTemplatePathAsync(templateName, relativeTo);
 
   // Create a temporary output file
@@ -95,6 +109,18 @@ export async function loadTemplate(
   } catch (error) {
     throw error;
   }
+  })();
+
+  // Store the loading promise
+  loadingPromises.set(cacheKey, loadingPromise);
+
+  try {
+    const result = await loadingPromise;
+    return result;
+  } finally {
+    // Clean up loading promise after completion
+    loadingPromises.delete(cacheKey);
+  }
 }
 
 /**
@@ -107,7 +133,7 @@ export async function renderToSVG(
   // Load template and config
   const { module: template, templatePath: currentTemplatePath } = await loadTemplate(templateName);
   const meta = await loadTemplateMeta(templateName);
-  const dsgnConfig = await loadConfig();
+  const loopwindConfig = await loadConfig();
   const tailwindConfig = await loadTailwindConfig();
 
   // Get the component
@@ -121,10 +147,10 @@ export async function renderToSVG(
   // This allows templates to use qr() synchronously
   const qrCache = new Map<string, string>();
   const qrHelper = (text: string, options?: any) => {
-    // Check cache first
-    const cacheKey = JSON.stringify({ text, options });
-    if (qrCache.has(cacheKey)) {
-      return qrCache.get(cacheKey)!;
+    // Check cache first - use just text as key since options are presentation-only
+    // The QR code data is the same regardless of styling options
+    if (qrCache.has(text)) {
+      return qrCache.get(text)!;
     }
 
     // For synchronous use, we need to pre-generate
@@ -141,9 +167,9 @@ export async function renderToSVG(
   const qrPromises: Promise<void>[] = [];
   for (const [key, value] of Object.entries(props)) {
     if (typeof value === 'string' && value.length > 0) {
-      // Pre-generate QR code for this prop
+      // Pre-generate QR code for this prop - use text as key
       const promise = qr(value).then(dataUri => {
-        qrCache.set(JSON.stringify({ text: value }), dataUri);
+        qrCache.set(value, dataUri);
       });
       qrPromises.push(promise);
     }
@@ -224,12 +250,12 @@ export async function renderToSVG(
       const embeddedProgress = templateProps?.progress ?? props.progress ?? 0;
       const embeddedFullProps = {
         ...(templateProps || {}),
-        tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig, { progress: embeddedProgress, frame: embeddedFrame }),
+        tw: (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress: embeddedProgress, frame: embeddedFrame }),
         qr: qrHelper,
         image: imageHelper,
         video: videoHelper,
         template: createTemplateHelper(cached.templatePath), // Allow nested templates with proper context
-        config: dsgnConfig,
+        config: loopwindConfig,
       };
 
       // Return JSX wrapped in a sized container (using template's own meta.json size)
@@ -252,7 +278,7 @@ export async function renderToSVG(
     image: () => '',
     video: videoHelper,
     template: templateHelper,
-    config: dsgnConfig
+    config: loopwindConfig
   });
 
   // Load all requested videos in parallel
@@ -301,8 +327,8 @@ export async function renderToSVG(
     ...props,
     frame,
     progress,
-    config: dsgnConfig, // Pass the design config to the template
-    tw: (classes: string) => tw(classes, tailwindConfig, dsgnConfig, { progress, frame }), // Tailwind class converter with animation context
+    config: loopwindConfig, // Pass the design config to the template
+    tw: (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress, frame }), // Tailwind class converter with animation context
     qr: qrHelper, // QR code generator (cached)
     image: imageHelper, // Image loader (cached)
     video: videoHelper, // Video frame loader (cached)
@@ -418,15 +444,15 @@ export async function saveToFile(
 
 /**
  * Load fonts for a template
- * Priority: 1) dsgn.json fonts 2) template meta.json fonts 3) default Noto Sans
+ * Priority: 1) loopwind.json fonts 2) template meta.json fonts 3) default Noto Sans
  */
 async function loadTemplateFonts(templateName: string, meta: any): Promise<any[]> {
-  // First try to load fonts from dsgn.json
-  const dsgnConfig = await loadConfig();
-  if (dsgnConfig.fonts) {
-    const dsgnFonts = await loadFontsFromConfig(dsgnConfig);
-    if (dsgnFonts.length > 0) {
-      return dsgnFonts;
+  // First try to load fonts from loopwind.json
+  const loopwindConfig = await loadConfig();
+  if (loopwindConfig.fonts) {
+    const loopwindFonts = await loadFontsFromConfig(loopwindConfig);
+    if (loopwindFonts.length > 0) {
+      return loopwindFonts;
     }
   }
 
@@ -489,7 +515,7 @@ async function loadCustomFonts(templateName: string, fontMetadata: any[]): Promi
 const fontCache = new Map<string, any[]>();
 
 /**
- * Load fonts from dsgn.json config
+ * Load fonts from loopwind.json config
  */
 async function loadFontsFromConfig(config: any): Promise<any[]> {
   const cacheKey = `config-fonts:${JSON.stringify(config.fonts)}`;
@@ -514,7 +540,7 @@ async function loadFontsFromConfig(config: any): Promise<any[]> {
 
         for (const fileDef of fontDef.files) {
           try {
-            // Resolve path relative to CWD (where dsgn.json is)
+            // Resolve path relative to CWD (where loopwind.json is)
             const fontPath = path.resolve(fileDef.path);
             const fontData = await fs.readFile(fontPath);
 

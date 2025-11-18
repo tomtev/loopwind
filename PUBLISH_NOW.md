@@ -7,19 +7,19 @@
 ```bash
 # Edit package.json and update:
 # - "author": "Your Name <your.email@example.com>"
-# - "repository": { "url": "https://github.com/yourusername/dsgn.git" }
+# - "repository": { "url": "https://github.com/yourusername/loopwind.git" }
 ```
 
 ### 2. Check Package Name Availability
 
 ```bash
-npm search dsgn
+npm search loopwind
 ```
 
-**If `dsgn` is taken, choose an alternative:**
-- `@yourusername/dsgn` (scoped package)
+**If `loopwind` is taken, choose an alternative:**
+- `@yourusername/loopwind` (scoped package)
 - `design-cli`
-- `dsgn-cli`
+- `loopwind-cli`
 - `designkit`
 
 Update `package.json` name field if needed.
@@ -42,17 +42,17 @@ ls -la dist/
 # Create a test package
 npm pack
 
-# This creates: dsgn-0.1.0.tgz
+# This creates: loopwind-0.1.0.tgz
 # Install it globally to test
-npm install -g ./dsgn-0.1.0.tgz
+npm install -g ./loopwind-0.1.0.tgz
 
 # Test the CLI
-dsgn --help
-dsgn init
-dsgn list
+loopwind --help
+loopwind init
+loopwind list
 
 # If it works, uninstall
-npm uninstall -g dsgn
+npm uninstall -g loopwind
 ```
 
 ### 5. Initialize Git (if not already)
@@ -63,7 +63,7 @@ git add .
 git commit -m "Initial commit - v0.1.0"
 
 # Create GitHub repo and push
-git remote add origin https://github.com/yourusername/dsgn.git
+git remote add origin https://github.com/yourusername/loopwind.git
 git branch -M main
 git push -u origin main
 ```
@@ -105,17 +105,17 @@ npm publish --access public
 
 ```bash
 # Check it's published
-npm view dsgn
+npm view loopwind
 
 # Test installation
-npx dsgn@latest --help
+npx loopwind@latest --help
 ```
 
 ## Post-Publish
 
 ### 1. Create GitHub Release
 
-Go to: `https://github.com/yourusername/dsgn/releases/new`
+Go to: `https://github.com/yourusername/loopwind/releases/new`
 
 - Tag: `v0.1.0`
 - Title: `v0.1.0 - Initial Release`
@@ -126,8 +126,8 @@ Go to: `https://github.com/yourusername/dsgn/releases/new`
 Add to README.md:
 
 ```markdown
-[![npm version](https://badge.fury.io/js/dsgn.svg)](https://www.npmjs.com/package/dsgn)
-[![npm downloads](https://img.shields.io/npm/dm/dsgn.svg)](https://www.npmjs.com/package/dsgn)
+[![npm version](https://badge.fury.io/js/loopwind.svg)](https://www.npmjs.com/package/loopwind)
+[![npm downloads](https://img.shields.io/npm/dm/loopwind.svg)](https://www.npmjs.com/package/loopwind)
 ```
 
 ### 3. Announce!
@@ -176,7 +176,7 @@ git push --tags
 ### "Package name already exists"
 
 Options:
-1. Use a scoped package: `@yourusername/dsgn`
+1. Use a scoped package: `@yourusername/loopwind`
 2. Choose a different name
 3. Contact npm support if you own the name
 
@@ -184,7 +184,7 @@ Update `package.json`:
 
 ```json
 {
-  "name": "@yourusername/dsgn"
+  "name": "@yourusername/loopwind"
 }
 ```
 
@@ -229,8 +229,8 @@ npm publish
 git push && git push --tags
 
 # 6. Verify
-npm view dsgn
-npx dsgn@latest --help
+npm view loopwind
+npx loopwind@latest --help
 ```
 
 ## What Gets Published?
@@ -248,7 +248,7 @@ Files published:
 - ✅ `LICENSE`
 - ❌ `src/` (excluded by .npmignore)
 - ❌ `node_modules/` (always excluded)
-- ❌ `dsgn/` (excluded by .gitignore/.npmignore)
+- ❌ `loopwind/` (excluded by .gitignore/.npmignore)
 
 ## After First Publish
 
@@ -256,12 +256,12 @@ Users can install with:
 
 ```bash
 # Global installation
-npm install -g dsgn
+npm install -g loopwind
 
 # Use directly with npx
-npx dsgn init
-npx dsgn add banner-hero
-npx dsgn render banner-hero --props props.json
+npx loopwind init
+npx loopwind add banner-hero
+npx loopwind render banner-hero --props props.json
 ```
 
 ## Quick Reference
@@ -271,16 +271,16 @@ npx dsgn render banner-hero --props props.json
 npm version
 
 # Check published versions
-npm view dsgn versions
+npm view loopwind versions
 
 # Check package info
-npm view dsgn
+npm view loopwind
 
 # Deprecate a version
-npm deprecate dsgn@0.1.0 "Please upgrade to 0.2.0"
+npm deprecate loopwind@0.1.0 "Please upgrade to 0.2.0"
 
 # Unpublish (within 72 hours only)
-npm unpublish dsgn@0.1.0
+npm unpublish loopwind@0.1.0
 ```
 
 ---

@@ -16,9 +16,9 @@ export async function GET() {
     'agents.mdx',
   ];
   
-  let combinedContent = `# dsgn - Complete Documentation for LLMs
+  let combinedContent = `# loopwind - Complete Documentation for LLMs
 
-This is a comprehensive, single-file documentation for dsgn, optimized for LLM consumption.
+This is a comprehensive, single-file documentation for loopwind, optimized for LLM consumption.
 Generated: ${new Date().toISOString()}
 
 ---

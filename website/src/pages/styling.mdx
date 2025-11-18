@@ -1,6 +1,6 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Styling - dsgn
+title: Styling - loopwind
 description: Style templates with Tailwind CSS and shadcn/ui design tokens
 ---
 
@@ -78,7 +78,7 @@ export default function CustomGradient({ title, tw }) {
 
 ## shadcn/ui Design System
 
-dsgn uses **shadcn/ui's design system** by default, providing semantic color tokens for beautiful, consistent designs.
+loopwind uses **shadcn/ui's design system** by default, providing semantic color tokens for beautiful, consistent designs.
 
 ### Default Color Palette
 
@@ -317,7 +317,7 @@ export default function GradientCard({ title, tw }) {
 
 ## Custom Theme Colors
 
-Override default colors in your `dsgn.json`:
+Override default colors in your `loopwind.json`:
 
 ```json
 {
@@ -341,13 +341,13 @@ tw('bg-primary')    // Uses your custom primary color
 
 ## Auto-Detection from tailwind.config.js
 
-dsgn automatically detects and loads your project's Tailwind configuration:
+loopwind automatically detects and loads your project's Tailwind configuration:
 
 ```
 your-project/
 ├── tailwind.config.js  ← Automatically detected
-├── dsgn.json
-└── _dsgn/templates/
+├── loopwind.json
+└── _loopwind/templates/
 ```
 
 This includes:

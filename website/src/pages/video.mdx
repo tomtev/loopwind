@@ -1,6 +1,6 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Video Rendering - dsgn
+title: Video Rendering - loopwind
 description: Generate animated videos from React components
 ---
 
@@ -12,13 +12,13 @@ Create animated videos programmatically using React components. Perfect for auto
 
 ```bash
 # Render a video template with inline props
-dsgn render video-intro '{"title":"Welcome!"}' --out intro.mp4
+loopwind render video-intro '{"title":"Welcome!"}' --out intro.mp4
 
 # With custom encoding
-dsgn render video-intro '{"title":"Welcome!"}' --preset ultrafast
+loopwind render video-intro '{"title":"Welcome!"}' --preset ultrafast
 
 # Or use a props file
-dsgn render video-intro props.json --out intro.mp4
+loopwind render video-intro props.json --out intro.mp4
 ```
 
 ## Video Template Structure
@@ -244,7 +244,7 @@ export default function VideoOverlay({ tw, video, title, background }) {
 ### How Video Sync Works
 
 1. **First pass**: Template calls `video()` to register needed videos
-2. **Pre-processing**: dsgn extracts all frames at template's FPS
+2. **Pre-processing**: loopwind extracts all frames at template's FPS
 3. **Rendering**: Each frame uses the corresponding video frame
 4. **Caching**: Frames are cached in memory for fast access
 
@@ -595,7 +595,7 @@ export default function TutorialVideo({
 ### Default (Balanced)
 
 ```bash
-dsgn render video-intro '{"title":"Welcome"}'
+loopwind render video-intro '{"title":"Welcome"}'
 ```
 
 Uses H.264 codec with good quality/size balance.
@@ -603,7 +603,7 @@ Uses H.264 codec with good quality/size balance.
 ### Fast Encoding
 
 ```bash
-dsgn render video-intro '{"title":"Welcome"}' --preset ultrafast
+loopwind render video-intro '{"title":"Welcome"}' --preset ultrafast
 ```
 
 Faster encoding, slightly larger files. Good for previews.
@@ -611,7 +611,7 @@ Faster encoding, slightly larger files. Good for previews.
 ### High Quality
 
 ```bash
-dsgn render video-intro '{"title":"Welcome"}' --preset slow
+loopwind render video-intro '{"title":"Welcome"}' --preset slow
 ```
 
 Better compression, slower encoding. Good for final output.

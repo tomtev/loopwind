@@ -2,7 +2,7 @@
 
 ## Overview
 
-**dsgn** is a global CLI tool that operates on project-local templates and outputs.
+**loopwind** is a global CLI tool that operates on project-local templates and outputs.
 
 Think of it like:
 - **Global CLI**: Like `npm` or `git` - installed once, used everywhere
@@ -13,11 +13,11 @@ Think of it like:
 
 ### Your Project
 
-When you use `dsgn` in your project, this is the structure:
+When you use `loopwind` in your project, this is the structure:
 
 ```
 my-project/
-├── dsgn/
+├── loopwind/
 │   ├── templates/          # Installed templates (like node_modules)
 │   │   ├── banner-hero/
 │   │   │   ├── banner-hero.tsx
@@ -28,14 +28,14 @@ my-project/
 │   └── outputs/            # Generated images/videos
 │       ├── banner-hero-1234567890.png
 │       └── product-card-1234567891.png
-├── dsgn.json              # Your project's design tokens (optional)
+├── loopwind.json              # Your project's design tokens (optional)
 └── package.json
 ```
 
 ### The CLI Package (this repo)
 
 ```
-dsgn/
+loopwind/
 ├── src/
 │   ├── cli.ts                    # Main CLI entry point
 │   ├── commands/                 # Command implementations
@@ -64,34 +64,34 @@ dsgn/
 ### 1. Global Installation
 
 ```bash
-npm install -g dsgn
+npm install -g loopwind
 ```
 
-This installs the CLI globally, making the `dsgn` command available anywhere.
+This installs the CLI globally, making the `loopwind` command available anywhere.
 
 ### 2. Project Usage
 
 ```bash
 cd ~/my-project
-dsgn add banner-hero
+loopwind add banner-hero
 ```
 
 This:
 1. Fetches template from registry: `https://design.unpeel.dev/r/banner-hero`
-2. Installs to: `~/my-project/dsgn/templates/banner-hero/`
+2. Installs to: `~/my-project/loopwind/templates/banner-hero/`
 3. Creates structure if it doesn't exist
 
 ### 3. Rendering
 
 ```bash
-dsgn render banner-hero --props '{"title":"Hello"}'
+loopwind render banner-hero --props '{"title":"Hello"}'
 ```
 
 This:
-1. Loads template from `dsgn/templates/banner-hero/`
-2. Loads config from `dsgn.json` (if exists)
+1. Loads template from `loopwind/templates/banner-hero/`
+2. Loads config from `loopwind.json` (if exists)
 3. Renders with Satori
-4. Saves to `dsgn/outputs/banner-hero-{timestamp}.png`
+4. Saves to `loopwind/outputs/banner-hero-{timestamp}.png`
 
 ## Why This Architecture?
 
@@ -155,9 +155,9 @@ Returns:
 }
 ```
 
-When you run `dsgn add banner-hero`, it:
+When you run `loopwind add banner-hero`, it:
 1. Fetches this JSON
-2. Writes files to `dsgn/templates/banner-hero/`
+2. Writes files to `loopwind/templates/banner-hero/`
 3. Templates are now local and ready to use
 
 ## Git Workflow
@@ -165,20 +165,20 @@ When you run `dsgn add banner-hero`, it:
 ### What to commit?
 
 **DO commit:**
-- `dsgn/templates/` - Your templates (like `node_modules` in some projects)
-- `dsgn.json` - Your design configuration
+- `loopwind/templates/` - Your templates (like `node_modules` in some projects)
+- `loopwind.json` - Your design configuration
 
 **DON'T commit:**
-- `dsgn/outputs/` - Generated files (usually)
+- `loopwind/outputs/` - Generated files (usually)
 
 Example `.gitignore`:
 
 ```gitignore
 # Ignore generated outputs
-dsgn/outputs/
+loopwind/outputs/
 
 # Keep templates (optional - depends on your workflow)
-# dsgn/templates/
+# loopwind/templates/
 ```
 
 Some teams prefer to commit templates (reproducibility), others prefer to install them (like npm packages).
@@ -215,46 +215,46 @@ mkdir my-project
 cd my-project
 
 # Initialize config
-dsgn init
+loopwind init
 
 # Install templates
-dsgn add banner-hero
-dsgn add product-card
+loopwind add banner-hero
+loopwind add product-card
 
 # Render images
-dsgn render banner-hero --props props.json
+loopwind render banner-hero --props props.json
 ```
 
 ### Sharing with Team
 
 ```bash
 # Developer 1
-git add dsgn/templates/
+git add loopwind/templates/
 git commit -m "Add banner template"
 git push
 
 # Developer 2
 git pull
-dsgn list  # See all templates
-dsgn render banner-hero --props '{"title":"Team Banner"}'
+loopwind list  # See all templates
+loopwind render banner-hero --props '{"title":"Team Banner"}'
 ```
 
 ### CI/CD Pipeline
 
 ```yaml
 # .github/workflows/generate-images.yml
-- name: Install dsgn
-  run: npm install -g dsgn
+- name: Install loopwind
+  run: npm install -g loopwind
 
 - name: Generate images
   run: |
-    dsgn render banner-hero --props props/hero.json
-    dsgn render product-card --props props/product.json
+    loopwind render banner-hero --props props/hero.json
+    loopwind render product-card --props props/product.json
 
 - name: Upload artifacts
   uses: actions/upload-artifact@v3
   with:
-    path: dsgn/outputs/
+    path: loopwind/outputs/
 ```
 
 ## Future Enhancements
@@ -262,25 +262,25 @@ dsgn render banner-hero --props '{"title":"Team Banner"}'
 ### Template Versions
 
 ```bash
-dsgn add banner-hero@2.0.0
-dsgn update banner-hero
+loopwind add banner-hero@2.0.0
+loopwind update banner-hero
 ```
 
 ### Template Marketplace
 
 ```bash
-dsgn search "hero"
-dsgn add @company/custom-banner
+loopwind search "hero"
+loopwind add @company/custom-banner
 ```
 
 ### Global vs Local
 
 ```bash
 # Install globally (like npm -g)
-dsgn add banner-hero --global
+loopwind add banner-hero --global
 
 # Install locally (default, like npm install)
-dsgn add banner-hero
+loopwind add banner-hero
 ```
 
 This is the **Shadcn for design and marketing** - same philosophy of owning your code, but for design assets!

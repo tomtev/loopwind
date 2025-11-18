@@ -35,9 +35,9 @@ export interface DesignConfig {
     [key: string]: any;
   };
 
-  // Custom paths for dsgn directories
+  // Custom paths for loopwind directories
   paths?: {
-    root?: string;          // Root dsgn directory (default: "_dsgn")
+    root?: string;          // Root loopwind directory (default: "_loopwind")
     templates?: string;     // Templates directory (default: "{root}/templates")
     outputs?: string;       // Outputs directory (default: "{root}/outputs")
   };

@@ -108,20 +108,20 @@ tw('opacity-90')     // opacity: 0.9
 ### Colors
 
 - **Static Colors**: `text-white`, `text-black`, `bg-white`, `bg-black`
-- **Config Colors**: `bg-primary`, `text-primary`, `bg-secondary`, etc. (from dsgn.json)
+- **Config Colors**: `bg-primary`, `text-primary`, `bg-secondary`, etc. (from loopwind.json)
 
 Examples:
 ```tsx
 // Using static colors
 tw('bg-black text-white')
 
-// Using config colors (from dsgn.json)
+// Using config colors (from loopwind.json)
 tw('bg-primary text-secondary')
 ```
 
 ## Config Color Integration
 
-The `tw()` function automatically uses colors from your `dsgn.json`:
+The `tw()` function automatically uses colors from your `loopwind.json`:
 
 ```json
 {
@@ -215,7 +215,7 @@ const TAILWIND_MAP = {
 
 1. **Familiar Syntax**: Use the Tailwind classes you already know
 2. **Cleaner Code**: Less verbose than inline styles
-3. **Config Integration**: Automatic color mapping from dsgn.json
+3. **Config Integration**: Automatic color mapping from loopwind.json
 4. **Type Safe**: TypeScript support with CSSProperties
 5. **Extensible**: Easy to add more utilities
 

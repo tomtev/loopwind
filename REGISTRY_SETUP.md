@@ -2,7 +2,7 @@
 
 ## Overview
 
-The registry is a simple HTTP endpoint that serves template JSON files. Users run `dsgn add template-name` and it fetches from `https://dsgncli.com/r/template-name`.
+The registry is a simple HTTP endpoint that serves template JSON files. Users run `loopwind add template-name` and it fetches from `https://loopwind.dev/r/template-name`.
 
 ## Quick Solutions
 
@@ -13,7 +13,7 @@ Host static JSON files on any static hosting:
 **1. Create template JSON files:**
 
 ```
-dsgncli.com/
+loopwind.dev/
 └── r/
     ├── banner-hero.json
     ├── product-card.json
@@ -119,7 +119,7 @@ Until you set up a real registry, use GitHub:
 **1. Create a templates repo:**
 
 ```
-github.com/yourusername/dsgn-templates/
+github.com/yourusername/loopwind-templates/
 ├── banner-hero/
 │   ├── template.json
 │   ├── banner-hero.tsx
@@ -132,20 +132,20 @@ github.com/yourusername/dsgn-templates/
 **2. Users install with:**
 
 ```bash
-dsgn add github:yourusername/dsgn-templates/banner-hero
+loopwind add github:yourusername/loopwind-templates/banner-hero
 ```
 
 **3. Update CLI default:**
 
 ```typescript
 // src/lib/constants.ts
-export const DEFAULT_REGISTRY = 'github:yourusername/dsgn-templates';
+export const DEFAULT_REGISTRY = 'github:yourusername/loopwind-templates';
 ```
 
 Then users can:
 
 ```bash
-dsgn add banner-hero  # Uses GitHub as registry
+loopwind add banner-hero  # Uses GitHub as registry
 ```
 
 ## Creating Template JSON Files
@@ -209,7 +209,7 @@ registry/
 └── social-og.json
 ```
 
-Upload these to `dsgncli.com/r/`
+Upload these to `loopwind.dev/r/`
 
 ## Example Hosting Setups
 
@@ -218,8 +218,8 @@ Upload these to `dsgncli.com/r/`
 **1. Create Next.js project:**
 
 ```bash
-npx create-next-app@latest dsgn-registry
-cd dsgn-registry
+npx create-next-app@latest loopwind-registry
+cd loopwind-registry
 ```
 
 **2. Create API route:**
@@ -250,7 +250,7 @@ vercel
 
 **4. Configure domain:**
 
-Set `dsgncli.com` to point to your Vercel project.
+Set `loopwind.dev` to point to your Vercel project.
 
 ### Cloudflare Workers
 
@@ -333,7 +333,7 @@ app.get('/r/:name', async (req, res) => {
 });
 
 // Users can install specific versions
-// dsgn add banner-hero@1.2.0
+// loopwind add banner-hero@1.2.0
 ```
 
 ## Testing Your Registry
@@ -342,7 +342,7 @@ Once deployed, test it:
 
 ```bash
 # Test the endpoint
-curl https://dsgncli.com/r/banner-hero
+curl https://loopwind.dev/r/banner-hero
 
 # Should return JSON like:
 {
@@ -352,7 +352,7 @@ curl https://dsgncli.com/r/banner-hero
 }
 
 # Test with CLI
-dsgn add banner-hero
+loopwind add banner-hero
 ```
 
 ## Until Registry is Ready
@@ -360,7 +360,7 @@ dsgn add banner-hero
 **Option 1:** Tell users to use GitHub:
 
 ```bash
-dsgn add github:yourusername/dsgn-templates/banner-hero
+loopwind add github:yourusername/loopwind-templates/banner-hero
 ```
 
 **Option 2:** Update README with temporary instructions:
@@ -371,7 +371,7 @@ dsgn add github:yourusername/dsgn-templates/banner-hero
 Templates are currently hosted on GitHub. Install with:
 
 \`\`\`bash
-dsgn add github:dsgncli/templates/banner-hero
+loopwind add github:loopwindcli/templates/banner-hero
 \`\`\`
 
 Official registry coming soon!
@@ -386,7 +386,7 @@ Include templates directly in the npm package:
 **1. Create templates folder:**
 
 ```
-dsgn/
+loopwind/
 ├── dist/
 └── bundled-templates/
     ├── banner-hero.json
@@ -414,8 +414,8 @@ export async function fetchTemplate(name: string) {
 **3. Users get core templates immediately:**
 
 ```bash
-npm install -g dsgn
-dsgn add banner-hero  # Works offline!
+npm install -g loopwind
+loopwind add banner-hero  # Works offline!
 ```
 
 ## Recommended Approach

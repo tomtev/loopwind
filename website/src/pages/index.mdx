@@ -1,6 +1,6 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: dsgn - Documentation
+title: loopwind - Documentation
 description: The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using React + Tailwind CSS + Satori.
 ---
 
@@ -13,7 +13,7 @@ export default function OGImage({ tw, image, title, description, logo }) {
     <div style={tw('flex w-full h-full bg-white')}>
       <div style={tw('flex-1 flex flex-col justify-between p-12')}>
         <img src={image(logo)} style={tw('h-12 w-auto')} />
-        
+
         <div>
           <h1 style={tw('text-5xl font-bold text-gray-900 mb-4')}>
             {title}
@@ -22,13 +22,13 @@ export default function OGImage({ tw, image, title, description, logo }) {
             {description}
           </p>
         </div>
-        
+
         <p style={tw('text-gray-400')}>yoursite.com</p>
       </div>
-      
+
       <div style={tw('flex-1')}>
-        <img 
-          src={image(featuredImage)} 
+        <img
+          src={image(featuredImage)}
           style={tw('w-full h-full object-cover')}
         />
       </div>
@@ -39,10 +39,10 @@ export default function OGImage({ tw, image, title, description, logo }) {
 
 **Render it:**
 ```bash
-dsgn render og-image '{"title":"Hello World","description":"My awesome blog post"}'
+loopwind render og-image '{"title":"Hello World","description":"My awesome blog post"}'
 ```
 
-**Output:** `_dsgn/outputs/og-image.png` (1200×630px)
+**Output:** `_loopwind/outputs/og-image.png` (1200×630px)
 
 **Perfect for:** Open Graph images, Twitter cards, blog headers, product cards, and quote graphics.
 
@@ -53,10 +53,10 @@ dsgn render og-image '{"title":"Hello World","description":"My awesome blog post
 export default function VideoIntro({ tw, progress, title }) {
   // Fade in animation
   const titleOpacity = progress < 0.3 ? progress / 0.3 : 1;
-  
+
   return (
     <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700')}>
-      <h1 
+      <h1
         style={{
           ...tw('text-8xl font-bold text-white'),
           opacity: titleOpacity
@@ -71,10 +71,10 @@ export default function VideoIntro({ tw, progress, title }) {
 
 **Render it:**
 ```bash
-dsgn render video-intro '{"title":"Welcome!"}' --out intro.mp4
+loopwind render video-intro '{"title":"Welcome!"}' --out intro.mp4
 ```
 
-**Output:** `_dsgn/outputs/intro.mp4` (1920×1080px, 3 seconds @ 30fps)
+**Output:** `_loopwind/outputs/intro.mp4` (1920×1080px, 3 seconds @ 30fps)
 
 **Perfect for:** Social media intros, animated logos, tutorial overlays, and product showcases.
 
@@ -89,7 +89,7 @@ dsgn render video-intro '{"title":"Welcome!"}' --out intro.mp4
 - ✅ **Smart Validation**: Automatic prop and template validation with helpful error messages
 - 🚀 **Framework-agnostic**: Works with Node, Bun, Deno, Laravel, Python, and more
 - 🤖 **Agent-friendly**: Machine-readable metadata for LLMs
-- 📦 **Easy installation**: `npx dsgn add template-name`
+- 📦 **Easy installation**: `npx loopwind add template-name`
 - 🌐 **Pure JavaScript/WASM**: No native dependencies, works everywhere
 
 ## Quick Start
@@ -97,13 +97,13 @@ dsgn render video-intro '{"title":"Welcome!"}' --out intro.mp4
 ### Installation
 
 ```bash
-npm install -g dsgn
+npm install -g loopwind
 ```
 
 Or use with npx:
 
 ```bash
-npx dsgn --help
+npx loopwind --help
 ```
 
 ### Initialize in Your Project
@@ -111,21 +111,21 @@ npx dsgn --help
 Navigate to any project folder and run:
 
 ```bash
-dsgn init
+loopwind init
 ```
 
-This creates a `_dsgn/` folder where templates and outputs will be located.
+This creates a `_loopwind/` folder where templates and outputs will be located.
 
 ### Install a Template
 
 #### 1. Official Templates
 
 ```bash
-dsgn add image-template 
-dsgn add video-template
+loopwind add image-template
+loopwind add video-template
 ```
 
-Templates are installed to: `_dsgn/templates/<template>/` (customizable in `dsgn.json`)
+Templates are installed to: `_loopwind/templates/<template>/` (customizable in `loopwind.json`)
 
 **Benefits:**
 - Templates are local to your project
@@ -135,69 +135,69 @@ Templates are installed to: `_dsgn/templates/<template>/` (customizable in `dsgn
 ### Output a Template
 
 ```bash
-dsgn render template-name '{"title":"Hello World","subtitle":"Built with dsgn"}'
+loopwind render template-name '{"title":"Hello World","subtitle":"Built with loopwind"}'
 ```
 
 ## Commands
 
-### `dsgn add <source>`
+### `loopwind add <source>`
 
 Install a template from various sources:
 
 ```bash
 # From registry
-dsgn add banner-hero
+loopwind add banner-hero
 
 # From GitHub
-dsgn add github:username/repo/path/to/template
+loopwind add github:username/repo/path/to/template
 
 # From URL
-dsgn add https://example.com/my-template.json
+loopwind add https://example.com/my-template.json
 
 # From local path
-dsgn add ./my-templates/custom-banner
+loopwind add ./my-templates/custom-banner
 ```
 
-### `dsgn list`
+### `loopwind list`
 
 List all installed templates:
 
 ```bash
-dsgn list
+loopwind list
 ```
 
-### `dsgn render <template> <props> [options]`
+### `loopwind render <template> <props> [options]`
 
 Render an image or video:
 
 ```bash
 # Image with inline props
-dsgn render banner-hero '{"title":"Hello World"}'
+loopwind render banner-hero '{"title":"Hello World"}'
 
 # Video with inline props
-dsgn render video-intro '{"title":"Welcome"}' --out intro.mp4
+loopwind render video-intro '{"title":"Welcome"}' --out intro.mp4
 
 # Using a props file
-dsgn render banner-hero props.json
+loopwind render banner-hero props.json
 
 # Custom output
-dsgn render banner-hero '{"title":"Hello"}' --out custom-name.png
+loopwind render banner-hero '{"title":"Hello"}' --out custom-name.png
 
 # Different format
-dsgn render banner-hero '{"title":"Hello"}' --format jpeg
+loopwind render banner-hero '{"title":"Hello"}' --format jpeg
 ```
 
 Options:
-- `--out, -o` - Output filename (default: `_dsgn/outputs/<template>.<ext>`)
+- `--out, -o` - Output filename (default: `_loopwind/outputs/<template>.<ext>`)
 - `--format` - Output format: `png`, `jpeg`, `svg` (images only)
 - `--quality` - JPEG quality 1-100 (default: 92)
 
-### `dsgn validate <template>`
+### `loopwind validate <template>`
 
 Validate a template:
 
 ```bash
-dsgn validate banner-hero
+loopwind validate banner-hero
 ```
 
 Checks:
@@ -206,15 +206,15 @@ Checks:
 - Required props are defined
 - Fonts exist (if specified)
 
-### `dsgn init`
+### `loopwind init`
 
-Initialize dsgn in a project:
+Initialize loopwind in a project:
 
 ```bash
-dsgn init
+loopwind init
 ```
 
-Creates `dsgn.json` configuration file.
+Creates `loopwind.json` configuration file.
 
 ## Next Steps
 

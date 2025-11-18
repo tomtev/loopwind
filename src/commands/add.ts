@@ -39,7 +39,7 @@ export async function addCommand(
 
       console.log(chalk.dim(`\nTemplate installed to: ${chalk.cyan(`${templatesPath}/${templateSource}`)}`));
       console.log(chalk.dim(`Customize the template files to fit your needs!`));
-      console.log(chalk.dim(`\nTo render: ${chalk.cyan(`dsgn render ${templateSource} '{"title":"Hello"}'`)}`));
+      console.log(chalk.dim(`\nTo render: ${chalk.cyan(`loopwind render ${templateSource} '{"title":"Hello"}'`)}`));
       console.log(chalk.dim(`Output will be saved to: ${chalk.cyan(`${outputsPath}/`)}\n`));
       return;
     } catch (error) {
@@ -97,7 +97,7 @@ export async function addCommand(
     const outputsPath = paths.outputs.replace(process.cwd() + '/', '');
 
     console.log(chalk.dim(`\nTemplate installed to: ${chalk.cyan(`${templatesPath}/${templateName}`)}`));
-    console.log(chalk.dim(`\nTo render: ${chalk.cyan(`dsgn render ${templateName}`)}`));
+    console.log(chalk.dim(`\nTo render: ${chalk.cyan(`loopwind render ${templateName}`)}`));
     console.log(chalk.dim(`Output will be saved to: ${chalk.cyan(`${outputsPath}/`)}\n`));
   } catch (error) {
     spinner.fail(chalk.red('Failed to install template'));

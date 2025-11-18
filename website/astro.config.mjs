@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://dsgn.dev',
+  site: 'https://loopwind.dev',
   integrations: [mdx()],
   vite: {
     plugins: [tailwindcss()],

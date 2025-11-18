@@ -19,7 +19,7 @@ const packageJson = JSON.parse(readFileSync(join(__dirname, '../package.json'), 
 const program = new Command();
 
 program
-  .name('dsgn')
+  .name('loopwind')
   .description('A template-based CLI tool for generating images and videos using Tailwind CSS + Satori')
   .version(packageJson.version)
   .action(defaultCommand);
@@ -28,7 +28,7 @@ program
 program
   .command('add <template>')
   .description('Install a template from the registry')
-  .option('-r, --registry <url>', 'Custom registry URL', 'https://dsgncli.com/r')
+  .option('-r, --registry <url>', 'Custom registry URL', 'https://loopwind.dev/r')
   .action(addCommand);
 
 // design list
@@ -49,16 +49,16 @@ program
   .addHelpText('after', `
 Examples:
   Images:
-    $ dsgn render banner-hero '{"title":"Hello World"}'
-    $ dsgn render banner-hero props.json
-    $ dsgn render banner-hero '{"title":"Test"}' --format svg
-    $ dsgn render banner-hero props.json --format webp --out banner.webp
+    $ loopwind render banner-hero '{"title":"Hello World"}'
+    $ loopwind render banner-hero props.json
+    $ loopwind render banner-hero '{"title":"Test"}' --format svg
+    $ loopwind render banner-hero props.json --format webp --out banner.webp
 
   Videos (serverless-compatible, no ffmpeg required):
-    $ dsgn render my-video '{"title":"Video Title"}'
-    $ dsgn render my-video props.json --out video.mp4
-    $ dsgn render my-video '{"title":"Test"}' --crf 20   # Higher quality
-    $ dsgn render my-video props.json --frames-only      # Just export frames
+    $ loopwind render my-video '{"title":"Video Title"}'
+    $ loopwind render my-video props.json --out video.mp4
+    $ loopwind render my-video '{"title":"Test"}' --crf 20   # Higher quality
+    $ loopwind render my-video props.json --frames-only      # Just export frames
 `)
   .action(renderCommand);
 
@@ -71,7 +71,7 @@ program
 // design init
 program
   .command('init')
-  .description('Initialize a dsgn.json config file')
+  .description('Initialize a loopwind.json config file')
   .action(initCommand);
 
 // design preview <template> [props]

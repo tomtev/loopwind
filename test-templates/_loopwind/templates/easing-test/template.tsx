@@ -1,0 +1,47 @@
+import React from 'react';
+
+export default function EasingTest({ tw }) {
+  return (
+    <div style={tw('flex flex-col w-full h-full bg-gray-900 p-12')}>
+      <h1 style={tw('text-4xl font-bold text-white mb-8 text-center')}>Easing Functions Test</h1>
+
+      <div style={tw('flex flex-col gap-4 flex-1 justify-center')}>
+        {/* Linear */}
+        <div style={tw('flex items-center gap-4')}>
+          <span style={tw('w-32 text-white text-sm')}>linear</span>
+          <div style={tw('w-12 h-12 rounded bg-red-500 linear animate-slide-right/0/1')} />
+        </div>
+
+        {/* Ease In */}
+        <div style={tw('flex items-center gap-4')}>
+          <span style={tw('w-32 text-white text-sm')}>ease-in</span>
+          <div style={tw('w-12 h-12 rounded bg-orange-500 ease-in animate-slide-right/0/1')} />
+        </div>
+
+        {/* Ease Out */}
+        <div style={tw('flex items-center gap-4')}>
+          <span style={tw('w-32 text-white text-sm')}>ease-out</span>
+          <div style={tw('w-12 h-12 rounded bg-yellow-500 ease-out animate-slide-right/0/1')} />
+        </div>
+
+        {/* Ease In Out */}
+        <div style={tw('flex items-center gap-4')}>
+          <span style={tw('w-32 text-white text-sm')}>ease-in-out</span>
+          <div style={tw('w-12 h-12 rounded bg-green-500 ease-in-out animate-slide-right/0/1')} />
+        </div>
+
+        {/* Ease Out Cubic */}
+        <div style={tw('flex items-center gap-4')}>
+          <span style={tw('w-32 text-white text-sm')}>ease-out-cubic</span>
+          <div style={tw('w-12 h-12 rounded bg-blue-500 ease-out-cubic animate-slide-right/0/1')} />
+        </div>
+
+        {/* Ease In Out Quart */}
+        <div style={tw('flex items-center gap-4')}>
+          <span style={tw('w-32 text-white text-sm')}>ease-in-out-quart</span>
+          <div style={tw('w-12 h-12 rounded bg-purple-500 ease-in-out-quart animate-slide-right/0/1')} />
+        </div>
+      </div>
+    </div>
+  );
+}

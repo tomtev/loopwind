@@ -27,7 +27,7 @@ export async function checkForUpdates(): Promise<VersionCheckResult | null> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3000); // 3 second timeout
 
-    const response = await fetch('https://registry.npmjs.org/dsgn/latest', {
+    const response = await fetch('https://registry.npmjs.org/loopwind/latest', {
       signal: controller.signal,
     });
     clearTimeout(timeout);
@@ -78,7 +78,7 @@ export function displayUpdateNotification(result: VersionCheckResult): void {
   console.log(
     chalk.yellow('│') +
     '  Run ' +
-    chalk.cyan.bold('npm install -g dsgn@latest') +
+    chalk.cyan.bold('npm install -g loopwind@latest') +
     ' to update' +
     ' '.repeat(60 - 45) +
     chalk.yellow('│')
