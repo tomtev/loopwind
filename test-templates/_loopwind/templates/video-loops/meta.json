@@ -1,9 +1,0 @@
-{
-  "name": "video-loops",
-  "type": "video",
-  "size": { "width": 1920, "height": 1080 },
-  "video": { "fps": 30, "duration": 4 },
-  "props": {
-    "title": "string"
-  }
-}

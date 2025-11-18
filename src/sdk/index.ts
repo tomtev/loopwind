@@ -57,16 +57,15 @@ export async function renderImage<TProps = any>(
   // Save template to temp file so we can use the existing renderer
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'loopwind-sdk-'));
   const templatePath = path.join(tempDir, 'template.tsx');
-  const metaPath = path.join(tempDir, 'meta.json');
 
   try {
-    // Write template component to file
+    // Write template component with embedded meta
     const templateContent = `import React from 'react';
+
+export const meta = ${JSON.stringify(meta, null, 2)};
+
 export default ${template.render.toString()};`;
     await fs.writeFile(templatePath, templateContent);
-
-    // Write meta.json
-    await fs.writeFile(metaPath, JSON.stringify(meta, null, 2));
 
     // Use existing renderer - pass temp dir as template name
     if (format === 'svg') {
@@ -131,17 +130,16 @@ export async function renderVideo<TProps = any>(
   // Save template to temp file so we can use the existing renderer
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'loopwind-sdk-'));
   const templatePath = path.join(tempDir, 'template.tsx');
-  const metaPath = path.join(tempDir, 'meta.json');
   const outputPath = path.join(tempDir, 'output.mp4');
 
   try {
-    // Write template component to file
+    // Write template component with embedded meta
     const templateContent = `import React from 'react';
+
+export const meta = ${JSON.stringify(meta, null, 2)};
+
 export default ${template.render.toString()};`;
     await fs.writeFile(templatePath, templateContent);
-
-    // Write meta.json
-    await fs.writeFile(metaPath, JSON.stringify(meta, null, 2));
 
     // Use existing video renderer
     await renderVideoInternal(tempDir, props as any, outputPath, options);

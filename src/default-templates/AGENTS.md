@@ -73,18 +73,15 @@ project/
 ## Template Types
 
 ### Image Template
-**meta.json:**
-```json
-{
-  "name": "my-template",
-  "type": "image",
-  "size": { "width": 1200, "height": 630 },
-  "props": { "title": "string" }
-}
-```
-
-**template.tsx:**
 ```tsx
+// template.tsx
+export const meta = {
+  name: "my-template",
+  type: "image",
+  size: { width: 1200, height: 630 },
+  props: { title: "string" }
+};
+
 export default function Template({ title, tw }) {
   return (
     <div style={tw('flex items-center justify-center w-full h-full bg-primary')}>
@@ -95,19 +92,16 @@ export default function Template({ title, tw }) {
 ```
 
 ### Video Template
-**meta.json:**
-```json
-{
-  "name": "my-video",
-  "type": "video",
-  "size": { "width": 1920, "height": 1080 },
-  "video": { "fps": 30, "duration": 3 },
-  "props": { "title": "string" }
-}
-```
-
-**template.tsx:**
 ```tsx
+// template.tsx
+export const meta = {
+  name: "my-video",
+  type: "video",
+  size: { width: 1920, height: 1080 },
+  video: { fps: 30, duration: 3 },
+  props: { title: "string" }
+};
+
 export default function VideoTemplate({ title, tw, progress }) {
   const opacity = progress < 0.2 ? progress / 0.2 : 1;
 

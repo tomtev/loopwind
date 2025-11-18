@@ -1,5 +1,20 @@
 import React from 'react';
 
+
+export const meta = {
+  "name": "wrapped-spin",
+  "type": "video",
+  "size": {
+    "width": 1920,
+    "height": 1080
+  },
+  "video": {
+    "fps": 30,
+    "duration": 3
+  },
+  "props": {}
+};
+
 // Wrap rotating element in fixed-size container
 export default function WrappedSpin({ tw }) {
   return (

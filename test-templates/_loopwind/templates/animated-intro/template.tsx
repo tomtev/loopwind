@@ -1,5 +1,23 @@
 import React from 'react';
 
+
+export const meta = {
+  "name": "animated-intro",
+  "type": "video",
+  "size": {
+    "width": 1920,
+    "height": 1080
+  },
+  "video": {
+    "fps": 30,
+    "duration": 3
+  },
+  "props": {
+    "title": "string",
+    "subtitle": "string"
+  }
+};
+
 export default function AnimatedIntro({ tw, title, subtitle }) {
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-black to-gray-900')}>

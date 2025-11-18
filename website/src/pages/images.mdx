@@ -30,6 +30,14 @@ loopwind render banner-hero props.json
 
 ```tsx
 // banner-hero.tsx
+export const meta = {
+  name: "banner-hero",
+  type: "image",
+  description: "Hero banner with gradient background",
+  size: { width: 1600, height: 900 },
+  props: { title: "string", subtitle: "string" }
+};
+
 export default function BannerHero({ title, subtitle, tw }) {
   return (
     <div style={tw('flex flex-col justify-center items-center w-full h-full bg-gradient-to-br from-purple-600 to-blue-500 p-12')}>
@@ -41,24 +49,6 @@ export default function BannerHero({ title, subtitle, tw }) {
       </p>
     </div>
   );
-}
-```
-
-### Metadata (meta.json)
-
-```json
-{
-  "name": "banner-hero",
-  "type": "image",
-  "description": "Hero banner with gradient background",
-  "size": {
-    "width": 1600,
-    "height": 900
-  },
-  "props": {
-    "title": "string",
-    "subtitle": "string"
-  }
 }
 ```
 
@@ -345,18 +335,21 @@ Templates are cached after first load for faster subsequent renders.
 
 ### Fonts Not Rendering
 
-Make sure fonts are properly loaded in `meta.json`:
+Make sure fonts are properly defined in your template's meta:
 
-```json
-{
-  "fonts": [
+```tsx
+export const meta = {
+  name: "my-template",
+  // ...
+  fonts: [
     {
-      "name": "Inter",
-      "path": "fonts/Inter-Bold.woff",
-      "weight": 700
+      name: "Inter",
+      path: "fonts/Inter-Bold.woff",
+      weight: 700,
+      style: "normal"
     }
   ]
-}
+};
 ```
 
 ### Images Not Loading

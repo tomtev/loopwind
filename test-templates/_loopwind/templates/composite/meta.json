@@ -1,9 +1,0 @@
-{
-  "name": "composite",
-  "type": "image",
-  "size": { "width": 1200, "height": 800 },
-  "props": {
-    "title": "string",
-    "qrUrl": "string"
-  }
-}

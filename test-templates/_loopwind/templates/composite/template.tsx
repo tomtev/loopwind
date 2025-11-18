@@ -1,5 +1,19 @@
 import React from 'react';
 
+
+export const meta = {
+  "name": "composite",
+  "type": "image",
+  "size": {
+    "width": 1200,
+    "height": 800
+  },
+  "props": {
+    "title": "string",
+    "qrUrl": "string"
+  }
+};
+
 export default function Composite({ tw, template, title, qrUrl }) {
   return (
     <div style={tw('flex w-full h-full bg-gray-100')}>

@@ -451,33 +451,34 @@ Templates can bundle their own fonts (WOFF, WOFF2, TTF, OTF):
 
 ```
 my-template/
-├── my-template.tsx
-├── meta.json
+├── template.tsx
 └── fonts/
     ├── CustomFont-Regular.woff
     └── CustomFont-Bold.woff
 ```
 
-**meta.json:**
-```json
-{
-  "name": "my-template",
-  "fonts": [
+**template.tsx:**
+```tsx
+export const meta = {
+  name: "my-template",
+  // ...
+  fonts: [
     {
-      "name": "Custom Font",
-      "path": "fonts/CustomFont-Bold.woff",
-      "weight": 700,
-      "style": "normal"
+      name: "Custom Font",
+      path: "fonts/CustomFont-Bold.woff",
+      weight: 700,
+      style: "normal"
     }
   ]
-}
-```
+};
 
-**Template usage:**
-```tsx
-<h1 style={{ fontFamily: 'Custom Font', fontWeight: 700 }}>
-  Branded Typography
-</h1>
+export default function Template({ title, tw }) {
+  return (
+    <h1 style={{ fontFamily: 'Custom Font', fontWeight: 700 }}>
+      {title}
+    </h1>
+  );
+}
 ```
 
 **Use cases:**
@@ -681,7 +682,7 @@ loopwind render composite-card '{
 - First render pass detects which templates are needed
 - All templates load in parallel automatically
 - Second render pass completes with loaded templates
-- Each template uses its own `meta.json` for sizing
+- Each template uses its own meta for sizing
 - Returns JSX directly (not a data URI)
 - Satori renders everything as a single SVG tree
 
@@ -854,43 +855,27 @@ Templates are stored in your project's `_loopwind/templates/` directory. You can
 mkdir -p _loopwind/templates/my-template
 ```
 
-2. Create `meta.json`:
-
-```json
-{
-  "name": "my-template",
-  "description": "My custom template",
-  "type": "image",
-  "size": { "width": 1200, "height": 630 },
-  "props": {
-    "title": "string"
-  }
-}
-```
-
-3. Create `my-template.tsx`:
+2. Create `template.tsx` with exported meta:
 
 ```tsx
-export default function MyTemplate({ title }) {
+export const meta = {
+  name: "my-template",
+  description: "My custom template",
+  type: "image",
+  size: { width: 1200, height: 630 },
+  props: { title: "string" }
+};
+
+export default function MyTemplate({ title, tw }) {
   return (
-    <div style={{
-      display: 'flex',
-      width: '100%',
-      height: '100%',
-      background: '#000',
-      color: '#fff',
-      justifyContent: 'center',
-      alignItems: 'center',
-      fontSize: '48px',
-      fontFamily: 'sans-serif',
-    }}>
+    <div style={tw('flex items-center justify-center w-full h-full bg-black text-white text-5xl')}>
       {title}
     </div>
   );
 }
 ```
 
-4. Validate and render:
+3. Validate and render:
 
 ```bash
 loopwind validate my-template

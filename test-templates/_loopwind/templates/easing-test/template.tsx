@@ -1,5 +1,20 @@
 import React from 'react';
 
+
+export const meta = {
+  "name": "easing-test",
+  "type": "video",
+  "size": {
+    "width": 1920,
+    "height": 1080
+  },
+  "video": {
+    "fps": 30,
+    "duration": 3
+  },
+  "props": {}
+};
+
 export default function EasingTest({ tw }) {
   return (
     <div style={tw('flex flex-col w-full h-full bg-gray-900 p-12')}>

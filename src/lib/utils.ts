@@ -158,17 +158,20 @@ export async function getTemplatePathAsync(name: string, relativeTo?: string): P
 }
 
 /**
- * Load template metadata from meta.json
+ * Load template metadata from exported meta in template file
  * Supports relative paths when relativeTo is provided
  */
 export async function loadTemplateMeta(name: string, relativeTo?: string): Promise<any> {
-  // Get the template path to determine where meta.json should be
-  const templatePath = await getTemplatePathAsync(name, relativeTo);
-  const templateDir = path.dirname(templatePath);
-  const metaPath = path.join(templateDir, 'meta.json');
+  // Import loadTemplate dynamically to avoid circular dependency
+  const { loadTemplate } = await import('./renderer.js');
 
-  const content = await fs.readFile(metaPath, 'utf-8');
-  return JSON.parse(content);
+  const { module } = await loadTemplate(name, relativeTo);
+
+  if (!module.meta) {
+    throw new Error(`Template "${name}" does not export a 'meta' object. Add 'export const meta = { ... }' to your template.`);
+  }
+
+  return module.meta;
 }
 
 /**

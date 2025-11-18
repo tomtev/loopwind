@@ -1,4 +1,23 @@
 
+
+export const meta = {
+  "name": "video",
+  "description": "Animated video starter template",
+  "type": "video",
+  "size": {
+    "width": 1200,
+    "height": 630
+  },
+  "props": {
+    "title": "string",
+    "description": "string?"
+  },
+  "video": {
+    "fps": 30,
+    "duration": 3
+  }
+};
+
 // Template metadata is defined in meta.json
 
 export default function Template({ title, description, frame, progress, tw }) {

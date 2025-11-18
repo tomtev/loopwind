@@ -1,5 +1,22 @@
 import React from 'react';
 
+
+export const meta = {
+  "name": "video-loops",
+  "type": "video",
+  "size": {
+    "width": 1920,
+    "height": 1080
+  },
+  "video": {
+    "fps": 30,
+    "duration": 4
+  },
+  "props": {
+    "title": "string"
+  }
+};
+
 export default function VideoLoops({ tw, title }) {
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gray-900')}>

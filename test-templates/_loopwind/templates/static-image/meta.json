@@ -1,9 +1,0 @@
-{
-  "name": "static-image",
-  "type": "image",
-  "size": { "width": 1200, "height": 630 },
-  "props": {
-    "title": "string",
-    "subtitle": "string"
-  }
-}

@@ -1,5 +1,19 @@
 import React from 'react';
 
+
+export const meta = {
+  "name": "qr-code",
+  "type": "image",
+  "size": {
+    "width": 800,
+    "height": 800
+  },
+  "props": {
+    "url": "string",
+    "title": "string"
+  }
+};
+
 export default function QRCode({ tw, qr, url, title }) {
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-white p-12')}>

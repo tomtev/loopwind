@@ -1,5 +1,19 @@
 import React from 'react';
 
+
+export const meta = {
+  "name": "static-image",
+  "type": "image",
+  "size": {
+    "width": 1200,
+    "height": 630
+  },
+  "props": {
+    "title": "string",
+    "subtitle": "string"
+  }
+};
+
 export default function StaticImage({ tw, title, subtitle }) {
   return (
     <div style={tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12 justify-between')}>

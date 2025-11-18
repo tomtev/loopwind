@@ -1,5 +1,20 @@
 import React from 'react';
 
+
+export const meta = {
+  "name": "absolute-spin",
+  "type": "video",
+  "size": {
+    "width": 1920,
+    "height": 1080
+  },
+  "video": {
+    "fps": 30,
+    "duration": 3
+  },
+  "props": {}
+};
+
 // Use absolute within relative flex container
 export default function AbsoluteSpin({ tw }) {
   return (

@@ -27,13 +27,22 @@ loopwind render video-intro props.json --out intro.mp4
 
 ```tsx
 // video-intro.tsx
+export const meta = {
+  name: "video-intro",
+  type: "video",
+  description: "Animated intro with fade-in title",
+  size: { width: 1920, height: 1080 },
+  video: { fps: 30, duration: 3 },
+  props: { title: "string" }
+};
+
 export default function VideoIntro({ tw, title, frame, progress }) {
   // Animate opacity based on progress
   const titleOpacity = progress < 0.3 ? progress / 0.3 : 1;
-  
+
   return (
     <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700')}>
-      <h1 
+      <h1
         style={{
           ...tw('text-8xl font-bold text-white'),
           opacity: titleOpacity
@@ -41,34 +50,13 @@ export default function VideoIntro({ tw, title, frame, progress }) {
       >
         {title}
       </h1>
-      
+
       {/* Show frame counter */}
       <div style={tw('absolute bottom-10 right-10 text-white text-sm')}>
         Frame: {frame}
       </div>
     </div>
   );
-}
-```
-
-### Metadata (meta.json)
-
-```json
-{
-  "name": "video-intro",
-  "type": "video",
-  "description": "Animated intro with fade-in title",
-  "size": {
-    "width": 1920,
-    "height": 1080
-  },
-  "video": {
-    "fps": 30,
-    "duration": 3
-  },
-  "props": {
-    "title": "string"
-  }
 }
 ```
 
@@ -552,31 +540,28 @@ export default function TutorialVideo({
 
 ### Common Frame Rates
 
-```json
-{
-  "video": {
-    "fps": 24,      // Film standard
-    "duration": 5
-  }
-}
+```tsx
+// Film standard
+export const meta = {
+  // ...
+  video: { fps: 24, duration: 5 }
+};
 ```
 
-```json
-{
-  "video": {
-    "fps": 30,      // YouTube/web standard
-    "duration": 3
-  }
-}
+```tsx
+// YouTube/web standard
+export const meta = {
+  // ...
+  video: { fps: 30, duration: 3 }
+};
 ```
 
-```json
-{
-  "video": {
-    "fps": 60,      // Smooth animations
-    "duration": 2
-  }
-}
+```tsx
+// Smooth animations
+export const meta = {
+  // ...
+  video: { fps: 60, duration: 2 }
+};
 ```
 
 **Total frames = fps × duration**

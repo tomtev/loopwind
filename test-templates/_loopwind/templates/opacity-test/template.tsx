@@ -1,5 +1,20 @@
 import React from 'react';
 
+
+export const meta = {
+  "name": "opacity-test",
+  "type": "video",
+  "size": {
+    "width": 1920,
+    "height": 1080
+  },
+  "video": {
+    "fps": 30,
+    "duration": 2
+  },
+  "props": {}
+};
+
 export default function OpacityTest({ tw }) {
   return (
     <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>

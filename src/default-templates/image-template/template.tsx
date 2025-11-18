@@ -1,4 +1,19 @@
 
+
+export const meta = {
+  "name": "image",
+  "description": "Simple image starter template",
+  "type": "image",
+  "size": {
+    "width": 1200,
+    "height": 630
+  },
+  "props": {
+    "title": "string",
+    "description": "string?"
+  }
+};
+
 // Template metadata is defined in meta.json
 
 export default function Template({ title, description, tw }) {
