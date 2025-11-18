@@ -23,7 +23,7 @@ export default function WrappedSpin({ tw }) {
       <div style={tw('flex w-32 h-32')}>
         {/* Inner element rotates within stable container */}
         <div style={{
-          ...tw('w-32 h-32 rounded-lg bg-blue-500 animate-spin/90'),
+          ...tw('w-32 h-32 rounded-lg bg-blue-500 loop-spin/3000'),
           transformOrigin: '64px 64px'
         }} />
       </div>

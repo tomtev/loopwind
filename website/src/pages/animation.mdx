@@ -6,9 +6,9 @@ description: Tailwind-style animation classes for video templates
 
 # Animation
 
-loopwind provides **Tailwind-style animation classes** that work with `progress` and `frame` to create smooth video animations without writing custom code.
+loopwind provides **Tailwind-style animation classes** that work with time to create smooth video animations without writing custom code.
 
-> **Note:** Animation classes only work with **video templates** and **GIFs**. For static images, animations will have no effect since there's no `progress` or `frame` context.
+> **Note:** Animation classes only work with **video templates** and **GIFs**. For static images, animations will have no effect since there's no time context.
 
 ## Quick Start
 
@@ -16,71 +16,99 @@ loopwind provides **Tailwind-style animation classes** that work with `progress`
 export default function MyVideo({ tw, title, subtitle }) {
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-black')}>
-      {/* Bounce in from below during first 40% */}
-      <h1 style={tw('text-8xl font-bold text-white ease-out animate-bounce-in-up/0/0.4')}>
+      {/* Bounce in from below: starts at 0, lasts 400ms */}
+      <h1 style={tw('text-8xl font-bold text-white ease-out enter-bounce-in-up/0/400')}>
         {title}
       </h1>
 
-      {/* Fade in with upward motion from 30% to 70% */}
-      <p style={tw('text-2xl text-white/80 mt-4 ease-out animate-fade-in-up/0.3/0.7')}>
+      {/* Fade in with upward motion: starts at 300ms, lasts 400ms */}
+      <p style={tw('text-2xl text-white/80 mt-4 ease-out enter-fade-in-up/300/400')}>
         {subtitle}
       </p>
+
+      {/* Continuous floating animation: repeats every 1s (1000ms) */}
+      <div style={tw('mt-8 text-4xl loop-float/1000')}>
+        ⬇️
+      </div>
     </div>
   );
 }
 ```
 
-## Transition Animations
+## Animation Format
 
-Format: `animate-{type}/{start}/{end}`
+loopwind uses three types of animations with **millisecond timing**:
 
-- `{type}` - The animation type (fade-in, bounce-in-up, etc.)
-- `{start}` - Progress value to start (0-1)
-- `{end}` - Progress value to end (0-1)
+| Type | Format | Description |
+|------|--------|-------------|
+| Enter | `enter-{type}/{start}/{duration}` | Animations that play when entering |
+| Exit | `exit-{type}/{start}/{duration}` | Animations that play when exiting |
+| Loop | `loop-{type}/{duration}` | Continuous looping animations |
+
+All timing values are in **milliseconds** (1000ms = 1 second).
+
+### Bracket Notation
+
+For more CSS-like syntax, you can use brackets with units:
+
+```tsx
+// Using bracket notation with seconds
+<h1 style={tw('enter-slide-up/[0.6s]/[1.5s]')}>Hello</h1>
+
+// Using bracket notation with milliseconds
+<h1 style={tw('enter-fade-in/[300ms]/[800ms]')}>World</h1>
+
+// Mix and match - plain numbers are milliseconds
+<h1 style={tw('enter-bounce-in/0/[1.2s]')}>Mixed</h1>
+```
+
+## Enter Animations
+
+Format: `enter-{type}/{startMs}/{durationMs}`
+
+- `startMs` - when the animation begins (milliseconds from start)
+- `durationMs` - how long the animation lasts
+
+When values are omitted (`enter-fade-in`), it uses the full video duration.
 
 ### Fade Animations
 
 Simple opacity transitions with optional direction.
 
 ```tsx
-// Fade in from 0% to 50% of the video
-<h1 style={tw('animate-fade-in/0/0.5')}>Hello</h1>
+// Fade in from 0ms to 500ms
+<h1 style={tw('enter-fade-in/0/500')}>Hello</h1>
 
-// Fade out from 50% to 100%
-<h1 style={tw('animate-fade-out/0.5/1')}>Goodbye</h1>
+// Fade in with upward motion
+<h1 style={tw('enter-fade-in-up/0/600')}>Hello</h1>
 ```
 
 | Class | Description |
 |-------|-------------|
-| `animate-fade-in/0/1` | Fade in (opacity 0 → 1) |
-| `animate-fade-out/0/1` | Fade out (opacity 1 → 0) |
-| `animate-fade-in-up/0/1` | Fade in + slide up (30px) |
-| `animate-fade-in-down/0/1` | Fade in + slide down (30px) |
-| `animate-fade-in-left/0/1` | Fade in + slide from left (30px) |
-| `animate-fade-in-right/0/1` | Fade in + slide from right (30px) |
-| `animate-fade-out-up/0/1` | Fade out + slide up |
-| `animate-fade-out-down/0/1` | Fade out + slide down |
-| `animate-fade-out-left/0/1` | Fade out + slide left |
-| `animate-fade-out-right/0/1` | Fade out + slide right |
+| `enter-fade-in/0/500` | Fade in (opacity 0 → 1) |
+| `enter-fade-in-up/0/500` | Fade in + slide up (30px) |
+| `enter-fade-in-down/0/500` | Fade in + slide down (30px) |
+| `enter-fade-in-left/0/500` | Fade in + slide from left (30px) |
+| `enter-fade-in-right/0/500` | Fade in + slide from right (30px) |
 
 ### Slide Animations
 
 Larger movement (100px) with fade.
 
 ```tsx
-// Slide in from left
-<div style={tw('animate-slide-left/0/0.5')}>Content</div>
+// Slide in from left: starts at 0, lasts 500ms
+<div style={tw('enter-slide-left/0/500')}>Content</div>
 
-// Slide up from bottom
-<div style={tw('animate-slide-up/0.2/0.8')}>Content</div>
+// Slide up from bottom: starts at 200ms, lasts 600ms
+<div style={tw('enter-slide-up/200/600')}>Content</div>
 ```
 
 | Class | Description |
 |-------|-------------|
-| `animate-slide-left/0/1` | Slide in from left (100px) |
-| `animate-slide-right/0/1` | Slide in from right (100px) |
-| `animate-slide-up/0/1` | Slide in from bottom (100px) |
-| `animate-slide-down/0/1` | Slide in from top (100px) |
+| `enter-slide-left/0/500` | Slide in from left (100px) |
+| `enter-slide-right/0/500` | Slide in from right (100px) |
+| `enter-slide-up/0/500` | Slide in from bottom (100px) |
+| `enter-slide-down/0/500` | Slide in from top (100px) |
 
 ### Bounce Animations
 
@@ -88,19 +116,19 @@ Playful entrance with overshoot effect.
 
 ```tsx
 // Bounce in with scale overshoot
-<h1 style={tw('animate-bounce-in/0/0.5')}>Bouncy!</h1>
+<h1 style={tw('enter-bounce-in/0/500')}>Bouncy!</h1>
 
 // Bounce in from below
-<div style={tw('animate-bounce-in-up/0/0.6')}>Pop!</div>
+<div style={tw('enter-bounce-in-up/0/600')}>Pop!</div>
 ```
 
 | Class | Description |
 |-------|-------------|
-| `animate-bounce-in/0/1` | Bounce in with scale overshoot |
-| `animate-bounce-in-up/0/1` | Bounce in from below |
-| `animate-bounce-in-down/0/1` | Bounce in from above |
-| `animate-bounce-in-left/0/1` | Bounce in from left |
-| `animate-bounce-in-right/0/1` | Bounce in from right |
+| `enter-bounce-in/0/500` | Bounce in with scale overshoot |
+| `enter-bounce-in-up/0/500` | Bounce in from below |
+| `enter-bounce-in-down/0/500` | Bounce in from above |
+| `enter-bounce-in-left/0/500` | Bounce in from left |
+| `enter-bounce-in-right/0/500` | Bounce in from right |
 
 ### Scale & Zoom Animations
 
@@ -108,18 +136,16 @@ Size-based transitions.
 
 ```tsx
 // Scale in from 50%
-<div style={tw('animate-scale-in/0/0.5')}>Growing</div>
+<div style={tw('enter-scale-in/0/500')}>Growing</div>
 
 // Zoom in from 0%
-<div style={tw('animate-zoom-in/0/1')}>Zooming</div>
+<div style={tw('enter-zoom-in/0/1000')}>Zooming</div>
 ```
 
 | Class | Description |
 |-------|-------------|
-| `animate-scale-in/0/1` | Scale up from 50% to 100% |
-| `animate-scale-out/0/1` | Scale up to 150% + fade out |
-| `animate-zoom-in/0/1` | Zoom in from 0% to 100% |
-| `animate-zoom-out/0/1` | Zoom out from 100% to 200% + fade |
+| `enter-scale-in/0/500` | Scale up from 50% to 100% |
+| `enter-zoom-in/0/500` | Zoom in from 0% to 100% |
 
 ### Rotate & Flip Animations
 
@@ -127,47 +153,89 @@ Rotation-based transitions.
 
 ```tsx
 // Rotate in 180 degrees
-<div style={tw('animate-rotate-in/0/0.5')}>Spinning</div>
+<div style={tw('enter-rotate-in/0/500')}>Spinning</div>
 
 // 3D flip on X axis
-<div style={tw('animate-flip-in-x/0/0.5')}>Flipping</div>
+<div style={tw('enter-flip-in-x/0/500')}>Flipping</div>
 ```
 
 | Class | Description |
 |-------|-------------|
-| `animate-rotate-in/0/1` | Rotate in from -180° |
-| `animate-rotate-out/0/1` | Rotate out to 180° |
-| `animate-flip-in-x/0/1` | 3D flip on horizontal axis |
-| `animate-flip-in-y/0/1` | 3D flip on vertical axis |
+| `enter-rotate-in/0/500` | Rotate in from -180° |
+| `enter-flip-in-x/0/500` | 3D flip on horizontal axis |
+| `enter-flip-in-y/0/500` | 3D flip on vertical axis |
+
+## Exit Animations
+
+Format: `exit-{type}/{startMs}/{durationMs}`
+
+- `startMs` - when the exit animation begins
+- `durationMs` - how long the exit animation lasts
+
+Exit animations use the same timing system but animate elements out.
+
+```tsx
+// Fade out starting at 2500ms, lasting 500ms (ends at 3000ms)
+<h1 style={tw('exit-fade-out/2500/500')}>Goodbye</h1>
+
+// Combined enter and exit on same element
+<h1 style={tw('enter-fade-in/0/500 exit-fade-out/2500/500')}>
+  Hello and Goodbye
+</h1>
+```
+
+| Class | Description |
+|-------|-------------|
+| `exit-fade-out/2500/500` | Fade out (opacity 1 → 0) |
+| `exit-fade-out-up/2500/500` | Fade out + slide up |
+| `exit-fade-out-down/2500/500` | Fade out + slide down |
+| `exit-fade-out-left/2500/500` | Fade out + slide left |
+| `exit-fade-out-right/2500/500` | Fade out + slide right |
+| `exit-slide-up/2500/500` | Slide out upward (100px) |
+| `exit-slide-down/2500/500` | Slide out downward (100px) |
+| `exit-slide-left/2500/500` | Slide out to left (100px) |
+| `exit-slide-right/2500/500` | Slide out to right (100px) |
+| `exit-scale-out/2500/500` | Scale out to 150% |
+| `exit-zoom-out/2500/500` | Zoom out to 200% |
+| `exit-rotate-out/2500/500` | Rotate out to 180° |
+| `exit-bounce-out/2500/500` | Bounce out with scale |
+| `exit-bounce-out-up/2500/500` | Bounce out upward |
+| `exit-bounce-out-down/2500/500` | Bounce out downward |
+| `exit-bounce-out-left/2500/500` | Bounce out to left |
+| `exit-bounce-out-right/2500/500` | Bounce out to right |
 
 ## Loop Animations
 
-Format: `animate-{type}/{frameLength}`
+Format: `loop-{type}/{durationMs}`
 
-Loop animations repeat every `{frameLength}` frames. At 30fps:
-- `/30` = 1 second loop
-- `/15` = 0.5 second loop
-- `/60` = 2 second loop
+Loop animations repeat every `{durationMs}` milliseconds:
+- `/1000` = 1 second loop
+- `/500` = 0.5 second loop
+- `/2000` = 2 second loop
+
+When duration is omitted (`loop-bounce`), it defaults to 1000ms (1 second).
 
 ```tsx
-// Pulse opacity every 15 frames (0.5s at 30fps)
-<div style={tw('animate-pulse/15')}>Pulsing</div>
+// Pulse opacity every 500ms
+<div style={tw('loop-fade/500')}>Pulsing</div>
 
-// Bounce every 20 frames
-<div style={tw('animate-bounce/20')}>Bouncing</div>
+// Bounce every 800ms
+<div style={tw('loop-bounce/800')}>Bouncing</div>
 
-// Full rotation every 60 frames (2s)
-<div style={tw('animate-spin/60')}>Spinning</div>
+// Full rotation every 2000ms
+<div style={tw('loop-spin/2000')}>Spinning</div>
 ```
 
 | Class | Description |
 |-------|-------------|
-| `animate-pulse/{n}` | Opacity pulse (0.5 → 1 → 0.5) |
-| `animate-bounce/{n}` | Bounce up and down |
-| `animate-spin/{n}` | Full 360° rotation |
-| `animate-ping/{n}` | Scale up + fade out (radar effect) |
-| `animate-wiggle/{n}` | Side to side wiggle |
-| `animate-float/{n}` | Gentle up and down floating |
+| `loop-fade/{ms}` | Opacity pulse (0.5 → 1 → 0.5) |
+| `loop-bounce/{ms}` | Bounce up and down |
+| `loop-spin/{ms}` | Full 360° rotation |
+| `loop-ping/{ms}` | Scale up + fade out (radar effect) |
+| `loop-wiggle/{ms}` | Side to side wiggle |
+| `loop-float/{ms}` | Gentle up and down floating |
+| `loop-pulse/{ms}` | Scale pulse (1.0 → 1.05 → 1.0) |
+| `loop-shake/{ms}` | Shake side to side |
 
 ## Easing Functions
 
@@ -175,16 +243,16 @@ Add an easing class **before** the animation class to control the timing curve.
 
 ```tsx
 // Ease in (accelerate)
-<h1 style={tw('ease-in animate-fade-in/0/1')}>Accelerating</h1>
+<h1 style={tw('ease-in enter-fade-in/0/1000')}>Accelerating</h1>
 
 // Ease out (decelerate) - default
-<h1 style={tw('ease-out animate-fade-in/0/1')}>Decelerating</h1>
+<h1 style={tw('ease-out enter-fade-in/0/1000')}>Decelerating</h1>
 
 // Ease in-out (smooth)
-<h1 style={tw('ease-in-out animate-fade-in/0/1')}>Smooth</h1>
+<h1 style={tw('ease-in-out enter-fade-in/0/1000')}>Smooth</h1>
 
 // Strong cubic easing
-<h1 style={tw('ease-out-cubic animate-bounce-in/0/0.5')}>Dramatic</h1>
+<h1 style={tw('ease-out-cubic enter-bounce-in/0/500')}>Dramatic</h1>
 ```
 
 | Class | Description | Best For |
@@ -200,26 +268,45 @@ Add an easing class **before** the animation class to control the timing curve.
 | `ease-out-quart` | Very strong fast start | Punchy entrances |
 | `ease-in-out-quart` | Very strong both ends | Maximum drama |
 
+## Combining Enter and Exit
+
+You can use both enter and exit animations on the same element:
+
+```tsx
+export default function EnterExit({ tw, title }) {
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
+      {/* Fade in during first 500ms, fade out during last 500ms (assuming 3s video) */}
+      <h1 style={tw('text-8xl font-bold text-white enter-fade-in/0/500 exit-fade-out/2500/500')}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+The opacities from multiple animations are **multiplied together**, so you get smooth transitions that combine properly.
+
 ## Staggered Animations
 
-Create sequenced animations by offsetting the start/end times:
+Create sequenced animations by offsetting start times:
 
 ```tsx
 export default function StaggeredList({ tw, items }) {
   return (
     <div style={tw('flex flex-col gap-4')}>
-      {/* First item: 0% to 30% */}
-      <div style={tw('ease-out animate-fade-in-left/0/0.3')}>
+      {/* First item: starts at 0ms, lasts 300ms */}
+      <div style={tw('ease-out enter-fade-in-left/0/300')}>
         {items[0]}
       </div>
 
-      {/* Second item: 10% to 40% */}
-      <div style={tw('ease-out animate-fade-in-left/0.1/0.4')}>
+      {/* Second item: starts at 100ms, lasts 300ms */}
+      <div style={tw('ease-out enter-fade-in-left/100/300')}>
         {items[1]}
       </div>
 
-      {/* Third item: 20% to 50% */}
-      <div style={tw('ease-out animate-fade-in-left/0.2/0.5')}>
+      {/* Third item: starts at 200ms, lasts 300ms */}
+      <div style={tw('ease-out enter-fade-in-left/200/300')}>
         {items[2]}
       </div>
     </div>
@@ -236,52 +323,18 @@ export default function DynamicStagger({ tw, items }) {
   return (
     <div style={tw('flex flex-col gap-4')}>
       {items.map((item, i) => {
-        const start = i * 0.1;           // Each item starts 10% later
-        const end = start + 0.3;          // Each animation lasts 30%
+        const start = i * 100;      // Each item starts 100ms later
+        const duration = 300;       // Each animation lasts 300ms
 
         return (
           <div
             key={i}
-            style={tw(`ease-out animate-fade-in-up/${start}/${end}`)}
+            style={tw(`ease-out enter-fade-in-up/${start}/${duration}`)}
           >
             {item}
           </div>
         );
       })}
-    </div>
-  );
-}
-```
-
-## Combining Animations
-
-You can combine multiple animation classes. They will be applied together:
-
-```tsx
-// Note: Multiple transforms will be combined
-<h1 style={tw('animate-fade-in/0/0.5 animate-scale-in/0/0.5')}>
-  Fade + Scale
-</h1>
-```
-
-For more complex combinations, use manual animation with `progress`:
-
-```tsx
-export default function ComplexAnimation({ tw, progress, title }) {
-  // Custom compound animation
-  const opacity = Math.min(1, progress * 3);
-  const scale = 0.8 + progress * 0.2;
-  const rotation = (1 - progress) * -10;
-
-  return (
-    <div style={tw('flex items-center justify-center w-full h-full')}>
-      <h1 style={{
-        ...tw('text-8xl font-bold'),
-        opacity,
-        transform: `scale(${scale}) rotate(${rotation}deg)`
-      }}>
-        {title}
-      </h1>
     </div>
   );
 }
@@ -298,16 +351,16 @@ export default function IntroVideo({ tw, title, subtitle, logo }) {
       {/* Logo appears first */}
       <img
         src={logo}
-        style={tw('h-20 mb-8 ease-out animate-scale-in/0/0.3')}
+        style={tw('h-20 mb-8 ease-out enter-scale-in/0/300')}
       />
 
       {/* Title bounces in */}
-      <h1 style={tw('text-7xl font-bold text-white ease-out animate-bounce-in-up/0.2/0.5')}>
+      <h1 style={tw('text-7xl font-bold text-white ease-out enter-bounce-in-up/200/500')}>
         {title}
       </h1>
 
       {/* Subtitle fades in last */}
-      <p style={tw('text-2xl text-white/80 mt-4 ease-out animate-fade-in-up/0.4/0.7')}>
+      <p style={tw('text-2xl text-white/80 mt-4 ease-out enter-fade-in-up/400/700')}>
         {subtitle}
       </p>
     </div>
@@ -324,7 +377,7 @@ export default function TextReveal({ tw, words }) {
       {words.split(' ').map((word, i) => (
         <span
           key={i}
-          style={tw(`text-4xl font-bold ease-out animate-fade-in-up/${i * 0.1}/${i * 0.1 + 0.2}`)}
+          style={tw(`text-4xl font-bold ease-out enter-fade-in-up/${i * 100}/200`)}
         >
           {word}
         </span>
@@ -341,8 +394,8 @@ export default function AnimatedBackground({ tw, children }) {
   return (
     <div style={tw('relative w-full h-full')}>
       {/* Floating background circles */}
-      <div style={tw('absolute top-10 left-10 w-20 h-20 rounded-full bg-white/10 animate-float/60')} />
-      <div style={tw('absolute bottom-20 right-20 w-32 h-32 rounded-full bg-white/10 animate-pulse/45')} />
+      <div style={tw('absolute top-10 left-10 w-20 h-20 rounded-full bg-white/10 loop-float/2000')} />
+      <div style={tw('absolute bottom-20 right-20 w-32 h-32 rounded-full bg-white/10 loop-fade/1500')} />
 
       {/* Main content */}
       <div style={tw('relative z-10')}>
@@ -353,14 +406,14 @@ export default function AnimatedBackground({ tw, children }) {
 }
 ```
 
-### Exit Animation
+### Full Enter/Exit Animation
 
 ```tsx
-export default function ExitAnimation({ tw, title }) {
+export default function FullAnimation({ tw, title }) {
   return (
     <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
-      {/* Visible from 0-70%, then exits */}
-      <h1 style={tw('text-8xl font-bold text-white ease-in animate-fade-out-up/0.7/1')}>
+      {/* Enter: starts at 0, lasts 400ms. Exit: starts at 2600ms, lasts 400ms */}
+      <h1 style={tw('text-8xl font-bold text-white ease-out enter-bounce-in-up/0/400 exit-fade-out-up/2600/400')}>
         {title}
       </h1>
     </div>
@@ -381,37 +434,13 @@ For complete control beyond animation classes, use `progress` and `frame` direct
 
 These are **only available in video templates**. Use them when animation classes aren't flexible enough.
 
-### Using `progress`
-
-```tsx
-export default function ProgressAnimation({ tw, progress, title }) {
-  // Custom fade based on progress
-  const opacity = progress < 0.3 ? progress / 0.3 : 1;
-  
-  // Custom scale based on progress  
-  const scale = 0.8 + progress * 0.2; // 0.8 to 1.0
-
-  return (
-    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
-      <h1 style={{
-        ...tw('text-8xl font-bold text-white'),
-        opacity,
-        transform: `scale(${scale})`
-      }}>
-        {title}
-      </h1>
-    </div>
-  );
-}
-```
-
 ### Using `frame`
 
 ```tsx
 export default function FrameAnimation({ tw, frame, title }) {
   // Color cycling using frame number
   const hue = (frame * 5) % 360; // Cycle through colors
-  
+
   // Pulsing based on frame
   const fps = 30;
   const pulse = Math.sin(frame / fps * Math.PI * 2) * 0.2 + 0.8; // 0.6 to 1.0
@@ -430,13 +459,37 @@ export default function FrameAnimation({ tw, frame, title }) {
 }
 ```
 
+### Using `progress`
+
+```tsx
+export default function ProgressAnimation({ tw, progress, title }) {
+  // Custom fade based on progress
+  const opacity = progress < 0.3 ? progress / 0.3 : 1;
+
+  // Custom scale based on progress
+  const scale = 0.8 + progress * 0.2; // 0.8 to 1.0
+
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
+      <h1 style={{
+        ...tw('text-8xl font-bold text-white'),
+        opacity,
+        transform: `scale(${scale})`
+      }}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
 ### Custom Easing
 
 ```tsx
 export default function CustomEasing({ tw, progress, title }) {
   // Smoothstep easing
   const eased = progress * progress * (3 - 2 * progress);
-  
+
   // Elastic easing
   const elastic = Math.pow(2, -10 * progress) * Math.sin((progress - 0.075) * (2 * Math.PI) / 0.3) + 1;
 

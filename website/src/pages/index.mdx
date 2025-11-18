@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: loopwind - Documentation
-description: The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using React + Tailwind CSS + Satori.
+title: loopwind - CLI Image & Video Generator
+description: The Shadcn for design and marketing. Generate stunning images and videos from React + Tailwind templates. Perfect for developers and AI Agents.
 ---
 
 import CodeVideoDemo from '../components/CodeVideoDemo.astro';
@@ -22,229 +22,195 @@ export default function VideoIntro({ tw, title, subtitle }) {
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 gap-4')}>
       <div style={tw('relative flex flex-row items-center gap-2 ease-out')}>
-        <div style={tw('w-3 h-3 bg-white rounded-full animate-ping/15')} />
+        {/* loop-ping/500: scale up + fade out every 500ms (radar effect) */}
+        <div style={tw('w-3 h-3 bg-white rounded-full loop-ping/500')} />
         <div style={tw('text-white')}>Label</div>
       </div>
-      <h1 style={tw('text-7xl font-bold text-white animate-fade-in/0/0.4')}>
+      {/* enter-fade-in/0/1200: fade in starting at 0ms, lasting 1200ms */}
+      <h1 style={tw('text-7xl font-bold text-white enter-fade-in/0/1200')}>
         {title}
       </h1>
-      <p style={tw('text-2xl text-white/80 ease-out animate-fade-in/0.1/0.5')}>
+      {/* enter-fade-in/300/1200: fade in starting at 300ms, lasting 1200ms */}
+      <p style={tw('text-2xl text-white/80 ease-out enter-fade-in/300/1200')}>
         {subtitle}
       </p>
     </div>
   );
 }
-
 `;
 
-<CodeVideoDemo 
-  code={videoCode}
-  videoSrc="/demo-intro.mp4"
-  title="Animated Intro Example"
-/>
-
-**Render it:**
-```bash
-loopwind render video-intro '{"title":"Welcome!","subtitle":"Built with loopwind"}'
-```
-
-**Output:** `_loopwind/outputs/intro.mp4` (1920×1080px, 3 seconds @ 30fps)
-
-**Perfect for:** Social media intros, animated logos, tutorial overlays, and product showcases.
-
-## Image Templates
-
-```tsx
-// Social media card template
+export const imageCode = `// _loopwind/templates/og-image.tsx
 export const meta = {
   name: 'og-image',
   type: 'image',
   size: { width: 1200, height: 630 },
-  props: { title: 'string', description: 'string' }
+  props: { 
+    title: 'string',
+    description: 'string'
+  }
 };
 
-export default function OGImage({ tw, image, title, description, logo }) {
+export default function OGImage({ tw, title, description }) {
   return (
-    <div style={tw('flex w-full h-full bg-card')}>
-      <div style={tw('flex-1 flex flex-col justify-between p-12')}>
-        <img src={image(logo)} style={tw('h-12 w-auto')} />
-
+    <div style={tw('flex w-full h-full bg-card p-16')}>
+      <div style={tw('flex flex-col justify-between flex-1')}>
+        <div style={tw('text-sm text-muted-foreground')}>
+          loopwind.dev
+        </div>
+        
         <div>
-          <h1 style={tw('text-5xl font-bold text-card-foreground mb-4')}>
+          <h1 style={tw('text-6xl font-bold text-foreground mb-6')}>
             {title}
           </h1>
-          <p style={tw('text-xl text-muted-foreground')}>
+          <p style={tw('text-2xl text-muted-foreground')}>
             {description}
           </p>
         </div>
 
-        <p style={tw('text-muted-foreground/60')}>yoursite.com</p>
-      </div>
-
-      <div style={tw('flex-1')}>
-        <img
-          src={image(featuredImage)}
-          style={tw('w-full h-full object-cover')}
-        />
+        <div style={tw('flex items-center gap-3')}>
+          <span style={tw('text-5xl')}>↫</span>
+          <span style={tw('text-3xl font-semibold bg-linear-to-r from-brand-from to-brand-to bg-clip-text text-transparent')}>
+            loopwind
+          </span>
+        </div>
       </div>
     </div>
   );
 }
+`;
+
+## Generate Images and Videos with Code
+
+Write React components, render them as images or videos. No design tools needed.
+
+<CodeVideoDemo 
+  code={videoCode}
+  videoSrc="/demo-intro.mp4"
+  title="Video Templates"
+/>
+
+**Render it in one command:**
+
+```bash
+loopwind render video-intro '{"title":"Welcome!","subtitle":"Built with loopwind"}'
+```
+
+**Perfect for:** Social media intros, animated logos, product demos, tutorial overlays.
+
+---
+
+## Image Templates
+
+Generate Open Graph images, Twitter cards, and more:
+
+```tsx
+{imageCode}
 ```
 
 **Render it:**
+
 ```bash
-loopwind render og-image '{"title":"Hello World","description":"My awesome blog post"}'
+loopwind render og-image '{"title":"Hello World","description":"My awesome post"}'
 ```
 
 **Output:** `_loopwind/outputs/og-image.png` (1200×630px)
 
-**Perfect for:** Open Graph images, Twitter cards, blog headers, product cards, and quote graphics.
+---
 
-## Features
+## Why loopwind?
 
-- 🎨 **shadcn/ui Design System**: Beautiful, semantic colors out of the box (`text-primary`, `bg-card`, etc.)
-- ✨ **Template-based**: Install design templates like you install UI components
-- 🖼️ **Serverless Image Rendering**: Pure JavaScript rendering with Satori - works on Vercel, Netlify, Cloudflare Workers
-- 🎬 **Serverless Video Rendering**: WASM-based MP4 encoding - 12x faster than traditional approaches
-- 🎨 **Tailwind CSS Support**: Style templates with Tailwind utility classes + opacity modifiers (`bg-primary/50`)
-- 📱 **Built-in Helpers**: QR codes, image embedding, video backgrounds, template composition
-- ✅ **Smart Validation**: Automatic prop and template validation with helpful error messages
-- 🚀 **Framework-agnostic**: Works with Node, Bun, Deno, Laravel, Python, and more
-- 🤖 **Agent-friendly**: Machine-readable metadata for LLMs
-- 📦 **Easy installation**: `npx loopwind add template-name`
-- 🌐 **Pure JavaScript/WASM**: No native dependencies, works everywhere
+### 🎨 Beautiful by Default
 
-## Quick Start
+Built on shadcn/ui design system with semantic colors (`text-primary`, `bg-card`) and Tailwind CSS utilities. Your templates look professional out of the box.
 
-### Installation
+### ⚡ Blazing Fast Rendering
+
+- **Serverless-ready**: Pure JavaScript rendering with Satori - works on Vercel, Netlify, Cloudflare Workers
+- **WASM-powered video**: MP4 encoding that's 12x faster than traditional approaches
+- **No dependencies**: No FFmpeg, no Chrome, no Docker. Just JavaScript.
+
+### 📦 Template Marketplace
+
+Install templates like UI components. Browse, add, and customize in seconds:
+
+```bash
+loopwind add banner-hero
+loopwind add video-intro
+loopwind add product-card
+```
+
+### 🤖 Built for AI Agents
+
+Machine-readable metadata and simple CLI make it perfect for automation:
+
+```bash
+# Generate social media content programmatically
+loopwind render og-image '{"title":"'$TITLE'","description":"'$DESC'"}'
+```
+
+### 🚀 Framework Agnostic
+
+Works everywhere: Node.js, Bun, Deno, Python, PHP, Go. If it can run a CLI command, it can use loopwind.
+
+---
+
+## Key Features
+
+- ✨ **Template-based workflow** - Install and customize design templates
+- 🎬 **Animated videos** - Timeline-based animations with easing functions
+- 📱 **Built-in helpers** - QR codes, image embedding, video backgrounds, template composition
+- ✅ **Smart validation** - Automatic prop and template validation with helpful errors
+- 🎨 **Full Tailwind support** - Including opacity modifiers (`bg-primary/50`)
+- 🔧 **Zero config** - Works out of the box, customize when you need to
+- 📝 **Type-safe** - Full TypeScript support with prop validation
+- 🌐 **Edge-ready** - Runs anywhere JavaScript runs
+
+---
+
+## Use Cases
+
+**Marketing Automation**
+- Generate personalized email headers
+- Create dynamic social media posts
+- Automate Open Graph images
+
+**Content Creation**
+- Produce video intros and outros
+- Generate thumbnail variations
+- Create branded graphics at scale
+
+**Developer Tools**
+- Build dynamic README badges
+- Generate documentation images
+- Create automated reports
+
+**E-commerce**
+- Product card generation
+- Sale announcement videos
+- Dynamic pricing graphics
+
+---
+
+## Get Started
 
 ```bash
 npm install -g loopwind
-```
-
-Or use with npx:
-
-```bash
-npx loopwind --help
-```
-
-### Initialize in Your Project
-
-Navigate to any project folder and run:
-
-```bash
 loopwind init
+loopwind add video-intro
+loopwind render video-intro '{"title":"Hello World"}'
 ```
 
-This creates a `_loopwind/` folder with `loopwind.json` config, templates, and outputs.
+[View Full Documentation](/getting-started) · [Browse Templates](/templates) · [See Examples](/images)
 
-### Install a Template
+---
 
-#### 1. Official Templates
+## Learn More
 
-```bash
-loopwind add image-template
-loopwind add video-template
-```
-
-Templates are installed to: `_loopwind/templates/<template>/` (customizable in `_loopwind/loopwind.json`)
-
-**Benefits:**
-- Templates are local to your project
-- Version controlled with your project
-- Easy to share within your team
-
-### Output a Template
-
-```bash
-loopwind render template-name '{"title":"Hello World","subtitle":"Built with loopwind"}'
-```
-
-## Commands
-
-### `loopwind add <source>`
-
-Install a template from various sources:
-
-```bash
-# From registry
-loopwind add banner-hero
-
-# From GitHub
-loopwind add github:username/repo/path/to/template
-
-# From URL
-loopwind add https://example.com/my-template.json
-
-# From local path
-loopwind add ./my-templates/custom-banner
-```
-
-### `loopwind list`
-
-List all installed templates:
-
-```bash
-loopwind list
-```
-
-### `loopwind render <template> <props> [options]`
-
-Render an image or video:
-
-```bash
-# Image with inline props
-loopwind render banner-hero '{"title":"Hello World"}'
-
-# Video with inline props
-loopwind render video-intro '{"title":"Welcome"}'
-
-# Using a props file
-loopwind render banner-hero props.json
-
-# Custom output
-loopwind render banner-hero '{"title":"Hello"}' --out custom-name.png
-
-# Different format
-loopwind render banner-hero '{"title":"Hello"}' --format jpeg
-```
-
-Options:
-- `--out, -o` - Output filename (default: `_loopwind/outputs/<template>.<ext>`)
-- `--format` - Output format: `png`, `jpeg`, `svg` (images only)
-- `--quality` - JPEG quality 1-100 (default: 92)
-
-### `loopwind validate <template>`
-
-Validate a template:
-
-```bash
-loopwind validate banner-hero
-```
-
-Checks:
-- Template file exists and is valid React
-- `export const meta` exists and is valid
-- Required props are defined
-- Fonts exist (if specified)
-
-### `loopwind init`
-
-Initialize loopwind in a project:
-
-```bash
-loopwind init
-```
-
-Creates `_loopwind/loopwind.json` configuration file.
-
-## Next Steps
-
-- [Learn about Templates](/templates)
-- [Image Rendering](/images)
-- [Video Rendering](/video)
-- [Helpers (QR, Template Composition)](/helpers)
-- [Styling with Tailwind & shadcn/ui](/styling)
-- [Custom Fonts](/fonts)
+- [Getting Started Guide](/getting-started) - Installation and first steps
+- [Templates](/templates) - Create and customize templates
+- [Images](/images) - Static image generation
+- [Video](/video) - Animated video rendering
+- [Styling](/styling) - Tailwind & shadcn/ui integration
+- [SDK](/sdk) - Programmatic usage
+- [AI Agents](/agents) - Integration guide for LLMs
 

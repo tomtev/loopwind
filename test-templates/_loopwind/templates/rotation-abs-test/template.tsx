@@ -19,7 +19,7 @@ export default function RotationAbsTest({ tw }) {
   return (
     <div style={tw('flex relative w-full h-full bg-gray-900')}>
       <div style={{
-        ...tw('w-32 h-32 rounded-lg bg-blue-500 absolute animate-spin/90'),
+        ...tw('w-32 h-32 rounded-lg bg-blue-500 absolute loop-spin/3000'),
         top: '50%',
         left: '50%',
         marginTop: '-64px',

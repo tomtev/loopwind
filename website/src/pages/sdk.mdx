@@ -215,64 +215,68 @@ render: ({ tw, title }) => (
 
 ### Video Animations
 
-Use Tailwind-style animation classes for easy video animations!
+Use Tailwind-style animation classes for easy video animations! All timing values are in **milliseconds**.
 
-#### Transition Animations
+#### Enter Animations
 
-Format: `animate-{type}/{start}/{end}` with optional easing
+Format: `enter-{type}/{startMs}/{endMs}` with optional easing
 
 ```typescript
 render: ({ tw, title }) => (
   <div style={tw('flex items-center justify-center w-full h-full')}>
-    {/* Fade in from progress 0 to 0.5 */}
-    <h1 style={tw('text-8xl font-bold animate-fade-in/0/0.5')}>
+    {/* Fade in from 0ms to 1500ms */}
+    <h1 style={tw('text-8xl font-bold enter-fade-in/0/1500')}>
       {title}
     </h1>
   </div>
 )
 ```
 
-**Available transition animations:**
+**Available enter animations:**
 
 *Fade:*
-- `animate-fade-in/0/1` - Fade in
-- `animate-fade-out/0/1` - Fade out
-- `animate-fade-in-up/0/1` - Fade in + slide up
-- `animate-fade-in-down/0/1` - Fade in + slide down
-- `animate-fade-in-left/0/1` - Fade in + slide from left
-- `animate-fade-in-right/0/1` - Fade in + slide from right
-- `animate-fade-out-up/0/1` - Fade out + slide up
-- `animate-fade-out-down/0/1` - Fade out + slide down
+- `enter-fade-in/0/500` - Fade in
+- `enter-fade-in-up/0/500` - Fade in + slide up
+- `enter-fade-in-down/0/500` - Fade in + slide down
+- `enter-fade-in-left/0/500` - Fade in + slide from left
+- `enter-fade-in-right/0/500` - Fade in + slide from right
 
 *Slide:*
-- `animate-slide-left/0/1` - Slide in from left (100px)
-- `animate-slide-right/0/1` - Slide in from right (100px)
-- `animate-slide-up/0/1` - Slide in from bottom (100px)
-- `animate-slide-down/0/1` - Slide in from top (100px)
+- `enter-slide-left/0/500` - Slide in from left (100px)
+- `enter-slide-right/0/500` - Slide in from right (100px)
+- `enter-slide-up/0/500` - Slide in from bottom (100px)
+- `enter-slide-down/0/500` - Slide in from top (100px)
 
 *Bounce:*
-- `animate-bounce-in/0/1` - Bounce in with scale overshoot
-- `animate-bounce-in-up/0/1` - Bounce in from below
-- `animate-bounce-in-down/0/1` - Bounce in from above
-- `animate-bounce-in-left/0/1` - Bounce in from left
-- `animate-bounce-in-right/0/1` - Bounce in from right
+- `enter-bounce-in/0/500` - Bounce in with scale overshoot
+- `enter-bounce-in-up/0/500` - Bounce in from below
+- `enter-bounce-in-down/0/500` - Bounce in from above
+- `enter-bounce-in-left/0/500` - Bounce in from left
+- `enter-bounce-in-right/0/500` - Bounce in from right
 
 *Scale & Zoom:*
-- `animate-scale-in/0/1` - Scale up from 50%
-- `animate-scale-out/0/1` - Scale up and fade out
-- `animate-zoom-in/0/1` - Zoom in from 0%
-- `animate-zoom-out/0/1` - Zoom out to 200%
+- `enter-scale-in/0/500` - Scale up from 50%
+- `enter-zoom-in/0/500` - Zoom in from 0%
 
 *Rotate & Flip:*
-- `animate-rotate-in/0/1` - Rotate in (180°)
-- `animate-rotate-out/0/1` - Rotate out (180°)
-- `animate-flip-in-x/0/1` - Flip in horizontally
-- `animate-flip-in-y/0/1` - Flip in vertically
+- `enter-rotate-in/0/500` - Rotate in (180°)
+- `enter-flip-in-x/0/500` - Flip in horizontally
+- `enter-flip-in-y/0/500` - Flip in vertically
+
+#### Exit Animations
+
+Format: `exit-{type}/{startMs}/{endMs}`
+
+- `exit-fade-out/2500/3000` - Fade out
+- `exit-fade-out-up/2500/3000` - Fade out + slide up
+- `exit-slide-left/2500/3000` - Slide out to left
+- `exit-scale-out/2500/3000` - Scale out to 150%
+- `exit-zoom-out/2500/3000` - Zoom out to 200%
 
 **Easing modifiers:**
 ```typescript
 // Add easing before animation class
-<h1 style={tw('ease-in-out animate-fade-in/0/0.5')}>
+<h1 style={tw('ease-in-out enter-fade-in/0/1500')}>
 ```
 
 - `linear` - Linear
@@ -285,13 +289,13 @@ render: ({ tw, title }) => (
 
 #### Loop Animations
 
-Format: `animate-{type}/{frameLength}`
+Format: `loop-{type}/{durationMs}`
 
 ```typescript
 render: ({ tw, title }) => (
   <div style={tw('flex items-center justify-center w-full h-full')}>
-    {/* Pulse every 15 frames */}
-    <h1 style={tw('text-8xl font-bold animate-pulse/15')}>
+    {/* Pulse every 500ms */}
+    <h1 style={tw('text-8xl font-bold loop-fade/500')}>
       {title}
     </h1>
   </div>
@@ -299,12 +303,12 @@ render: ({ tw, title }) => (
 ```
 
 **Available loop animations:**
-- `animate-pulse/10` - Opacity pulse
-- `animate-bounce/10` - Bounce up and down
-- `animate-spin/30` - Full rotation
-- `animate-ping/20` - Scale up and fade out
-- `animate-wiggle/10` - Side to side wiggle
-- `animate-float/30` - Gentle floating
+- `loop-fade/1000` - Opacity pulse
+- `loop-bounce/1000` - Bounce up and down
+- `loop-spin/1000` - Full rotation
+- `loop-ping/1000` - Scale up and fade out
+- `loop-wiggle/1000` - Side to side wiggle
+- `loop-float/1000` - Gentle floating
 
 #### Staggered Animations
 
@@ -313,15 +317,27 @@ Combine multiple animations with different timings:
 ```typescript
 render: ({ tw, title, subtitle }) => (
   <div style={tw('flex flex-col items-center justify-center w-full h-full')}>
-    {/* Title fades in first */}
-    <h1 style={tw('text-8xl font-bold ease-out animate-slide-up/0/0.3')}>
+    {/* Title slides in first */}
+    <h1 style={tw('text-8xl font-bold ease-out enter-slide-up/0/900')}>
       {title}
     </h1>
-    {/* Subtitle fades in after */}
-    <p style={tw('text-2xl mt-4 ease-out animate-slide-up/0.2/0.5')}>
+    {/* Subtitle slides in after */}
+    <p style={tw('text-2xl mt-4 ease-out enter-slide-up/600/1500')}>
       {subtitle}
     </p>
   </div>
+)
+```
+
+#### Combined Enter and Exit
+
+You can use both on the same element:
+
+```typescript
+render: ({ tw, title }) => (
+  <h1 style={tw('text-8xl font-bold enter-fade-in/0/500 exit-fade-out/2500/3000')}>
+    {title}
+  </h1>
 )
 ```
 

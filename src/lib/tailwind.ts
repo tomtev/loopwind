@@ -747,9 +747,12 @@ function parseClass(
 
   // Note: Gradient classes need to be processed together
   // We'll mark them for batch processing in the tw() function
-  const gradientMatch = className.match(/^bg-gradient-to-(t|b|l|r|tr|tl|br|bl)$/);
+  // Supports both Tailwind v3 (bg-gradient-to-*) and v4 (bg-linear-to-*) syntax
+  const gradientMatch = className.match(/^bg-(?:gradient|linear)-to-(t|b|l|r|tr|tl|br|bl)$/);
   if (gradientMatch) {
-    return { __gradientDirection: className };
+    // Normalize to bg-gradient-to-* format for the direction map
+    const normalizedClass = className.replace('bg-linear-to-', 'bg-gradient-to-');
+    return { __gradientDirection: normalizedClass };
   }
 
   const gradientStopMatch = className.match(/^(from|via|to)-([\w-]+)(?:\/(\d+))?$/);
@@ -814,190 +817,330 @@ const easingFunctions: Record<string, (t: number) => number> = {
 export interface AnimationContext {
   progress?: number;  // 0-1 progress through video
   frame?: number;     // Current frame number
+  totalFrames?: number; // Total frames in video
+  durationMs?: number;  // Total duration in milliseconds
+}
+
+/**
+ * Parse a time value that can be:
+ * - Plain number: 500 (milliseconds)
+ * - Bracketed ms: [500ms]
+ * - Bracketed seconds: [0.5s]
+ * Returns milliseconds
+ */
+function parseTimeValue(value: string): number {
+  // Check for bracketed format
+  if (value.startsWith('[') && value.endsWith(']')) {
+    const inner = value.slice(1, -1);
+    if (inner.endsWith('ms')) {
+      return parseFloat(inner.slice(0, -2));
+    } else if (inner.endsWith('s')) {
+      return parseFloat(inner.slice(0, -1)) * 1000;
+    }
+    // Fall back to treating it as ms
+    return parseFloat(inner);
+  }
+  // Plain number = milliseconds
+  return parseFloat(value);
 }
 
 /**
  * Parse animation classes and return computed styles
  * Supports:
- * - Transition animations: animate-fade-in/0/1, animate-slide-left/0.2/0.8
- * - Loop animations: animate-pulse/10, animate-bounce/20
+ * - Enter animations: enter-fade-in/0/500 (start 0ms, duration 500ms)
+ * - Exit animations: exit-fade-out/2500/500 (start 2500ms, duration 500ms)
+ * - Loop animations: loop-fade/500 (loop every 500ms)
+ * - Bracketed values: enter-fade-in/[0.6s]/[1.5s]
  */
 function parseAnimationClass(
   className: string,
   context: AnimationContext,
   easing: string
 ): { opacity?: number; transform?: string; transformOrigin?: string } | null {
-  const { progress = 0, frame = 0 } = context;
+  const { frame = 0, totalFrames = 100, durationMs = 3000 } = context;
   const easeFn = easingFunctions[easing] || easingFunctions['ease-out'];
 
-  // Match transition animations: animate-{type}/start/end
-  // e.g., animate-fade-in/0/1, animate-slide-left/0.2/0.8
-  const transitionMatch = className.match(/^animate-([\w-]+)\/(\d*\.?\d+)\/(\d*\.?\d+)$/);
-  if (transitionMatch) {
-    const [, type, startStr, endStr] = transitionMatch;
-    const start = parseFloat(startStr);
-    const end = parseFloat(endStr);
+  // Convert current frame to milliseconds
+  const currentMs = (frame / totalFrames) * durationMs;
+
+  // Match enter animations: enter-{type} or enter-{type}/{start}/{duration}
+  // Supports both plain numbers and bracketed values like [0.6s]
+  const enterMatch = className.match(/^enter-([\w-]+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
+  if (enterMatch) {
+    const [, type, startStr, durationStr] = enterMatch;
+    const startMs = startStr ? parseTimeValue(startStr) : 0;
+    const animDurationMs = durationStr ? parseTimeValue(durationStr) : durationMs;
+    const endMs = startMs + animDurationMs;
 
     // Calculate local progress within this animation's window
     let localProgress = 0;
-    if (progress <= start) {
+    if (currentMs <= startMs) {
       localProgress = 0;
-    } else if (progress >= end) {
+    } else if (currentMs >= endMs) {
       localProgress = 1;
     } else {
-      localProgress = (progress - start) / (end - start);
+      localProgress = (currentMs - startMs) / animDurationMs;
     }
 
     // Apply easing
     const easedProgress = easeFn(localProgress);
 
     // Generate styles based on animation type
-    switch (type) {
-      case 'fade-in':
-        return { opacity: easedProgress };
-      case 'fade-out':
-        return { opacity: 1 - easedProgress };
-
-      case 'slide-left':
-        return { transform: `translateX(${(1 - easedProgress) * -100}px)`, opacity: easedProgress };
-      case 'slide-right':
-        return { transform: `translateX(${(1 - easedProgress) * 100}px)`, opacity: easedProgress };
-      case 'slide-up':
-        return { transform: `translateY(${(1 - easedProgress) * 100}px)`, opacity: easedProgress };
-      case 'slide-down':
-        return { transform: `translateY(${(1 - easedProgress) * -100}px)`, opacity: easedProgress };
-
-      case 'scale-in':
-        return { transform: `scale(${0.5 + easedProgress * 0.5})`, opacity: easedProgress };
-      case 'scale-out':
-        return { transform: `scale(${1 + easedProgress * 0.5})`, opacity: 1 - easedProgress };
-
-      case 'rotate-in':
-        return { transform: `rotate(${(1 - easedProgress) * -180}deg)`, opacity: easedProgress };
-      case 'rotate-out':
-        return { transform: `rotate(${easedProgress * 180}deg)`, opacity: 1 - easedProgress };
-
-      // Compound fade + direction animations (more intuitive naming)
-      case 'fade-in-up':
-        return { transform: `translateY(${(1 - easedProgress) * 30}px)`, opacity: easedProgress };
-      case 'fade-in-down':
-        return { transform: `translateY(${(1 - easedProgress) * -30}px)`, opacity: easedProgress };
-      case 'fade-in-left':
-        return { transform: `translateX(${(1 - easedProgress) * -30}px)`, opacity: easedProgress };
-      case 'fade-in-right':
-        return { transform: `translateX(${(1 - easedProgress) * 30}px)`, opacity: easedProgress };
-
-      case 'fade-out-up':
-        return { transform: `translateY(${easedProgress * -30}px)`, opacity: 1 - easedProgress };
-      case 'fade-out-down':
-        return { transform: `translateY(${easedProgress * 30}px)`, opacity: 1 - easedProgress };
-      case 'fade-out-left':
-        return { transform: `translateX(${easedProgress * -30}px)`, opacity: 1 - easedProgress };
-      case 'fade-out-right':
-        return { transform: `translateX(${easedProgress * 30}px)`, opacity: 1 - easedProgress };
-
-      // Bounce entrance animations - using smooth sine-based bounce
-      case 'bounce-in': {
-        // Scale from 0 to 1 with overshoot
-        const bounce = easedProgress < 0.7
-          ? easedProgress / 0.7 * 1.1
-          : 1.1 - Math.sin((easedProgress - 0.7) / 0.3 * Math.PI / 2) * 0.1;
-        return { transform: `scale(${bounce})`, opacity: Math.min(1, easedProgress * 2) };
-      }
-      case 'bounce-in-up': {
-        // Start from below (50px), overshoot above (-8px), settle at 0
-        const bounceY = easedProgress < 0.7
-          ? (1 - easedProgress / 0.7) * 50 - (easedProgress / 0.7) * 8
-          : -8 + (easedProgress - 0.7) / 0.3 * 8;
-        return { transform: `translateY(${bounceY}px)`, opacity: Math.min(1, easedProgress * 2) };
-      }
-      case 'bounce-in-down': {
-        // Start from above (-50px), overshoot below (8px), settle at 0
-        const bounceY = easedProgress < 0.7
-          ? (1 - easedProgress / 0.7) * -50 + (easedProgress / 0.7) * 8
-          : 8 - (easedProgress - 0.7) / 0.3 * 8;
-        return { transform: `translateY(${bounceY}px)`, opacity: Math.min(1, easedProgress * 2) };
-      }
-      case 'bounce-in-left': {
-        // Start from left (-50px), overshoot right (8px), settle at 0
-        const bounceX = easedProgress < 0.7
-          ? (1 - easedProgress / 0.7) * -50 + (easedProgress / 0.7) * 8
-          : 8 - (easedProgress - 0.7) / 0.3 * 8;
-        return { transform: `translateX(${bounceX}px)`, opacity: Math.min(1, easedProgress * 2) };
-      }
-      case 'bounce-in-right': {
-        // Start from right (50px), overshoot left (-8px), settle at 0
-        const bounceX = easedProgress < 0.7
-          ? (1 - easedProgress / 0.7) * 50 - (easedProgress / 0.7) * 8
-          : -8 + (easedProgress - 0.7) / 0.3 * 8;
-        return { transform: `translateX(${bounceX}px)`, opacity: Math.min(1, easedProgress * 2) };
-      }
-
-      // Zoom animations
-      case 'zoom-in':
-        return { transform: `scale(${easedProgress})`, opacity: easedProgress };
-      case 'zoom-out':
-        return { transform: `scale(${2 - easedProgress})`, opacity: 1 - easedProgress };
-
-      // Flip animations
-      case 'flip-in-x':
-        return { transform: `perspective(400px) rotateX(${(1 - easedProgress) * 90}deg)`, opacity: easedProgress };
-      case 'flip-in-y':
-        return { transform: `perspective(400px) rotateY(${(1 - easedProgress) * 90}deg)`, opacity: easedProgress };
-
-      default:
-        return null;
-    }
+    return getEnterAnimationStyles(type, easedProgress);
   }
 
-  // Match loop animations: animate-{type}/{frameLength}
-  // e.g., animate-pulse/10, animate-bounce/20
-  const loopMatch = className.match(/^animate-([\w-]+)\/(\d+)$/);
+  // Match exit animations: exit-{type} or exit-{type}/{start}/{duration}
+  const exitMatch = className.match(/^exit-([\w-]+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
+  if (exitMatch) {
+    const [, type, startStr, durationStr] = exitMatch;
+    const startMs = startStr ? parseTimeValue(startStr) : 0;
+    const animDurationMs = durationStr ? parseTimeValue(durationStr) : durationMs;
+    const endMs = startMs + animDurationMs;
+
+    // Calculate local progress within this animation's window
+    let localProgress = 0;
+    if (currentMs <= startMs) {
+      localProgress = 0;
+    } else if (currentMs >= endMs) {
+      localProgress = 1;
+    } else {
+      localProgress = (currentMs - startMs) / animDurationMs;
+    }
+
+    // Apply easing
+    const easedProgress = easeFn(localProgress);
+
+    // Generate styles based on animation type
+    return getExitAnimationStyles(type, easedProgress);
+  }
+
+  // Match loop animations: loop-{type} or loop-{type}/{loopDuration}
+  const loopMatch = className.match(/^loop-([\w-]+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
   if (loopMatch) {
-    const [, type, frameLengthStr] = loopMatch;
-    const frameLength = parseInt(frameLengthStr);
+    const [, type, loopDurationStr] = loopMatch;
+    const loopDurationMs = loopDurationStr ? parseTimeValue(loopDurationStr) : 1000;
 
     // Calculate position within loop (0-1)
-    const loopProgress = (frame % frameLength) / frameLength;
+    const loopProgress = (currentMs % loopDurationMs) / loopDurationMs;
 
-    switch (type) {
-      case 'pulse':
-        // Sine wave for smooth pulsing (0.5 to 1 to 0.5)
-        const pulseValue = 0.5 + Math.sin(loopProgress * Math.PI * 2) * 0.5;
-        return { opacity: pulseValue };
-
-      case 'bounce':
-        // Bounce effect using absolute sine
-        const bounceY = Math.abs(Math.sin(loopProgress * Math.PI)) * -20;
-        return { transform: `translateY(${bounceY}px)` };
-
-      case 'spin':
-        // Full rotation
-        const spinAngle = loopProgress * 360;
-        return { transform: `rotate(${spinAngle}deg)` };
-
-      case 'ping':
-        // Scale up and fade out, then reset
-        const pingScale = 1 + loopProgress;
-        const pingOpacity = 1 - loopProgress;
-        return { transform: `scale(${pingScale})`, opacity: pingOpacity };
-
-      case 'wiggle':
-        // Side to side wiggle
-        const wiggleX = Math.sin(loopProgress * Math.PI * 4) * 5;
-        return { transform: `translateX(${wiggleX}px)` };
-
-      case 'float':
-        // Gentle up and down floating
-        const floatY = Math.sin(loopProgress * Math.PI * 2) * 10;
-        return { transform: `translateY(${floatY}px)` };
-
-      default:
-        return null;
-    }
+    return getLoopAnimationStyles(type, loopProgress);
   }
 
   return null;
+}
+
+/**
+ * Get styles for enter animations
+ */
+function getEnterAnimationStyles(
+  type: string,
+  easedProgress: number
+): { opacity?: number; transform?: string; transformOrigin?: string } | null {
+  switch (type) {
+    case 'fade-in':
+      return { opacity: easedProgress };
+
+    case 'slide-up':
+      return { transform: `translateY(${(1 - easedProgress) * 100}px)`, opacity: easedProgress };
+    case 'slide-down':
+      return { transform: `translateY(${(1 - easedProgress) * -100}px)`, opacity: easedProgress };
+    case 'slide-left':
+      return { transform: `translateX(${(1 - easedProgress) * -100}px)`, opacity: easedProgress };
+    case 'slide-right':
+      return { transform: `translateX(${(1 - easedProgress) * 100}px)`, opacity: easedProgress };
+
+    case 'fade-in-up':
+      return { transform: `translateY(${(1 - easedProgress) * 30}px)`, opacity: easedProgress };
+    case 'fade-in-down':
+      return { transform: `translateY(${(1 - easedProgress) * -30}px)`, opacity: easedProgress };
+    case 'fade-in-left':
+      return { transform: `translateX(${(1 - easedProgress) * -30}px)`, opacity: easedProgress };
+    case 'fade-in-right':
+      return { transform: `translateX(${(1 - easedProgress) * 30}px)`, opacity: easedProgress };
+
+    case 'scale-in':
+      return { transform: `scale(${0.5 + easedProgress * 0.5})`, opacity: easedProgress };
+
+    case 'zoom-in':
+      return { transform: `scale(${easedProgress})`, opacity: easedProgress };
+
+    case 'rotate-in':
+      return { transform: `rotate(${(1 - easedProgress) * -180}deg)`, opacity: easedProgress };
+
+    case 'flip-in-x':
+      return { transform: `perspective(400px) rotateX(${(1 - easedProgress) * 90}deg)`, opacity: easedProgress };
+    case 'flip-in-y':
+      return { transform: `perspective(400px) rotateY(${(1 - easedProgress) * 90}deg)`, opacity: easedProgress };
+
+    // Bounce entrance animations
+    case 'bounce-in': {
+      const bounce = easedProgress < 0.7
+        ? easedProgress / 0.7 * 1.1
+        : 1.1 - Math.sin((easedProgress - 0.7) / 0.3 * Math.PI / 2) * 0.1;
+      return { transform: `scale(${bounce})`, opacity: Math.min(1, easedProgress * 2) };
+    }
+    case 'bounce-in-up': {
+      const bounceY = easedProgress < 0.7
+        ? (1 - easedProgress / 0.7) * 50 - (easedProgress / 0.7) * 8
+        : -8 + (easedProgress - 0.7) / 0.3 * 8;
+      return { transform: `translateY(${bounceY}px)`, opacity: Math.min(1, easedProgress * 2) };
+    }
+    case 'bounce-in-down': {
+      const bounceY = easedProgress < 0.7
+        ? (1 - easedProgress / 0.7) * -50 + (easedProgress / 0.7) * 8
+        : 8 - (easedProgress - 0.7) / 0.3 * 8;
+      return { transform: `translateY(${bounceY}px)`, opacity: Math.min(1, easedProgress * 2) };
+    }
+    case 'bounce-in-left': {
+      const bounceX = easedProgress < 0.7
+        ? (1 - easedProgress / 0.7) * -50 + (easedProgress / 0.7) * 8
+        : 8 - (easedProgress - 0.7) / 0.3 * 8;
+      return { transform: `translateX(${bounceX}px)`, opacity: Math.min(1, easedProgress * 2) };
+    }
+    case 'bounce-in-right': {
+      const bounceX = easedProgress < 0.7
+        ? (1 - easedProgress / 0.7) * 50 - (easedProgress / 0.7) * 8
+        : -8 + (easedProgress - 0.7) / 0.3 * 8;
+      return { transform: `translateX(${bounceX}px)`, opacity: Math.min(1, easedProgress * 2) };
+    }
+
+    default:
+      return null;
+  }
+}
+
+/**
+ * Get styles for exit animations
+ */
+function getExitAnimationStyles(
+  type: string,
+  easedProgress: number
+): { opacity?: number; transform?: string; transformOrigin?: string } | null {
+  switch (type) {
+    case 'fade-out':
+      return { opacity: 1 - easedProgress };
+
+    case 'slide-up':
+      return { transform: `translateY(${easedProgress * -100}px)`, opacity: 1 - easedProgress };
+    case 'slide-down':
+      return { transform: `translateY(${easedProgress * 100}px)`, opacity: 1 - easedProgress };
+    case 'slide-left':
+      return { transform: `translateX(${easedProgress * -100}px)`, opacity: 1 - easedProgress };
+    case 'slide-right':
+      return { transform: `translateX(${easedProgress * 100}px)`, opacity: 1 - easedProgress };
+
+    case 'fade-out-up':
+      return { transform: `translateY(${easedProgress * -30}px)`, opacity: 1 - easedProgress };
+    case 'fade-out-down':
+      return { transform: `translateY(${easedProgress * 30}px)`, opacity: 1 - easedProgress };
+    case 'fade-out-left':
+      return { transform: `translateX(${easedProgress * -30}px)`, opacity: 1 - easedProgress };
+    case 'fade-out-right':
+      return { transform: `translateX(${easedProgress * 30}px)`, opacity: 1 - easedProgress };
+
+    case 'scale-out':
+      return { transform: `scale(${1 + easedProgress * 0.5})`, opacity: 1 - easedProgress };
+
+    case 'zoom-out':
+      return { transform: `scale(${1 + easedProgress})`, opacity: 1 - easedProgress };
+
+    case 'rotate-out':
+      return { transform: `rotate(${easedProgress * 180}deg)`, opacity: 1 - easedProgress };
+
+    case 'flip-out-x':
+      return { transform: `perspective(400px) rotateX(${easedProgress * 90}deg)`, opacity: 1 - easedProgress };
+    case 'flip-out-y':
+      return { transform: `perspective(400px) rotateY(${easedProgress * 90}deg)`, opacity: 1 - easedProgress };
+
+    // Bounce exit animations
+    case 'bounce-out': {
+      const bounce = easedProgress < 0.3
+        ? 1 + easedProgress / 0.3 * 0.1
+        : 1.1 - (easedProgress - 0.3) / 0.7 * 1.1;
+      return { transform: `scale(${bounce})`, opacity: Math.max(0, 1 - easedProgress * 1.5) };
+    }
+    case 'bounce-out-up': {
+      const bounceY = easedProgress < 0.3
+        ? (easedProgress / 0.3) * 8
+        : 8 - (easedProgress - 0.3) / 0.7 * 58;
+      return { transform: `translateY(${bounceY}px)`, opacity: Math.max(0, 1 - easedProgress * 1.5) };
+    }
+    case 'bounce-out-down': {
+      const bounceY = easedProgress < 0.3
+        ? (easedProgress / 0.3) * -8
+        : -8 + (easedProgress - 0.3) / 0.7 * 58;
+      return { transform: `translateY(${bounceY}px)`, opacity: Math.max(0, 1 - easedProgress * 1.5) };
+    }
+    case 'bounce-out-left': {
+      const bounceX = easedProgress < 0.3
+        ? (easedProgress / 0.3) * 8
+        : 8 - (easedProgress - 0.3) / 0.7 * 58;
+      return { transform: `translateX(${bounceX}px)`, opacity: Math.max(0, 1 - easedProgress * 1.5) };
+    }
+    case 'bounce-out-right': {
+      const bounceX = easedProgress < 0.3
+        ? (easedProgress / 0.3) * -8
+        : -8 + (easedProgress - 0.3) / 0.7 * 58;
+      return { transform: `translateX(${bounceX}px)`, opacity: Math.max(0, 1 - easedProgress * 1.5) };
+    }
+
+    default:
+      return null;
+  }
+}
+
+/**
+ * Get styles for loop animations
+ */
+function getLoopAnimationStyles(
+  type: string,
+  loopProgress: number
+): { opacity?: number; transform?: string; transformOrigin?: string } | null {
+  switch (type) {
+    case 'fade':
+      // Sine wave for smooth pulsing (0.5 to 1 to 0.5)
+      const pulseValue = 0.5 + Math.sin(loopProgress * Math.PI * 2) * 0.5;
+      return { opacity: pulseValue };
+
+    case 'bounce':
+      // Bounce effect using absolute sine
+      const bounceY = Math.abs(Math.sin(loopProgress * Math.PI)) * -20;
+      return { transform: `translateY(${bounceY}px)` };
+
+    case 'spin':
+      // Full rotation
+      const spinAngle = loopProgress * 360;
+      return { transform: `rotate(${spinAngle}deg)` };
+
+    case 'ping':
+      // Scale up and fade out, then reset
+      const pingScale = 1 + loopProgress;
+      const pingOpacity = 1 - loopProgress;
+      return { transform: `scale(${pingScale})`, opacity: pingOpacity };
+
+    case 'wiggle':
+      // Side to side wiggle
+      const wiggleX = Math.sin(loopProgress * Math.PI * 4) * 5;
+      return { transform: `translateX(${wiggleX}px)` };
+
+    case 'float':
+      // Gentle up and down floating
+      const floatY = Math.sin(loopProgress * Math.PI * 2) * 10;
+      return { transform: `translateY(${floatY}px)` };
+
+    case 'pulse':
+      // Scale pulse
+      const pulseScale = 1 + Math.sin(loopProgress * Math.PI * 2) * 0.05;
+      return { transform: `scale(${pulseScale})` };
+
+    case 'shake':
+      // Shake side to side
+      const shakeX = Math.sin(loopProgress * Math.PI * 8) * 3;
+      return { transform: `translateX(${shakeX}px)` };
+
+    default:
+      return null;
+  }
 }
 
 export function tw(
@@ -1012,6 +1155,7 @@ export function tw(
   let transforms: string[] = [];
   let filters: string[] = [];
   let opacityModifiers: any = {};
+  let animationOpacities: number[] = [];  // Collect animation opacities to multiply
   let animationEasing = 'ease-out';  // Default easing
 
   for (const className of classArray) {
@@ -1025,7 +1169,7 @@ export function tw(
     const animationResult = parseAnimationClass(className, animationContext, animationEasing);
     if (animationResult) {
       if (animationResult.opacity !== undefined) {
-        styles.opacity = animationResult.opacity;
+        animationOpacities.push(animationResult.opacity);
       }
       if (animationResult.transform) {
         transforms.push(animationResult.transform);
@@ -1097,6 +1241,11 @@ export function tw(
   // Combine multiple filters
   if (filters.length > 0) {
     styles.filter = filters.join(' ');
+  }
+
+  // Combine multiple animation opacities (multiply them together)
+  if (animationOpacities.length > 0) {
+    styles.opacity = animationOpacities.reduce((acc, val) => acc * val, 1);
   }
 
   // Apply opacity modifiers
