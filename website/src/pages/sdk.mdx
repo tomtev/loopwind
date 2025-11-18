@@ -233,16 +233,41 @@ render: ({ tw, title }) => (
 ```
 
 **Available transition animations:**
+
+*Fade:*
 - `animate-fade-in/0/1` - Fade in
 - `animate-fade-out/0/1` - Fade out
-- `animate-slide-left/0/1` - Slide in from left
-- `animate-slide-right/0/1` - Slide in from right
-- `animate-slide-up/0/1` - Slide in from bottom
-- `animate-slide-down/0/1` - Slide in from top
+- `animate-fade-in-up/0/1` - Fade in + slide up
+- `animate-fade-in-down/0/1` - Fade in + slide down
+- `animate-fade-in-left/0/1` - Fade in + slide from left
+- `animate-fade-in-right/0/1` - Fade in + slide from right
+- `animate-fade-out-up/0/1` - Fade out + slide up
+- `animate-fade-out-down/0/1` - Fade out + slide down
+
+*Slide:*
+- `animate-slide-left/0/1` - Slide in from left (100px)
+- `animate-slide-right/0/1` - Slide in from right (100px)
+- `animate-slide-up/0/1` - Slide in from bottom (100px)
+- `animate-slide-down/0/1` - Slide in from top (100px)
+
+*Bounce:*
+- `animate-bounce-in/0/1` - Bounce in with scale overshoot
+- `animate-bounce-in-up/0/1` - Bounce in from below
+- `animate-bounce-in-down/0/1` - Bounce in from above
+- `animate-bounce-in-left/0/1` - Bounce in from left
+- `animate-bounce-in-right/0/1` - Bounce in from right
+
+*Scale & Zoom:*
 - `animate-scale-in/0/1` - Scale up from 50%
 - `animate-scale-out/0/1` - Scale up and fade out
-- `animate-rotate-in/0/1` - Rotate in
-- `animate-rotate-out/0/1` - Rotate out
+- `animate-zoom-in/0/1` - Zoom in from 0%
+- `animate-zoom-out/0/1` - Zoom out to 200%
+
+*Rotate & Flip:*
+- `animate-rotate-in/0/1` - Rotate in (180°)
+- `animate-rotate-out/0/1` - Rotate out (180°)
+- `animate-flip-in-x/0/1` - Flip in horizontally
+- `animate-flip-in-y/0/1` - Flip in vertically
 
 **Easing modifiers:**
 ```typescript

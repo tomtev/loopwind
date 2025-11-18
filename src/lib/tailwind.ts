@@ -874,6 +874,70 @@ function parseAnimationClass(
       case 'rotate-out':
         return { transform: `rotate(${easedProgress * 180}deg)`, opacity: 1 - easedProgress };
 
+      // Compound fade + direction animations (more intuitive naming)
+      case 'fade-in-up':
+        return { transform: `translateY(${(1 - easedProgress) * 30}px)`, opacity: easedProgress };
+      case 'fade-in-down':
+        return { transform: `translateY(${(1 - easedProgress) * -30}px)`, opacity: easedProgress };
+      case 'fade-in-left':
+        return { transform: `translateX(${(1 - easedProgress) * -30}px)`, opacity: easedProgress };
+      case 'fade-in-right':
+        return { transform: `translateX(${(1 - easedProgress) * 30}px)`, opacity: easedProgress };
+
+      case 'fade-out-up':
+        return { transform: `translateY(${easedProgress * -30}px)`, opacity: 1 - easedProgress };
+      case 'fade-out-down':
+        return { transform: `translateY(${easedProgress * 30}px)`, opacity: 1 - easedProgress };
+      case 'fade-out-left':
+        return { transform: `translateX(${easedProgress * -30}px)`, opacity: 1 - easedProgress };
+      case 'fade-out-right':
+        return { transform: `translateX(${easedProgress * 30}px)`, opacity: 1 - easedProgress };
+
+      // Bounce entrance animations
+      case 'bounce-in': {
+        // Overshoot then settle
+        const bounce = easedProgress < 0.6
+          ? easedProgress / 0.6 * 1.2
+          : 1.2 - (easedProgress - 0.6) / 0.4 * 0.2;
+        return { transform: `scale(${bounce})`, opacity: Math.min(1, easedProgress * 2) };
+      }
+      case 'bounce-in-up': {
+        const bounceY = easedProgress < 0.6
+          ? (1 - easedProgress / 0.6) * 50
+          : -(easedProgress - 0.6) / 0.4 * 10 + 10;
+        return { transform: `translateY(${bounceY}px)`, opacity: Math.min(1, easedProgress * 2) };
+      }
+      case 'bounce-in-down': {
+        const bounceY = easedProgress < 0.6
+          ? (1 - easedProgress / 0.6) * -50
+          : (easedProgress - 0.6) / 0.4 * 10 - 10;
+        return { transform: `translateY(${bounceY}px)`, opacity: Math.min(1, easedProgress * 2) };
+      }
+      case 'bounce-in-left': {
+        const bounceX = easedProgress < 0.6
+          ? (1 - easedProgress / 0.6) * -50
+          : (easedProgress - 0.6) / 0.4 * 10 - 10;
+        return { transform: `translateX(${bounceX}px)`, opacity: Math.min(1, easedProgress * 2) };
+      }
+      case 'bounce-in-right': {
+        const bounceX = easedProgress < 0.6
+          ? (1 - easedProgress / 0.6) * 50
+          : -(easedProgress - 0.6) / 0.4 * 10 + 10;
+        return { transform: `translateX(${bounceX}px)`, opacity: Math.min(1, easedProgress * 2) };
+      }
+
+      // Zoom animations
+      case 'zoom-in':
+        return { transform: `scale(${easedProgress})`, opacity: easedProgress };
+      case 'zoom-out':
+        return { transform: `scale(${2 - easedProgress})`, opacity: 1 - easedProgress };
+
+      // Flip animations
+      case 'flip-in-x':
+        return { transform: `perspective(400px) rotateX(${(1 - easedProgress) * 90}deg)`, opacity: easedProgress };
+      case 'flip-in-y':
+        return { transform: `perspective(400px) rotateY(${(1 - easedProgress) * 90}deg)`, opacity: easedProgress };
+
       default:
         return null;
     }
