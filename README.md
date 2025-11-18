@@ -749,24 +749,16 @@ export const meta = {
   }
 };
 
-export default function Template({ title, subtitle, frame, progress, tw, qr, template }) {
-  const opacity = Math.min(1, progress * 2);
-  const translateY = 20 - (progress * 20);
-
+export default function Template({ title, subtitle, tw }) {
   return (
     <div style={tw('w-full h-full flex flex-col justify-center items-center bg-background p-20')}>
       <div style={tw('bg-card border rounded-xl p-16 flex flex-col')}>
-        <h1
-          style={{
-            ...tw('text-9xl font-bold text-foreground'),
-            opacity,
-            transform: `translateY(${translateY}px)`
-          }}
-        >
+        {/* Bounce in from below: starts at 0ms, lasts 600ms */}
+        <h1 style={tw('text-9xl font-bold text-foreground ease-out enter-bounce-in-up/0/600')}>
           {title}
         </h1>
         {subtitle && (
-          <p style={tw('text-5xl text-muted-foreground/75 mt-6')}>
+          <p style={tw('text-5xl text-muted-foreground/75 mt-6 ease-out enter-fade-in-up/300/600')}>
             {subtitle}
           </p>
         )}
@@ -775,6 +767,82 @@ export default function Template({ title, subtitle, frame, progress, tw, qr, tem
   );
 }
 ```
+
+## Animation Classes (Video Only)
+
+Tailwind-style animation classes for video templates. No manual `progress` or `frame` calculations needed!
+
+### Format
+
+```
+enter-{animation}/{startMs}/{durationMs}
+exit-{animation}/{startMs}/{durationMs}
+loop-{animation}/{durationMs}
+```
+
+- **startMs** - when animation begins (milliseconds)
+- **durationMs** - how long it lasts (milliseconds)
+
+### Enter Animations
+
+```tsx
+// Fade in: starts at 0ms, lasts 500ms
+<h1 style={tw('enter-fade-in/0/500')}>Hello</h1>
+
+// Bounce in from below with easing
+<h1 style={tw('ease-out enter-bounce-in-up/0/600')}>Title</h1>
+
+// Staggered animations
+<h1 style={tw('ease-out enter-fade-in-up/0/400')}>First</h1>
+<p style={tw('ease-out enter-fade-in-up/200/400')}>Second</p>
+```
+
+**Available:** `fade-in`, `fade-in-up`, `fade-in-down`, `fade-in-left`, `fade-in-right`, `slide-up`, `slide-down`, `slide-left`, `slide-right`, `bounce-in`, `bounce-in-up`, `bounce-in-down`, `bounce-in-left`, `bounce-in-right`, `scale-in`, `zoom-in`, `rotate-in`, `flip-in-x`, `flip-in-y`
+
+### Exit Animations
+
+```tsx
+// Fade out: starts at 2500ms, lasts 500ms
+<h1 style={tw('exit-fade-out/2500/500')}>Goodbye</h1>
+
+// Combined enter and exit
+<h1 style={tw('enter-fade-in/0/500 exit-fade-out/2500/500')}>
+  Hello and Goodbye
+</h1>
+```
+
+### Loop Animations
+
+```tsx
+// Pulse opacity every 500ms
+<div style={tw('loop-fade/500')}>Pulsing</div>
+
+// Continuous rotation every 2000ms
+<div style={tw('loop-spin/2000')}>Spinning</div>
+```
+
+**Available:** `loop-fade`, `loop-bounce`, `loop-spin`, `loop-ping`, `loop-wiggle`, `loop-float`, `loop-pulse`, `loop-shake`
+
+### Easing Functions
+
+Add before animation class:
+
+```tsx
+<h1 style={tw('ease-out-cubic enter-bounce-in/0/500')}>Dramatic</h1>
+```
+
+**Available:** `linear`, `ease-in`, `ease-out`, `ease-in-out`, `ease-in-cubic`, `ease-out-cubic`, `ease-in-out-cubic`, `ease-in-quart`, `ease-out-quart`, `ease-in-out-quart`
+
+### Bracket Notation
+
+For CSS-like syntax:
+
+```tsx
+<h1 style={tw('enter-slide-up/[0.6s]/[1.5s]')}>Hello</h1>
+<h1 style={tw('enter-fade-in/[300ms]/[800ms]')}>World</h1>
+```
+
+See the [Animation Documentation](https://loopwind.dev/animation) for complete reference.
 
 ## Commands
 

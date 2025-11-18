@@ -128,6 +128,23 @@ loopwind init
 
 Creates `_loopwind/loopwind.json` configuration file.
 
+## Animation Classes (Video Only)
+
+Use Tailwind-style animation classes - no manual calculations needed:
+
+```tsx
+// Fade in: starts at 0ms, lasts 500ms
+<h1 style={tw('enter-fade-in/0/500')}>Hello</h1>
+
+// Loop: ping effect every 500ms
+<div style={tw('loop-ping/500')} />
+
+// Combined with easing
+<h1 style={tw('ease-out enter-bounce-in-up/0/600')}>Title</h1>
+```
+
+See [Animation](/animation) for the complete reference.
+
 ## Next Steps
 
 - [Learn about Templates](/templates)
