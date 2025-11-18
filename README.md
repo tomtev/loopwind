@@ -3,18 +3,15 @@
 > The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using React + Tailwind CSS + Satori.
 
 ## Features
-
-- 🎨 **shadcn/ui Design System**: Beautiful, semantic colors out of the box (`text-primary`, `bg-card`, etc.)
-- ✨ **Template-based**: Install design templates like you install UI components
-- 🖼️ **Serverless Image Rendering**: Pure JavaScript rendering with Satori - works on Vercel, Netlify, Cloudflare Workers
-- 🎬 **Serverless Video Rendering**: WASM-based MP4 encoding - 12x faster than traditional approaches
-- 🎨 **Tailwind CSS Support**: Style templates with Tailwind utility classes + opacity modifiers (`bg-primary/50`)
-- 📱 **Built-in Helpers**: QR codes, image embedding, video backgrounds, template composition
-- ✅ **Smart Validation**: Automatic prop and template validation with helpful error messages
-- 🚀 **Framework-agnostic**: Works with Node, Bun, Deno, Laravel, Python, and more
-- 🤖 **Agent-friendly**: Machine-readable metadata for LLMs
-- 📦 **Easy installation**: `npx loopwind add template-name`
-- 🌐 **Pure JavaScript/WASM**: No native dependencies, works everywhere
+- **Template-based**: Install templates and get full control over code.
+- **Serverless Video Rendering**: Extremely fast WASM-based MP4 encoding.
+- **Serverless Image Rendering**: Pure JavaScript rendering with Satori - works on Vercel, Netlify, Cloudflare Workers
+- **Tailwind CSS & shadcn/ui styling**: Style templates with Tailwind & shadcn/ui utility classes (`text-foreground bg-primary/50`)
+- **Animate with classes**: Tailwind-style animation classes for video templates. (enter-fade-in/0/500, exit-fade-out/2500/500, loop-ping/500)
+- **Built-in Helpers**: QR codes, image embedding, video backgrounds, template composition
+- **Agent-friendly**: Machine-readable metadata for LLMs
+- **Easy installation**: `npx loopwind add image-template`
+- **Pure JavaScript/WASM**: No native dependencies, works everywhere
 
 ## Quick Start
 
@@ -32,64 +29,14 @@ npx loopwind --help
 
 ### Install a Template
 
-Templates can be installed from multiple sources:
-
-#### 1. Official Registry (Coming Soon)
+#### 1. Officials
 
 ```bash
-loopwind add banner-hero
-loopwind add og-image --registry https://custom-registry.com/r
+loopwind add image-template
+loopwind add video-template
 ```
 
-#### 2. GitHub Repositories
-
-```bash
-# From a GitHub repo (looks for template.json in repo root)
-loopwind add github:username/repo
-
-# From a specific path in the repo
-loopwind add github:username/repo/templates/banner-hero
-
-# From an organization
-loopwind add github:myorg/design-templates/social-media/og-image
-```
-
-**How it works:**
-- Converts to raw GitHub URLs
-- Fetches `template.json` from the specified path
-- Downloads all referenced files
-- Uses `main` branch by default
-
-#### 3. Direct URLs
-
-```bash
-# Install from any publicly accessible URL
-loopwind add https://example.com/templates/my-template.json
-loopwind add https://cdn.example.com/templates/awesome-banner.json
-```
-
-**Requirements:**
-- URL must return JSON in the registry template format
-- Must be publicly accessible (no authentication)
-
-#### 4. Local Filesystem
-
-```bash
-# Relative path
-loopwind add ./my-templates/banner-hero
-loopwind add ../shared-templates/product-card
-
-# Absolute path
-loopwind add /Users/you/templates/social-card
-```
-
-**Use cases:**
-- Development and testing
-- Private templates
-- Shared team templates (monorepo)
-- Before publishing to registry
-
-Templates are installed to: `_loopwind/templates/<template>/` (customizable in `_loopwind/loopwind.json`)
+Templates are installed to: `_loopwind/templates/<template>/`.
 
 **Benefits:**
 - Templates are local to your project (like npm packages)
@@ -99,6 +46,32 @@ Templates are installed to: `_loopwind/templates/<template>/` (customizable in `
 - Works offline once installed
 
 See `REGISTRY_SETUP.md` to create your own registry.
+
+### Video Rendering
+
+```typescript
+import { defineTemplate, renderVideo } from 'loopwind/sdk';
+
+const introTemplate = defineTemplate({
+  name: 'intro-video',
+  type: 'video',
+  size: { width: 1920, height: 1080 },
+  video: { fps: 30, duration: 3 },
+  render: ({ tw, progress, title }) => {
+    const opacity = progress; // 0 to 1 animation
+
+    return (
+      <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
+        <h1 style={{ ...tw('text-8xl font-bold text-white'), opacity }}>
+          {title}
+        </h1>
+      </div>
+    );
+  },
+});
+
+const mp4 = await renderVideo(introTemplate, { title: 'Welcome!' });
+```
 
 ### Render an Image
 
@@ -203,32 +176,6 @@ export default async function handler(req, res) {
   res.setHeader('Content-Type', 'image/png');
   res.send(png);
 }
-```
-
-### Video Rendering
-
-```typescript
-import { defineTemplate, renderVideo } from 'loopwind/sdk';
-
-const introTemplate = defineTemplate({
-  name: 'intro-video',
-  type: 'video',
-  size: { width: 1920, height: 1080 },
-  video: { fps: 30, duration: 3 },
-  render: ({ tw, progress, title }) => {
-    const opacity = progress; // 0 to 1 animation
-
-    return (
-      <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
-        <h1 style={{ ...tw('text-8xl font-bold text-white'), opacity }}>
-          {title}
-        </h1>
-      </div>
-    );
-  },
-});
-
-const mp4 = await renderVideo(introTemplate, { title: 'Welcome!' });
 ```
 
 ### Key Features

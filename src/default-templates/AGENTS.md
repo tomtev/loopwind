@@ -12,7 +12,7 @@ Creates `loopwind.json` config file. Run this first in new projects.
 
 ### 2. Add Templates
 ```bash
-loopwind add <template>   # From registry ('image' or 'video' default)
+loopwind add <template>   # From registry ('image-template' or 'video-template' default)
 ```
 
 ### 3. List Installed Templates
@@ -24,14 +24,6 @@ loopwind list
 ```bash
 # With inline props (JSON string)
 loopwind render banner-hero '{"title":"Hello World"}'
-
-# With props file
-loopwind render banner-hero props.json
-
-# Specify output path and format
-loopwind render banner-hero props.json --out output.png --format png
-
-# Supported formats: png (default), svg, webp, jpg, jpeg
 ```
 
 ### 5. Render Videos
@@ -42,14 +34,6 @@ loopwind render my-video '{"title":"Video Title"}'
 # Render to GIF (great for emails, GitHub, Slack)
 loopwind render my-video '{"title":"Video Title"}' --format gif
 
-# With quality options
-loopwind render my-video props.json --crf 23
-
-# Export frames only
-loopwind render my-video props.json --frames-only
-
-# Keep frames after encoding
-loopwind render my-video props.json --keep-frames
 ```
 
 **Formats:** MP4 (default), GIF
@@ -63,11 +47,11 @@ loopwind validate [template]  # Validate one or all templates
 
 ```
 project/
-├── loopwind.json           # Config (colors, fonts, paths)
 └── _loopwind/
     ├── AGENTS.md       # This file
     ├── templates/      # Installed templates
     └── outputs/        # Generated files
+    └── loopwind.json           # Config (colors, fonts, paths)
 ```
 
 ## Template Types
@@ -78,7 +62,7 @@ project/
 export const meta = {
   name: "my-template",
   type: "image",
-  size: { width: 1200, height: 630 },
+  size: { width: 1200, height: 630, scale: 2 },
   props: { title: "string" }
 };
 
@@ -178,8 +162,7 @@ export default function Template({
 
 ## Animation Classes (Video Only)
 
-Tailwind-style animation classes for video templates. No manual `progress` calculations needed!
-
+Tailwind-style animation classes for video templates.
 ### Format
 
 ```
@@ -219,7 +202,7 @@ loop-{animation}/{durationMs}
 </h1>
 ```
 
-**Available:** Same as enter animations but with "out" suffix (e.g., `fade-out`, `bounce-out-up`)
+**Available:** Same as enter animations but with "out" suffix (e.g., `exit-fade-out`, `exit-bounce-out-up`)
 
 ### Loop Animations
 
