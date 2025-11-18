@@ -1,0 +1,52 @@
+---
+import { Code } from 'astro:components';
+
+interface Props {
+  code: string;
+  videoSrc: string;
+  title?: string;
+}
+
+const { code, videoSrc, title } = Astro.props;
+---
+
+<div class="code-video-demo not-prose my-8">
+  {title && (
+    <h3 class="text-xl font-semibold text-foreground mb-4">{title}</h3>
+  )}
+  
+  <div class="flex flex-col gap-6">
+    <!-- Code -->
+    <div>
+      <div class="text-xs text-muted-foreground mb-2 font-mono">Template Code</div>
+      <div class="overflow-hidden rounded-lg border border-border">
+        <Code code={code} lang="tsx" theme="github-dark" />
+      </div>
+    </div>
+    
+    <!-- Video Below -->
+    <div>
+      <div class="text-xs text-muted-foreground mb-2 font-mono">Live Preview</div>
+      <div class="relative bg-muted border border-border rounded-lg overflow-hidden aspect-video max-w-3xl">
+        <video 
+          src={videoSrc} 
+          autoplay 
+          loop 
+          muted 
+          playsinline
+          class="w-full h-full object-contain"
+        >
+          Your browser doesn't support video.
+        </video>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .code-video-demo {
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+  }
+</style>
+

@@ -4,32 +4,32 @@ title: loopwind - Documentation
 description: The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using React + Tailwind CSS + Satori.
 ---
 
-## Video Templates
+import CodeVideoDemo from '../components/CodeVideoDemo.astro';
 
-```tsx
-// Animated intro video
-export default function VideoIntro({ tw, progress, title }) {
-  // Fade in animation
-  const titleOpacity = progress < 0.3 ? progress / 0.3 : 1;
-
+export const videoCode = `export default function VideoIntro({ tw, title, subtitle }) {
   return (
-    <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700')}>
-      <h1
-        style={{
-          ...tw('text-8xl font-bold text-white'),
-          opacity: titleOpacity
-        }}
-      >
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 gap-4')}>
+      <h1 style={tw('text-8xl font-bold text-white ease-out animate-bounce-in/0/0.4')}>
         {title}
       </h1>
+      <p style={tw('text-2xl text-white/80 ease-out animate-fade-in-up/0.3/0.7')}>
+        {subtitle}
+      </p>
     </div>
   );
-}
-```
+}`;
+
+## Video Templates
+
+<CodeVideoDemo 
+  code={videoCode}
+  videoSrc="/demo-intro.mp4"
+  title="Animated Intro Example"
+/>
 
 **Render it:**
 ```bash
-loopwind render video-intro '{"title":"Welcome!"}' --out intro.mp4
+loopwind render video-intro '{"title":"Welcome!","subtitle":"Built with loopwind"}' --out intro.mp4
 ```
 
 **Output:** `_loopwind/outputs/intro.mp4` (1920×1080px, 3 seconds @ 30fps)
@@ -42,20 +42,20 @@ loopwind render video-intro '{"title":"Welcome!"}' --out intro.mp4
 // Social media card template
 export default function OGImage({ tw, image, title, description, logo }) {
   return (
-    <div style={tw('flex w-full h-full bg-white')}>
+    <div style={tw('flex w-full h-full bg-card')}>
       <div style={tw('flex-1 flex flex-col justify-between p-12')}>
         <img src={image(logo)} style={tw('h-12 w-auto')} />
 
         <div>
-          <h1 style={tw('text-5xl font-bold text-gray-900 mb-4')}>
+          <h1 style={tw('text-5xl font-bold text-card-foreground mb-4')}>
             {title}
           </h1>
-          <p style={tw('text-xl text-gray-600')}>
+          <p style={tw('text-xl text-muted-foreground')}>
             {description}
           </p>
         </div>
 
-        <p style={tw('text-gray-400')}>yoursite.com</p>
+        <p style={tw('text-muted-foreground/60')}>yoursite.com</p>
       </div>
 
       <div style={tw('flex-1')}>

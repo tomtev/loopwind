@@ -33,6 +33,26 @@ Preview the build:
 npm run preview
 ```
 
+## Generating Demo Videos
+
+The site includes live video examples. To generate the demo video:
+
+```bash
+# In the main loopwind directory
+loopwind render video-intro '{"title":"loopwind","subtitle":"Generate videos with React + Tailwind"}' --out website/public/demo-intro.mp4
+```
+
+Or create a template file and render it:
+
+```bash
+cd website
+loopwind init
+loopwind add video-intro  # or create a custom template
+loopwind render video-intro '{"title":"loopwind","subtitle":"Generate videos with React + Tailwind"}' --out public/demo-intro.mp4
+```
+
+The `CodeVideoDemo` component expects videos in `/public/demo-intro.mp4`.
+
 ## Deployment
 
 ### Netlify
@@ -87,26 +107,32 @@ All styles use Tailwind utility classes and the `@theme` directive for design to
 website/
 ├── src/
 │   ├── components/
-│   │   └── Hero.astro            # Hero component (optional)
+│   │   ├── Hero.astro            # Home page hero
+│   │   └── CodeVideoDemo.astro   # Code + video side-by-side
 │   ├── layouts/
-│   │   ├── BaseLayout.astro      # Base HTML
-│   │   └── DocsLayout.astro      # Docs with sidebar (+ hero)
+│   │   ├── BaseLayout.astro      # Base HTML with meta tags
+│   │   └── DocsLayout.astro      # Docs with sidebar
 │   ├── pages/
-│   │   ├── index.mdx           # Getting Started
-│   │   ├── templates.mdx       # Installing Templates
-│   │   ├── images.mdx          # Image Rendering
-│   │   ├── video.mdx           # Video Rendering
-│   │   ├── helpers.mdx         # QR & Composition
-│   │   ├── styling.mdx         # Tailwind & shadcn/ui
-│   │   ├── fonts.mdx           # Font Handling
-│   │   ├── agents.mdx          # AI Agents & Cursor
-│   │   └── llm.txt.ts          # Combined docs endpoint
+│   │   ├── index.mdx             # Getting Started
+│   │   ├── templates.mdx         # Installing Templates
+│   │   ├── images.mdx            # Image Rendering
+│   │   ├── video.mdx             # Video Rendering
+│   │   ├── animation.mdx         # Animation Classes
+│   │   ├── helpers.mdx           # QR & Composition
+│   │   ├── styling.mdx           # Tailwind & shadcn/ui
+│   │   ├── fonts.mdx             # Font Handling
+│   │   ├── agents.mdx            # AI Agents & Cursor
+│   │   ├── sdk.mdx               # Programmatic SDK
+│   │   └── llm.txt.ts            # Combined docs endpoint
 │   └── styles/
-│       └── global.css          # Tailwind 4 + design tokens
+│       └── global.css            # Tailwind 4 + design tokens
 ├── public/
-│   └── favicon.svg
-├── astro.config.mjs             # Includes @tailwindcss/vite
+│   ├── favicon.svg
+│   ├── demo-intro.mp4            # Generated demo video
+│   └── robots.txt
+├── scripts/
+│   └── generate-demo-video.mjs   # Script to generate demo
+├── astro.config.mjs               # Includes @tailwindcss/vite
 ├── package.json
 └── tsconfig.json
 ```
-

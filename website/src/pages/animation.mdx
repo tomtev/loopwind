@@ -368,27 +368,35 @@ export default function ExitAnimation({ tw, title }) {
 }
 ```
 
-## Manual Animation
+## Manual Animation with `progress` and `frame`
 
-For complete control, use `progress` and `frame` directly:
+For complete control beyond animation classes, use `progress` and `frame` directly.
+
+### Available Props
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `progress` | `number` | 0 to 1 through the video (0% to 100%) |
+| `frame` | `number` | Current frame number (0, 1, 2, ... totalFrames-1) |
+
+These are **only available in video templates**. Use them when animation classes aren't flexible enough.
+
+### Using `progress`
 
 ```tsx
-export default function CustomAnimation({ tw, progress, frame, title }) {
-  // Custom easing
-  const eased = progress * progress * (3 - 2 * progress); // smoothstep
-
-  // Custom properties
-  const opacity = eased;
-  const scale = 0.5 + eased * 0.5;
-  const hue = frame * 2; // Color cycling
+export default function ProgressAnimation({ tw, progress, title }) {
+  // Custom fade based on progress
+  const opacity = progress < 0.3 ? progress / 0.3 : 1;
+  
+  // Custom scale based on progress  
+  const scale = 0.8 + progress * 0.2; // 0.8 to 1.0
 
   return (
-    <div style={tw('flex items-center justify-center w-full h-full')}>
+    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
       <h1 style={{
-        ...tw('text-8xl font-bold'),
+        ...tw('text-8xl font-bold text-white'),
         opacity,
-        transform: `scale(${scale})`,
-        color: `hsl(${hue}, 70%, 60%)`
+        transform: `scale(${scale})`
       }}>
         {title}
       </h1>
@@ -397,12 +405,65 @@ export default function CustomAnimation({ tw, progress, frame, title }) {
 }
 ```
 
-### Available Context
+### Using `frame`
 
-| Prop | Type | Description |
-|------|------|-------------|
-| `progress` | `number` | 0 to 1 through the video |
-| `frame` | `number` | Current frame number (0, 1, 2, ...) |
+```tsx
+export default function FrameAnimation({ tw, frame, title }) {
+  // Color cycling using frame number
+  const hue = (frame * 5) % 360; // Cycle through colors
+  
+  // Pulsing based on frame
+  const fps = 30;
+  const pulse = Math.sin(frame / fps * Math.PI * 2) * 0.2 + 0.8; // 0.6 to 1.0
+
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
+      <h1 style={{
+        ...tw('text-8xl font-bold'),
+        color: `hsl(${hue}, 70%, 60%)`,
+        transform: `scale(${pulse})`
+      }}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+### Custom Easing
+
+```tsx
+export default function CustomEasing({ tw, progress, title }) {
+  // Smoothstep easing
+  const eased = progress * progress * (3 - 2 * progress);
+  
+  // Elastic easing
+  const elastic = Math.pow(2, -10 * progress) * Math.sin((progress - 0.075) * (2 * Math.PI) / 0.3) + 1;
+
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full')}>
+      <h1 style={{
+        ...tw('text-8xl font-bold'),
+        opacity: eased,
+        transform: `translateY(${(1 - elastic) * 100}px)`
+      }}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+### When to Use Manual Animation
+
+Use `progress`/`frame` instead of animation classes when you need:
+- **Custom easing functions** (elastic, spring, bounce with specific curves)
+- **Color cycling or gradients** based on time
+- **Mathematical animations** (sine waves, spirals, etc.)
+- **Complex multi-property animations** that need precise coordination
+- **Conditional logic** based on specific frame numbers
+
+For everything else, prefer animation classes - they're simpler and more maintainable.
 
 ## Performance Tips
 

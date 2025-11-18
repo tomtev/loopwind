@@ -100,7 +100,48 @@ export default function MyVideo({ progress }) {
 
 ## Animation Patterns
 
-### Fade In/Out
+### Pulse Animation
+
+```tsx
+export default function PulseVideo({ tw, title }) {
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
+      <h1 style={tw('text-8xl font-bold text-white animate-pulse')}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+### Spin Animation
+
+```tsx
+export default function SpinVideo({ tw, title }) {
+  return (
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-purple-600 to-pink-600 gap-8')}>
+      <div style={tw('w-32 h-32 border-8 border-white border-t-transparent rounded-full animate-spin')} />
+      <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
+    </div>
+  );
+}
+```
+
+### Bounce Animation
+
+```tsx
+export default function BounceVideo({ tw, title }) {
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-blue-600')}>
+      <h1 style={tw('text-8xl font-bold text-white animate-bounce')}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+### Fade with Progress
 
 ```tsx
 export default function FadeVideo({ progress, title, tw }) {
@@ -156,18 +197,76 @@ export default function ScaleVideo({ progress, tw }) {
 }
 ```
 
-### Rotation
+### Progress-Based Rotation
 
 ```tsx
 export default function RotateVideo({ progress, tw }) {
-  // Rotate 360 degrees
+  // Rotate 360 degrees based on progress
   const rotation = progress * 360;
   
   return (
-    <div style={{ 
-      ...tw('w-32 h-32 bg-blue-500 rounded-lg'),
-      transform: `rotate(${rotation}deg)`
-    }}>
+    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
+      <div style={{ 
+        ...tw('w-32 h-32 bg-blue-500 rounded-lg'),
+        transform: `rotate(${rotation}deg)`
+      }}>
+      </div>
+    </div>
+  );
+}
+```
+
+### Using Tailwind Animations
+
+Combine Tailwind's built-in animations with progress-based animations:
+
+```tsx
+export default function PulsingLogo({ tw, progress, image, logo }) {
+  // Fade in based on progress
+  const opacity = Math.min(progress / 0.3, 1);
+  
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
+      {/* Tailwind's animate-pulse + custom opacity */}
+      <div style={{ ...tw('animate-pulse'), opacity }}>
+        <img src={image(logo)} style={tw('w-64 h-64')} />
+      </div>
+    </div>
+  );
+}
+```
+
+**Available Tailwind animations:**
+- `animate-spin` - Continuous rotation
+- `animate-pulse` - Subtle fade in/out
+- `animate-bounce` - Bouncing motion
+- `animate-ping` - Ripple effect (great for badges)
+
+**Example with multiple animations:**
+
+```tsx
+export default function NotificationVideo({ tw, progress, title }) {
+  const slideX = -100 + (progress * 100); // Slide in from left
+  
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-purple-600 to-blue-600')}>
+      <div 
+        style={{
+          ...tw('flex items-center gap-4 bg-white rounded-2xl p-6 shadow-2xl'),
+          transform: `translateX(${slideX}%)`
+        }}
+      >
+        {/* Pinging indicator */}
+        <div style={tw('relative')}>
+          <div style={tw('w-3 h-3 bg-green-500 rounded-full animate-ping absolute')} />
+          <div style={tw('w-3 h-3 bg-green-500 rounded-full')} />
+        </div>
+        
+        <div>
+          <h2 style={tw('text-2xl font-bold text-gray-900')}>{title}</h2>
+          <p style={tw('text-gray-600')}>New notification</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -632,44 +731,41 @@ For long videos, consider rendering in segments.
 
 ## Common Video Templates
 
-### Social Media Intro
+### Loading Spinner
 
 ```tsx
-export default function SocialIntro({ tw, progress, brand, tagline }) {
-  const logoScale = progress < 0.4 ? progress / 0.4 : 1;
-  const taglineOpacity = progress > 0.5 ? (progress - 0.5) / 0.5 : 0;
+export default function LoadingVideo({ tw, progress, title }) {
+  // Show spinner for first 60%, then fade to title
+  const spinnerOpacity = progress < 0.6 ? 1 : (1 - (progress - 0.6) / 0.4);
+  const titleOpacity = progress > 0.6 ? (progress - 0.6) / 0.4 : 0;
   
   return (
-    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-pink-500 to-purple-600')}>
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gray-900')}>
+      {/* Tailwind's animate-spin */}
+      <div style={{ opacity: spinnerOpacity }}>
+        <div style={tw('w-32 h-32 border-8 border-blue-500 border-t-transparent rounded-full animate-spin')} />
+      </div>
+      
       <h1 
         style={{
-          ...tw('text-9xl font-black text-white mb-8'),
-          transform: `scale(${logoScale})`
+          ...tw('text-6xl font-bold text-white mt-12'),
+          opacity: titleOpacity
         }}
       >
-        {brand}
+        {title}
       </h1>
-      
-      <p 
-        style={{
-          ...tw('text-3xl text-white'),
-          opacity: taglineOpacity
-        }}
-      >
-        {tagline}
-      </p>
     </div>
   );
 }
 ```
 
-### Progress Bar Animation
+### Progress Bar with Pulse
 
 ```tsx
 export default function ProgressVideo({ tw, progress, title, subtitle }) {
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gray-900 p-12')}>
-      <h2 style={tw('text-5xl font-bold text-white mb-12')}>
+      <h2 style={tw('text-5xl font-bold text-white mb-12 animate-pulse')}>
         {title}
       </h2>
       
@@ -691,7 +787,7 @@ export default function ProgressVideo({ tw, progress, title, subtitle }) {
 }
 ```
 
-### Countdown Timer
+### Countdown Timer with Pulse
 
 ```tsx
 export default function CountdownVideo({ tw, frame, message }) {
@@ -700,7 +796,8 @@ export default function CountdownVideo({ tw, frame, message }) {
   
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-black')}>
-      <div style={tw('text-[200px] font-black text-white')}>
+      {/* Add pulse animation when counting down */}
+      <div style={tw('text-[200px] font-black text-white animate-pulse')}>
         {secondsRemaining}
       </div>
       <p style={tw('text-3xl text-gray-400 mt-8')}>
