@@ -16,6 +16,7 @@ interface RenderOptions {
   format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg' | 'mp4' | 'gif';
   framesOnly?: boolean;
   crf?: number;
+  debug?: boolean;
 }
 
 export async function renderCommand(
@@ -223,6 +224,7 @@ export async function renderCommand(
       props,
       outputPath,
       format: imageFormat,
+      debug: options.debug,
     });
 
     spinner.succeed(chalk.green(`Successfully rendered to ${chalk.bold(outputPath)}`));

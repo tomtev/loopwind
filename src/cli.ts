@@ -46,6 +46,7 @@ program
   .option('--format <format>', 'Output format (png, svg, webp, jpg, jpeg)', 'png')
   .option('--frames-only', 'Render video frames only (no encoding)')
   .option('--crf <number>', 'Video quality (0-51, lower = better quality)', '23')
+  .option('--debug', 'Enable Satori debug mode (shows element bounding boxes)')
   .addHelpText('after', `
 Examples:
   Images:

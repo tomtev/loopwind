@@ -47,6 +47,7 @@ interface PreviewOptions {
   port?: number;
   format?: 'svg' | 'png';
   open?: boolean;
+  debug?: boolean;
 }
 
 export const previewCommand = new Command('preview')
@@ -56,6 +57,7 @@ export const previewCommand = new Command('preview')
   .option('-p, --port <port>', 'Port to run the preview server on', '3000')
   .option('-f, --format <format>', 'Output format (svg or png)', 'png')
   .option('--no-open', 'Don\'t automatically open the browser')
+  .option('--debug', 'Enable Satori debug mode (shows element bounding boxes)')
   .addHelpText('after', `
 Examples:
   $ loopwind preview banner-hero
@@ -174,10 +176,10 @@ Examples:
           }
 
           if (format === 'svg') {
-            latestRender = await renderToSVG(templateName, props);
+            latestRender = await renderToSVG(templateName, props, { debug: options.debug });
           } else {
             // First render to SVG to validate it
-            const svg = await renderToSVG(templateName, props);
+            const svg = await renderToSVG(templateName, props, { debug: options.debug });
 
             // Validate SVG contains valid dimensions
             if (!svg.includes('width=') || !svg.includes('height=')) {
@@ -186,7 +188,7 @@ Examples:
 
             // Convert to PNG (this is where resvg can crash)
             const { renderToPNG } = await import('../lib/renderer.js');
-            latestRender = await renderToPNG(templateName, props);
+            latestRender = await renderToPNG(templateName, props, { debug: options.debug });
           }
 
           console.log(chalk.green('✓ Template rendered'));

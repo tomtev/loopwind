@@ -154,7 +154,8 @@ export async function loadTemplate(
  */
 export async function renderToSVG(
   templateName: string,
-  props: TemplateProps = {}
+  props: TemplateProps = {},
+  options: { debug?: boolean } = {}
 ): Promise<string> {
   // Load template and config
   const { module: template, templatePath: currentTemplatePath } = await loadTemplate(templateName);
@@ -396,6 +397,7 @@ export async function renderToSVG(
     fonts,
     graphemeImages: {},
     embedFont: true,
+    debug: options.debug || false,
     // Load Twemoji for emoji support (with caching for video performance)
     loadAdditionalAsset: async (code: string, segment: string) => {
       if (code === 'emoji') {
@@ -453,9 +455,9 @@ export async function renderToSVG(
 export async function renderToPNG(
   templateName: string,
   props: TemplateProps = {},
-  options: { scale?: number } = {}
+  options: { scale?: number; debug?: boolean } = {}
 ): Promise<Buffer> {
-  const svg = await renderToSVG(templateName, props);
+  const svg = await renderToSVG(templateName, props, { debug: options.debug });
   const meta = await loadTemplateMeta(templateName);
 
   // Get scale for high-resolution rendering
@@ -484,9 +486,9 @@ export async function renderToPNG(
 export async function renderToJPEG(
   templateName: string,
   props: TemplateProps = {},
-  options: { scale?: number; quality?: number } = {}
+  options: { scale?: number; quality?: number; debug?: boolean } = {}
 ): Promise<Buffer> {
-  const svg = await renderToSVG(templateName, props);
+  const svg = await renderToSVG(templateName, props, { debug: options.debug });
   const meta = await loadTemplateMeta(templateName);
 
   const scale = options.scale ?? meta.size.scale ?? 1; // Default 1x for JPEG (video use)
@@ -726,22 +728,23 @@ export interface RenderOptions {
   props?: TemplateProps;
   outputPath?: string;
   format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg';
+  debug?: boolean;
 }
 
 /**
  * Main render function
  */
 export async function render(options: RenderOptions): Promise<Buffer | string> {
-  const { templateName, props = {}, format = 'png' } = options;
+  const { templateName, props = {}, format = 'png', debug = false } = options;
 
   if (format === 'svg') {
-    const svg = await renderToSVG(templateName, props);
+    const svg = await renderToSVG(templateName, props, { debug });
     if (options.outputPath) {
       await saveToFile(svg, options.outputPath);
     }
     return svg;
   } else if (format === 'png') {
-    const png = await renderToPNG(templateName, props);
+    const png = await renderToPNG(templateName, props, { debug });
     if (options.outputPath) {
       await saveToFile(png, options.outputPath);
     }
@@ -753,7 +756,7 @@ export async function render(options: RenderOptions): Promise<Buffer | string> {
     }
     return webp;
   } else if (format === 'jpg' || format === 'jpeg') {
-    const jpeg = await renderToJPEG(templateName, props);
+    const jpeg = await renderToJPEG(templateName, props, { debug });
     if (options.outputPath) {
       await saveToFile(jpeg, options.outputPath);
     }
