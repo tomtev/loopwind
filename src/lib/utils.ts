@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import { accessSync } from 'fs';
 import path from 'path';
-import { TEMPLATES_DIR, OUTPUT_DIR, LOOPWIND_DIR } from './constants.js';
+import { TEMPLATES_DIR, OUTPUT_DIR, LOOPWIND_DIR, CWD } from './constants.js';
 import { getResolvedPaths } from './config.js';
 
 /**
@@ -59,8 +59,20 @@ export async function getInstalledTemplates(): Promise<string[]> {
 /**
  * Check if a template is installed
  * Checks for both folder-based and single-file templates
+ * Also supports direct file paths (e.g., template.tsx or custom/template.tsx)
  */
 export async function isTemplateInstalled(name: string): Promise<boolean> {
+  // Check if this is a direct file path (contains .tsx)
+  if (name.endsWith('.tsx')) {
+    const resolvedPath = path.isAbsolute(name) ? name : path.resolve(CWD, name);
+    try {
+      await fs.access(resolvedPath);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   const paths = await getResolvedPaths();
 
   // Check for folder-based template
@@ -117,6 +129,9 @@ export function getTemplatePath(name: string): string {
  * - './child' resolves relative to relativeTo directory
  * - '../sibling' resolves relative to relativeTo parent directory
  * - 'template-name' uses default template resolution
+ * Also supports direct file paths:
+ * - 'template.tsx' resolves relative to CWD
+ * - 'custom/template.tsx' resolves relative to CWD
  */
 export async function getTemplatePathAsync(name: string, relativeTo?: string): Promise<string> {
   const paths = await getResolvedPaths();
@@ -144,6 +159,18 @@ export async function getTemplatePathAsync(name: string, relativeTo?: string): P
         // Fallback to {name}/{basename}.tsx for legacy
         return path.join(name, `${baseName}.tsx`);
       }
+    }
+  }
+
+  // Check if this is a direct file path (ends with .tsx but not starting with ./ or ../)
+  // This handles cases like "template.tsx" or "custom/template.tsx"
+  if (name.endsWith('.tsx') && !name.startsWith('./') && !name.startsWith('../')) {
+    const resolvedPath = path.resolve(CWD, name);
+    try {
+      await fs.access(resolvedPath);
+      return resolvedPath;
+    } catch {
+      // Fall through to other resolution methods if file doesn't exist
     }
   }
 

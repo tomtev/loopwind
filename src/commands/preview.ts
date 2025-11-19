@@ -44,10 +44,14 @@ Examples:
 
       // Validate template exists
       try {
-        await fs.access(path.join(path.dirname(templatePath), 'template.tsx'));
+        await fs.access(templatePath);
       } catch {
         console.error(chalk.red(`✖ Template "${templateName}" not found`));
-        console.log(chalk.dim(`  Run ${chalk.cyan('loopwind list')} to see available templates`));
+        if (templateName.endsWith('.tsx')) {
+          console.log(chalk.dim(`  Make sure the file exists at: ${templatePath}`));
+        } else {
+          console.log(chalk.dim(`  Run ${chalk.cyan('loopwind list')} to see available templates`));
+        }
         process.exit(1);
       }
 

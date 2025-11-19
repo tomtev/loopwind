@@ -49,7 +49,11 @@ export async function renderCommand(
     const installed = await isTemplateInstalled(templateName);
     if (!installed) {
       spinner.fail(chalk.red(`Template ${templateName} is not installed`));
-      console.log(chalk.dim(`\nInstall it with: ${chalk.cyan(`loopwind add ${templateName}`)}\n`));
+      if (templateName.endsWith('.tsx')) {
+        console.log(chalk.dim(`\nMake sure the file exists at the specified path.\n`));
+      } else {
+        console.log(chalk.dim(`\nInstall it with: ${chalk.cyan(`loopwind add ${templateName}`)}\n`));
+      }
       process.exit(1);
     }
 
