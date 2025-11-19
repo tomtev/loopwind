@@ -7,7 +7,6 @@ export const meta = {
     video: { fps: 30, duration: 3 },
     props: {
       version: 'string',
-      logo: 'string',
       changes: 'array'
     }
   };
@@ -50,7 +49,7 @@ export const meta = {
         {/* Right side - Logo */}
         <div style={tw('flex items-center justify-center enter-fade-in/400/1000')}>
           <img 
-            src={image('logo')} 
+            src={image('flatsome.svg')} 
             style={tw('w-64 h-64 object-contain')}
           />
         </div>
