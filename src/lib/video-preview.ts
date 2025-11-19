@@ -3,6 +3,7 @@ import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import fs from 'fs/promises';
 import { fileURLToPath } from 'url';
+import { loadTailwindConfig } from './tailwind-config-loader.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,6 +33,31 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
     // loopwind.json doesn't exist or couldn't be read - that's fine
   }
 
+  // Load Tailwind config for custom colors and theme values
+  let tailwindTheme = null;
+  try {
+    const tailwindConfig = await loadTailwindConfig();
+    if (tailwindConfig?.theme) {
+      // Extract only the serializable theme parts
+      tailwindTheme = {
+        theme: {
+          colors: tailwindConfig.theme.colors,
+          spacing: tailwindConfig.theme.spacing,
+          fontSize: tailwindConfig.theme.fontSize,
+          borderRadius: tailwindConfig.theme.borderRadius,
+          extend: tailwindConfig.theme.extend ? {
+            colors: tailwindConfig.theme.extend.colors,
+            spacing: tailwindConfig.theme.extend.spacing,
+            fontSize: tailwindConfig.theme.extend.fontSize,
+            borderRadius: tailwindConfig.theme.extend.borderRadius,
+          } : undefined
+        }
+      };
+    }
+  } catch {
+    // Tailwind config couldn't be loaded - that's fine
+  }
+
   // Create temporary directory for generated files
   const tempDir = path.join(__dirname, '../../.video-preview');
   await fs.mkdir(tempDir, { recursive: true });
@@ -51,8 +77,8 @@ import Template, { meta } from '${templatePath}';
 
 const props = ${JSON.stringify(props)};
 
-// Tailwind config not loaded in browser (would need dynamic import of user's config)
-const tailwindConfig = null;
+// Tailwind config theme (loaded server-side and serialized)
+const tailwindConfig = ${JSON.stringify(tailwindTheme)};
 
 // loopwind.json config (loaded server-side and embedded)
 const loopwindConfig = ${JSON.stringify(loopwindConfig)};

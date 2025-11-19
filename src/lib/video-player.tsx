@@ -47,9 +47,19 @@ export function VideoPlayer({
     return twBase(classes, tailwindConfig, loopwindConfig, context);
   }, [frame, totalFrames, durationMs, tailwindConfig, loopwindConfig]);
 
-  // Image helper - returns the image URL from props
-  const image = useCallback((key: string) => {
-    return props[key] || '';
+  // Image helper - handles both prop keys and local file paths
+  const image = useCallback((keyOrPath: string) => {
+    // Check if it's a URL
+    if (keyOrPath.startsWith('http://') || keyOrPath.startsWith('https://') || keyOrPath.startsWith('data:')) {
+      return keyOrPath;
+    }
+    // Check if it looks like a file path (has image extension)
+    if (/\.(jpg|jpeg|png|gif|webp|svg)$/i.test(keyOrPath)) {
+      // Serve from the template directory
+      return `/template/${keyOrPath}`;
+    }
+    // Otherwise look it up in props
+    return props[keyOrPath] || '';
   }, [props]);
 
   // Playback loop
