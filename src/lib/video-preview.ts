@@ -22,15 +22,33 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
 
   const app = express();
 
-  // Try to load loopwind.json from project (_loopwind/loopwind.json)
+  // Try to load loopwind.json by searching up from template directory
   let loopwindConfig = null;
-  const projectRoot = path.join(__dirname, '../..');
-  const loopwindJsonPath = path.join(projectRoot, '_loopwind', 'loopwind.json');
-  try {
-    const loopwindContent = await fs.readFile(loopwindJsonPath, 'utf-8');
-    loopwindConfig = JSON.parse(loopwindContent);
-  } catch {
-    // loopwind.json doesn't exist or couldn't be read - that's fine
+  const templateDir = path.dirname(templatePath);
+
+  // Search up from template directory to find _loopwind/loopwind.json
+  let searchDir = templateDir;
+  while (searchDir !== path.dirname(searchDir)) { // Stop at root
+    const loopwindJsonPath = path.join(searchDir, '_loopwind', 'loopwind.json');
+    try {
+      const loopwindContent = await fs.readFile(loopwindJsonPath, 'utf-8');
+      loopwindConfig = JSON.parse(loopwindContent);
+      break;
+    } catch {
+      // Not found here, try parent
+      searchDir = path.dirname(searchDir);
+    }
+  }
+
+  // Also try current working directory as fallback
+  if (!loopwindConfig) {
+    try {
+      const cwdLoopwindPath = path.join(process.cwd(), '_loopwind', 'loopwind.json');
+      const loopwindContent = await fs.readFile(cwdLoopwindPath, 'utf-8');
+      loopwindConfig = JSON.parse(loopwindContent);
+    } catch {
+      // loopwind.json doesn't exist or couldn't be read - that's fine
+    }
   }
 
   // Load Tailwind config for custom colors and theme values
@@ -203,7 +221,6 @@ if (import.meta.hot) {
   });
 
   // Serve template directory for local assets (videos, images)
-  const templateDir = path.dirname(templatePath);
   app.use('/template', express.static(templateDir));
 
   // Use Vite's connect instance as middleware
