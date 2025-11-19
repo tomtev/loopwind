@@ -5,7 +5,7 @@ import { VideoPlayer } from '/Users/tommyvedvik/Dev/dsgn/dist/lib/video-player.j
 import { tw } from '/Users/tommyvedvik/Dev/dsgn/dist/lib/tailwind-browser.js';
 import Template, { meta } from '/Users/tommyvedvik/Dev/dsgn/_loopwind/templates/video-intro/template.tsx';
 
-const props = {"title":"Test"};
+const props = {"version":"1.0.0","features":["Added dark mode support","Improved performance by 50%","Fixed navigation bug","New dashboard layout"]};
 
 // Tailwind config theme (loaded server-side and serialized)
 const tailwindConfig = null;

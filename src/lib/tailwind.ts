@@ -697,9 +697,9 @@ function parseClass(
       return { fontFamily };
     }
 
-    // Fallback to system defaults
+    // Fallback to system defaults (Inter is bundled with loopwind)
     const fallbacks: Record<string, string> = {
-      'sans': 'system-ui, -apple-system, sans-serif',
+      'sans': 'Inter, system-ui, -apple-system, sans-serif',
       'serif': 'Georgia, serif',
       'mono': 'monospace',
     };

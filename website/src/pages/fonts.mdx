@@ -45,7 +45,7 @@ export default function({ title, tw }) {
 }
 ```
 
-**Result:** Uses system fonts, falls back to Noto Sans for rendering.
+**Result:** Uses system fonts, falls back to Inter for rendering.
 
 ### Complete Setup (With Font Files)
 
@@ -97,64 +97,23 @@ your-project/
 - `font-mono` - Uses `fonts.mono` from loopwind.json
 
 **Supported formats:**
-- ✅ **WOFF** (`.woff`) - Recommended
-- ✅ **WOFF2** (`.woff2`) - Best compression
+- ✅ **WOFF** (`.woff`) - Recommended for best compatibility
 - ✅ **TTF** (`.ttf`) - Also supported
 - ✅ **OTF** (`.otf`) - Also supported
-
-## Template-Specific Fonts (Advanced)
-
-For templates that need unique fonts not shared across the project:
-
-**Template structure:**
-```
-_loopwind/templates/my-template/
-├── template.tsx
-└── fonts/
-    └── SpecialFont.woff
-```
-
-**template.tsx:**
-```tsx
-export const meta = {
-  name: "my-template",
-  type: "image",
-  size: { width: 1200, height: 630 },
-  props: { title: "string" },
-  fonts: [
-    {
-      name: "Special Font",
-      path: "fonts/SpecialFont.woff",
-      weight: 400,
-      style: "normal"
-    }
-  ]
-};
-
-export default function Template({ title, tw }) {
-  return (
-    <h1 style={{ fontFamily: 'Special Font', fontWeight: 400 }}>
-      {title}
-    </h1>
-  );
-}
-```
-
-> **Note:** The `meta` export and default function are in the same `template.tsx` file.
+- ❌ **WOFF2** (`.woff2`) - Not supported by renderer
 
 ## Font Loading Priority
 
 loopwind loads fonts in this order:
 
 1. **loopwind.json fonts** (if configured with `files`)
-2. **Template meta fonts** (if specified in `export const meta` in template.tsx)
-3. **Default Noto Sans** (from CDN)
+2. **Bundled Inter fonts** (included with CLI)
 
-This means loopwind.json fonts override template fonts, ensuring consistency.
+This ensures fonts work out of the box with no configuration.
 
 ## Default Fonts
 
-If no fonts are configured, loopwind automatically fetches **Noto Sans** from jsDelivr CDN.
+If no fonts are configured, loopwind uses **Inter** (Regular 400, Bold 700) which is bundled with the CLI. This means fonts work offline with no configuration required.
 
 ## Best Practices
 
@@ -162,8 +121,7 @@ If no fonts are configured, loopwind automatically fetches **Noto Sans** from js
 2. ✅ **Use font classes** - `tw('font-sans')` instead of `fontFamily: 'Inter'`
 3. ✅ **Include fallbacks** - Always add system fonts: `["Inter", "system-ui", "sans-serif"]`
 4. ✅ **Match names** - First font in `family` array is used as the loaded font name
-5. ✅ **Relative paths** - Font paths are relative to `_loopwind/loopwind.json` location
-6. ⚠️ **Template fonts for special cases** - Only use template meta fonts for template-specific typography
+5. ✅ **Relative paths** - Font paths are relative to `loopwind.json` location
 
 ## Examples
 
@@ -220,6 +178,50 @@ Loads and uses Montserrat for all templates.
 }
 ```
 Loads different fonts for each style class.
+
+### External Font URLs
+Load fonts directly from CDNs without downloading files:
+
+```json title="_loopwind/loopwind.json"
+{
+  "fonts": {
+    "sans": {
+      "family": ["Inter", "sans-serif"],
+      "files": [
+        {
+          "path": "https://unpkg.com/@fontsource/inter@5.0.18/files/inter-latin-400-normal.woff",
+          "weight": 400
+        },
+        {
+          "path": "https://unpkg.com/@fontsource/inter@5.0.18/files/inter-latin-700-normal.woff",
+          "weight": 700
+        }
+      ]
+    }
+  }
+}
+```
+
+You can also mix local and external fonts:
+
+```json title="_loopwind/loopwind.json"
+{
+  "fonts": {
+    "sans": {
+      "family": ["Inter", "sans-serif"],
+      "files": [
+        { "path": "./fonts/Inter-Regular.woff", "weight": 400 },
+        {
+          "path": "https://unpkg.com/@fontsource/inter@5.0.18/files/inter-latin-700-normal.woff",
+          "weight": 700
+        }
+      ]
+    }
+  }
+}
+```
+
+**Note:** Use WOFF format (`.woff`) for best compatibility. WOFF2 is not supported by the underlying renderer.
 
 ## Performance
 

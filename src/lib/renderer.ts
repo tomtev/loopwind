@@ -31,6 +31,28 @@ const templateCache = new Map<string, { module: any; templatePath: string }>();
 const loadingPromises = new Map<string, Promise<{ module: any; templatePath: string }>>();
 
 /**
+ * Emoji cache to avoid re-fetching the same emojis for each frame
+ * Key: emoji codepoint, Value: data URI
+ */
+const emojiCache = new Map<string, string>();
+
+/**
+ * Emoji loading promises to prevent stampede during parallel rendering
+ * Key: emoji codepoint, Value: loading promise
+ */
+const emojiLoadingPromises = new Map<string, Promise<string>>();
+
+/**
+ * Clear all caches to force re-loading templates and fonts from disk
+ * Useful for development/preview mode when templates change
+ */
+export function clearTemplateCache(): void {
+  templateCache.clear();
+  loadingPromises.clear();
+  fontCache.clear();
+}
+
+/**
  * Load a template module dynamically
  * Transpiles TSX to JS on-the-fly using esbuild
  * @param templateName - Template name or relative path
@@ -372,6 +394,54 @@ export async function renderToSVG(
     width: meta.size.width,
     height: meta.size.height,
     fonts,
+    graphemeImages: {},
+    embedFont: true,
+    // Load Twemoji for emoji support (with caching for video performance)
+    loadAdditionalAsset: async (code: string, segment: string) => {
+      if (code === 'emoji') {
+        // Convert emoji to Twemoji codepoint
+        const codePoint = segment
+          .codePointAt(0)!
+          .toString(16)
+          .toLowerCase();
+
+        // Check cache first
+        const cached = emojiCache.get(codePoint);
+        if (cached) {
+          return cached;
+        }
+
+        // Check if already loading (prevent stampede)
+        const existingPromise = emojiLoadingPromises.get(codePoint);
+        if (existingPromise) {
+          return existingPromise;
+        }
+
+        // Fetch Twemoji SVG from CDN
+        const loadPromise = (async () => {
+          const url = `https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/${codePoint}.svg`;
+
+          try {
+            const response = await fetch(url);
+            if (response.ok) {
+              const svgText = await response.text();
+              const dataUri = `data:image/svg+xml;base64,${Buffer.from(svgText).toString('base64')}`;
+              emojiCache.set(codePoint, dataUri);
+              return dataUri;
+            }
+          } catch (error) {
+            // Silently fail for unsupported emojis
+          }
+          return '';
+        })();
+
+        emojiLoadingPromises.set(codePoint, loadPromise);
+        const result = await loadPromise;
+        emojiLoadingPromises.delete(codePoint);
+        return result;
+      }
+      return '';
+    },
   });
 
   return svg;
@@ -471,11 +541,25 @@ export async function saveToFile(
 }
 
 /**
- * Load fonts for a template
- * Priority: 1) loopwind.json fonts 2) template meta fonts 3) default Noto Sans
+ * Load fonts for rendering
+ * Priority: 1) loopwind.json fonts 2) default Noto Sans
+ *
+ * Fonts must be configured in loopwind.json using the fonts key.
+ * Example:
+ * {
+ *   "fonts": {
+ *     "sans": {
+ *       "family": ["Inter", "system-ui", "sans-serif"],
+ *       "files": [
+ *         { "path": "fonts/Inter-Regular.woff", "weight": 400 },
+ *         { "path": "fonts/Inter-Bold.woff", "weight": 700 }
+ *       ]
+ *     }
+ *   }
+ * }
  */
-async function loadTemplateFonts(templateName: string, meta: any): Promise<any[]> {
-  // First try to load fonts from loopwind.json
+async function loadTemplateFonts(_templateName: string, _meta: any): Promise<any[]> {
+  // Load fonts from loopwind.json
   const loopwindConfig = await loadConfig();
   if (loopwindConfig.fonts) {
     const loopwindFonts = await loadFontsFromConfig(loopwindConfig);
@@ -484,57 +568,8 @@ async function loadTemplateFonts(templateName: string, meta: any): Promise<any[]
     }
   }
 
-  // Then try template-specific fonts
-  if (meta.fonts && meta.fonts.length > 0) {
-    try {
-      return await loadCustomFonts(templateName, meta.fonts);
-    } catch (error) {
-      console.warn(`Warning: Failed to load template fonts, falling back to defaults: ${(error as Error).message}`);
-      return await loadDefaultFonts();
-    }
-  }
-
-  // Finally fall back to default fonts
+  // Fall back to default fonts
   return await loadDefaultFonts();
-}
-
-/**
- * Load custom fonts from template directory (cached)
- */
-async function loadCustomFonts(templateName: string, fontMetadata: any[]): Promise<any[]> {
-  // Create cache key from template name and font metadata
-  const cacheKey = `${templateName}:${JSON.stringify(fontMetadata)}`;
-
-  // Return cached fonts if available
-  if (fontCache.has(cacheKey)) {
-    return fontCache.get(cacheKey)!;
-  }
-
-  const templatePath = await getTemplatePathAsync(templateName);
-  const templateDir = path.dirname(templatePath);
-  const fonts = [];
-
-  for (const fontMeta of fontMetadata) {
-    const fontPath = path.join(templateDir, fontMeta.path);
-
-    try {
-      const fontData = await fs.readFile(fontPath);
-
-      fonts.push({
-        name: fontMeta.name,
-        data: fontData,
-        weight: fontMeta.weight,
-        style: fontMeta.style,
-      });
-    } catch (error) {
-      throw new Error(`Failed to load font ${fontMeta.name} from ${fontMeta.path}: ${(error as Error).message}`);
-    }
-  }
-
-  // Cache the fonts
-  fontCache.set(cacheKey, fonts);
-
-  return fonts;
 }
 
 /**
@@ -568,9 +603,21 @@ async function loadFontsFromConfig(config: any): Promise<any[]> {
 
         for (const fileDef of fontDef.files) {
           try {
-            // Resolve path relative to CWD (where loopwind.json is)
-            const fontPath = path.resolve(fileDef.path);
-            const fontData = await fs.readFile(fontPath);
+            let fontData: Buffer | ArrayBuffer;
+
+            // Check if path is a URL
+            if (fileDef.path.startsWith('http://') || fileDef.path.startsWith('https://')) {
+              // Fetch from URL
+              const response = await fetch(fileDef.path);
+              if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+              }
+              fontData = await response.arrayBuffer();
+            } else {
+              // Resolve path relative to CWD (where loopwind.json is)
+              const fontPath = path.resolve(fileDef.path);
+              fontData = await fs.readFile(fontPath);
+            }
 
             fonts.push({
               name: fontName,
@@ -596,7 +643,7 @@ async function loadFontsFromConfig(config: any): Promise<any[]> {
 
 /**
  * Load default fonts for Satori
- * Fetches a basic font from jsdelivr CDN (cached)
+ * Uses bundled Inter fonts (no network required)
  */
 async function loadDefaultFonts(): Promise<any[]> {
   const cacheKey = 'default-fonts';
@@ -607,25 +654,60 @@ async function loadDefaultFonts(): Promise<any[]> {
   }
 
   try {
-    // Fetch Noto Sans from jsDelivr (reliable CDN)
-    const fontUrl = 'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@5.0.18/files/noto-sans-latin-400-normal.woff';
+    // Load bundled Inter fonts from the package
+    const fontsDir = path.join(__dirname, '..', 'assets', 'fonts');
 
-    const response = await fetch(fontUrl);
+    const fonts = [];
 
-    if (!response.ok) {
-      throw new Error(`Font download failed: ${response.statusText}`);
-    }
-
-    const fontData = await response.arrayBuffer();
-
-    const fonts = [
-      {
-        name: 'Noto Sans',
-        data: fontData,
+    // Load Inter Regular
+    try {
+      const regularPath = path.join(fontsDir, 'Inter-Regular.woff');
+      const regularData = await fs.readFile(regularPath);
+      fonts.push({
+        name: 'Inter',
+        data: regularData,
         weight: 400,
         style: 'normal',
-      },
-    ];
+      });
+    } catch {
+      // Fallback to fetching from CDN if local file not found
+      const response = await fetch('https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/files/inter-latin-400-normal.woff2');
+      if (response.ok) {
+        fonts.push({
+          name: 'Inter',
+          data: await response.arrayBuffer(),
+          weight: 400,
+          style: 'normal',
+        });
+      }
+    }
+
+    // Load Inter Bold
+    try {
+      const boldPath = path.join(fontsDir, 'Inter-Bold.woff');
+      const boldData = await fs.readFile(boldPath);
+      fonts.push({
+        name: 'Inter',
+        data: boldData,
+        weight: 700,
+        style: 'normal',
+      });
+    } catch {
+      // Fallback to fetching from CDN if local file not found
+      const response = await fetch('https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/files/inter-latin-700-normal.woff2');
+      if (response.ok) {
+        fonts.push({
+          name: 'Inter',
+          data: await response.arrayBuffer(),
+          weight: 700,
+          style: 'normal',
+        });
+      }
+    }
+
+    if (fonts.length === 0) {
+      throw new Error('No fonts could be loaded');
+    }
 
     // Cache the fonts
     fontCache.set(cacheKey, fonts);

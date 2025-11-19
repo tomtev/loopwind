@@ -205,6 +205,10 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'font-extrabold': { fontWeight: 800 },
   'font-black': { fontWeight: 900 },
 
+  // Font Style
+  'italic': { fontStyle: 'italic' },
+  'not-italic': { fontStyle: 'normal' },
+
   // Colors
   'text-white': { color: '#ffffff' },
   'text-black': { color: '#000000' },
@@ -305,6 +309,39 @@ function parseClass(
 ): Record<string, any> {
   if (TAILWIND_MAP[className]) {
     return TAILWIND_MAP[className];
+  }
+
+  // Handle font-family classes (font-sans, font-serif, font-mono)
+  const fontFamilyMatch = className.match(/^font-(sans|serif|mono)$/);
+  if (fontFamilyMatch) {
+    const fontType = fontFamilyMatch[1];
+
+    // Check loopwindConfig for custom font definitions
+    if (loopwindConfig?.fonts?.[fontType]) {
+      const fontDef = loopwindConfig.fonts[fontType];
+      // Could be array format or object with family
+      let familyArray: string[];
+      if (Array.isArray(fontDef)) {
+        familyArray = fontDef;
+      } else if (fontDef.family) {
+        familyArray = fontDef.family;
+      } else {
+        familyArray = [];
+      }
+
+      if (familyArray.length > 0) {
+        const fontFamily = familyArray.map(f => f.includes(' ') ? `'${f}'` : f).join(', ');
+        return { fontFamily };
+      }
+    }
+
+    // Default fallbacks if not in loopwindConfig (Inter is bundled with loopwind)
+    const defaultFonts: Record<string, string> = {
+      'sans': "Inter, ui-sans-serif, system-ui, sans-serif",
+      'serif': "ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif",
+      'mono': "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Monaco, Consolas, monospace"
+    };
+    return { fontFamily: defaultFonts[fontType] };
   }
 
   // Parse arbitrary values like text-[62px], w-[200px], etc.

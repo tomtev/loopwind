@@ -174,8 +174,9 @@ export function enhanceSatoriError(error: Error): {
     return {
       message: 'Satori requires at least one font to be loaded',
       suggestions: [
-        'Check that fonts are loading correctly',
-        'If using custom fonts, ensure font files exist in template directory',
+        'Configure fonts in loopwind.json under the "fonts" key',
+        'Example: "fonts": { "sans": { "family": ["Inter"], "files": [{ "path": "fonts/Inter.woff2" }] } }',
+        'Font paths are relative to loopwind.json location',
         'Default Noto Sans font should load automatically - check network connection',
       ],
     };

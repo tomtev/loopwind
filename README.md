@@ -47,30 +47,35 @@ Templates are installed to: `_loopwind/templates/<template>/`.
 
 See `REGISTRY_SETUP.md` to create your own registry.
 
-### Video Rendering
+### Render a Video
 
-```typescript
-import { defineTemplate, renderVideo } from 'loopwind/sdk';
+```bash
+loopwind render my-video '{"title":"Hello World"}'
+```
 
-const introTemplate = defineTemplate({
-  name: 'intro-video',
+Videos are rendered to MP4 by default and saved to `_loopwind/outputs/`.
+
+**Example video template** (`_loopwind/templates/my-video/template.tsx`):
+
+```tsx
+export const meta = {
+  name: 'my-video',
   type: 'video',
   size: { width: 1920, height: 1080 },
   video: { fps: 30, duration: 3 },
-  render: ({ tw, progress, title }) => {
-    const opacity = progress; // 0 to 1 animation
+  props: { title: 'string' }
+};
 
-    return (
-      <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
-        <h1 style={{ ...tw('text-8xl font-bold text-white'), opacity }}>
-          {title}
-        </h1>
-      </div>
-    );
-  },
-});
-
-const mp4 = await renderVideo(introTemplate, { title: 'Welcome!' });
+export default function Template({ tw, title }) {
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
+      {/* Fade in from 0ms to 800ms */}
+      <h1 style={tw('text-8xl font-bold text-white ease-out enter-fade-in/0/800')}>
+        {title}
+      </h1>
+    </div>
+  );
+}
 ```
 
 ### Render an Image
@@ -386,52 +391,50 @@ Your templates can use these values:
 
 ## Fonts
 
-Templates can use **default fonts** (from CDN) or **bundle custom fonts** for brand-specific typography.
+loopwind includes **Inter** (Regular 400, Bold 700) bundled with the CLI. Fonts work out of the box with no configuration required.
 
 ### Default Fonts
 
-By default, templates use **Noto Sans** fetched from jsDelivr CDN. No setup required!
+By default, templates use the bundled **Inter** font. No setup required - works offline!
 
 ### Custom Fonts
 
-Templates can bundle their own fonts (WOFF, WOFF2, TTF, OTF):
+Configure custom fonts in `loopwind.json`:
 
-```
-my-template/
-├── template.tsx
-└── fonts/
-    ├── CustomFont-Regular.woff
-    └── CustomFont-Bold.woff
-```
-
-**template.tsx:**
-```tsx
-export const meta = {
-  name: "my-template",
-  // ...
-  fonts: [
-    {
-      name: "Custom Font",
-      path: "fonts/CustomFont-Bold.woff",
-      weight: 700,
-      style: "normal"
+```json
+{
+  "fonts": {
+    "sans": {
+      "family": ["CustomFont", "sans-serif"],
+      "files": [
+        { "path": "fonts/CustomFont-Regular.woff", "weight": 400 },
+        { "path": "fonts/CustomFont-Bold.woff", "weight": 700 }
+      ]
     }
-  ]
-};
+  }
+}
+```
 
+Then use font classes in templates:
+
+```tsx
 export default function Template({ title, tw }) {
   return (
-    <h1 style={{ fontFamily: 'Custom Font', fontWeight: 700 }}>
+    <h1 style={tw('font-sans font-bold text-6xl')}>
       {title}
     </h1>
   );
 }
 ```
 
-**Use cases:**
-- Brand-specific fonts (company guidelines)
-- Offline rendering (no CDN dependency)
-- Special display typography
+**Font paths** are relative to your `loopwind.json` location.
+
+**Available classes:**
+- `font-sans` - Uses `fonts.sans` from loopwind.json
+- `font-serif` - Uses `fonts.serif` from loopwind.json
+- `font-mono` - Uses `fonts.mono` from loopwind.json
+
+**Supported formats:** WOFF, WOFF2, TTF, OTF
 
 ## Template Helpers
 

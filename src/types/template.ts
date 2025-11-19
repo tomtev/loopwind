@@ -13,14 +13,6 @@ export interface TemplateMeta {
   };
   props: Record<string, string>; // e.g., { title: "string", subtitle: "string?" }
 
-  // Fonts (optional)
-  fonts?: Array<{
-    name: string;
-    path: string; // Relative path within template directory (e.g., "fonts/Inter-Bold.woff")
-    weight: number;
-    style: "normal" | "italic";
-  }>;
-
   // Embedded templates (optional - for backward compatibility)
   // NOTE: Declaration is no longer required! Just call template('name') in your template
   // Templates are auto-detected and loaded on-demand

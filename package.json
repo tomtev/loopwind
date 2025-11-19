@@ -18,8 +18,8 @@
     }
   },
   "scripts": {
-    "build": "tsc && npm run copy-templates",
-    "copy-templates": "cp -r src/default-templates dist/",
+    "build": "tsc && npm run copy-assets",
+    "copy-assets": "cp -r src/default-templates dist/ && cp -r src/assets dist/",
     "dev": "tsc --watch",
     "prepublishOnly": "npm run build",
     "postinstall": "patch-package"

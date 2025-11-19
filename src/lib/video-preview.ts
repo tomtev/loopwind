@@ -4,6 +4,8 @@ import path from 'path';
 import fs from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { loadTailwindConfig } from './tailwind-config-loader.js';
+import { renderVideo } from './video-renderer.js';
+import { clearTemplateCache } from './renderer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -76,6 +78,55 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
     // Tailwind config couldn't be loaded - that's fine
   }
 
+  // Generate @font-face CSS for custom fonts from loopwind.json
+  let fontFaceCSS = '';
+  const fontFilePaths: { [key: string]: string } = {};
+  let defaultFontFamily = "'Noto Sans', system-ui, sans-serif"; // Match Satori's default
+
+  if (loopwindConfig?.fonts) {
+    for (const [key, value] of Object.entries(loopwindConfig.fonts || {})) {
+      if (!value || typeof value !== 'object') continue;
+
+      const fontDef = value as { family: string[]; files?: Array<{ path: string; weight?: number; style?: string }> };
+
+      if (fontDef.files && fontDef.files.length > 0 && fontDef.family && fontDef.family[0]) {
+        const fontName = fontDef.family[0];
+
+        // Use the sans font as the default body font
+        if (key === 'sans') {
+          defaultFontFamily = fontDef.family.map(f => f.includes(' ') ? `'${f}'` : f).join(', ');
+        }
+
+        for (const fileDef of fontDef.files) {
+          // Resolve font path relative to CWD
+          const fontPath = path.resolve(fileDef.path);
+          const fontFileName = path.basename(fontPath);
+          const fontExt = path.extname(fontPath).toLowerCase();
+
+          // Map extension to format
+          const formatMap: { [key: string]: string } = {
+            '.woff2': 'woff2',
+            '.woff': 'woff',
+            '.ttf': 'truetype',
+            '.otf': 'opentype',
+          };
+          const format = formatMap[fontExt] || 'truetype';
+
+          // Store path for serving
+          fontFilePaths[fontFileName] = fontPath;
+
+          fontFaceCSS += `
+    @font-face {
+      font-family: '${fontName}';
+      src: url('/fonts/${fontFileName}') format('${format}');
+      font-weight: ${fileDef.weight || 400};
+      font-style: ${fileDef.style || 'normal'};
+    }`;
+        }
+      }
+    }
+  }
+
   // Create temporary directory for generated files
   const tempDir = path.join(__dirname, '../../.video-preview');
   await fs.mkdir(tempDir, { recursive: true });
@@ -134,7 +185,10 @@ if (import.meta.hot) {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Video Preview: ${templateName}</title>
-  <style>
+  <style>${fontFaceCSS}
+    html {
+      font-size: 16px; /* Match Satori's default rem base */
+    }
     * {
       margin: 0;
       padding: 0;
@@ -142,6 +196,7 @@ if (import.meta.hot) {
     }
     body {
       overflow: hidden;
+      font-family: ${defaultFontFamily};
     }
     /* Custom range slider styling */
     input[type="range"] {
@@ -222,6 +277,61 @@ if (import.meta.hot) {
 
   // Serve template directory for local assets (videos, images)
   app.use('/template', express.static(templateDir));
+
+  // Serve font files from loopwind.json
+  app.get('/fonts/:filename', async (req, res) => {
+    const filename = req.params.filename;
+    const fontPath = fontFilePaths[filename];
+
+    if (!fontPath) {
+      res.status(404).send('Font not found');
+      return;
+    }
+
+    try {
+      const fontData = await fs.readFile(fontPath);
+      const ext = path.extname(filename).toLowerCase();
+      const mimeTypes: { [key: string]: string } = {
+        '.woff2': 'font/woff2',
+        '.woff': 'font/woff',
+        '.ttf': 'font/ttf',
+        '.otf': 'font/otf',
+      };
+      res.setHeader('Content-Type', mimeTypes[ext] || 'application/octet-stream');
+      res.send(fontData);
+    } catch {
+      res.status(404).send('Font not found');
+    }
+  });
+
+  // API endpoint for SDK-based video rendering
+  app.get('/api/render-video', async (req, res) => {
+    try {
+      console.log('Starting video render...');
+
+      // Clear template cache to pick up latest changes
+      clearTemplateCache();
+
+      // Create temp output path
+      const outputPath = path.join(tempDir, `render-${Date.now()}.mp4`);
+
+      await renderVideo(templateName, props, outputPath);
+      console.log('Video render complete');
+
+      // Read the rendered video
+      const videoBuffer = await fs.readFile(outputPath);
+
+      // Clean up temp file
+      await fs.unlink(outputPath).catch(() => {});
+
+      res.setHeader('Content-Type', 'video/mp4');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.send(videoBuffer);
+    } catch (error: any) {
+      console.error('Render error:', error.message);
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   // Use Vite's connect instance as middleware
   app.use(vite.middlewares);

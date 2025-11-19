@@ -5,7 +5,6 @@ export interface TemplateDefinition<TProps = any> {
   type?: 'image' | 'video';
   size: { width: number; height: number };
   video?: { fps: number; duration: number };
-  fonts?: string[];
   render: (props: TProps & TemplateProps) => JSX.Element;
 }
 
@@ -68,11 +67,5 @@ export function templateToMeta(template: TemplateDefinition): TemplateMeta {
     size: template.size,
     video: template.video,
     props: {}, // SDK templates don't need props metadata
-    fonts: template.fonts?.map(fontName => ({
-      name: fontName,
-      path: `fonts/${fontName}.woff`,
-      weight: 400,
-      style: 'normal' as const,
-    })),
   };
 }

@@ -28,9 +28,28 @@ export function VideoPlayer({
   const [isPlaying, setIsPlaying] = useState(true);
   const [isLooping, setIsLooping] = useState(true);
   const [scale, setScale] = useState(1);
+  const [activeTab, setActiveTab] = useState<'preview' | 'render'>('preview');
+  const [renderedVideo, setRenderedVideo] = useState<string | null>(null);
+  const [isRendering, setIsRendering] = useState(false);
+  const [renderError, setRenderError] = useState<string | null>(null);
   const animationRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number>(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  // Get default font family from loopwindConfig (for template content)
+  const getTemplateFontFamily = () => {
+    if (loopwindConfig?.fonts?.sans) {
+      const sansDef = loopwindConfig.fonts.sans;
+      // Could be array format or object with family
+      if (Array.isArray(sansDef)) {
+        return sansDef.map((f: string) => f.includes(' ') ? `'${f}'` : f).join(', ');
+      } else if (sansDef.family) {
+        return sansDef.family.map((f: string) => f.includes(' ') ? `'${f}'` : f).join(', ');
+      }
+    }
+    // Default to Noto Sans to match Satori
+    return "'Noto Sans', system-ui, sans-serif";
+  };
 
   const { fps, duration } = meta.video;
   const totalFrames = Math.floor(fps * duration);
@@ -164,6 +183,29 @@ export function VideoPlayer({
     setFrame(prev => Math.min(totalFrames - 1, prev + 1));
   };
 
+  const handleRenderVideo = async () => {
+    setIsRendering(true);
+    setRenderError(null);
+    try {
+      const response = await fetch('/api/render-video');
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Render failed');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      // Clean up previous URL
+      if (renderedVideo) {
+        URL.revokeObjectURL(renderedVideo);
+      }
+      setRenderedVideo(url);
+    } catch (error: any) {
+      setRenderError(error.message);
+    } finally {
+      setIsRendering(false);
+    }
+  };
+
   return (
     <div style={{
       display: 'flex',
@@ -182,9 +224,45 @@ export function VideoPlayer({
         justifyContent: 'space-between',
         alignItems: 'center'
       }}>
-        <h1 style={{ fontSize: '1.25rem', fontWeight: 600, margin: 0 }}>
-          loopwind preview: {meta.name}
-        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+          <h1 style={{ fontSize: '1.25rem', fontWeight: 600, margin: 0 }}>
+            loopwind preview: {meta.name}
+          </h1>
+          {/* Tabs */}
+          <div style={{ display: 'flex', gap: '0.25rem' }}>
+            <button
+              onClick={() => setActiveTab('preview')}
+              style={{
+                background: activeTab === 'preview' ? '#3f3f46' : 'transparent',
+                border: '1px solid #3f3f46',
+                color: activeTab === 'preview' ? '#ffffff' : '#71717a',
+                cursor: 'pointer',
+                padding: '0.375rem 0.75rem',
+                borderRadius: '0.375rem 0 0 0.375rem',
+                fontSize: '0.75rem',
+                fontWeight: 500
+              }}
+            >
+              Preview
+            </button>
+            <button
+              onClick={() => setActiveTab('render')}
+              style={{
+                background: activeTab === 'render' ? '#3f3f46' : 'transparent',
+                border: '1px solid #3f3f46',
+                borderLeft: 'none',
+                color: activeTab === 'render' ? '#ffffff' : '#71717a',
+                cursor: 'pointer',
+                padding: '0.375rem 0.75rem',
+                borderRadius: '0 0.375rem 0.375rem 0',
+                fontSize: '0.75rem',
+                fontWeight: 500
+              }}
+            >
+              Render
+            </button>
+          </div>
+        </div>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <span style={{
             background: '#7c3aed',
@@ -221,28 +299,109 @@ export function VideoPlayer({
           overflow: 'hidden'
         }}
       >
-        <div style={{
-          width: meta.size.width,
-          height: meta.size.height,
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
-          borderRadius: '0.5rem',
-          overflow: 'hidden',
-          flexShrink: 0,
-          border: '1px solid #3f3f46',
-          transform: `scale(${scale})`,
-          transformOrigin: 'center center'
-        }}>
-          <Template
-            tw={boundTw}
-            image={image}
-            __currentTimeMs={currentMs}
-            __isPlaying={isPlaying}
-            {...props}
-          />
-        </div>
+        {activeTab === 'preview' ? (
+          <div style={{
+            width: meta.size.width,
+            height: meta.size.height,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+            borderRadius: '0.5rem',
+            overflow: 'hidden',
+            flexShrink: 0,
+            border: '1px solid #3f3f46',
+            transform: `scale(${scale})`,
+            transformOrigin: 'center center',
+            fontFamily: getTemplateFontFamily()
+          }}>
+            <Template
+              tw={boundTw}
+              image={image}
+              __currentTimeMs={currentMs}
+              __isPlaying={isPlaying}
+              {...props}
+            />
+          </div>
+        ) : (
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '1rem'
+          }}>
+            {renderError ? (
+              <div style={{
+                background: '#7f1d1d',
+                border: '1px solid #991b1b',
+                color: '#fecaca',
+                padding: '1rem 1.5rem',
+                borderRadius: '0.5rem',
+                fontFamily: 'monospace',
+                fontSize: '0.875rem',
+                maxWidth: '600px',
+                whiteSpace: 'pre-wrap'
+              }}>
+                {renderError}
+              </div>
+            ) : renderedVideo ? (
+              <div style={{
+                boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+                borderRadius: '0.5rem',
+                overflow: 'hidden',
+                border: '1px solid #3f3f46',
+                transform: `scale(${scale})`,
+                transformOrigin: 'center center'
+              }}>
+                <video
+                  src={renderedVideo}
+                  controls
+                  autoPlay
+                  loop
+                  style={{
+                    display: 'block',
+                    width: meta.size.width,
+                    height: meta.size.height
+                  }}
+                />
+              </div>
+            ) : (
+              <div style={{
+                width: meta.size.width * scale,
+                height: meta.size.height * scale,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: '2px dashed #3f3f46',
+                borderRadius: '0.5rem',
+                color: '#71717a',
+                fontSize: '0.875rem'
+              }}>
+                Click "Render Video" to see SDK output
+              </div>
+            )}
+            <button
+              onClick={handleRenderVideo}
+              disabled={isRendering}
+              style={{
+                background: isRendering ? '#3f3f46' : '#7c3aed',
+                border: 'none',
+                color: 'white',
+                cursor: isRendering ? 'wait' : 'pointer',
+                padding: '0.75rem 1.5rem',
+                borderRadius: '0.375rem',
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem'
+              }}
+            >
+              {isRendering ? 'Rendering...' : 'Render Video'}
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Controls */}
+      {/* Controls - only show on Preview tab */}
+      {activeTab === 'preview' && (
       <div style={{
         background: '#18181b',
         borderTop: '1px solid #27272a',
@@ -387,6 +546,7 @@ export function VideoPlayer({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

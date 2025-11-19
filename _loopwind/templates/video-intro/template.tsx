@@ -3,7 +3,7 @@ import React from 'react';
 export const meta = {
     name: 'video-intro',
     type: 'video',
-    size: { width: 1200, height: 676 },
+    size: { width: 1200, height: 676, scale: 2 },
     video: { fps: 30, duration: 3 },
     props: {
       version: 'string',
@@ -22,15 +22,15 @@ export const meta = {
     const changeList = changes || defaultChanges;
     
     return (
-      <div style={tw('flex flex-row items-center justify-between w-full h-full bg-gradient-to-br from-primary to-primary/20 px-16')}>
+      <div style={tw('text-[16px] flex flex-row items-center justify-between w-full h-full bg-gradient-to-br from-primary to-indigo-900 px-16')}>
         {/* Left side - Changelog */}
-        <div style={tw('flex flex-col gap-6 flex-1')}>
+        <div style={tw('flex flex-col justify-center gap-6 flex-1 h-full')}>
           <div style={tw('flex flex-row items-center gap-4 enter-fade-in/0/800')}>
             <div style={tw('w-3 h-3 bg-white rounded-full loop-ping/600')} />
             <h2 style={tw('text-[100px] font-bold text-white')}>v{version || '1.0.0'}</h2>
           </div>
           
-          <div style={tw('flex flex-col gap-5')}>
+          <div style={tw('flex flex-col justify-center gap-4')}>
             {changeList.map((change, index) => (
               <div
                 key={index}
@@ -47,7 +47,7 @@ export const meta = {
         </div>
 
         {/* Right side - Logo */}
-        <div style={tw('flex items-center justify-center enter-fade-in/400/1000')}>
+        <div style={tw('flex items-center justify-center enter-fade-in/400/1000 h-full')}>
           <img 
             src={image('flatsome.svg')} 
             style={tw('w-64 h-64 object-contain')}
