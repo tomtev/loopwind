@@ -15,7 +15,7 @@ Beyond the basics, loopwind provides:
 - `qr()` - Generate QR codes on the fly
 - `config` - Access user configuration
 
-For image and video embedding, see the [Images](/images) and [Video](/video) pages.
+For image embedding, see the [Images](/images) page.
 
 ## Template Composition
 
@@ -135,7 +135,7 @@ You can customize QR code appearance:
 
 ## User Configuration
 
-Access user settings from `loopwind.json` using the `config` prop:
+Access user settings from `_loopwind/loopwind.json` using the `config` prop:
 
 ```tsx
 export default function BrandedTemplate({ tw, config, title }) {
@@ -155,8 +155,8 @@ export default function BrandedTemplate({ tw, config, title }) {
 }
 ```
 
-**User's loopwind.json:**
-```json
+**User's `_loopwind/loopwind.json`:**
+```json title="_loopwind/loopwind.json"
 {
   "colors": {
     "brand": "#ff6b6b"
@@ -183,8 +183,7 @@ export default function MyTemplate({
   
   // Media helpers (see dedicated pages)
   image,     // Image embedder → see /images
-  video,     // Video frame getter → see /video
-  
+
   // Video-specific (only in video templates)
   frame,     // Current frame number → see /video
   progress,  // Animation progress 0-1 → see /video
@@ -199,7 +198,7 @@ export default function MyTemplate({
 ## Next Steps
 
 - [Image Rendering and Embedding](/images)
-- [Video Rendering and Animation](/video)
+- [Video Animation](/video)
 - [Styling with Tailwind & shadcn/ui](/styling)
 - [Custom Fonts](/fonts)
 

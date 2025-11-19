@@ -1,0 +1,138 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: Preview - Loopwind
+description: Preview templates in real-time during development
+---
+
+# Preview
+
+Preview your templates in real-time during development with hot module replacement.
+
+## Basic Usage
+
+```bash
+loopwind preview <template-name> [props]
+```
+
+The preview command opens a browser window showing your template with live updates as you edit.
+
+## Image Templates
+
+For static image templates, the preview shows a single rendered view:
+
+```bash
+# Preview with default props
+loopwind preview my-template
+
+# Preview with custom props
+loopwind preview my-template '{"title": "Hello World", "subtitle": "Welcome"}'
+```
+
+## Video Templates
+
+For video templates (templates with `type: 'video'` in meta), the preview launches a video player with playback controls:
+
+```bash
+loopwind preview video-intro '{"version": "2.0.0"}'
+```
+
+The video player includes:
+
+- **Play/Pause** - Start and stop playback
+- **Scrubber** - Drag to seek to any point in the video
+- **Frame stepping** - Move forward/backward one frame at a time
+- **Loop toggle** - Enable/disable looping
+- **Time display** - Shows current time in milliseconds (matches animation class format)
+
+The video preview renders your template at full framerate, updating the animation context for each frame. This lets you see exactly how your `enter-*`, `exit-*`, and `loop-*` animation classes will look.
+
+## Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--port` | Server port | 3000 |
+| `--no-open` | Don't open browser automatically | false |
+
+```bash
+# Use a different port
+loopwind preview my-template --port 3001
+
+# Don't auto-open browser
+loopwind preview my-template --no-open
+```
+
+## Hot Module Replacement
+
+The preview server uses Vite for instant updates:
+
+- Edit your template and see changes immediately
+- No need to restart the server
+- Works with both image and video templates
+
+## Props Format
+
+Props are passed as a JSON string:
+
+```bash
+# Simple props
+loopwind preview card '{"title": "My Card"}'
+
+# Complex props with arrays
+loopwind preview changelog '{"version": "2.0", "changes": ["New feature", "Bug fix"]}'
+
+# Props with images
+loopwind preview hero '{"title": "Welcome", "logo": "https://example.com/logo.png"}'
+```
+
+## Image Props
+
+For templates that use the `image()` helper, you can pass image URLs in props:
+
+```tsx
+// In your template
+<img src={image('logo')} style={tw('w-32 h-32')} />
+```
+
+```bash
+# Pass the image URL
+loopwind preview my-template '{"logo": "https://example.com/logo.png"}'
+```
+
+## Animation Preview
+
+The video preview is particularly useful for testing animations:
+
+```tsx
+export default function MyVideo({ tw }) {
+  return (
+    <div style={tw('w-full h-full bg-black')}>
+      <h1 style={tw('text-6xl text-white enter-fade-in/0/500')}>
+        Hello
+      </h1>
+      <p style={tw('text-2xl text-white/80 enter-slide-up/300/800')}>
+        World
+      </p>
+    </div>
+  );
+}
+```
+
+Use the scrubber to check exact timing, or step frame-by-frame to fine-tune your animations.
+
+## Keyboard Shortcuts
+
+In the video player:
+
+- **Space** - Play/Pause
+- **Arrow keys** - Step forward/backward
+
+## Styling Integration
+
+The preview automatically loads your `loopwind.json` configuration, so all your custom colors and tokens work:
+
+```tsx
+// Uses 'primary' from loopwind.json
+<div style={tw('bg-gradient-to-br from-primary to-primary/20')}>
+  ...
+</div>
+```

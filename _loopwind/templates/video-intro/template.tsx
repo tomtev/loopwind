@@ -4,29 +4,56 @@ export const meta = {
     name: 'video-intro',
     type: 'video',
     size: { width: 1200, height: 676 },
-    video: { fps: 60, duration: 3 },
+    video: { fps: 30, duration: 3 },
     props: {
-      title: 'string',
-      subtitle: 'string'
+      version: 'string',
+      logo: 'string',
+      changes: 'array'
     }
   };
   
-  export default function VideoIntro({ tw, title, subtitle }) {
+  export default function VideoIntro({ tw, version, logo, changes, image }) {
+    const defaultChanges = [
+      'Added dark mode support',
+      'Improved performance by 50%',
+      'Fixed navigation bug',
+      'New dashboard layout'
+    ];
+    
+    const changeList = changes || defaultChanges;
+    
     return (
-      <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 gap-4')}>
-        <div style={tw('relative flex flex-row items-center gap-2 ease-out')}>
-          {/* loop-ping/500: scale up + fade out every 500ms (radar effect) */}
-          <div style={tw('w-3 h-3 bg-white rounded-full loop-ping/500')} />
-          <div style={tw('text-white')}>Label</div>
+      <div style={tw('flex flex-row items-center justify-between w-full h-full bg-gradient-to-br from-primary to-primary/20 px-16')}>
+        {/* Left side - Changelog */}
+        <div style={tw('flex flex-col gap-6 flex-1')}>
+          <div style={tw('flex flex-row items-center gap-4 enter-fade-in/0/800')}>
+            <div style={tw('w-3 h-3 bg-white rounded-full loop-ping/600')} />
+            <h2 style={tw('text-[100px] font-bold text-white')}>v{version || '1.0.0'}</h2>
+          </div>
+          
+          <div style={tw('flex flex-col gap-5')}>
+            {changeList.map((change, index) => (
+              <div
+                key={index}
+                style={tw(`flex flex-row items-center gap-4 enter-fade-in/${200 + index * 150}/800`)}
+              >
+                <img
+                  src={image('check.svg')}
+                  style={tw('w-6 h-6 flex-shrink-0')}
+                />
+                <p style={tw('text-3xl text-white/90')}>{change}</p>
+              </div>
+            ))}
+          </div>
         </div>
-        {/* enter-fade-in/0/1200: fade in starting at 0ms, lasting 1200ms */}
-        <h1 style={tw('text-7xl font-bold text-white enter-fade-in/0/1200')}>
-          {title}
-        </h1>
-        {/* enter-fade-in/300/1200: fade in starting at 300ms, lasting 1200ms */}
-        <p style={tw('text-2xl text-white/80 ease-out enter-fade-in/300/1200')}>
-          {subtitle}
-        </p>
+
+        {/* Right side - Logo */}
+        <div style={tw('flex items-center justify-center enter-fade-in/400/1000')}>
+          <img 
+            src={image('logo')} 
+            style={tw('w-64 h-64 object-contain')}
+          />
+        </div>
       </div>
     );
   }

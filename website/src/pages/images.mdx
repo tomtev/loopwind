@@ -105,20 +105,25 @@ loopwind render my-template '{"title":"Hello"}' --format svg
 
 ## Embedding Images
 
-Use the `image()` helper to embed external images in your templates.
+Use the `image()` helper to embed images in your templates. It supports two modes:
 
-### Basic Usage
+1. **Prop-based** - Load from a prop value: `image('logo')`
+2. **Direct file** - Load from template directory: `image('icon.svg')`
+
+### Prop-based Images
+
+Pass the prop name to load an image path from props:
 
 ```tsx
 export default function ProductCard({ tw, image, title, background }) {
   return (
     <div style={tw('relative w-full h-full')}>
-      {/* Background image */}
-      <img 
-        src={image(background)} 
+      {/* Load image from 'background' prop */}
+      <img
+        src={image('background')}
         style={tw('absolute inset-0 w-full h-full object-cover')}
       />
-      
+
       {/* Content overlay */}
       <div style={tw('relative z-10 p-12')}>
         <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
@@ -133,6 +138,55 @@ export default function ProductCard({ tw, image, title, background }) {
 {
   "title": "New Product",
   "background": "./images/background.jpg"
+}
+```
+
+### Direct File Images
+
+Load images directly from your template directory by including the file extension:
+
+```tsx
+export default function ChangelogItem({ tw, image, text }) {
+  return (
+    <div style={tw('flex items-center gap-4')}>
+      {/* Load check.svg from template directory */}
+      <img
+        src={image('check.svg')}
+        style={tw('w-6 h-6')}
+      />
+      <span style={tw('text-lg')}>{text}</span>
+    </div>
+  );
+}
+```
+
+This loads `check.svg` from the same directory as your template file. You can also use subdirectories:
+
+```tsx
+// Load from assets subdirectory
+<img src={image('assets/icons/star.svg')} />
+
+// Load from shared folder
+<img src={image('shared/logo.png')} />
+```
+
+**Template directory structure:**
+```
+_loopwind/templates/my-template/
+├── template.tsx
+├── check.svg           ← image('check.svg')
+└── assets/
+    └── icons/
+        └── star.svg    ← image('assets/icons/star.svg')
+```
+
+### URLs
+
+The `image()` helper also supports loading images from URLs:
+
+```json
+{
+  "background": "https://example.com/image.jpg"
 }
 ```
 

@@ -1,8 +1,6 @@
 import QRCode from 'qrcode';
 import fs from 'fs/promises';
 import path from 'path';
-import { spawn } from 'child_process';
-import os from 'os';
 
 /**
  * QR Code helper for templates
@@ -40,20 +38,41 @@ export async function qr(
 
 /**
  * Image helper for templates
- * Converts an image file to a data URI
+ * Converts an image file or URL to a data URI
  */
-export async function image(filePath: string): Promise<string> {
+export async function image(filePathOrUrl: string): Promise<string> {
   try {
-    const buffer = await fs.readFile(filePath);
-    const ext = path.extname(filePath).toLowerCase();
+    // Check if it's a URL
+    const isUrl = filePathOrUrl.startsWith('http://') || filePathOrUrl.startsWith('https://');
 
-    // Determine MIME type
-    let mimeType = 'image/png';
-    if (ext === '.jpg' || ext === '.jpeg') mimeType = 'image/jpeg';
-    else if (ext === '.png') mimeType = 'image/png';
-    else if (ext === '.gif') mimeType = 'image/gif';
-    else if (ext === '.webp') mimeType = 'image/webp';
-    else if (ext === '.svg') mimeType = 'image/svg+xml';
+    let buffer: Buffer;
+    let mimeType: string;
+
+    if (isUrl) {
+      // Fetch the image from URL
+      const response = await fetch(filePathOrUrl);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.statusText}`);
+      }
+
+      const arrayBuffer = await response.arrayBuffer();
+      buffer = Buffer.from(arrayBuffer);
+
+      // Get MIME type from Content-Type header, or guess from URL
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.startsWith('image/')) {
+        mimeType = contentType.split(';')[0]; // Remove charset etc.
+      } else {
+        // Fallback: guess from URL extension
+        const ext = path.extname(new URL(filePathOrUrl).pathname).toLowerCase();
+        mimeType = getMimeType(ext);
+      }
+    } else {
+      // Read local file
+      buffer = await fs.readFile(filePathOrUrl);
+      const ext = path.extname(filePathOrUrl).toLowerCase();
+      mimeType = getMimeType(ext);
+    }
 
     const base64 = buffer.toString('base64');
     return `data:${mimeType};base64,${base64}`;
@@ -65,126 +84,14 @@ export async function image(filePath: string): Promise<string> {
 }
 
 /**
- * Video frame cache
- * Maps video path -> array of frame data URIs
+ * Get MIME type from file extension
  */
-const videoFrameCache = new Map<string, string[]>();
-
-/**
- * Extract frames from a video file using ffmpeg
- */
-async function extractVideoFrames(
-  videoPath: string,
-  fps: number
-): Promise<string[]> {
-  // Check cache first
-  const cacheKey = `${videoPath}:${fps}`;
-  if (videoFrameCache.has(cacheKey)) {
-    return videoFrameCache.get(cacheKey)!;
-  }
-
-  // Create temp directory for frames
-  const tmpDir = path.join(os.tmpdir(), `loopwind-video-${Date.now()}`);
-  await fs.mkdir(tmpDir, { recursive: true });
-
-  try {
-    // Extract frames using ffmpeg
-    await new Promise<void>((resolve, reject) => {
-      const args = [
-        '-i', videoPath,
-        '-vf', `fps=${fps}`,
-        path.join(tmpDir, 'frame-%04d.png')
-      ];
-
-      const ffmpeg = spawn('ffmpeg', args);
-      let stderr = '';
-
-      ffmpeg.stderr.on('data', (data) => {
-        stderr += data.toString();
-      });
-
-      ffmpeg.on('error', (err) => {
-        // Check if it's a "command not found" error (ffmpeg not installed)
-        if (err.message.includes('ENOENT') || err.message.includes('not found')) {
-          reject(new Error(
-            'FFmpeg is not installed. Video embedding requires FFmpeg.\n' +
-            'Install it:\n' +
-            '  macOS:   brew install ffmpeg\n' +
-            '  Ubuntu:  apt-get install ffmpeg\n' +
-            '  Windows: choco install ffmpeg'
-          ));
-        } else {
-          reject(new Error(`Failed to extract video frames: ${err.message}`));
-        }
-      });
-
-      ffmpeg.on('close', (code) => {
-        if (code === 0) {
-          resolve();
-        } else {
-          reject(new Error(`ffmpeg exited with code ${code}\n${stderr}`));
-        }
-      });
-    });
-
-    // Read all extracted frames and convert to data URIs
-    const files = await fs.readdir(tmpDir);
-    const frameFiles = files
-      .filter(f => f.startsWith('frame-') && f.endsWith('.png'))
-      .sort();
-
-    const frames: string[] = [];
-    for (const file of frameFiles) {
-      const framePath = path.join(tmpDir, file);
-      const buffer = await fs.readFile(framePath);
-      const base64 = buffer.toString('base64');
-      frames.push(`data:image/png;base64,${base64}`);
-    }
-
-    // Cache the frames
-    videoFrameCache.set(cacheKey, frames);
-
-    // Clean up temp directory
-    await fs.rm(tmpDir, { recursive: true, force: true });
-
-    return frames;
-  } catch (error) {
-    // Clean up on error
-    await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
-    throw error;
-  }
+function getMimeType(ext: string): string {
+  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
+  if (ext === '.png') return 'image/png';
+  if (ext === '.gif') return 'image/gif';
+  if (ext === '.webp') return 'image/webp';
+  if (ext === '.svg') return 'image/svg+xml';
+  return 'image/png';
 }
 
-/**
- * Pre-extract all frames from a video file
- * This should be called during the discovery/pre-generation phase
- */
-export async function extractVideoFramesForCache(
-  filePath: string,
-  fps: number
-): Promise<string[]> {
-  return extractVideoFrames(filePath, fps);
-}
-
-/**
- * Video helper for templates
- * Returns the appropriate video frame as a data URI based on current frame number
- */
-export async function video(
-  filePath: string,
-  currentFrame: number,
-  fps: number
-): Promise<string> {
-  try {
-    const frames = await extractVideoFrames(filePath, fps);
-
-    // Return the frame that matches the current frame
-    // If we run out of frames, loop back to start
-    const frameIndex = currentFrame % frames.length;
-    return frames[frameIndex];
-  } catch (error) {
-    console.error('Video frame extraction failed:', error);
-    // Return a placeholder data URI on error
-    return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-  }
-}

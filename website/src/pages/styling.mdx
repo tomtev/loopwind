@@ -317,9 +317,9 @@ export default function GradientCard({ title, tw }) {
 
 ## Custom Theme Colors
 
-Override default colors in your `loopwind.json`:
+You can override the default shadcn colors or add your own custom colors in `_loopwind/loopwind.json`:
 
-```json
+```json title="_loopwind/loopwind.json"
 {
   "theme": {
     "colors": {
@@ -332,11 +332,12 @@ Override default colors in your `loopwind.json`:
 }
 ```
 
-Then use in templates:
+Then use these custom colors in your templates:
 
 ```tsx
 tw('text-brand')    // Uses your custom brand color
 tw('bg-primary')    // Uses your custom primary color
+tw('bg-accent')     // Uses your custom accent color
 ```
 
 ## Auto-Detection from tailwind.config.js
@@ -346,8 +347,9 @@ loopwind automatically detects and loads your project's Tailwind configuration:
 ```
 your-project/
 ├── tailwind.config.js  ← Automatically detected
-├── loopwind.json
-└── _loopwind/templates/
+└── _loopwind/
+    ├── loopwind.json
+    └── templates/
 ```
 
 This includes:

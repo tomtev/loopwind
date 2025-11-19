@@ -5,7 +5,8 @@ import { watch } from 'chokidar';
 import { renderToSVG, renderToPNG } from '../lib/renderer.js';
 import { loadConfig } from '../lib/config.js';
 import { validateTemplateForRendering } from '../lib/template-validator.js';
-import { getTemplatePathAsync } from '../lib/utils.js';
+import { getTemplatePathAsync, loadTemplateMeta } from '../lib/utils.js';
+import { startVideoPreview } from '../lib/video-preview.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs/promises';
@@ -71,9 +72,43 @@ Examples:
         }
       }
 
-      // Create Express app
-      const app = express();
+      // Load template meta to check if it's a video
+      const meta = await loadTemplateMeta(templateName);
       const port = typeof options.port === 'string' ? parseInt(options.port) : (options.port || 3000);
+
+      // Check if this is a video template
+      if (meta.type === 'video' || meta.video) {
+        console.log(chalk.magenta('🎬 Detected video template, starting video preview...\n'));
+
+        const { server, cleanup } = await startVideoPreview({
+          templateName,
+          templatePath,
+          props,
+          meta,
+          port,
+          open: options.open !== false
+        });
+
+        console.log(chalk.green('✓ Video preview server started\n'));
+        console.log(chalk.cyan('  Local: ') + chalk.underline(`http://localhost:${port}`));
+        console.log(chalk.dim(`\n  Duration: ${meta.video.duration}s @ ${meta.video.fps}fps`));
+        console.log(chalk.dim('  Press Ctrl+C to stop\n'));
+
+        // Handle cleanup
+        const handleExit = async () => {
+          console.log(chalk.yellow('\n\n👋 Shutting down video preview...'));
+          await cleanup();
+          process.exit(0);
+        };
+
+        process.on('SIGINT', handleExit);
+        process.on('SIGTERM', handleExit);
+
+        return;
+      }
+
+      // Create Express app for image preview
+      const app = express();
       const format = options.format || 'png';
 
       // Store the latest render

@@ -383,6 +383,65 @@ function parseClass(
     return TAILWIND_MAP[className];
   }
 
+  // Parse arbitrary values like text-[62px], w-[200px], etc.
+  const arbitraryFontMatch = className.match(/^text-\[(.+)\]$/);
+  if (arbitraryFontMatch) {
+    return { fontSize: arbitraryFontMatch[1] };
+  }
+
+  const arbitraryWidthMatch = className.match(/^w-\[(.+)\]$/);
+  if (arbitraryWidthMatch) {
+    return { width: arbitraryWidthMatch[1] };
+  }
+
+  const arbitraryHeightMatch = className.match(/^h-\[(.+)\]$/);
+  if (arbitraryHeightMatch) {
+    return { height: arbitraryHeightMatch[1] };
+  }
+
+  const arbitraryPaddingMatch = className.match(/^(p)(x|y|t|b|l|r)?-\[(.+)\]$/);
+  if (arbitraryPaddingMatch) {
+    const [, , direction, value] = arbitraryPaddingMatch;
+    if (!direction) return { padding: value };
+    if (direction === 'x') return { paddingLeft: value, paddingRight: value };
+    if (direction === 'y') return { paddingTop: value, paddingBottom: value };
+    const dirMap: Record<string, string> = { t: 'Top', b: 'Bottom', l: 'Left', r: 'Right' };
+    return { [`padding${dirMap[direction]}`]: value };
+  }
+
+  const arbitraryMarginMatch = className.match(/^(m)(x|y|t|b|l|r)?-\[(.+)\]$/);
+  if (arbitraryMarginMatch) {
+    const [, , direction, value] = arbitraryMarginMatch;
+    if (!direction) return { margin: value };
+    if (direction === 'x') return { marginLeft: value, marginRight: value };
+    if (direction === 'y') return { marginTop: value, marginBottom: value };
+    const dirMap: Record<string, string> = { t: 'Top', b: 'Bottom', l: 'Left', r: 'Right' };
+    return { [`margin${dirMap[direction]}`]: value };
+  }
+
+  const arbitraryGapMatch = className.match(/^gap(-x|-y)?-\[(.+)\]$/);
+  if (arbitraryGapMatch) {
+    const [, direction, value] = arbitraryGapMatch;
+    if (!direction) return { gap: value };
+    if (direction === '-x') return { columnGap: value };
+    if (direction === '-y') return { rowGap: value };
+  }
+
+  const arbitraryRoundedMatch = className.match(/^rounded-\[(.+)\]$/);
+  if (arbitraryRoundedMatch) {
+    return { borderRadius: arbitraryRoundedMatch[1] };
+  }
+
+  const arbitraryLeadingMatch = className.match(/^leading-\[(.+)\]$/);
+  if (arbitraryLeadingMatch) {
+    return { lineHeight: arbitraryLeadingMatch[1] };
+  }
+
+  const arbitraryTrackingMatch = className.match(/^tracking-\[(.+)\]$/);
+  if (arbitraryTrackingMatch) {
+    return { letterSpacing: arbitraryTrackingMatch[1] };
+  }
+
   // Parse font sizes - try Tailwind config first
   const fontSizeMatch = className.match(/^text-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)$/);
   if (fontSizeMatch) {

@@ -12,7 +12,7 @@ import { getTemplatePath, getTemplatePathAsync, loadTemplateMeta } from './utils
 import { loadConfig } from './config.js';
 import { tw } from './tailwind.js';
 import { loadTailwindConfig } from './tailwind-config-loader.js';
-import { qr, image, extractVideoFramesForCache } from './helpers.js';
+import { qr, image } from './helpers.js';
 import type { TemplateProps } from '../types/template.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -182,51 +182,45 @@ export async function renderToSVG(
   // Wait for all QR codes to be generated
   await Promise.all(qrPromises);
 
-  // Pre-generate images and videos for caching
+  // Pre-generate images for caching
   const imageCache = new Map<string, string>();
-  const videoCache = new Map<string, string[]>();
-  const requestedVideos = new Set<string>();
+  const requestedLocalImages = new Set<string>(); // Local file paths
+  const requestedPropImages = new Set<string>(); // Prop keys used with image()
+  const templateDir = path.dirname(currentTemplatePath);
 
-  // Image helper - pre-generates data URIs for image files
-  const imageHelper = (filePath: string) => {
-    if (!imageCache.has(filePath)) {
-      throw new Error(
-        `Image not pre-loaded: "${filePath}". ` +
-        `Images must be passed as props or discovered in first render pass.`
-      );
+  // Image helper - supports both prop keys and relative file paths
+  const imageHelper = (keyOrPath: string) => {
+    // Check if it's a file path (contains image extension)
+    const isFilePath = /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(keyOrPath);
+
+    if (isFilePath) {
+      // Resolve relative to template directory
+      const resolvedPath = path.isAbsolute(keyOrPath)
+        ? keyOrPath
+        : path.resolve(templateDir, keyOrPath);
+
+      if (!imageCache.has(resolvedPath)) {
+        // Mark as requested for pre-generation
+        requestedLocalImages.add(resolvedPath);
+        // Return placeholder (will be replaced in second pass)
+        return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      }
+      return imageCache.get(resolvedPath)!;
+    } else {
+      // It's a prop key - look up the value in props
+      const propValue = props[keyOrPath];
+      if (!propValue) {
+        return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      }
+      if (!imageCache.has(propValue)) {
+        // Mark prop key as requested for pre-generation
+        requestedPropImages.add(keyOrPath);
+        // Return placeholder (will be replaced in second pass)
+        return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      }
+      return imageCache.get(propValue)!;
     }
-    return imageCache.get(filePath)!;
   };
-
-  // Video helper - returns frame matching current frame number
-  const videoHelper = (filePath: string) => {
-    // Mark video as requested for pre-generation
-    requestedVideos.add(filePath);
-
-    // If not cached yet, return placeholder (will be replaced in second pass)
-    if (!videoCache.has(filePath)) {
-      return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-    }
-
-    const frames = videoCache.get(filePath)!;
-    const currentFrame = props.frame ?? 0;
-    const frameIndex = currentFrame % frames.length;
-    return frames[frameIndex];
-  };
-
-  // Pre-load images from props (any prop ending in .jpg, .png, .gif, .webp, .svg)
-  const imagePromises: Promise<void>[] = [];
-  for (const [key, value] of Object.entries(props)) {
-    if (typeof value === 'string' && /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(value)) {
-      const promise = image(value).then(dataUri => {
-        imageCache.set(value, dataUri);
-      }).catch(err => {
-        console.warn(`Failed to load image ${value}:`, err.message);
-      });
-      imagePromises.push(promise);
-    }
-  }
-  await Promise.all(imagePromises);
 
   // Template composition helper - loads templates on-demand with two-pass rendering
   const templateComponentCache = new Map<string, { Component: any; meta: any; templatePath: string }>();
@@ -262,7 +256,6 @@ export async function renderToSVG(
         tw: (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress: embeddedProgress, frame: embeddedFrame, totalFrames: embeddedTotalFrames, durationMs: embeddedDurationMs }),
         qr: qrHelper,
         image: imageHelper,
-        video: videoHelper,
         template: createTemplateHelper(cached.templatePath), // Allow nested templates with proper context
         config: loopwindConfig,
       };
@@ -279,31 +272,53 @@ export async function renderToSVG(
   // Create the root template helper with the current template's path as context
   const templateHelper = createTemplateHelper(currentTemplatePath);
 
-  // First pass: render to collect template and video dependencies
+  // First pass: render to collect template and image dependencies
   Component({
     ...props,
     tw: () => ({}),
     qr: () => '',
-    image: () => '',
-    video: videoHelper,
+    image: imageHelper,
     template: templateHelper,
     config: loopwindConfig
   });
 
-  // Load all requested videos in parallel
-  if (requestedVideos.size > 0) {
-    const fps = meta.video?.fps ?? 30; // Default to 30fps if not a video template
-    const videoPromises = Array.from(requestedVideos).map(async (videoPath) => {
-      try {
-        // Extract all frames from the video and cache them
-        const frames = await extractVideoFramesForCache(videoPath, fps);
-        videoCache.set(videoPath, frames);
-      } catch (err) {
-        console.warn(`Failed to load video ${videoPath}:`, (err as Error).message);
-      }
-    });
-    await Promise.all(videoPromises);
+  // Load all requested images in parallel
+  const imageLoadPromises: Promise<void>[] = [];
+
+  // Load local images (file paths)
+  if (requestedLocalImages.size > 0) {
+    for (const imagePath of requestedLocalImages) {
+      const promise = (async () => {
+        try {
+          const dataUri = await image(imagePath);
+          imageCache.set(imagePath, dataUri);
+        } catch (err) {
+          console.warn(`Failed to load image ${imagePath}:`, (err as Error).message);
+        }
+      })();
+      imageLoadPromises.push(promise);
+    }
   }
+
+  // Load prop-based images (URLs or paths passed as prop values)
+  if (requestedPropImages.size > 0) {
+    for (const propKey of requestedPropImages) {
+      const propValue = props[propKey];
+      if (propValue && typeof propValue === 'string') {
+        const promise = (async () => {
+          try {
+            const dataUri = await image(propValue);
+            imageCache.set(propValue, dataUri);
+          } catch (err) {
+            console.warn(`Failed to load image for prop "${propKey}":`, (err as Error).message);
+          }
+        })();
+        imageLoadPromises.push(promise);
+      }
+    }
+  }
+
+  await Promise.all(imageLoadPromises);
 
   // Load all requested templates in parallel
   if (requestedTemplates.size > 0) {
@@ -329,14 +344,14 @@ export async function renderToSVG(
     await Promise.all(loadPromises);
   }
 
-  // Add frame, progress, config, tw, qr, image, video, and template utilities
+  // Add frame, progress, config, tw, qr, image, and template utilities
   const frame = props.frame ?? 0;
   const progress = props.progress ?? 0;
-  
+
   // Calculate animation context for video templates
   const totalFrames = meta.video ? Math.floor(meta.video.fps * meta.video.duration) : undefined;
   const durationMs = meta.video ? meta.video.duration * 1000 : undefined;
-  
+
   const fullProps = {
     ...props,
     frame,
@@ -345,7 +360,6 @@ export async function renderToSVG(
     tw: (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress, frame, totalFrames, durationMs }), // Tailwind class converter with animation context
     qr: qrHelper, // QR code generator (cached)
     image: imageHelper, // Image loader (cached)
-    video: videoHelper, // Video frame loader (cached)
     template: templateHelper, // Template embedder (cached)
   };
 

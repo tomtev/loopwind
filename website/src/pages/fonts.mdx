@@ -10,13 +10,13 @@ The recommended way to use fonts is through `loopwind.json` - configure fonts on
 
 ## Using Fonts from loopwind.json (Recommended)
 
-Configure fonts in your `loopwind.json` and use Tailwind classes in templates.
+Configure fonts in your `_loopwind/loopwind.json` and use Tailwind classes in templates.
 
 ### Simple Setup
 
-Define font families without loading custom fonts (uses system fonts):
+Define font families in `_loopwind/loopwind.json` without loading custom fonts (uses system fonts):
 
-```json
+```json title="_loopwind/loopwind.json"
 {
   "fonts": {
     "sans": ["Inter", "system-ui", "-apple-system", "sans-serif"],
@@ -49,9 +49,9 @@ export default function({ title, tw }) {
 
 ### Complete Setup (With Font Files)
 
-Load custom font files for brand-specific typography:
+Load custom font files for brand-specific typography in `_loopwind/loopwind.json`:
 
-```json
+```json title="_loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
@@ -74,13 +74,13 @@ Load custom font files for brand-specific typography:
 **Project structure:**
 ```
 your-project/
-├── loopwind.json
-├── fonts/
-│   ├── Inter-Regular.woff
-│   ├── Inter-Bold.woff
-│   └── JetBrainsMono-Regular.woff
-└── _loopwind/
-    └── templates/
+├── _loopwind/
+│   ├── loopwind.json
+│   └── templates/
+└── fonts/
+    ├── Inter-Regular.woff
+    ├── Inter-Bold.woff
+    └── JetBrainsMono-Regular.woff
 ```
 
 **Template usage (same as before):**
@@ -162,13 +162,13 @@ If no fonts are configured, loopwind automatically fetches **Noto Sans** from js
 2. ✅ **Use font classes** - `tw('font-sans')` instead of `fontFamily: 'Inter'`
 3. ✅ **Include fallbacks** - Always add system fonts: `["Inter", "system-ui", "sans-serif"]`
 4. ✅ **Match names** - First font in `family` array is used as the loaded font name
-5. ✅ **Relative paths** - Font paths are relative to `loopwind.json` location
+5. ✅ **Relative paths** - Font paths are relative to `_loopwind/loopwind.json` location
 6. ⚠️ **Template fonts for special cases** - Only use template meta fonts for template-specific typography
 
 ## Examples
 
 ### Minimal Setup (System Fonts)
-```json
+```json title="_loopwind/loopwind.json"
 {
   "fonts": {
     "sans": ["Inter", "-apple-system", "sans-serif"]
@@ -178,7 +178,7 @@ If no fonts are configured, loopwind automatically fetches **Noto Sans** from js
 Uses system Inter if available, falls back to Noto Sans for rendering.
 
 ### Brand Fonts Setup
-```json
+```json title="_loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
@@ -194,7 +194,7 @@ Uses system Inter if available, falls back to Noto Sans for rendering.
 Loads and uses Montserrat for all templates.
 
 ### Multi-Font Setup
-```json
+```json title="_loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
