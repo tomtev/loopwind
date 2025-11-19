@@ -36,16 +36,17 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
   const tempDir = path.join(__dirname, '../../.video-preview');
   await fs.mkdir(tempDir, { recursive: true });
 
-  // Get the source directory for imports
-  // __dirname at runtime is dist/lib, we need src/lib for Vite to bundle TSX
-  const srcLibDir = path.join(projectRoot, 'src/lib');
+  // Get the dist directory for imports
+  // __dirname at runtime is dist/lib (when running from compiled package)
+  // We use the compiled JS files which Vite can still HMR
+  const distLibDir = path.join(__dirname);
 
   // Generate the entry file
   const entryContent = `
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { VideoPlayer } from '${srcLibDir}/video-player.tsx';
-import { tw } from '${srcLibDir}/tailwind-browser.ts';
+import { VideoPlayer } from '${distLibDir}/video-player.js';
+import { tw } from '${distLibDir}/tailwind-browser.js';
 import Template, { meta } from '${templatePath}';
 
 const props = ${JSON.stringify(props)};
