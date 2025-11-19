@@ -10,9 +10,38 @@ import { startVideoPreview } from '../lib/video-preview.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs/promises';
+import net from 'net';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+/**
+ * Check if a port is available
+ */
+async function isPortAvailable(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.once('error', () => resolve(false));
+    server.once('listening', () => {
+      server.close();
+      resolve(true);
+    });
+    server.listen(port);
+  });
+}
+
+/**
+ * Find an available port starting from the given port
+ */
+async function findAvailablePort(startPort: number, maxAttempts = 10): Promise<number> {
+  for (let i = 0; i < maxAttempts; i++) {
+    const port = startPort + i;
+    if (await isPortAvailable(port)) {
+      return port;
+    }
+  }
+  throw new Error(`Could not find an available port after ${maxAttempts} attempts (tried ${startPort}-${startPort + maxAttempts - 1})`);
+}
 
 interface PreviewOptions {
   port?: number;
@@ -78,7 +107,13 @@ Examples:
 
       // Load template meta to check if it's a video
       const meta = await loadTemplateMeta(templateName);
-      const port = typeof options.port === 'string' ? parseInt(options.port) : (options.port || 3000);
+      const requestedPort = typeof options.port === 'string' ? parseInt(options.port) : (options.port || 3000);
+
+      // Find an available port
+      const port = await findAvailablePort(requestedPort);
+      if (port !== requestedPort) {
+        console.log(chalk.yellow(`⚠ Port ${requestedPort} is in use, using ${port} instead\n`));
+      }
 
       // Check if this is a video template
       if (meta.type === 'video' || meta.video) {
