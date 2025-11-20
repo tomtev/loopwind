@@ -858,6 +858,102 @@ function hexToRgba(hex: string, opacity: number): string {
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
 
+/**
+ * Interpolate linearly between spring keyframes
+ * Based on CSS linear() spring easing
+ */
+function interpolateSpringKeyframes(t: number): number {
+  // Spring keyframes: [progress, value] pairs
+  const keyframes: [number, number][] = [
+    [0, 0],
+    [0.0115, 0.0069],
+    [0.023, 0.026],
+    [0.0518, 0.1135],
+    [0.0778, 0.2229],
+    [0.1584, 0.5977],
+    [0.1783, 0.7014],
+    [0.1982, 0.7904],
+    [0.2181, 0.8641],
+    [0.238, 0.9228],
+    [0.288, 0.9676],
+    [0.3168, 1.0032],
+    [0.3367, 1.0225],
+    [0.3629, 1.0352],
+    [0.3888, 1.0431],
+    [0.4205, 1.046],
+    [0.4435, 1.0448],
+    [0.4723, 1.0407],
+    [0.6163, 1.0118],
+    [0.6941, 1.0025],
+    [0.8035, 0.9981],
+    [0.9994, 0.9992],
+    [1, 1]
+  ];
+
+  // Find the two keyframes to interpolate between
+  for (let i = 0; i < keyframes.length - 1; i++) {
+    const [t1, v1] = keyframes[i];
+    const [t2, v2] = keyframes[i + 1];
+
+    if (t >= t1 && t <= t2) {
+      // Linear interpolation between keyframes
+      const progress = (t - t1) / (t2 - t1);
+      return v1 + (v2 - v1) * progress;
+    }
+  }
+
+  return t < 0.5 ? 0 : 1;
+}
+
+/**
+ * Generate a spring easing function with custom parameters
+ * Based on kvin.me/css-springs implementation
+ * @param mass - Mass of the spring (default: 1)
+ * @param stiffness - Stiffness of the spring (default: 100)
+ * @param damping - Damping coefficient (default: 10)
+ * @param velocity - Initial velocity (default: 0)
+ * @returns Spring easing function
+ */
+function generateSpringEasing(mass = 1, stiffness = 100, damping = 10, velocity = 0): (t: number) => number {
+  const w0 = Math.sqrt(stiffness / mass);
+  const zeta = damping / (2 * Math.sqrt(stiffness * mass));
+  const wd = zeta < 1 ? w0 * Math.sqrt(1 - zeta * zeta) : 0;
+  const b = zeta < 1 ? (zeta * w0 + -velocity) / wd : -velocity + w0;
+
+  function solver(t: number): number {
+    let result: number;
+    if (zeta < 1) {
+      result = Math.exp(-t * zeta * w0) * (1 * Math.cos(wd * t) + b * Math.sin(wd * t));
+    } else {
+      result = (1 + b * t) * Math.exp(-t * w0);
+    }
+    return 1 - result;
+  }
+
+  // Calculate ideal duration (when spring settles)
+  const duration = (() => {
+    const step = 1 / 6;
+    let time = 0;
+
+    while (true) {
+      if (Math.abs(1 - solver(time)) < 0.001) {
+        const restStart = time;
+        let restSteps = 1;
+        while (true) {
+          time += step;
+          if (Math.abs(1 - solver(time)) >= 0.001) break;
+          restSteps++;
+          if (restSteps === 16) return restStart;
+        }
+      }
+      time += step;
+    }
+  })();
+
+  // Return easing function normalized to 0-1 range
+  return (t: number) => solver(duration * t);
+}
+
 // Easing functions for animations
 const easingFunctions: Record<string, (t: number) => number> = {
   'linear': (t) => t,
@@ -870,6 +966,7 @@ const easingFunctions: Record<string, (t: number) => number> = {
   'ease-in-quart': (t) => t * t * t * t,
   'ease-out-quart': (t) => 1 - (--t) * t * t * t,
   'ease-in-out-quart': (t) => t < 0.5 ? 8 * t * t * t * t : 1 - 8 * (--t) * t * t * t,
+  'spring': interpolateSpringKeyframes,
 };
 
 // Animation context for video frames
@@ -921,10 +1018,12 @@ function parseTimeValue(value: string): number {
 function parseAnimationClass(
   className: string,
   context: AnimationContext,
-  easing: string
+  easing: string,
+  customEasingFunctions: Record<string, (t: number) => number> = {}
 ): { opacity?: number; transform?: string; transformOrigin?: string } | null {
   const { frame = 0, totalFrames = 100, durationMs = 3000 } = context;
-  const easeFn = easingFunctions[easing] || easingFunctions['ease-out'];
+  const allEasingFunctions = { ...easingFunctions, ...customEasingFunctions };
+  const easeFn = allEasingFunctions[easing] || allEasingFunctions['ease-out'];
 
   // Convert current frame to milliseconds
   const currentMs = (frame / totalFrames) * durationMs;
@@ -1465,17 +1564,94 @@ export function tw(
   let filters: string[] = [];
   let opacityModifiers: any = {};
   let animationOpacities: number[] = [];  // Collect animation opacities to multiply
-  let animationEasing = 'ease-out';  // Default easing
+
+  // Default easing (backwards compatible - applies to all animations)
+  let defaultEasing = 'ease-out';
+
+  // Per-animation-type easing (overrides default for specific types)
+  let enterEasing: string | null = null;
+  let exitEasing: string | null = null;
+  let loopEasing: string | null = null;
+
+  // Custom spring easing functions (generated on-demand)
+  const customEasingFunctions: Record<string, (t: number) => number> = {};
 
   for (const className of classArray) {
-    // Check for easing modifiers first
-    if (easingFunctions[className]) {
-      animationEasing = className;
+    // Check for configurable spring easing: spring/mass/stiffness/damping
+    const springConfigMatch = className.match(/^(enter-ease-|exit-ease-|loop-ease-)?spring\/([^\/]+)\/([^\/]+)\/([^\/]+)$/);
+    if (springConfigMatch) {
+      const [, prefix, massStr, stiffnessStr, dampingStr] = springConfigMatch;
+      const mass = parseFloat(massStr);
+      const stiffness = parseFloat(stiffnessStr);
+      const damping = parseFloat(dampingStr);
+
+      if (!isNaN(mass) && !isNaN(stiffness) && !isNaN(damping)) {
+        const customSpring = generateSpringEasing(mass, stiffness, damping);
+        const customKey = `spring-${mass}-${stiffness}-${damping}`;
+        customEasingFunctions[customKey] = customSpring;
+
+        if (prefix === 'enter-ease-') {
+          enterEasing = customKey;
+        } else if (prefix === 'exit-ease-') {
+          exitEasing = customKey;
+        } else if (prefix === 'loop-ease-') {
+          loopEasing = customKey;
+        } else {
+          defaultEasing = customKey;
+        }
+      }
       continue;
     }
 
+    // Check for default easing modifier (applies to all animations)
+    if (easingFunctions[className]) {
+      defaultEasing = className;
+      continue;
+    }
+
+    // Check for per-animation-type easing modifiers
+    const enterEasingMatch = className.match(/^enter-ease-(.+)$/);
+    if (enterEasingMatch) {
+      const easingName = enterEasingMatch[1];
+      if (easingFunctions[easingName]) {
+        enterEasing = easingName;
+      }
+      continue;
+    }
+
+    const exitEasingMatch = className.match(/^exit-ease-(.+)$/);
+    if (exitEasingMatch) {
+      const easingName = exitEasingMatch[1];
+      if (easingFunctions[easingName]) {
+        exitEasing = easingName;
+      }
+      continue;
+    }
+
+    const loopEasingMatch = className.match(/^loop-ease-(.+)$/);
+    if (loopEasingMatch) {
+      const easingName = loopEasingMatch[1];
+      if (easingFunctions[easingName]) {
+        loopEasing = easingName;
+      }
+      continue;
+    }
+
+    // Determine which easing to use for this animation class
+    let currentEasing = defaultEasing;
+    if (className.startsWith('enter-') && enterEasing) {
+      currentEasing = enterEasing;
+    } else if (className.startsWith('exit-') && exitEasing) {
+      currentEasing = exitEasing;
+    } else if (className.startsWith('loop-') && loopEasing) {
+      currentEasing = loopEasing;
+    }
+
+    // Merge custom easing functions with built-in ones for this animation
+    const allEasingFunctions = { ...easingFunctions, ...customEasingFunctions };
+
     // Check for animation classes
-    const animationResult = parseAnimationClass(className, animationContext, animationEasing);
+    const animationResult = parseAnimationClass(className, animationContext, currentEasing, allEasingFunctions);
     if (animationResult) {
       if (animationResult.opacity !== undefined) {
         animationOpacities.push(animationResult.opacity);

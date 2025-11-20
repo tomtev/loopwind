@@ -16,7 +16,7 @@
     "@astrojs/cloudflare": "^11.1.0",
     "@astrojs/mdx": "^3.1.7",
     "astro": "^4.15.11",
-    "loopwind": "latest",
+    "loopwind": "^0.18.1",
     "typescript": "^5.6.2"
   },
   "devDependencies": {
@@ -25,4 +25,3 @@
     "wrangler": "^3.86.1"
   }
 }
-

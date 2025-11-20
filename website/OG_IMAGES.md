@@ -139,3 +139,4 @@ const ogTemplate = defineTemplate({
 - [Styling](/styling) - Tailwind CSS styling guide
 - [Config](/config) - loopwind.json configuration
 
+

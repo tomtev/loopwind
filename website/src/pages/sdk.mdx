@@ -1205,6 +1205,258 @@ CMD ["npm", "start"]
 - **Batch processing** of images or videos
 - **Image/video generation APIs** that you can monetize
 
+## Video Preview Component
+
+Preview video templates in your React applications before rendering. Perfect for template editors, preview interfaces, and documentation.
+
+### previewVideo()
+
+Pre-render all video frames on the server or at build time:
+
+```typescript
+import { defineTemplate, previewVideo } from 'loopwind/sdk';
+
+const template = defineTemplate({
+  name: 'intro',
+  type: 'video',
+  size: { width: 1920, height: 1080 },
+  video: { fps: 30, duration: 3 },
+  render: ({ tw, progress, title }) => (
+    <div style={tw('flex items-center justify-center w-full h-full bg-black')}>
+      <h1 style={{ ...tw('text-8xl font-bold text-white'), opacity: progress }}>
+        {title}
+      </h1>
+    </div>
+  )
+});
+
+// Pre-render all frames
+const frames = await previewVideo(template, { title: 'Hello World' });
+```
+
+**Returns:**
+```typescript
+{
+  frames: string[],  // Array of SVG strings or data URLs
+  meta: {
+    name: string,
+    width: number,
+    height: number,
+    fps: number,
+    duration: number,
+    totalFrames: number
+  }
+}
+```
+
+**Options:**
+```typescript
+const frames = await previewVideo(template, props, {
+  format: 'svg',        // 'svg' (default) or 'data-url'
+  config: {             // Optional: Override template config
+    colors: {
+      primary: '#3b82f6'
+    }
+  }
+});
+```
+
+### &lt;VideoPreview&gt; Component
+
+Browser-safe React component for displaying pre-rendered frames:
+
+```tsx
+import { VideoPreview, type PreviewFrames } from 'loopwind/sdk';
+
+export function PreviewPage({ frames }: { frames: PreviewFrames }) {
+  return (
+    <VideoPreview
+      frames={frames}
+      autoPlay={true}
+      loop={true}
+      controls={true}
+      onFrameChange={(frame) => console.log(`Frame: ${frame}`)}
+    />
+  );
+}
+```
+
+**Props:**
+- `frames` - Pre-rendered frames from `previewVideo()`
+- `autoPlay` - Auto-play on mount (default: `true`)
+- `loop` - Loop the video (default: `true`)
+- `controls` - Show playback controls (default: `true`)
+- `className` - CSS class for styling
+- `style` - Inline styles
+- `onFrameChange` - Callback when frame changes
+
+### Next.js Example
+
+**Pre-render at build time:**
+
+```tsx
+// pages/templates/[id].tsx
+import { previewVideo, VideoPreview, type PreviewFrames } from 'loopwind/sdk';
+import { templates } from '@/lib/templates';
+
+export async function getStaticProps({ params }) {
+  const template = templates[params.id];
+
+  // Pre-render all frames on server
+  const frames = await previewVideo(template, {
+    title: 'Preview'
+  });
+
+  return {
+    props: { frames } // Pass serialized frames to client
+  };
+}
+
+export default function TemplatePage({ frames }: { frames: PreviewFrames }) {
+  return (
+    <div className="container mx-auto py-8">
+      <h1 className="text-3xl font-bold mb-4">{frames.meta.name}</h1>
+
+      <VideoPreview
+        frames={frames}
+        autoPlay
+        loop
+        controls
+      />
+
+      <div className="mt-4 text-sm text-gray-600">
+        {frames.meta.width}×{frames.meta.height} • {frames.meta.fps}fps • {frames.meta.duration}s
+      </div>
+    </div>
+  );
+}
+```
+
+**On-demand with API route:**
+
+```tsx
+// pages/api/preview/[template].ts
+import { previewVideo } from 'loopwind/sdk';
+import { templates } from '@/lib/templates';
+
+export default async function handler(req, res) {
+  const { template: templateId } = req.query;
+  const props = req.body;
+
+  const template = templates[templateId];
+  if (!template) {
+    return res.status(404).json({ error: 'Template not found' });
+  }
+
+  // Generate preview frames on-demand
+  const frames = await previewVideo(template, props, {
+    format: 'data-url' // Easier JSON serialization
+  });
+
+  res.json(frames);
+}
+
+// pages/preview.tsx
+import { useState, useEffect } from 'react';
+import { VideoPreview, type PreviewFrames } from 'loopwind/sdk';
+
+export default function PreviewPage() {
+  const [frames, setFrames] = useState<PreviewFrames | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/preview/intro', {
+      method: 'POST',
+      body: JSON.stringify({ title: 'Dynamic Preview' })
+    })
+      .then(res => res.json())
+      .then(setFrames)
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div>Loading preview...</div>;
+  if (!frames) return <div>Failed to load</div>;
+
+  return <VideoPreview frames={frames} autoPlay loop />;
+}
+```
+
+### Template Editor Example
+
+Build a visual template editor with live preview:
+
+```tsx
+import { useState } from 'react';
+import { defineTemplate, previewVideo, VideoPreview } from 'loopwind/sdk';
+
+export function TemplateEditor() {
+  const [frames, setFrames] = useState(null);
+  const [title, setTitle] = useState('Hello World');
+
+  const handlePreview = async () => {
+    const template = defineTemplate({
+      name: 'preview',
+      type: 'video',
+      size: { width: 1920, height: 1080 },
+      video: { fps: 30, duration: 2 },
+      render: ({ tw, progress, title }) => (
+        <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-r from-blue-500 to-purple-600')}>
+          <h1 style={{ ...tw('text-8xl font-bold text-white'), opacity: progress }}>
+            {title}
+          </h1>
+        </div>
+      )
+    });
+
+    const frames = await previewVideo(template, { title });
+    setFrames(frames);
+  };
+
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      {/* Editor */}
+      <div>
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="border p-2 w-full mb-4"
+        />
+        <button onClick={handlePreview} className="bg-blue-500 text-white px-4 py-2">
+          Update Preview
+        </button>
+      </div>
+
+      {/* Preview */}
+      <div>
+        {frames ? (
+          <VideoPreview frames={frames} autoPlay loop />
+        ) : (
+          <div>Click "Update Preview" to see your template</div>
+        )}
+      </div>
+    </div>
+  );
+}
+```
+
+### Benefits
+
+- ✅ **Accurate** - Preview matches final video exactly (same renderer)
+- ✅ **Fast** - Pre-rendered frames load instantly
+- ✅ **Interactive** - Scrub, play, pause, step through frames
+- ✅ **Browser-safe** - No Node.js dependencies in React component
+- ✅ **Flexible** - Server-side or build-time rendering
+- ✅ **Type-safe** - Full TypeScript support
+
+### Use Cases
+
+- **Template editors** - Live preview while editing
+- **Documentation** - Show template examples
+- **Admin panels** - Preview before rendering final video
+- **Marketing sites** - Showcase video templates
+- **Template galleries** - Browse available templates
+
 ## Example Project
 
 See the full Next.js example at [examples/nextjs-api/](https://github.com/tomtev/loopwind/tree/main/examples/nextjs-api)

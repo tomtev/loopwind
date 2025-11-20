@@ -1,30 +1,29 @@
-import { defineTemplate } from 'loopwind/sdk';
-import React from 'react';
+// Standard loopwind template - no imports needed
+// The tw, config, qr, template functions are injected by loopwind at runtime
 
 interface OgImageProps {
   title: string;
   description?: string;
 }
 
-// Define OG image template using loopwind SDK
-export const ogTemplate = defineTemplate<OgImageProps>({
+// Standard loopwind template metadata
+export const meta = {
   name: 'loopwind-og',
-  size: { width: 1200, height: 630 },
-  config: {
-    colors: {
-      background: '#0a0a0a',
-      foreground: '#fafafa',
-      muted: '#27272a',
-      'muted-foreground': '#a1a1aa',
-      accent: '#6366f1',
-      border: '#27272a',
-      brand: '#6366f1',
-    },
-    fonts: {
-      sans: ['Inter', 'system-ui', 'sans-serif'],
-    },
+  description: 'OG image template for loopwind documentation',
+  type: 'image' as const,
+  size: {
+    width: 1200,
+    height: 630,
   },
-  render: ({ tw, title, description }) => (
+  props: {
+    title: 'string',
+    description: 'string?',
+  },
+};
+
+// Standard loopwind template component
+export default function OgImage({ tw, title, description }: OgImageProps & { tw?: (classes: string) => any }) {
+  return (
     <div style={tw!('flex flex-col w-full h-full bg-background p-16 justify-between')}>
       {/* Header with logo */}
       <div style={tw!('flex items-center gap-3')}>
@@ -57,5 +56,5 @@ export const ogTemplate = defineTemplate<OgImageProps>({
         </div>
       </div>
     </div>
-  ),
-});
+  );
+}

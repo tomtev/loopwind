@@ -10,6 +10,8 @@ import os from 'os';
 
 export { defineTemplate, defineTemplateFromSource, defineTemplateFromSchema } from './template.js';
 export type { TemplateDefinition, StyleConfig, TemplateSchema, SchemaElement } from './template.js';
+export { previewVideo, VideoPreview } from './preview.js';
+export type { PreviewFrames, VideoPreviewProps } from './preview.js';
 
 /**
  * Render options for image generation

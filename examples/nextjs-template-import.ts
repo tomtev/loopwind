@@ -6,13 +6,13 @@
  */
 
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { defineTemplateFromFile, renderVideo } from 'loopwind/sdk';
+import { defineTemplate, renderVideo } from 'loopwind/sdk';
 
 // Import your template file (Next.js/bundler handles TSX automatically)
 import * as videoIntroTemplate from '../../_loopwind/templates/video-intro/template';
 
 // Create SDK template from file with custom config
-const template = defineTemplateFromFile(videoIntroTemplate, {
+const template = defineTemplate(videoIntroTemplate, {
   config: {
     colors: {
       primary: '#ff0000',        // Override gradient colors

@@ -1,11 +1,10 @@
 import express from 'express';
-import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import fs from 'fs/promises';
 import { fileURLToPath } from 'url';
-import { loadTailwindConfig } from './tailwind-config-loader.js';
-import { renderVideo } from './video-renderer.js';
-import { clearTemplateCache } from './renderer.js';
+import { renderToSVG, clearTemplateCache } from './renderer.js';
+import { loadConfig } from './config.js';
+import chalk from 'chalk';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,172 +22,101 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
   const { templateName, templatePath, props, meta, port, open } = options;
 
   const app = express();
-
-  // Try to load loopwind.json by searching up from template directory
-  let loopwindConfig = null;
+  const loopwindConfig = await loadConfig();
   const templateDir = path.dirname(templatePath);
 
-  // Search up from template directory to find _loopwind/loopwind.json
-  let searchDir = templateDir;
-  while (searchDir !== path.dirname(searchDir)) { // Stop at root
-    const loopwindJsonPath = path.join(searchDir, '_loopwind', 'loopwind.json');
+  // Pre-render all frames as SVG
+  console.log(chalk.dim('Pre-rendering video frames...'));
+
+  const { fps, duration } = meta.video;
+  const totalFrames = Math.floor(fps * duration);
+  const frames: string[] = [];
+
+  const startTime = Date.now();
+
+  for (let frame = 0; frame < totalFrames; frame++) {
+    const progress = frame / totalFrames;
+    const svg = await renderToSVG(templateName, {
+      ...props,
+      frame,
+      progress,
+    }, { config: loopwindConfig });
+
+    frames.push(svg);
+
+    // Show progress every 30 frames
+    if (frame % 30 === 0 || frame === totalFrames - 1) {
+      const percent = Math.round((frame / totalFrames) * 100);
+      process.stdout.write(`\r${chalk.dim(`  Rendering frames... ${percent}% (${frame + 1}/${totalFrames})`)}`);
+    }
+  }
+
+  const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+  console.log(`\n${chalk.green('✓')} ${chalk.dim(`Rendered ${totalFrames} frames in ${elapsed}s`)}\n`);
+
+  // Serve individual frame as SVG
+  app.get('/api/frame/:frameNumber', (req, res) => {
+    const frameNum = parseInt(req.params.frameNumber);
+    if (frameNum < 0 || frameNum >= frames.length) {
+      res.status(404).send('Frame not found');
+      return;
+    }
+
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.send(frames[frameNum]);
+  });
+
+  // Serve template directory for local assets
+  app.use('/template', express.static(templateDir));
+
+  // Regenerate frames endpoint (for HMR-like behavior)
+  app.get('/api/regenerate', async (req, res) => {
     try {
-      const loopwindContent = await fs.readFile(loopwindJsonPath, 'utf-8');
-      loopwindConfig = JSON.parse(loopwindContent);
-      break;
-    } catch {
-      // Not found here, try parent
-      searchDir = path.dirname(searchDir);
-    }
-  }
+      console.log(chalk.blue('\n📝 Regenerating frames...'));
 
-  // Also try current working directory as fallback
-  if (!loopwindConfig) {
-    try {
-      const cwdLoopwindPath = path.join(process.cwd(), '_loopwind', 'loopwind.json');
-      const loopwindContent = await fs.readFile(cwdLoopwindPath, 'utf-8');
-      loopwindConfig = JSON.parse(loopwindContent);
-    } catch {
-      // loopwind.json doesn't exist or couldn't be read - that's fine
-    }
-  }
+      // Clear caches
+      clearTemplateCache();
+      frames.length = 0;
 
-  // Load Tailwind config for custom colors and theme values
-  let tailwindTheme = null;
-  try {
-    const tailwindConfig = await loadTailwindConfig();
-    if (tailwindConfig?.theme) {
-      // Extract only the serializable theme parts
-      tailwindTheme = {
-        theme: {
-          colors: tailwindConfig.theme.colors,
-          spacing: tailwindConfig.theme.spacing,
-          fontSize: tailwindConfig.theme.fontSize,
-          borderRadius: tailwindConfig.theme.borderRadius,
-          extend: tailwindConfig.theme.extend ? {
-            colors: tailwindConfig.theme.extend.colors,
-            spacing: tailwindConfig.theme.extend.spacing,
-            fontSize: tailwindConfig.theme.extend.fontSize,
-            borderRadius: tailwindConfig.theme.extend.borderRadius,
-          } : undefined
-        }
-      };
-    }
-  } catch {
-    // Tailwind config couldn't be loaded - that's fine
-  }
+      // Re-render all frames
+      const startTime = Date.now();
+      for (let frame = 0; frame < totalFrames; frame++) {
+        const progress = frame / totalFrames;
+        const svg = await renderToSVG(templateName, {
+          ...props,
+          frame,
+          progress,
+        }, { config: loopwindConfig });
 
-  // Generate @font-face CSS for custom fonts from loopwind.json
-  let fontFaceCSS = '';
-  const fontFilePaths: { [key: string]: string } = {};
-  let defaultFontFamily = "'Noto Sans', system-ui, sans-serif"; // Match Satori's default
+        frames.push(svg);
 
-  if (loopwindConfig?.fonts) {
-    for (const [key, value] of Object.entries(loopwindConfig.fonts || {})) {
-      if (!value || typeof value !== 'object') continue;
-
-      const fontDef = value as { family: string[]; files?: Array<{ path: string; weight?: number; style?: string }> };
-
-      if (fontDef.files && fontDef.files.length > 0 && fontDef.family && fontDef.family[0]) {
-        const fontName = fontDef.family[0];
-
-        // Use the sans font as the default body font
-        if (key === 'sans') {
-          defaultFontFamily = fontDef.family.map(f => f.includes(' ') ? `'${f}'` : f).join(', ');
-        }
-
-        for (const fileDef of fontDef.files) {
-          // Resolve font path relative to CWD
-          const fontPath = path.resolve(fileDef.path);
-          const fontFileName = path.basename(fontPath);
-          const fontExt = path.extname(fontPath).toLowerCase();
-
-          // Map extension to format
-          const formatMap: { [key: string]: string } = {
-            '.woff2': 'woff2',
-            '.woff': 'woff',
-            '.ttf': 'truetype',
-            '.otf': 'opentype',
-          };
-          const format = formatMap[fontExt] || 'truetype';
-
-          // Store path for serving
-          fontFilePaths[fontFileName] = fontPath;
-
-          fontFaceCSS += `
-    @font-face {
-      font-family: '${fontName}';
-      src: url('/fonts/${fontFileName}') format('${format}');
-      font-weight: ${fileDef.weight || 400};
-      font-style: ${fileDef.style || 'normal'};
-    }`;
+        if (frame % 30 === 0 || frame === totalFrames - 1) {
+          const percent = Math.round((frame / totalFrames) * 100);
+          process.stdout.write(`\r${chalk.dim(`  Rendering frames... ${percent}% (${frame + 1}/${totalFrames})`)}`);
         }
       }
+
+      const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+      console.log(`\n${chalk.green('✓')} ${chalk.dim(`Regenerated ${totalFrames} frames in ${elapsed}s`)}\n`);
+
+      res.json({ success: true, totalFrames });
+    } catch (error: any) {
+      console.error(chalk.red('✖ Regeneration error:'), error.message);
+      res.status(500).json({ error: error.message });
     }
-  }
+  });
 
-  // Create temporary directory for generated files
-  const tempDir = path.join(__dirname, '../../.video-preview');
-  await fs.mkdir(tempDir, { recursive: true });
-
-  // Get the dist directory for imports
-  // __dirname at runtime is dist/lib (when running from compiled package)
-  // We use the compiled JS files which Vite can still HMR
-  const distLibDir = path.join(__dirname);
-
-  // Generate the entry file
-  const entryContent = `
-import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { VideoPlayer } from '${distLibDir}/video-player.js';
-import { tw } from '${distLibDir}/tailwind-browser.js';
-import Template, { meta } from '${templatePath}';
-
-const props = ${JSON.stringify(props)};
-
-// Tailwind config theme (loaded server-side and serialized)
-const tailwindConfig = ${JSON.stringify(tailwindTheme)};
-
-// loopwind.json config (loaded server-side and embedded)
-const loopwindConfig = ${JSON.stringify(loopwindConfig)};
-
-function App() {
-  return (
-    <VideoPlayer
-      Template={Template}
-      meta={meta}
-      props={props}
-      tailwindConfig={tailwindConfig}
-      loopwindConfig={loopwindConfig}
-    />
-  );
-}
-
-const container = document.getElementById('root');
-const root = createRoot(container);
-root.render(<App />);
-
-// Hot module replacement
-if (import.meta.hot) {
-  import.meta.hot.accept();
-}
-`;
-
-  const entryPath = path.join(tempDir, 'entry.tsx');
-  await fs.writeFile(entryPath, entryContent);
-
-  // Generate index.html
-  const htmlContent = `
+  // Serve index.html for root
+  app.get('/', (req, res) => {
+    const html = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Video Preview: ${templateName}</title>
-  <style>${fontFaceCSS}
-    html {
-      font-size: 16px; /* Match Satori's default rem base */
-    }
+  <style>
     * {
       margin: 0;
       padding: 0;
@@ -196,7 +124,7 @@ if (import.meta.hot) {
     }
     body {
       overflow: hidden;
-      font-family: ${defaultFontFamily};
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
     /* Custom range slider styling */
     input[type="range"] {
@@ -234,118 +162,207 @@ if (import.meta.hot) {
 </head>
 <body>
   <div id="root"></div>
-  <script type="module" src="/entry.tsx"></script>
+  <script type="module">
+    const meta = ${JSON.stringify(meta)};
+    const totalFrames = ${totalFrames};
+
+    // Mount the simplified video player
+    const root = document.getElementById('root');
+
+    let frame = 0;
+    let isPlaying = true;
+    let isLooping = true;
+    let animationId = null;
+    let lastTime = performance.now();
+
+    const { fps, duration } = meta.video;
+    const durationMs = duration * 1000;
+
+    // Create UI
+    root.innerHTML = \`
+      <div style="display: flex; flex-direction: column; height: 100vh; background: #0a0a0a; color: #ffffff;">
+        <!-- Header -->
+        <div style="background: #18181b; border-bottom: 1px solid #27272a; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center;">
+          <h1 style="font-size: 1.25rem; font-weight: 600; margin: 0;">loopwind preview: ${templateName}</h1>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <button id="regenerate-btn" style="background: #3b82f6; border: none; color: white; cursor: pointer; padding: 0.5rem 1rem; border-radius: 0.375rem; font-size: 0.875rem; font-weight: 500;">
+              Regenerate
+            </button>
+            <span style="background: #7c3aed; color: white; padding: 0.25rem 0.75rem; border-radius: 0.375rem; font-size: 0.875rem; font-weight: 500;">VIDEO</span>
+            <span style="background: #27272a; color: #a1a1aa; padding: 0.25rem 0.75rem; border-radius: 0.375rem; font-size: 0.75rem; font-family: monospace;">
+              \${meta.size.width}×\${meta.size.height} @ \${fps}fps
+            </span>
+          </div>
+        </div>
+
+        <!-- Canvas -->
+        <div id="canvas-container" style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem; overflow: hidden;">
+          <div id="video-wrapper" style="box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); border-radius: 0.5rem; overflow: hidden; border: 1px solid #3f3f46; max-width: 100%; max-height: 100%;">
+            <img id="frame-img" style="display: block; width: 100%; height: 100%; object-fit: contain;" width="\${meta.size.width}" height="\${meta.size.height}" />
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div style="background: #18181b; border-top: 1px solid #27272a; padding: 1rem 2rem;">
+          <div style="margin-bottom: 0.75rem;">
+            <input type="range" id="scrubber" min="0" max="100" step="0.1" value="0" style="width: 100%; height: 6px; border-radius: 3px; cursor: pointer; background: linear-gradient(to right, #7c3aed 0%, #3f3f46 0%);" />
+          </div>
+
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <button id="restart-btn" style="background: transparent; border: none; color: #a1a1aa; cursor: pointer; padding: 0.5rem; font-size: 1rem;">⏮</button>
+              <button id="step-back-btn" style="background: transparent; border: none; color: #a1a1aa; cursor: pointer; padding: 0.5rem; font-size: 1rem;">⏪</button>
+              <button id="play-pause-btn" style="background: #7c3aed; border: none; color: white; cursor: pointer; padding: 0.75rem 1rem; border-radius: 0.375rem; font-size: 1rem; min-width: 3rem;">⏸</button>
+              <button id="step-forward-btn" style="background: transparent; border: none; color: #a1a1aa; cursor: pointer; padding: 0.5rem; font-size: 1rem;">⏩</button>
+              <button id="loop-btn" style="background: #3f3f46; border: 1px solid #3f3f46; color: #ffffff; cursor: pointer; padding: 0.5rem 0.75rem; border-radius: 0.375rem; font-size: 0.75rem; margin-left: 0.5rem;">🔁</button>
+            </div>
+
+            <div style="font-family: monospace; font-size: 0.875rem; color: #a1a1aa;">
+              <span id="current-time" style="color: #ffffff;">0ms</span>
+              /
+              <span>\${Math.floor(durationMs)}ms</span>
+              <span style="margin-left: 1rem; color: #71717a;">Frame <span id="current-frame">0</span> / \${totalFrames}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    \`;
+
+    // Get elements
+    const frameImg = document.getElementById('frame-img');
+    const scrubber = document.getElementById('scrubber');
+    const playPauseBtn = document.getElementById('play-pause-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    const stepBackBtn = document.getElementById('step-back-btn');
+    const stepForwardBtn = document.getElementById('step-forward-btn');
+    const loopBtn = document.getElementById('loop-btn');
+    const regenerateBtn = document.getElementById('regenerate-btn');
+    const currentTimeEl = document.getElementById('current-time');
+    const currentFrameEl = document.getElementById('current-frame');
+
+    // Update frame
+    function updateFrame() {
+      const frameNum = Math.floor(frame);
+      frameImg.src = \`/api/frame/\${frameNum}?t=\${Date.now()}\`;
+
+      const currentMs = (frame / totalFrames) * durationMs;
+      const progress = (frame / totalFrames) * 100;
+
+      currentTimeEl.textContent = \`\${Math.floor(currentMs)}ms\`;
+      currentFrameEl.textContent = frameNum;
+      scrubber.value = progress;
+      scrubber.style.background = \`linear-gradient(to right, #7c3aed \${progress}%, #3f3f46 \${progress}%)\`;
+    }
+
+    // Animation loop
+    function animate(time) {
+      const delta = time - lastTime;
+      lastTime = time;
+
+      frame += (delta / 1000) * fps;
+
+      if (frame >= totalFrames) {
+        if (isLooping) {
+          frame = frame % totalFrames;
+        } else {
+          frame = totalFrames - 1;
+          isPlaying = false;
+          playPauseBtn.textContent = '▶';
+        }
+      }
+
+      updateFrame();
+
+      if (isPlaying) {
+        animationId = requestAnimationFrame(animate);
+      }
+    }
+
+    // Start animation
+    updateFrame();
+    animationId = requestAnimationFrame(animate);
+
+    // Controls
+    scrubber.addEventListener('input', (e) => {
+      const value = parseFloat(e.target.value);
+      frame = (value / 100) * totalFrames;
+      updateFrame();
+    });
+
+    playPauseBtn.addEventListener('click', () => {
+      if (!isPlaying && frame >= totalFrames - 1) {
+        frame = 0;
+      }
+      isPlaying = !isPlaying;
+      playPauseBtn.textContent = isPlaying ? '⏸' : '▶';
+      if (isPlaying) {
+        lastTime = performance.now();
+        animationId = requestAnimationFrame(animate);
+      } else if (animationId) {
+        cancelAnimationFrame(animationId);
+      }
+    });
+
+    restartBtn.addEventListener('click', () => {
+      frame = 0;
+      isPlaying = true;
+      playPauseBtn.textContent = '⏸';
+      lastTime = performance.now();
+      updateFrame();
+      if (!animationId) {
+        animationId = requestAnimationFrame(animate);
+      }
+    });
+
+    stepBackBtn.addEventListener('click', () => {
+      isPlaying = false;
+      playPauseBtn.textContent = '▶';
+      if (animationId) cancelAnimationFrame(animationId);
+      frame = Math.max(0, frame - 1);
+      updateFrame();
+    });
+
+    stepForwardBtn.addEventListener('click', () => {
+      isPlaying = false;
+      playPauseBtn.textContent = '▶';
+      if (animationId) cancelAnimationFrame(animationId);
+      frame = Math.min(totalFrames - 1, frame + 1);
+      updateFrame();
+    });
+
+    loopBtn.addEventListener('click', () => {
+      isLooping = !isLooping;
+      loopBtn.style.background = isLooping ? '#3f3f46' : 'transparent';
+      loopBtn.style.color = isLooping ? '#ffffff' : '#71717a';
+    });
+
+    regenerateBtn.addEventListener('click', async () => {
+      regenerateBtn.disabled = true;
+      regenerateBtn.textContent = 'Regenerating...';
+      regenerateBtn.style.opacity = '0.5';
+
+      try {
+        const response = await fetch('/api/regenerate');
+        if (response.ok) {
+          // Reload the page to get fresh frames
+          window.location.reload();
+        } else {
+          alert('Regeneration failed');
+        }
+      } catch (error) {
+        alert('Regeneration failed: ' + error.message);
+      }
+
+      regenerateBtn.disabled = false;
+      regenerateBtn.textContent = 'Regenerate';
+      regenerateBtn.style.opacity = '1';
+    });
+  </script>
 </body>
 </html>
-`;
+    `;
 
-  const htmlPath = path.join(tempDir, 'index.html');
-  await fs.writeFile(htmlPath, htmlContent);
-
-  // Dynamically import the React plugin
-  // @ts-expect-error - moduleResolution incompatibility with @vitejs/plugin-react types
-  const { default: react } = await import('@vitejs/plugin-react');
-
-  // Create Vite server
-  const vite = await createViteServer({
-    root: tempDir,
-    server: {
-      middlewareMode: true,
-      hmr: true,
-    },
-    plugins: [react()],
-    define: {
-      'process.env.NODE_ENV': JSON.stringify('development'),
-      'process.env': JSON.stringify({}),
-    },
-    resolve: {
-      alias: {
-        // Ensure proper resolution of our library files
-      }
-    },
-    optimizeDeps: {
-      include: ['react', 'react-dom'],
-      // Don't pre-bundle our local files
-      exclude: ['video-player']
-    },
-    build: {
-      rollupOptions: {
-        input: entryPath
-      }
-    }
-  });
-
-  // Serve template directory for local assets (videos, images)
-  app.use('/template', express.static(templateDir));
-
-  // Serve font files from loopwind.json
-  app.get('/fonts/:filename', async (req, res) => {
-    const filename = req.params.filename;
-    const fontPath = fontFilePaths[filename];
-
-    if (!fontPath) {
-      res.status(404).send('Font not found');
-      return;
-    }
-
-    try {
-      const fontData = await fs.readFile(fontPath);
-      const ext = path.extname(filename).toLowerCase();
-      const mimeTypes: { [key: string]: string } = {
-        '.woff2': 'font/woff2',
-        '.woff': 'font/woff',
-        '.ttf': 'font/ttf',
-        '.otf': 'font/otf',
-      };
-      res.setHeader('Content-Type', mimeTypes[ext] || 'application/octet-stream');
-      res.send(fontData);
-    } catch {
-      res.status(404).send('Font not found');
-    }
-  });
-
-  // API endpoint for SDK-based video rendering
-  app.get('/api/render-video', async (req, res) => {
-    try {
-      console.log('Starting video render...');
-
-      // Clear template cache to pick up latest changes
-      clearTemplateCache();
-
-      // Create temp output path
-      const outputPath = path.join(tempDir, `render-${Date.now()}.mp4`);
-
-      await renderVideo(templateName, props, outputPath);
-      console.log('Video render complete');
-
-      // Read the rendered video
-      const videoBuffer = await fs.readFile(outputPath);
-
-      // Clean up temp file
-      await fs.unlink(outputPath).catch(() => {});
-
-      res.setHeader('Content-Type', 'video/mp4');
-      res.setHeader('Cache-Control', 'no-cache');
-      res.send(videoBuffer);
-    } catch (error: any) {
-      console.error('Render error:', error.message);
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // Use Vite's connect instance as middleware
-  app.use(vite.middlewares);
-
-  // Serve index.html for root
-  app.get('/', async (req, res) => {
-    try {
-      let html = await fs.readFile(htmlPath, 'utf-8');
-      html = await vite.transformIndexHtml(req.url, html);
-      res.status(200).set({ 'Content-Type': 'text/html' }).end(html);
-    } catch (e: any) {
-      vite.ssrFixStacktrace(e);
-      res.status(500).end(e.message);
-    }
+    res.status(200).set({ 'Content-Type': 'text/html' }).end(html);
   });
 
   // Start server
@@ -362,15 +379,8 @@ if (import.meta.hot) {
 
   // Cleanup function
   const cleanup = async () => {
-    await vite.close();
     server.close();
-    // Clean up temp files
-    try {
-      await fs.rm(tempDir, { recursive: true });
-    } catch {
-      // Ignore cleanup errors
-    }
   };
 
-  return { server, vite, cleanup };
+  return { server, cleanup };
 }

@@ -417,6 +417,122 @@ Add an easing class **before** the animation class to control the timing curve.
 | `ease-out-quart` | Very strong fast start | Punchy entrances |
 | `ease-in-out-quart` | Very strong both ends | Maximum drama |
 
+### Per-Animation-Type Easing
+
+You can apply **different easing functions** to enter, exit, and loop animations on the same element using `enter-ease-*`, `exit-ease-*`, and `loop-ease-*` classes.
+
+```tsx
+// Different easing for enter and exit
+<h1 style={tw('enter-ease-out-cubic enter-fade-in/0/500 exit-ease-in exit-fade-out/2500/500')}>
+  Smooth entrance, sharp exit
+</h1>
+
+// Loop with linear easing, enter with bounce
+<div style={tw('enter-ease-out enter-bounce-in/0/400 loop-ease-linear loop-fade/1000')}>
+  Bouncy entrance, linear loop
+</div>
+
+// Default easing still works (applies to all animations)
+<div style={tw('ease-in-out enter-fade-in/0/500 exit-fade-out/2500/500')}>
+  Same easing for both
+</div>
+
+// Mix default with specific overrides
+<div style={tw('ease-out enter-fade-in/0/500 exit-ease-in-cubic exit-fade-out/2500/500')}>
+  Default ease-out for enter, cubic-in for exit
+</div>
+```
+
+**How it works:**
+
+1. **Default easing** (`ease-*`) applies to ALL animations if no specific override is set
+2. **Specific easing** (`enter-ease-*`, `exit-ease-*`, `loop-ease-*`) overrides the default for that animation type
+3. If both are present, specific easing takes priority for its animation type
+
+**Available easing classes:**
+
+| Default (all animations) | Enter only | Exit only | Loop only |
+|--------------------------|------------|-----------|-----------|
+| `ease-in` | `enter-ease-in` | `exit-ease-in` | `loop-ease-in` |
+| `ease-out` | `enter-ease-out` | `exit-ease-out` | `loop-ease-out` |
+| `ease-in-out` | `enter-ease-in-out` | `exit-ease-in-out` | `loop-ease-in-out` |
+| `ease-in-cubic` | `enter-ease-in-cubic` | `exit-ease-in-cubic` | `loop-ease-in-cubic` |
+| `ease-out-cubic` | `enter-ease-out-cubic` | `exit-ease-out-cubic` | `loop-ease-out-cubic` |
+| `ease-in-out-cubic` | `enter-ease-in-out-cubic` | `exit-ease-in-out-cubic` | `loop-ease-in-out-cubic` |
+| `ease-in-quart` | `enter-ease-in-quart` | `exit-ease-in-quart` | `loop-ease-in-quart` |
+| `ease-out-quart` | `enter-ease-out-quart` | `exit-ease-out-quart` | `loop-ease-out-quart` |
+| `ease-in-out-quart` | `enter-ease-in-out-quart` | `exit-ease-in-out-quart` | `loop-ease-in-out-quart` |
+| `linear` | `enter-ease-linear` | `exit-ease-linear` | `loop-ease-linear` |
+| `spring` | `enter-ease-spring` | `exit-ease-spring` | `loop-ease-spring` |
+
+### Spring Easing
+
+Spring easing creates natural, physics-based bouncy animations. Use the built-in `spring` easing or create custom springs with configurable parameters.
+
+```tsx
+// Default spring easing
+<h1 style={tw('spring enter-bounce-in/0/500')}>Bouncy spring!</h1>
+
+// Per-animation-type spring
+<div style={tw('enter-ease-spring enter-fade-in/0/500 exit-ease-out exit-fade-out/2500/500')}>
+  Spring entrance, smooth exit
+</div>
+
+// Custom spring with parameters: spring/mass/stiffness/damping
+<h1 style={tw('spring/1/100/10 enter-scale-in/0/800')}>
+  Custom spring (mass=1, stiffness=100, damping=10)
+</h1>
+
+// More bouncy spring (lower damping)
+<div style={tw('spring/1/170/8 enter-bounce-in-up/0/600')}>
+  Extra bouncy!
+</div>
+
+// Stiffer spring (higher stiffness, faster)
+<div style={tw('spring/1/200/12 enter-fade-in-up/0/400')}>
+  Snappy spring
+</div>
+
+// Per-animation-type custom springs
+<div style={tw('enter-ease-spring/1/150/10 enter-fade-in/0/500 exit-ease-spring/1/100/15 exit-fade-out/2500/500')}>
+  Different springs for enter and exit
+</div>
+```
+
+**Spring parameters:**
+
+| Parameter | Description | Effect when increased | Default |
+|-----------|-------------|----------------------|---------|
+| **mass** | Mass of the spring | Slower, more inertia | 1 |
+| **stiffness** | Spring stiffness | Faster, snappier | 100 |
+| **damping** | Damping coefficient | Less bounce, smoother | 10 |
+
+**Common spring presets:**
+
+```tsx
+// Gentle bounce (default)
+spring/1/100/10
+
+// Extra bouncy
+spring/1/170/8
+
+// Snappy (no bounce)
+spring/1/200/15
+
+// Slow and bouncy
+spring/2/100/8
+
+// Fast and tight
+spring/0.5/300/20
+```
+
+**How spring works:**
+
+1. **Default `spring`** - Uses a pre-calculated spring curve optimized for most use cases
+2. **Custom `spring/mass/stiffness/damping`** - Generates a physics-based spring curve using the [damped harmonic oscillator](https://www.kvin.me/css-springs) formula
+3. The spring automatically calculates its ideal duration to reach the final state
+4. Works with all animation types: `spring`, `enter-ease-spring`, `exit-ease-spring`, `loop-ease-spring`
+
 ## Combining Enter and Exit
 
 You can use both enter and exit animations on the same element:

@@ -1,6 +1,24 @@
 import type { APIRoute } from 'astro';
-import { renderImage } from 'loopwind/sdk';
-import { ogTemplate } from '@templates/og-image';
+import { defineTemplate, renderImage } from 'loopwind/sdk';
+import * as ogImageModule from '@templates/og-image';
+
+// Define template from file with custom config
+const ogTemplate = defineTemplate(ogImageModule, {
+  config: {
+    colors: {
+      background: '#0a0a0a',
+      foreground: '#fafafa',
+      muted: '#27272a',
+      'muted-foreground': '#a1a1aa',
+      accent: '#6366f1',
+      border: '#27272a',
+      brand: '#6366f1',
+    },
+    fonts: {
+      sans: ['Inter', 'system-ui', 'sans-serif'],
+    },
+  },
+});
 
 // Page metadata mapping
 const pageMetadata: Record<string, { title: string; description: string }> = {
