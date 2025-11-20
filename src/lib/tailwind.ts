@@ -912,6 +912,11 @@ function parseTimeValue(value: string): number {
  * - Animate aliases: animate-fade-in/0/500 (alias for enter-*, LLM-friendly)
  *   - Special case: animate-ping behaves like loop-ping
  * - Bracketed values: enter-fade-in/[0.6s]/[1.5s]
+ * - Utility-based animations: enter-translate-x-5, loop-opacity-50, exit-rotate-45, etc.
+ *   - Supports: translate-x/y, opacity, scale, rotate, skew-x/y
+ *   - Negative values: -translate-x-5, -rotate-45, -scale-50
+ *   - Works with all prefixes: enter-, exit-, loop-, animate-
+ *   - Works with /start/duration syntax: enter-translate-x-5/0/800
  */
 function parseAnimationClass(
   className: string,
@@ -1024,12 +1029,158 @@ function parseAnimationClass(
 }
 
 /**
+ * Convert Tailwind spacing scale to pixels
+ * https://tailwindcss.com/docs/customizing-spacing
+ */
+function spacingToPx(value: string): number {
+  const n = parseFloat(value);
+  // Tailwind spacing: 1 = 0.25rem = 4px
+  return n * 4;
+}
+
+/**
+ * Convert Tailwind scale value to decimal
+ * https://tailwindcss.com/docs/scale
+ */
+function scaleToDecimal(value: string): number {
+  const n = parseFloat(value);
+  // Scale: 0=0, 50=0.5, 100=1, 150=1.5, etc.
+  return n / 100;
+}
+
+/**
+ * Convert Tailwind opacity value to decimal
+ * https://tailwindcss.com/docs/opacity
+ */
+function opacityToDecimal(value: string): number {
+  const n = parseFloat(value);
+  // Opacity: 0=0, 50=0.5, 100=1
+  return n / 100;
+}
+
+/**
+ * Parse dynamic utility-based animation
+ * Supports: translate-x-5, scale-50, opacity-50, rotate-45, skew-x-12, etc.
+ * Returns null if not a utility animation
+ */
+function parseUtilityAnimation(
+  type: string,
+  easedProgress: number,
+  mode: 'enter' | 'exit' | 'loop'
+): { opacity?: number; transform?: string } | null {
+  // Match translate-x-{n}, translate-y-{n}
+  const translateMatch = type.match(/^-?translate-([xy])-(.+)$/);
+  if (translateMatch) {
+    const [, axis, value] = translateMatch;
+    const isNegative = type.startsWith('-');
+    const px = spacingToPx(value) * (isNegative ? -1 : 1);
+
+    if (mode === 'enter') {
+      const currentPx = px * easedProgress;
+      return { transform: axis === 'x' ? `translateX(${currentPx}px)` : `translateY(${currentPx}px)` };
+    } else if (mode === 'exit') {
+      const currentPx = px * easedProgress;
+      return { transform: axis === 'x' ? `translateX(${currentPx}px)` : `translateY(${currentPx}px)`, opacity: 1 - easedProgress };
+    } else if (mode === 'loop') {
+      // Loop oscillates back and forth
+      const currentPx = Math.sin(easedProgress * Math.PI * 2) * px;
+      return { transform: axis === 'x' ? `translateX(${currentPx}px)` : `translateY(${currentPx}px)` };
+    }
+  }
+
+  // Match opacity-{n}
+  const opacityMatch = type.match(/^opacity-(.+)$/);
+  if (opacityMatch) {
+    const [, value] = opacityMatch;
+    const targetOpacity = opacityToDecimal(value);
+
+    if (mode === 'enter') {
+      return { opacity: targetOpacity * easedProgress };
+    } else if (mode === 'exit') {
+      return { opacity: targetOpacity * (1 - easedProgress) };
+    } else if (mode === 'loop') {
+      // Loop pulses opacity
+      const pulse = 0.5 + Math.sin(easedProgress * Math.PI * 2) * 0.5;
+      return { opacity: targetOpacity * pulse };
+    }
+  }
+
+  // Match scale-{n}
+  const scaleMatch = type.match(/^-?scale-(.+)$/);
+  if (scaleMatch) {
+    const [, value] = scaleMatch;
+    const isNegative = type.startsWith('-');
+    const targetScale = scaleToDecimal(value) * (isNegative ? -1 : 1);
+
+    if (mode === 'enter') {
+      const currentScale = targetScale * easedProgress;
+      return { transform: `scale(${currentScale})` };
+    } else if (mode === 'exit') {
+      const currentScale = 1 + (targetScale - 1) * easedProgress;
+      return { transform: `scale(${currentScale})`, opacity: 1 - easedProgress };
+    } else if (mode === 'loop') {
+      // Loop pulses scale
+      const pulse = 1 + Math.sin(easedProgress * Math.PI * 2) * (targetScale - 1);
+      return { transform: `scale(${pulse})` };
+    }
+  }
+
+  // Match rotate-{n}
+  const rotateMatch = type.match(/^-?rotate-(.+)$/);
+  if (rotateMatch) {
+    const [, value] = rotateMatch;
+    const isNegative = type.startsWith('-');
+    const degrees = parseFloat(value) * (isNegative ? -1 : 1);
+
+    if (mode === 'enter') {
+      const currentDeg = degrees * easedProgress;
+      return { transform: `rotate(${currentDeg}deg)` };
+    } else if (mode === 'exit') {
+      const currentDeg = degrees * easedProgress;
+      return { transform: `rotate(${currentDeg}deg)`, opacity: 1 - easedProgress };
+    } else if (mode === 'loop') {
+      // Loop rotates continuously
+      const currentDeg = easedProgress * degrees;
+      return { transform: `rotate(${currentDeg}deg)` };
+    }
+  }
+
+  // Match skew-x-{n}, skew-y-{n}
+  const skewMatch = type.match(/^-?skew-([xy])-(.+)$/);
+  if (skewMatch) {
+    const [, axis, value] = skewMatch;
+    const isNegative = type.startsWith('-');
+    const degrees = parseFloat(value) * (isNegative ? -1 : 1);
+
+    if (mode === 'enter') {
+      const currentDeg = degrees * easedProgress;
+      return { transform: axis === 'x' ? `skewX(${currentDeg}deg)` : `skewY(${currentDeg}deg)` };
+    } else if (mode === 'exit') {
+      const currentDeg = degrees * easedProgress;
+      return { transform: axis === 'x' ? `skewX(${currentDeg}deg)` : `skewY(${currentDeg}deg)`, opacity: 1 - easedProgress };
+    } else if (mode === 'loop') {
+      // Loop oscillates skew
+      const currentDeg = Math.sin(easedProgress * Math.PI * 2) * degrees;
+      return { transform: axis === 'x' ? `skewX(${currentDeg}deg)` : `skewY(${currentDeg}deg)` };
+    }
+  }
+
+  return null;
+}
+
+/**
  * Get styles for enter animations
  */
 function getEnterAnimationStyles(
   type: string,
   easedProgress: number
 ): { opacity?: number; transform?: string; transformOrigin?: string } | null {
+  // Check if this is a utility-based animation first
+  const utilityResult = parseUtilityAnimation(type, easedProgress, 'enter');
+  if (utilityResult) {
+    return utilityResult;
+  }
+
   switch (type) {
     case 'fade-in':
       return { opacity: easedProgress };
@@ -1110,6 +1261,12 @@ function getExitAnimationStyles(
   type: string,
   easedProgress: number
 ): { opacity?: number; transform?: string; transformOrigin?: string } | null {
+  // Check if this is a utility-based animation first
+  const utilityResult = parseUtilityAnimation(type, easedProgress, 'exit');
+  if (utilityResult) {
+    return utilityResult;
+  }
+
   switch (type) {
     case 'fade-out':
       return { opacity: 1 - easedProgress };
@@ -1190,6 +1347,12 @@ function getLoopAnimationStyles(
   type: string,
   loopProgress: number
 ): { opacity?: number; transform?: string; transformOrigin?: string } | null {
+  // Check if this is a utility-based animation first
+  const utilityResult = parseUtilityAnimation(type, loopProgress, 'loop');
+  if (utilityResult) {
+    return utilityResult;
+  }
+
   switch (type) {
     case 'fade':
       // Sine wave for smooth pulsing (0.5 to 1 to 0.5)
