@@ -909,6 +909,8 @@ function parseTimeValue(value: string): number {
  * - Enter animations: enter-fade-in/0/500 (start 0ms, duration 500ms)
  * - Exit animations: exit-fade-out/2500/500 (start 2500ms, duration 500ms)
  * - Loop animations: loop-fade/500 (loop every 500ms)
+ * - Animate aliases: animate-fade-in/0/500 (alias for enter-*, LLM-friendly)
+ *   - Special case: animate-ping behaves like loop-ping
  * - Bracketed values: enter-fade-in/[0.6s]/[1.5s]
  */
 function parseAnimationClass(
@@ -983,6 +985,39 @@ function parseAnimationClass(
     const loopProgress = (currentMs % loopDurationMs) / loopDurationMs;
 
     return getLoopAnimationStyles(type, loopProgress);
+  }
+
+  // Match animate-* as an alias for enter-* (for LLM-generated classes)
+  // Supports: animate-{type} or animate-{type}/{start}/{duration}
+  const animateMatch = className.match(/^animate-([\w-]+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
+  if (animateMatch) {
+    const [, type, startStr, durationStr] = animateMatch;
+    const startMs = startStr ? parseTimeValue(startStr) : 0;
+    const animDurationMs = durationStr ? parseTimeValue(durationStr) : durationMs;
+    const endMs = startMs + animDurationMs;
+
+    // Calculate local progress within this animation's window
+    let localProgress = 0;
+    if (currentMs <= startMs) {
+      localProgress = 0;
+    } else if (currentMs >= endMs) {
+      localProgress = 1;
+    } else {
+      localProgress = (currentMs - startMs) / animDurationMs;
+    }
+
+    // Apply easing
+    const easedProgress = easeFn(localProgress);
+
+    // Special case: animate-ping should behave like loop-ping
+    if (type === 'ping') {
+      const loopDurationMs = startStr ? parseTimeValue(startStr) : 1000;
+      const loopProgress = (currentMs % loopDurationMs) / loopDurationMs;
+      return getLoopAnimationStyles('ping', loopProgress);
+    }
+
+    // Otherwise treat as enter animation
+    return getEnterAnimationStyles(type, easedProgress);
   }
 
   return null;
