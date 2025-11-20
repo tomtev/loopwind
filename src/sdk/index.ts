@@ -8,8 +8,8 @@ import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
 
-export { defineTemplate, defineTemplateFromFile } from './template.js';
-export type { TemplateDefinition, StyleConfig } from './template.js';
+export { defineTemplate, defineTemplateFromFile, defineTemplateFromSource, defineTemplateFromSchema } from './template.js';
+export type { TemplateDefinition, StyleConfig, TemplateSchema, SchemaElement } from './template.js';
 
 /**
  * Render options for image generation
