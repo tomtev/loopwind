@@ -285,6 +285,40 @@ const buffer = await renderVideo(template, props, {
 });
 ```
 
+## Importing Template Files
+
+You can reuse file-based templates from `_loopwind/templates/` in your SDK code! Perfect for sharing templates between CLI and API.
+
+```typescript
+// Import a template file
+import * as videoIntro from './_loopwind/templates/video-intro/template';
+import { defineTemplateFromFile, renderVideo } from 'loopwind/sdk';
+
+// Create SDK template from file with optional config override
+const template = defineTemplateFromFile(videoIntro, {
+  config: {
+    colors: {
+      primary: '#ff0000',
+    },
+  },
+});
+
+// Render with props
+const mp4 = await renderVideo(template, {
+  version: '2.0.0',
+  changes: ['New feature added', 'Bug fixes'],
+});
+```
+
+**Benefits:**
+- ✅ Reuse templates between CLI and SDK
+- ✅ Keep templates in separate files (better organization)
+- ✅ Override config at SDK level
+- ✅ Type-safe with TypeScript
+- ✅ Works with any bundler (Next.js, Vite, webpack, etc.)
+
+**Note:** Requires a bundler that handles TypeScript/TSX imports (Next.js, Vite, etc.)
+
 ## Next.js API Routes
 
 ### Image Generation

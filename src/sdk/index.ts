@@ -8,7 +8,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
 
-export { defineTemplate } from './template.js';
+export { defineTemplate, defineTemplateFromFile } from './template.js';
 export type { TemplateDefinition, StyleConfig } from './template.js';
 
 /**

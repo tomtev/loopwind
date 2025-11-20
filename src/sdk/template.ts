@@ -74,3 +74,37 @@ export function templateToMeta(template: TemplateDefinition): TemplateMeta {
     props: {}, // SDK templates don't need props metadata
   };
 }
+
+/**
+ * Define a template from an imported template file
+ *
+ * Allows reusing file-based templates from _loopwind/templates/ in the SDK
+ *
+ * @example
+ * ```typescript
+ * import * as videoIntro from './_loopwind/templates/video-intro/template';
+ *
+ * const template = defineTemplateFromFile(videoIntro, {
+ *   config: {
+ *     colors: { primary: '#ff0000' }
+ *   }
+ * });
+ *
+ * const mp4 = await renderVideo(template, { version: '2.0.0' });
+ * ```
+ */
+export function defineTemplateFromFile<TProps = any>(
+  templateModule: { meta: TemplateMeta; default: (props: TProps & TemplateProps) => JSX.Element },
+  options: { config?: StyleConfig } = {}
+): TemplateDefinition<TProps> {
+  const { meta, default: render } = templateModule;
+
+  return defineTemplate({
+    name: meta.name,
+    type: meta.type as 'image' | 'video',
+    size: meta.size,
+    video: meta.video,
+    config: options.config,
+    render,
+  });
+}
