@@ -7,10 +7,13 @@
     "start": "astro dev",
     "build": "astro check && astro build",
     "preview": "astro preview",
+    "deploy": "astro build && wrangler deploy",
+    "cf:deploy": "wrangler deploy",
     "astro": "astro"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.3",
+    "@astrojs/cloudflare": "^11.1.0",
     "@astrojs/mdx": "^3.1.7",
     "astro": "^4.15.11",
     "loopwind": "latest",
@@ -18,7 +21,8 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
-    "tailwindcss": "^4.0.0"
+    "tailwindcss": "^4.0.0",
+    "wrangler": "^3.86.1"
   }
 }
 

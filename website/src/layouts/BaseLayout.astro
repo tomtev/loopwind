@@ -18,13 +18,17 @@ interface Props {
 const { 
   title, 
   description = 'CLI-based Image & Video Generator for developers and AI Agents. Generate stunning visuals from React + Tailwind templates.',
-  image = '/og-image.png',
+  image,
   type = 'website',
   article
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const socialImage = new URL(image, Astro.site);
+
+// Generate dynamic OG image URL from the API route
+const slug = Astro.url.pathname === '/' ? 'index' : Astro.url.pathname.replace(/^\/|\/$/g, '');
+const defaultOgImage = `/api/og/${slug}`;
+const socialImage = new URL(image || defaultOgImage, Astro.site);
 
 // Structured Data (JSON-LD) for SEO
 const structuredData = {

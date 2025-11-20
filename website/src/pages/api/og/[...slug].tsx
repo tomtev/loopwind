@@ -1,61 +1,6 @@
 import type { APIRoute } from 'astro';
-import { defineTemplate, renderImage } from 'loopwind/sdk';
-
-// Define OG image template using loopwind SDK
-const ogTemplate = defineTemplate({
-  name: 'loopwind-og',
-  size: { width: 1200, height: 630 },
-  config: {
-    colors: {
-      background: '#0a0a0a',
-      foreground: '#fafafa',
-      muted: '#27272a',
-      'muted-foreground': '#a1a1aa',
-      accent: '#6366f1',
-      border: '#27272a',
-    },
-    fonts: {
-      sans: ['Inter', 'system-ui', 'sans-serif'],
-    },
-  },
-  render: ({ tw, title, description }) => (
-    <div style={tw('flex flex-col w-full h-full bg-background p-16 justify-between')}>
-      {/* Header with logo */}
-      <div style={tw('flex items-center gap-3')}>
-        <div style={tw('w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center')}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" fill="white" opacity="0.9"/>
-            <circle cx="12" cy="12" r="4" fill="#0a0a0a"/>
-          </svg>
-        </div>
-        <span style={tw('text-muted-foreground text-2xl font-semibold')}>loopwind</span>
-      </div>
-
-      {/* Title and description */}
-      <div style={tw('flex flex-col gap-4')}>
-        <h1 style={tw('text-6xl font-bold text-foreground leading-tight')}>
-          {title}
-        </h1>
-        {description && (
-          <p style={tw('text-2xl text-muted-foreground leading-relaxed')}>
-            {description}
-          </p>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div style={tw('flex items-center justify-between')}>
-        <div style={tw('text-muted-foreground text-xl')}>
-          Generate images & videos from React + Tailwind
-        </div>
-        <div style={tw('flex items-center gap-2')}>
-          <div style={tw('w-2 h-2 rounded-full bg-accent')} />
-          <span style={tw('text-muted-foreground text-lg')}>loopwind.dev</span>
-        </div>
-      </div>
-    </div>
-  ),
-});
+import { renderImage } from 'loopwind/sdk';
+import { ogTemplate } from '@templates/og-image';
 
 // Page metadata mapping
 const pageMetadata: Record<string, { title: string; description: string }> = {
@@ -124,12 +69,15 @@ export const GET: APIRoute = async ({ params }) => {
 
   try {
     // Render OG image using loopwind SDK
-    const png = await renderImage(ogTemplate, {
+    const pngBuffer = await renderImage(ogTemplate, {
       title: metadata.title,
       description: metadata.description,
     });
 
-    return new Response(png, {
+    // Convert Buffer to Uint8Array for Astro Response
+    const pngArray = new Uint8Array(pngBuffer);
+
+    return new Response(pngArray, {
       status: 200,
       headers: {
         'Content-Type': 'image/png',
@@ -148,4 +96,3 @@ export function getStaticPaths() {
     params: { slug },
   }));
 }
-

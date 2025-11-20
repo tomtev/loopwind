@@ -15,23 +15,11 @@ const __dirname = path.dirname(__filename);
 export function detectTemplateSource(templateSource: string):
   | { type: 'registry'; name: string }
   | { type: 'url'; url: string }
-  | { type: 'github'; repo: string; path?: string }
   | { type: 'local'; path: string } {
 
   // Direct URL (http:// or https://)
   if (templateSource.startsWith('http://') || templateSource.startsWith('https://')) {
     return { type: 'url', url: templateSource };
-  }
-
-  // GitHub shorthand (github:username/repo or github:username/repo/path)
-  if (templateSource.startsWith('github:')) {
-    const withoutPrefix = templateSource.slice(7); // Remove 'github:'
-    const [repo, ...pathParts] = withoutPrefix.split('/');
-    return {
-      type: 'github',
-      repo: withoutPrefix.includes('/') ? withoutPrefix.split('/').slice(0, 2).join('/') : withoutPrefix,
-      path: pathParts.length > 0 ? pathParts.join('/') : undefined,
-    };
   }
 
   // Local path (starts with ./ or ../ or /)
@@ -55,7 +43,7 @@ export async function fetchFromRegistry(
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch template from registry: ${response.statusText}\n\nInstall from GitHub: loopwind add github:username/repo/template\nOr from a URL: loopwind add https://example.com/template.json\nOr from local: loopwind add ./my-template`);
+    throw new Error(`Failed to fetch template from registry: ${response.statusText}\n\nInstall from a URL: loopwind add https://example.com/template.json\nOr from local: loopwind add ./my-template`);
   }
 
   return await response.json() as RegistryTemplate;
@@ -72,54 +60,6 @@ export async function fetchFromURL(url: string): Promise<RegistryTemplate> {
   }
 
   return await response.json() as RegistryTemplate;
-}
-
-/**
- * Fetch a template from GitHub
- */
-export async function fetchFromGitHub(
-  repo: string,
-  templatePath?: string
-): Promise<RegistryTemplate> {
-  // Convert github:username/repo/templates/banner-hero
-  // to https://raw.githubusercontent.com/username/repo/main/templates/banner-hero.json
-
-  const basePath = templatePath || '';
-  const jsonUrl = `https://raw.githubusercontent.com/${repo}/main/${basePath}/template.json`;
-
-  try {
-    const response = await fetch(jsonUrl);
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch from GitHub: ${response.statusText}`);
-    }
-
-    const templateData = await response.json() as RegistryTemplate;
-
-    // Fetch actual files from GitHub
-    const files = await Promise.all(
-      templateData.files.map(async (file) => {
-        const fileUrl = `https://raw.githubusercontent.com/${repo}/main/${basePath}/${file.path}`;
-        const fileResponse = await fetch(fileUrl);
-
-        if (!fileResponse.ok) {
-          throw new Error(`Failed to fetch ${file.path}: ${fileResponse.statusText}`);
-        }
-
-        return {
-          path: file.path,
-          content: await fileResponse.text(),
-        };
-      })
-    );
-
-    return {
-      ...templateData,
-      files,
-    };
-  } catch (error) {
-    throw new Error(`Failed to fetch template from GitHub: ${(error as Error).message}`);
-  }
 }
 
 /**
@@ -205,9 +145,6 @@ export async function fetchTemplate(
 
     case 'url':
       return fetchFromURL(source.url);
-
-    case 'github':
-      return fetchFromGitHub(source.repo, source.path);
 
     case 'local':
       return loadFromLocal(source.path);

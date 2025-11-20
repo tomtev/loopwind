@@ -104,40 +104,6 @@ vercel deploy
 netlify deploy
 ```
 
-### Option 3: Use GitHub as Registry (Temporary)
-
-Until you set up a real registry, use GitHub:
-
-**1. Create a templates repo:**
-
-```
-github.com/yourusername/loopwind-templates/
-├── banner-hero/
-│   └── template.tsx    # Contains export const meta + component
-├── product-card/
-│   └── template.tsx
-└── README.md
-```
-
-**2. Users install with:**
-
-```bash
-loopwind add github:yourusername/loopwind-templates/banner-hero
-```
-
-**3. Update CLI default:**
-
-```typescript
-// src/lib/constants.ts
-export const DEFAULT_REGISTRY = 'github:yourusername/loopwind-templates';
-```
-
-Then users can:
-
-```bash
-loopwind add banner-hero  # Uses GitHub as registry
-```
-
 ## Creating Template JSON Files
 
 ### Script to Convert Local Templates
@@ -347,27 +313,7 @@ loopwind add banner-hero
 
 ## Until Registry is Ready
 
-**Option 1:** Tell users to use GitHub:
-
-```bash
-loopwind add github:yourusername/loopwind-templates/banner-hero
-```
-
-**Option 2:** Update README with temporary instructions:
-
-```markdown
-## Installation
-
-Templates are currently hosted on GitHub. Install with:
-
-\`\`\`bash
-loopwind add github:loopwindcli/templates/banner-hero
-\`\`\`
-
-Official registry coming soon!
-```
-
-**Option 3:** Ship with bundled templates in the CLI package itself (see below).
+Ship with bundled templates in the CLI package itself (see below).
 
 ## Bundled Templates (Alternative)
 

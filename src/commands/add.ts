@@ -61,9 +61,6 @@ export async function addCommand(
     case 'url':
       sourceMessage = `from URL: ${chalk.dim(source.url)}`;
       break;
-    case 'github':
-      sourceMessage = `from GitHub: ${chalk.dim(source.repo)}`;
-      break;
     case 'local':
       sourceMessage = `from local: ${chalk.dim(source.path)}`;
       break;
