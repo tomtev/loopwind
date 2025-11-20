@@ -188,6 +188,48 @@ const config: StyleConfig = {
 };
 ```
 
+### Font Files
+
+You can load custom fonts from local paths or external URLs:
+
+```typescript
+const config: StyleConfig = {
+  colors: {
+    text: '#000000',
+  },
+  fonts: {
+    sans: {
+      family: ['Inter', 'sans-serif'],
+      files: [
+        // Local font file (relative to your project)
+        { path: './fonts/Inter-Regular.woff', weight: 400 },
+        // External URL
+        {
+          path: 'https://unpkg.com/@fontsource/inter@5.0.18/files/inter-latin-700-normal.woff',
+          weight: 700
+        }
+      ]
+    }
+  }
+};
+
+const template = defineTemplate({
+  config,
+  render: ({ tw }) => (
+    <div style={tw('font-sans')}>
+      <h1 style={tw('font-bold')}>Bold uses weight 700</h1>
+      <p style={tw('font-normal')}>Normal uses weight 400</p>
+    </div>
+  ),
+});
+```
+
+**Supported formats:**
+- ✅ WOFF (`.woff`)
+- ✅ TTF (`.ttf`)
+- ✅ OTF (`.otf`)
+- ❌ WOFF2 (not supported)
+
 ### Alternative: Hardcoded Colors
 
 If you prefer not to use config, you can still hardcode colors:
@@ -429,6 +471,87 @@ render: ({ tw, title }) => (
     <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
   </div>
 )
+```
+
+### Using qr()
+
+Generate QR codes as data URIs:
+
+```typescript
+render: ({ tw, qr, url }) => (
+  <div style={tw('flex items-center justify-center w-full h-full bg-white p-12')}>
+    <img
+      src={qr(url, {
+        width: 200,
+        margin: 2,
+        errorCorrectionLevel: 'M',
+        color: {
+          dark: '#000000',
+          light: '#ffffff'
+        }
+      })}
+      style={tw('w-48 h-48')}
+    />
+  </div>
+)
+```
+
+**Options:**
+- `width` - QR code size in pixels (default: 200)
+- `margin` - Quiet zone margin (default: 4)
+- `errorCorrectionLevel` - `'L'`, `'M'`, `'Q'`, or `'H'` (default: 'M')
+- `color.dark` - Dark module color (default: '#000000')
+- `color.light` - Light module color (default: '#ffffff')
+
+### Using image()
+
+Embed local images as data URIs:
+
+```typescript
+render: ({ tw, image }) => (
+  <div style={tw('flex items-center justify-center w-full h-full')}>
+    {/* Image path relative to template directory */}
+    <img
+      src={image('logo.png')}
+      style={tw('w-32 h-32')}
+    />
+  </div>
+)
+```
+
+**Note:** Images must be in the same directory as your template file when using `defineTemplateFromFile()`, or embedded as data URIs when using `defineTemplate()`.
+
+### Using template()
+
+Compose templates by embedding one template inside another:
+
+```typescript
+// Card template
+const cardTemplate = defineTemplate({
+  name: 'card',
+  size: { width: 400, height: 200 },
+  render: ({ tw, title }) => (
+    <div style={tw('flex items-center justify-center w-full h-full bg-blue-500')}>
+      <h2 style={tw('text-2xl font-bold text-white')}>{title}</h2>
+    </div>
+  ),
+});
+
+// Main template embedding the card
+const mainTemplate = defineTemplate({
+  name: 'main',
+  size: { width: 1200, height: 630 },
+  render: ({ tw, template }) => (
+    <div style={tw('flex flex-col gap-4 w-full h-full bg-gray-100 p-8')}>
+      <h1 style={tw('text-4xl font-bold')}>My Cards</h1>
+      {/* Embed card template */}
+      <img
+        src={template('card', { title: 'Card 1' })}
+        style={tw('w-96')}
+      />
+    </div>
+  ),
+});
 ```
 
 ### Video Animations
