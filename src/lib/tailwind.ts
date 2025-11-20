@@ -961,6 +961,123 @@ function generateSpringEasing(mass = 1, stiffness = 100, damping = 10, velocity 
   return (t: number) => solver(duration * t);
 }
 
+/**
+ * Intelligently merge multiple transform functions
+ * Instead of concatenating "scale(0.8) scale(1.05)", this combines them properly:
+ * - scale: multiply values together (0.8 * 1.05 = 0.84)
+ * - rotate: add degrees together
+ * - translate: add distances together
+ * - skew: add degrees together
+ */
+function mergeTransforms(transforms: string[]): string {
+  const merged = {
+    scaleX: 1,
+    scaleY: 1,
+    scale: null as number | null,
+    rotate: 0,
+    translateX: 0,
+    translateY: 0,
+    skewX: 0,
+    skewY: 0,
+  };
+
+  // Parse each transform and accumulate values
+  for (const transform of transforms) {
+    // Match transform functions like "scale(1.05)", "rotate(45deg)", "translateX(10px)"
+    const functions = transform.match(/(\w+)\(([^)]+)\)/g) || [];
+
+    for (const fn of functions) {
+      const match = fn.match(/(\w+)\(([^)]+)\)/);
+      if (!match) continue;
+
+      const [, name, value] = match;
+      const numValue = parseFloat(value);
+
+      if (isNaN(numValue)) continue;
+
+      switch (name) {
+        case 'scale':
+          // Uniform scale - multiply into both scaleX and scaleY
+          merged.scale = merged.scale === null ? numValue : merged.scale * numValue;
+          break;
+        case 'scaleX':
+          merged.scaleX *= numValue;
+          break;
+        case 'scaleY':
+          merged.scaleY *= numValue;
+          break;
+        case 'rotate':
+          merged.rotate += numValue;
+          break;
+        case 'translateX':
+          merged.translateX += numValue;
+          break;
+        case 'translateY':
+          merged.translateY += numValue;
+          break;
+        case 'skewX':
+          merged.skewX += numValue;
+          break;
+        case 'skewY':
+          merged.skewY += numValue;
+          break;
+      }
+    }
+  }
+
+  // Build final transform string
+  const parts: string[] = [];
+
+  // If we have a uniform scale, use that for both axes
+  if (merged.scale !== null) {
+    const finalScaleX = merged.scaleX * merged.scale;
+    const finalScaleY = merged.scaleY * merged.scale;
+
+    if (finalScaleX !== 1 || finalScaleY !== 1) {
+      if (finalScaleX === finalScaleY) {
+        parts.push(`scale(${finalScaleX})`);
+      } else {
+        if (finalScaleX !== 1) parts.push(`scaleX(${finalScaleX})`);
+        if (finalScaleY !== 1) parts.push(`scaleY(${finalScaleY})`);
+      }
+    }
+  } else {
+    // No uniform scale, just use scaleX/scaleY
+    if (merged.scaleX !== 1 || merged.scaleY !== 1) {
+      if (merged.scaleX === merged.scaleY) {
+        parts.push(`scale(${merged.scaleX})`);
+      } else {
+        if (merged.scaleX !== 1) parts.push(`scaleX(${merged.scaleX})`);
+        if (merged.scaleY !== 1) parts.push(`scaleY(${merged.scaleY})`);
+      }
+    }
+  }
+
+  if (merged.rotate !== 0) {
+    parts.push(`rotate(${merged.rotate}deg)`);
+  }
+
+  if (merged.translateX !== 0 || merged.translateY !== 0) {
+    if (merged.translateX === 0) {
+      parts.push(`translateY(${merged.translateY}px)`);
+    } else if (merged.translateY === 0) {
+      parts.push(`translateX(${merged.translateX}px)`);
+    } else {
+      parts.push(`translate(${merged.translateX}px, ${merged.translateY}px)`);
+    }
+  }
+
+  if (merged.skewX !== 0) {
+    parts.push(`skewX(${merged.skewX}deg)`);
+  }
+
+  if (merged.skewY !== 0) {
+    parts.push(`skewY(${merged.skewY}deg)`);
+  }
+
+  return parts.join(' ');
+}
+
 // Easing functions for animations
 const easingFunctions: Record<string, (t: number) => number> = {
   'linear': (t) => t,
@@ -1727,9 +1844,9 @@ export function tw(
     styles.backgroundImage = gradient;
   }
 
-  // Combine multiple transforms
+  // Combine multiple transforms intelligently
   if (transforms.length > 0) {
-    styles.transform = transforms.join(' ');
+    styles.transform = mergeTransforms(transforms);
   }
 
   // Combine multiple filters
