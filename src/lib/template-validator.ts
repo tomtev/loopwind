@@ -196,6 +196,19 @@ export function enhanceSatoriError(error: Error): {
     };
   }
 
+  if (errorMessage.includes('NaN') || errorMessage.includes('scale(NaN)')) {
+    return {
+      message: 'Conflicting transform animations detected (NaN in scale/rotate/translate)',
+      suggestions: [
+        'Avoid combining multiple transform animations on the same element',
+        'For example: Don\'t use both "enter-scale-in" and "loop-pulse" (both apply scale)',
+        'Solution 1: Use only one transform animation per element',
+        'Solution 2: Wrap in nested divs - parent has enter animation, child has loop animation',
+        'Example: <div style={tw("enter-scale-in/0/400")}><div style={tw("loop-pulse/1000")}>content</div></div>',
+      ],
+    };
+  }
+
   if (errorMessage.includes('Invalid color')) {
     return {
       message: 'Invalid color format',
