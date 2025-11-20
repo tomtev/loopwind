@@ -155,7 +155,7 @@ export async function loadTemplate(
 export async function renderToSVG(
   templateName: string,
   props: TemplateProps = {},
-  options: { debug?: boolean; config?: any } = {}
+  options: { debug?: boolean; config?: any; sharedCache?: { qr: Map<string, string>; image: Map<string, string> } } = {}
 ): Promise<string> {
   // Load template and config
   const { module: template, templatePath: currentTemplatePath } = await loadTemplate(templateName);
@@ -172,7 +172,8 @@ export async function renderToSVG(
 
   // Pre-generate QR codes for caching
   // This allows templates to use qr() synchronously
-  const qrCache = new Map<string, string>();
+  // Use shared cache if provided (for video rendering), otherwise create new cache
+  const qrCache = options.sharedCache?.qr || new Map<string, string>();
   const qrHelper = (text: string, options?: any) => {
     // Check cache first - use just text as key since options are presentation-only
     // The QR code data is the same regardless of styling options
@@ -206,7 +207,8 @@ export async function renderToSVG(
   await Promise.all(qrPromises);
 
   // Pre-generate images for caching
-  const imageCache = new Map<string, string>();
+  // Use shared cache if provided (for video rendering), otherwise create new cache
+  const imageCache = options.sharedCache?.image || new Map<string, string>();
   const requestedLocalImages = new Set<string>(); // Local file paths
   const requestedPropImages = new Set<string>(); // Prop keys used with image()
   const templateDir = path.dirname(currentTemplatePath);

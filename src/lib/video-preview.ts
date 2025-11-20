@@ -33,6 +33,12 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
   const totalFrames = Math.floor(fps * duration);
   const frames: string[] = [];
 
+  // Create shared caches to avoid re-fetching images/QR codes for each frame
+  const sharedCache = {
+    qr: new Map<string, string>(),
+    image: new Map<string, string>()
+  };
+
   const startTime = Date.now();
 
   for (let frame = 0; frame < totalFrames; frame++) {
@@ -41,7 +47,7 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
       ...props,
       frame,
       progress,
-    }, { config: loopwindConfig, debug });
+    }, { config: loopwindConfig, debug, sharedCache });
 
     frames.push(svg);
 
@@ -80,6 +86,12 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
       clearTemplateCache();
       frames.length = 0;
 
+      // Create fresh shared caches for regeneration
+      const regenerateCache = {
+        qr: new Map<string, string>(),
+        image: new Map<string, string>()
+      };
+
       // Re-render all frames
       const startTime = Date.now();
       for (let frame = 0; frame < totalFrames; frame++) {
@@ -88,7 +100,7 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
           ...props,
           frame,
           progress,
-        }, { config: loopwindConfig, debug });
+        }, { config: loopwindConfig, debug, sharedCache: regenerateCache });
 
         frames.push(svg);
 

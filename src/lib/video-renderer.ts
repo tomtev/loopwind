@@ -252,6 +252,12 @@ export async function renderVideo(
   const totalFrames = Math.floor(fps * duration);
   const { width, height } = meta.size;
 
+  // Create shared caches to avoid re-fetching images/QR codes for each frame
+  const sharedCache = {
+    qr: new Map<string, string>(),
+    image: new Map<string, string>()
+  };
+
   // Step 1: Generate ALL SVGs in parallel
   const startTotal = Date.now();
   const svgs: string[] = new Array(totalFrames);
@@ -261,7 +267,7 @@ export async function renderVideo(
     const progress = frame / (totalFrames - 1);
     const frameProps = { ...props, frame, progress };
     svgPromises.push(
-      renderToSVG(templateName, frameProps, { config, debug }).then(svg => {
+      renderToSVG(templateName, frameProps, { config, debug, sharedCache }).then(svg => {
         svgs[frame] = svg;
       })
     );
@@ -343,6 +349,12 @@ export async function renderVideoToGif(
   const totalFrames = Math.floor(fps * duration);
   const { width, height } = meta.size;
 
+  // Create shared caches to avoid re-fetching images/QR codes for each frame
+  const sharedCache = {
+    qr: new Map<string, string>(),
+    image: new Map<string, string>()
+  };
+
   // Step 1: Generate ALL SVGs in parallel
   const startTotal = Date.now();
   const svgs: string[] = new Array(totalFrames);
@@ -352,7 +364,7 @@ export async function renderVideoToGif(
     const progress = frame / (totalFrames - 1);
     const frameProps = { ...props, frame, progress };
     svgPromises.push(
-      renderToSVG(templateName, frameProps, { config, debug }).then(svg => {
+      renderToSVG(templateName, frameProps, { config, debug, sharedCache }).then(svg => {
         svgs[frame] = svg;
       })
     );
