@@ -17,11 +17,12 @@ export async function renderVideoFrames(
     format?: 'png' | 'svg' | 'jpeg' | 'jpg';
     onProgress?: (frame: number, total: number, phase?: 'svg' | 'convert') => void;
     batchSize?: number;
+    config?: any;
   } = {}
 ): Promise<{ totalFrames: number; fps: number; width: number; height: number }> {
   // Default to PNG for video frames (better compression for flat colors/text)
   // JPEG is available as an option but doesn't provide speed benefits
-  const { format = 'png', onProgress, batchSize = 40 } = options;
+  const { format = 'png', onProgress, batchSize = 40, config } = options;
 
   // Load template metadata
   const meta = await loadTemplateMeta(templateName);
@@ -53,7 +54,7 @@ export async function renderVideoFrames(
       const framePath = path.join(outputDir, `frame-${String(frame).padStart(4, '0')}.svg`);
 
       svgPromises.push(
-        renderToSVG(templateName, frameProps).then(svg => fs.writeFile(framePath, svg))
+        renderToSVG(templateName, frameProps, { config }).then(svg => fs.writeFile(framePath, svg))
       );
     }
     await Promise.all(svgPromises);
@@ -76,7 +77,7 @@ export async function renderVideoFrames(
       const frameProps = { ...props, frame, progress };
 
       svgPromises.push(
-        renderToSVG(templateName, frameProps).then(svg => {
+        renderToSVG(templateName, frameProps, { config }).then(svg => {
           svgs[frame] = svg;
         })
       );
@@ -230,9 +231,10 @@ export async function renderVideo(
   options: {
     quality?: number;
     onFrameProgress?: (frame: number, total: number, phase?: 'svg' | 'encode') => void;
+    config?: any;
   } = {}
 ): Promise<void> {
-  const { quality = 23, onFrameProgress } = options;
+  const { quality = 23, onFrameProgress, config } = options;
 
   // Load template metadata
   const meta = await loadTemplateMeta(templateName);
@@ -258,7 +260,7 @@ export async function renderVideo(
     const progress = frame / (totalFrames - 1);
     const frameProps = { ...props, frame, progress };
     svgPromises.push(
-      renderToSVG(templateName, frameProps).then(svg => {
+      renderToSVG(templateName, frameProps, { config }).then(svg => {
         svgs[frame] = svg;
       })
     );
@@ -319,9 +321,10 @@ export async function renderVideoToGif(
   outputPath: string,
   options: {
     onFrameProgress?: (frame: number, total: number, phase?: 'svg' | 'encode') => void;
+    config?: any;
   } = {}
 ): Promise<void> {
-  const { onFrameProgress } = options;
+  const { onFrameProgress, config } = options;
 
   // Load template metadata
   const meta = await loadTemplateMeta(templateName);
@@ -347,7 +350,7 @@ export async function renderVideoToGif(
     const progress = frame / (totalFrames - 1);
     const frameProps = { ...props, frame, progress };
     svgPromises.push(
-      renderToSVG(templateName, frameProps).then(svg => {
+      renderToSVG(templateName, frameProps, { config }).then(svg => {
         svgs[frame] = svg;
       })
     );

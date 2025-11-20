@@ -1,6 +1,6 @@
 import { renderToSVG, renderToPNG, renderToJPEG, renderToWebP } from '../lib/renderer.js';
 import type { TemplateProps } from '../types/template.js';
-import type { TemplateDefinition } from './template.js';
+import type { TemplateDefinition, StyleConfig } from './template.js';
 import { templateToMeta } from './template.js';
 import { renderVideo as renderVideoInternal } from '../lib/video-renderer.js';
 import React from 'react';
@@ -9,7 +9,7 @@ import path from 'path';
 import os from 'os';
 
 export { defineTemplate } from './template.js';
-export type { TemplateDefinition } from './template.js';
+export type { TemplateDefinition, StyleConfig } from './template.js';
 
 /**
  * Render options for image generation
@@ -17,6 +17,7 @@ export type { TemplateDefinition } from './template.js';
 export interface RenderImageOptions {
   format?: 'png' | 'jpeg' | 'jpg' | 'webp' | 'svg';
   quality?: number; // JPEG/WEBP quality (1-100)
+  config?: StyleConfig; // Optional style config (overrides template config)
 }
 
 /**
@@ -25,6 +26,7 @@ export interface RenderImageOptions {
 export interface RenderVideoOptions {
   quality?: number; // H.264 quality (0-51, lower = better)
   onProgress?: (frame: number, total: number, phase?: 'svg' | 'encode') => void;
+  config?: StyleConfig; // Optional style config (overrides template config)
 }
 
 /**
@@ -47,7 +49,7 @@ export async function renderImage<TProps = any>(
   props: TProps,
   options: RenderImageOptions = {}
 ): Promise<Buffer> {
-  const { format = 'png', quality = 92 } = options;
+  const { format = 'png', quality = 92, config } = options;
   const meta = templateToMeta(template);
 
   if (meta.type === 'video') {
@@ -62,25 +64,36 @@ export async function renderImage<TProps = any>(
     // Write template component with embedded meta
     const templateContent = `import React from 'react';
 
+const h = React.createElement;
+
 export const meta = ${JSON.stringify(meta, null, 2)};
 
 export default ${template.render.toString()};`;
     await fs.writeFile(templatePath, templateContent);
 
-    // Use existing renderer - pass temp dir as template name
+    // Merge configs: options.config overrides template.config (deep merge for colors/fonts)
+    const mergedConfig = {
+      ...template.config,
+      ...config,
+      colors: { ...template.config?.colors, ...config?.colors },
+      fonts: { ...template.config?.fonts, ...config?.fonts },
+    };
+
+    // Use existing renderer and pass config directly (no filesystem writes!)
+    // Pass absolute template path instead of template name
     if (format === 'svg') {
-      const svg = await renderToSVG(tempDir, props as any);
+      const svg = await renderToSVG(templatePath, props as any, { config: mergedConfig });
       return Buffer.from(svg);
     } else if (format === 'jpeg' || format === 'jpg') {
-      const buffer = await renderToJPEG(tempDir, props as any, { quality });
+      const buffer = await renderToJPEG(templatePath, props as any, { quality, config: mergedConfig });
       return buffer;
     } else if (format === 'webp') {
-      const buffer = await renderToWebP(tempDir, props as any);
+      const buffer = await renderToWebP(templatePath, props as any, { config: mergedConfig });
       // Note: renderToWebP doesn't take quality param, uses fixed 90
       return buffer;
     } else {
       // PNG
-      const buffer = await renderToPNG(tempDir, props as any);
+      const buffer = await renderToPNG(templatePath, props as any, { config: mergedConfig });
       return buffer;
     }
   } finally {
@@ -117,6 +130,7 @@ export async function renderVideo<TProps = any>(
   props: TProps,
   options: RenderVideoOptions = {}
 ): Promise<Buffer> {
+  const { config, ...renderOptions } = options;
   const meta = templateToMeta(template);
 
   if (meta.type !== 'video') {
@@ -136,13 +150,24 @@ export async function renderVideo<TProps = any>(
     // Write template component with embedded meta
     const templateContent = `import React from 'react';
 
+const h = React.createElement;
+
 export const meta = ${JSON.stringify(meta, null, 2)};
 
 export default ${template.render.toString()};`;
     await fs.writeFile(templatePath, templateContent);
 
-    // Use existing video renderer
-    await renderVideoInternal(tempDir, props as any, outputPath, options);
+    // Merge configs: options.config overrides template.config (deep merge for colors/fonts)
+    const mergedConfig = {
+      ...template.config,
+      ...config,
+      colors: { ...template.config?.colors, ...config?.colors },
+      fonts: { ...template.config?.fonts, ...config?.fonts },
+    };
+
+    // Use existing video renderer and pass config directly (no filesystem writes!)
+    // Pass absolute template path instead of template name
+    await renderVideoInternal(templatePath, props as any, outputPath, { ...renderOptions, config: mergedConfig });
 
     // Read the generated MP4
     const buffer = await fs.readFile(outputPath);

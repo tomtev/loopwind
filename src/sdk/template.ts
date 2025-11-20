@@ -1,10 +1,15 @@
 import type { TemplateProps, TemplateMeta } from '../types/template.js';
+import type { DesignConfig } from '../types/config.js';
+
+// Public API: StyleConfig (alias for internal DesignConfig)
+export type StyleConfig = DesignConfig;
 
 export interface TemplateDefinition<TProps = any> {
   name: string;
   type?: 'image' | 'video';
   size: { width: number; height: number };
   video?: { fps: number; duration: number };
+  config?: StyleConfig; // Optional style config (theme colors, fonts, etc.)
   render: (props: TProps & TemplateProps) => JSX.Element;
 }
 

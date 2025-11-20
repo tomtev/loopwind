@@ -155,12 +155,12 @@ export async function loadTemplate(
 export async function renderToSVG(
   templateName: string,
   props: TemplateProps = {},
-  options: { debug?: boolean } = {}
+  options: { debug?: boolean; config?: any } = {}
 ): Promise<string> {
   // Load template and config
   const { module: template, templatePath: currentTemplatePath } = await loadTemplate(templateName);
   const meta = await loadTemplateMeta(templateName);
-  const loopwindConfig = await loadConfig();
+  const loopwindConfig = options.config || await loadConfig();
   const tailwindConfig = await loadTailwindConfig();
 
   // Get the component
@@ -387,7 +387,7 @@ export async function renderToSVG(
   };
 
   // Load fonts (template-specific or default)
-  const fonts = await loadTemplateFonts(templateName, meta);
+  const fonts = await loadTemplateFonts(templateName, meta, loopwindConfig);
 
   // Render to SVG using Satori at the base size
   // Scale will be applied during PNG conversion
@@ -455,9 +455,9 @@ export async function renderToSVG(
 export async function renderToPNG(
   templateName: string,
   props: TemplateProps = {},
-  options: { scale?: number; debug?: boolean } = {}
+  options: { scale?: number; debug?: boolean; config?: any } = {}
 ): Promise<Buffer> {
-  const svg = await renderToSVG(templateName, props, { debug: options.debug });
+  const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
   const meta = await loadTemplateMeta(templateName);
 
   // Get scale for high-resolution rendering
@@ -486,9 +486,9 @@ export async function renderToPNG(
 export async function renderToJPEG(
   templateName: string,
   props: TemplateProps = {},
-  options: { scale?: number; quality?: number; debug?: boolean } = {}
+  options: { scale?: number; quality?: number; debug?: boolean; config?: any } = {}
 ): Promise<Buffer> {
-  const svg = await renderToSVG(templateName, props, { debug: options.debug });
+  const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
   const meta = await loadTemplateMeta(templateName);
 
   const scale = options.scale ?? meta.size.scale ?? 1; // Default 1x for JPEG (video use)
@@ -518,10 +518,11 @@ export async function renderToJPEG(
  */
 export async function renderToWebP(
   templateName: string,
-  props: TemplateProps = {}
+  props: TemplateProps = {},
+  options: { config?: any } = {}
 ): Promise<Buffer> {
   // First render to PNG
-  const pngBuffer = await renderToPNG(templateName, props);
+  const pngBuffer = await renderToPNG(templateName, props, { config: options.config });
 
   // Convert PNG to WebP using sharp
   const webpBuffer = await sharp(pngBuffer)
@@ -560,9 +561,9 @@ export async function saveToFile(
  *   }
  * }
  */
-async function loadTemplateFonts(_templateName: string, _meta: any): Promise<any[]> {
-  // Load fonts from loopwind.json
-  const loopwindConfig = await loadConfig();
+async function loadTemplateFonts(_templateName: string, _meta: any, config?: any): Promise<any[]> {
+  // Load fonts from provided config or loopwind.json
+  const loopwindConfig = config || await loadConfig();
   if (loopwindConfig.fonts) {
     const loopwindFonts = await loadFontsFromConfig(loopwindConfig);
     if (loopwindFonts.length > 0) {
