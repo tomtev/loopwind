@@ -127,7 +127,8 @@ Examples:
           props,
           meta,
           port,
-          open: options.open !== false
+          open: options.open !== false,
+          debug: options.debug
         });
 
         console.log(chalk.green('✓ Video preview server started\n'));

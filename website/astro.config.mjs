@@ -16,8 +16,24 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     ssr: {
-      external: ['node:fs/promises', 'node:fs', 'node:path', 'fs', 'fs/promises', 'path'],
-      noExternal: ['loopwind'],
+      external: [
+        'node:fs/promises',
+        'node:fs',
+        'node:path',
+        'fs',
+        'fs/promises',
+        'path',
+        'loopwind',
+        '@resvg/resvg-js',
+        '@resvg/resvg-js-darwin-arm64',
+        '@resvg/resvg-js-darwin-x64',
+        '@resvg/resvg-js-linux-arm64-gnu',
+        '@resvg/resvg-js-linux-x64-gnu',
+        '@resvg/resvg-js-win32-x64-msvc',
+      ],
+    },
+    optimizeDeps: {
+      exclude: ['loopwind', '@resvg/resvg-js'],
     },
   },
   markdown: {

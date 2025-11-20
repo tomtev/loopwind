@@ -137,6 +137,13 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'text-ellipsis': { textOverflow: 'ellipsis' },
   'text-clip': { textOverflow: 'clip' },
 
+  // Background Clip
+  'bg-clip-border': { backgroundClip: 'border-box', WebkitBackgroundClip: 'border-box' },
+  'bg-clip-padding': { backgroundClip: 'padding-box', WebkitBackgroundClip: 'padding-box' },
+  'bg-clip-content': { backgroundClip: 'content-box', WebkitBackgroundClip: 'content-box' },
+  'bg-clip-text': { backgroundClip: 'text', WebkitBackgroundClip: 'text' },
+  'bg-text-clip': { backgroundClip: 'text', WebkitBackgroundClip: 'text' }, // Alias
+
   // White Space
   'whitespace-normal': { whiteSpace: 'normal' },
   'whitespace-nowrap': { whiteSpace: 'nowrap' },
@@ -966,7 +973,7 @@ const easingFunctions: Record<string, (t: number) => number> = {
   'ease-in-quart': (t) => t * t * t * t,
   'ease-out-quart': (t) => 1 - (--t) * t * t * t,
   'ease-in-out-quart': (t) => t < 0.5 ? 8 * t * t * t * t : 1 - 8 * (--t) * t * t * t,
-  'spring': interpolateSpringKeyframes,
+  'ease-spring': interpolateSpringKeyframes,
 };
 
 // Animation context for video frames
@@ -1227,9 +1234,11 @@ function parseUtilityAnimation(
     const unit = numericMatch[2];
 
     if (mode === 'enter') {
-      const currentValue = numericValue * easedProgress;
+      // Enter animations go FROM the offset TO natural position (0)
+      const currentValue = numericValue * (1 - easedProgress);
       return { transform: axis === 'x' ? `translateX(${currentValue}${unit})` : `translateY(${currentValue}${unit})` };
     } else if (mode === 'exit') {
+      // Exit animations go FROM natural position (0) TO the offset
       const currentValue = numericValue * easedProgress;
       return { transform: axis === 'x' ? `translateX(${currentValue}${unit})` : `translateY(${currentValue}${unit})`, opacity: 1 - easedProgress };
     } else if (mode === 'loop') {
@@ -1577,8 +1586,8 @@ export function tw(
   const customEasingFunctions: Record<string, (t: number) => number> = {};
 
   for (const className of classArray) {
-    // Check for configurable spring easing: spring/mass/stiffness/damping
-    const springConfigMatch = className.match(/^(enter-ease-|exit-ease-|loop-ease-)?spring\/([^\/]+)\/([^\/]+)\/([^\/]+)$/);
+    // Check for configurable spring easing: ease-spring/mass/stiffness/damping
+    const springConfigMatch = className.match(/^(enter-ease-|exit-ease-|loop-ease-)?ease-spring\/([^\/]+)\/([^\/]+)\/([^\/]+)$/);
     if (springConfigMatch) {
       const [, prefix, massStr, stiffnessStr, dampingStr] = springConfigMatch;
       const mass = parseFloat(massStr);
@@ -1587,7 +1596,7 @@ export function tw(
 
       if (!isNaN(mass) && !isNaN(stiffness) && !isNaN(damping)) {
         const customSpring = generateSpringEasing(mass, stiffness, damping);
-        const customKey = `spring-${mass}-${stiffness}-${damping}`;
+        const customKey = `ease-spring-${mass}-${stiffness}-${damping}`;
         customEasingFunctions[customKey] = customSpring;
 
         if (prefix === 'enter-ease-') {

@@ -180,6 +180,7 @@ export async function renderCommand(
               lastUpdate = Date.now();
             }
           },
+          debug: options.debug,
         });
       } else {
         await renderVideo(templateName, props, outputPath, {
@@ -194,6 +195,7 @@ export async function renderCommand(
               lastUpdate = Date.now();
             }
           },
+          debug: options.debug,
         });
       }
 

@@ -391,6 +391,9 @@ export async function renderToSVG(
 
   // Render to SVG using Satori at the base size
   // Scale will be applied during PNG conversion
+  if (options.debug) {
+    console.log('[DEBUG] Satori debug mode enabled - bounding boxes will be shown');
+  }
   const svg = await satori(Component(fullProps), {
     width: meta.size.width,
     height: meta.size.height,

@@ -274,6 +274,60 @@ Add before animation class:
 
 **Available:** `linear`, `ease-in`, `ease-out`, `ease-in-out`, `ease-in-cubic`, `ease-out-cubic`, `ease-in-out-cubic`, `ease-in-quart`, `ease-out-quart`, `ease-in-out-quart`
 
+### Per-Animation-Type Easing
+
+Apply different easing functions to enter, exit, and loop animations:
+
+```tsx
+// Different easing for enter and exit
+<h1 style={tw('enter-ease-out-cubic enter-fade-in/0/500 exit-ease-in exit-fade-out/2500/500')}>
+  Smooth entrance, sharp exit
+</h1>
+
+// Loop with linear easing, enter with bounce
+<div style={tw('enter-ease-out enter-bounce-in/0/400 loop-ease-linear loop-fade/1000')}>
+  Bouncy entrance, linear loop
+</div>
+
+// Default easing still works (applies to all animations)
+<div style={tw('ease-in-out enter-fade-in/0/500 exit-fade-out/2500/500')}>
+  Same easing for both
+</div>
+```
+
+**Available:** `enter-ease-*`, `exit-ease-*`, `loop-ease-*` (works with all easing functions including `ease-spring`)
+
+### Spring Easing
+
+Natural, physics-based bouncy animations:
+
+```tsx
+// Default spring easing
+<h1 style={tw('ease-spring enter-bounce-in/0/500')}>Bouncy spring!</h1>
+
+// Custom spring: ease-spring/mass/stiffness/damping
+<h1 style={tw('ease-spring/1/100/10 enter-scale-in/0/800')}>
+  Custom spring (mass=1, stiffness=100, damping=10)
+</h1>
+
+// Per-animation-type spring
+<div style={tw('enter-ease-spring enter-fade-in/0/500 exit-ease-out exit-fade-out/2500/500')}>
+  Spring entrance, smooth exit
+</div>
+
+// Different springs for enter and exit
+<div style={tw('enter-ease-spring/1/150/10 enter-fade-in/0/500 exit-ease-spring/1/100/15 exit-fade-out/2500/500')}>
+  Custom springs for each
+</div>
+```
+
+**Common spring presets:**
+- `ease-spring/1/100/10` - Gentle bounce (default)
+- `ease-spring/1/170/8` - Extra bouncy
+- `ease-spring/1/200/15` - Snappy (no bounce)
+- `ease-spring/2/100/8` - Slow and bouncy
+- `ease-spring/0.5/300/20` - Fast and tight
+
 ### Bracket Notation
 
 For CSS-like syntax:

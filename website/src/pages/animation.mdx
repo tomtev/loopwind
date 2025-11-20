@@ -463,33 +463,33 @@ You can apply **different easing functions** to enter, exit, and loop animations
 | `ease-out-quart` | `enter-ease-out-quart` | `exit-ease-out-quart` | `loop-ease-out-quart` |
 | `ease-in-out-quart` | `enter-ease-in-out-quart` | `exit-ease-in-out-quart` | `loop-ease-in-out-quart` |
 | `linear` | `enter-ease-linear` | `exit-ease-linear` | `loop-ease-linear` |
-| `spring` | `enter-ease-spring` | `exit-ease-spring` | `loop-ease-spring` |
+| `ease-spring` | `enter-ease-spring` | `exit-ease-spring` | `loop-ease-spring` |
 
 ### Spring Easing
 
-Spring easing creates natural, physics-based bouncy animations. Use the built-in `spring` easing or create custom springs with configurable parameters.
+Spring easing creates natural, physics-based bouncy animations. Use the built-in `ease-spring` easing or create custom springs with configurable parameters.
 
 ```tsx
 // Default spring easing
-<h1 style={tw('spring enter-bounce-in/0/500')}>Bouncy spring!</h1>
+<h1 style={tw('ease-spring enter-bounce-in/0/500')}>Bouncy spring!</h1>
 
 // Per-animation-type spring
 <div style={tw('enter-ease-spring enter-fade-in/0/500 exit-ease-out exit-fade-out/2500/500')}>
   Spring entrance, smooth exit
 </div>
 
-// Custom spring with parameters: spring/mass/stiffness/damping
-<h1 style={tw('spring/1/100/10 enter-scale-in/0/800')}>
+// Custom spring with parameters: ease-spring/mass/stiffness/damping
+<h1 style={tw('ease-spring/1/100/10 enter-scale-in/0/800')}>
   Custom spring (mass=1, stiffness=100, damping=10)
 </h1>
 
 // More bouncy spring (lower damping)
-<div style={tw('spring/1/170/8 enter-bounce-in-up/0/600')}>
+<div style={tw('ease-spring/1/170/8 enter-bounce-in-up/0/600')}>
   Extra bouncy!
 </div>
 
 // Stiffer spring (higher stiffness, faster)
-<div style={tw('spring/1/200/12 enter-fade-in-up/0/400')}>
+<div style={tw('ease-spring/1/200/12 enter-fade-in-up/0/400')}>
   Snappy spring
 </div>
 
@@ -511,27 +511,27 @@ Spring easing creates natural, physics-based bouncy animations. Use the built-in
 
 ```tsx
 // Gentle bounce (default)
-spring/1/100/10
+ease-spring/1/100/10
 
 // Extra bouncy
-spring/1/170/8
+ease-spring/1/170/8
 
 // Snappy (no bounce)
-spring/1/200/15
+ease-spring/1/200/15
 
 // Slow and bouncy
-spring/2/100/8
+ease-spring/2/100/8
 
 // Fast and tight
-spring/0.5/300/20
+ease-spring/0.5/300/20
 ```
 
 **How spring works:**
 
-1. **Default `spring`** - Uses a pre-calculated spring curve optimized for most use cases
-2. **Custom `spring/mass/stiffness/damping`** - Generates a physics-based spring curve using the [damped harmonic oscillator](https://www.kvin.me/css-springs) formula
+1. **Default `ease-spring`** - Uses a pre-calculated spring curve optimized for most use cases
+2. **Custom `ease-spring/mass/stiffness/damping`** - Generates a physics-based spring curve using the [damped harmonic oscillator](https://www.kvin.me/css-springs) formula
 3. The spring automatically calculates its ideal duration to reach the final state
-4. Works with all animation types: `spring`, `enter-ease-spring`, `exit-ease-spring`, `loop-ease-spring`
+4. Works with all animation types: `ease-spring`, `enter-ease-spring`, `exit-ease-spring`, `loop-ease-spring`
 
 ## Combining Enter and Exit
 
@@ -775,7 +775,7 @@ export default function CustomEasing({ tw, progress, title }) {
 ### When to Use Programmatic Animations
 
 Use `progress`/`frame` instead of animation classes when you need:
-- **Custom easing functions** (elastic, spring, bounce with specific curves)
+- **Custom easing functions** (elastic, bounce with specific curves beyond built-in ease-spring)
 - **Color cycling or gradients** based on time
 - **Mathematical animations** (sine waves, spirals, etc.)
 - **Complex multi-property animations** that need precise coordination

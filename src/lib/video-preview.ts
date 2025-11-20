@@ -16,10 +16,11 @@ interface VideoPreviewOptions {
   meta: any;
   port: number;
   open: boolean;
+  debug?: boolean;
 }
 
 export async function startVideoPreview(options: VideoPreviewOptions) {
-  const { templateName, templatePath, props, meta, port, open } = options;
+  const { templateName, templatePath, props, meta, port, open, debug } = options;
 
   const app = express();
   const loopwindConfig = await loadConfig();
@@ -40,7 +41,7 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
       ...props,
       frame,
       progress,
-    }, { config: loopwindConfig });
+    }, { config: loopwindConfig, debug });
 
     frames.push(svg);
 
@@ -87,7 +88,7 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
           ...props,
           frame,
           progress,
-        }, { config: loopwindConfig });
+        }, { config: loopwindConfig, debug });
 
         frames.push(svg);
 
