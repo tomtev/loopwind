@@ -1,10 +1,15 @@
 /**
- * Test JSX support in defineTemplateFromSource
+ * Test JSX support with compileTemplate + defineTemplateFromSource
+ *
+ * This test demonstrates the recommended workflow:
+ * 1. compileTemplate() - transforms JSX to JavaScript (admin/build time)
+ * 2. defineTemplateFromSource() - loads pre-compiled JavaScript (production)
  */
 
 import { defineTemplateFromSource, renderImage } from './dist/sdk/index.js';
+import { compileTemplate } from './dist/sdk/compiler.js';
 
-console.log('Testing JSX Support in defineTemplateFromSource\n');
+console.log('Testing JSX Support with Pre-compilation\n');
 
 // Test 1: Simple JSX template
 const simpleJSX = `
@@ -22,7 +27,11 @@ export default ({ tw, title }) => (
 `;
 
 try {
-  const template1 = defineTemplateFromSource(simpleJSX);
+  // Step 1: Compile JSX to JavaScript (admin/build time)
+  const compiledJS = compileTemplate(simpleJSX);
+
+  // Step 2: Load compiled template (production runtime)
+  const template1 = defineTemplateFromSource(compiledJS);
   const png1 = await renderImage(template1, { title: 'JSX Works!' });
   console.log('✓ Simple JSX template works');
   console.log('  PNG size:', png1.length, 'bytes\n');
@@ -53,7 +62,11 @@ export default ({ tw, title, subtitle, items }) => (
 `;
 
 try {
-  const template2 = defineTemplateFromSource(nestedJSX);
+  // Step 1: Compile JSX to JavaScript
+  const compiledJS2 = compileTemplate(nestedJSX);
+
+  // Step 2: Load compiled template
+  const template2 = defineTemplateFromSource(compiledJS2);
   const png2 = await renderImage(template2, {
     title: 'Nested JSX',
     subtitle: 'With multiple levels',
@@ -82,7 +95,11 @@ export default ({ tw }) => (
 `;
 
 try {
-  const template3 = defineTemplateFromSource(selfClosing);
+  // Step 1: Compile JSX to JavaScript
+  const compiledJS3 = compileTemplate(selfClosing);
+
+  // Step 2: Load compiled template
+  const template3 = defineTemplateFromSource(compiledJS3);
   const png3 = await renderImage(template3, {});
   console.log('✓ Self-closing tags work');
   console.log('  PNG size:', png3.length, 'bytes\n');
@@ -109,7 +126,11 @@ export default ({ tw, title, count }) => (
 `;
 
 try {
-  const template4 = defineTemplateFromSource(complexAttrs);
+  // Step 1: Compile JSX to JavaScript
+  const compiledJS4 = compileTemplate(complexAttrs);
+
+  // Step 2: Load compiled template
+  const template4 = defineTemplateFromSource(compiledJS4);
   const png4 = await renderImage(template4, { title: 'Complex JSX', count: 42 });
   console.log('✓ Complex attributes work');
   console.log('  PNG size:', png4.length, 'bytes\n');
@@ -118,3 +139,8 @@ try {
 }
 
 console.log('✅ All JSX tests completed!');
+console.log('\nWorkflow Summary:');
+console.log('1. compileTemplate() - Transform JSX → JS (admin panel)');
+console.log('2. defineTemplateFromSource() - Load compiled JS (production)');
+console.log('3. renderImage() - Render with props');
+console.log('\nBenefit: No @babel/standalone in production! 🎉');

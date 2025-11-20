@@ -1,7 +1,6 @@
 import type { TemplateProps, TemplateMeta } from '../types/template.js';
 import type { DesignConfig } from '../types/config.js';
 import React from 'react';
-import * as Babel from '@babel/standalone';
 
 // Public API: StyleConfig (alias for internal DesignConfig)
 export type StyleConfig = DesignConfig;
@@ -13,53 +12,6 @@ export interface TemplateDefinition<TProps = any> {
   video?: { fps: number; duration: number };
   config?: StyleConfig; // Optional style config (theme colors, fonts, etc.)
   render: (props: TProps & TemplateProps) => JSX.Element;
-}
-
-/**
- * Define a template programmatically for use in serverless environments
- *
- * @example
- * ```typescript
- * const ogImage = defineTemplate({
- *   name: 'og-image',
- *   type: 'image',
- *   size: { width: 1200, height: 630 },
- *   render: ({ tw, title, description }) => (
- *     <div style={tw('flex flex-col w-full h-full bg-white p-12')}>
- *       <h1 style={tw('text-6xl font-bold')}>{title}</h1>
- *       <p style={tw('text-2xl text-gray-600')}>{description}</p>
- *     </div>
- *   )
- * });
- * ```
- */
-export function defineTemplate<TProps = any>(
-  definition: TemplateDefinition<TProps>
-): TemplateDefinition<TProps> {
-  // Validate definition
-  if (!definition.name) {
-    throw new Error('Template definition must have a name');
-  }
-
-  if (!definition.size || !definition.size.width || !definition.size.height) {
-    throw new Error('Template definition must have a size with width and height');
-  }
-
-  if (!definition.render || typeof definition.render !== 'function') {
-    throw new Error('Template definition must have a render function');
-  }
-
-  // Set defaults
-  const type = definition.type || 'image';
-
-  if (type === 'video' && !definition.video) {
-    throw new Error('Video templates must have video metadata (fps, duration)');
-  }
-
-  return {
-    ...definition,
-    type,
-  };
 }
 
 /**
@@ -80,102 +32,103 @@ export function templateToMeta(template: TemplateDefinition): TemplateMeta {
 /**
  * Define a template from an imported template file
  *
- * Allows reusing file-based templates from _loopwind/templates/ in the SDK
+ * The standard way to create templates in loopwind. Import a template file
+ * and pass it to defineTemplate() with optional config overrides.
  *
  * @example
  * ```typescript
- * import * as videoIntro from './_loopwind/templates/video-intro/template';
+ * import * as ogImage from './_loopwind/templates/og-image/template';
  *
- * const template = defineTemplateFromFile(videoIntro, {
+ * const template = defineTemplate(ogImage, {
  *   config: {
  *     colors: { primary: '#ff0000' }
  *   }
  * });
  *
- * const mp4 = await renderVideo(template, { version: '2.0.0' });
+ * const png = await renderImage(template, { title: 'Hello' });
  * ```
  */
-export function defineTemplateFromFile<TProps = any>(
+export function defineTemplate<TProps = any>(
   templateModule: { meta: TemplateMeta; default: (props: TProps & TemplateProps) => JSX.Element },
   options: { config?: StyleConfig } = {}
 ): TemplateDefinition<TProps> {
   const { meta, default: render } = templateModule;
 
-  return defineTemplate({
+  // Validate meta
+  if (!meta.name) {
+    throw new Error('Template meta must have a name');
+  }
+
+  if (!meta.size || !meta.size.width || !meta.size.height) {
+    throw new Error('Template meta must have a size with width and height');
+  }
+
+  const type = meta.type || 'image';
+
+  if (type === 'video' && !meta.video) {
+    throw new Error('Video templates must have video metadata (fps, duration)');
+  }
+
+  return {
     name: meta.name,
-    type: meta.type as 'image' | 'video',
+    type: type as 'image' | 'video',
     size: meta.size,
     video: meta.video,
     config: options.config,
     render,
-  });
+  };
 }
 
 /**
  * Define a template from a source code string
  *
+ * **IMPORTANT:** This function expects **pre-compiled JavaScript** with React.createElement
+ * calls. If you have JSX source code, compile it first using `compileTemplate()` from
+ * 'loopwind/sdk/compiler'.
+ *
  * **WARNING:** This function evaluates code strings using `new Function()`.
  * Only use with **trusted** template sources. Never use with user input from
  * untrusted sources as it can execute arbitrary code.
  *
- * Perfect for:
- * - Templates stored in a database (admin-created only)
- * - Templates from a trusted CMS
- * - Code editor features where templates are validated
+ * **Recommended workflow:**
+ * 1. In your admin panel: Use `compileTemplate()` to transform JSX → JavaScript
+ * 2. Store the compiled JavaScript in your database
+ * 3. In production: Load compiled code and pass to `defineTemplateFromSource()`
+ *
+ * This approach keeps @babel/standalone out of your production bundle!
  *
  * @example
  * ```typescript
- * const templateSource = `
- * export const meta = {
- *   name: 'user-template',
- *   type: 'image',
- *   size: { width: 1200, height: 630 }
- * };
+ * // Admin panel: Compile and save
+ * import { compileTemplate } from 'loopwind/sdk/compiler';
  *
- * export default ({ tw, title }) => {
- *   const h = React.createElement;
- *   return h('div', { style: tw('flex w-full h-full bg-blue-500 p-12') },
- *     h('h1', { style: tw('text-6xl font-bold text-white') }, title)
- *   );
- * };
- * `;
+ * const jsxCode = getUserCodeFromEditor(); // Contains JSX
+ * const compiled = compileTemplate(jsxCode);
+ * await db.templates.save({ code: compiled });
+ * ```
  *
- * const template = defineTemplateFromSource(templateSource, {
+ * @example
+ * ```typescript
+ * // Production API: Load and render
+ * import { defineTemplateFromSource, renderImage } from 'loopwind/sdk';
+ *
+ * const template = await db.templates.findById(id);
+ * const templateDef = defineTemplateFromSource(template.code, {
  *   config: { colors: { primary: '#3b82f6' } }
  * });
  *
- * const png = await renderImage(template, { title: 'Hello' });
+ * const png = await renderImage(templateDef, { title: 'Hello' });
  * ```
  */
-/**
- * Transform JSX to JavaScript using Babel
- * @internal
- */
-function transformJSX(code: string): string {
-  try {
-    const result = Babel.transform(code, {
-      presets: ['react'],
-      filename: 'template.tsx',
-    });
-    return result.code || code;
-  } catch (error) {
-    // If Babel fails, return original code (might be plain JS without JSX)
-    return code;
-  }
-}
-
 export function defineTemplateFromSource<TProps = any>(
   sourceCode: string,
   options: { config?: StyleConfig } = {}
 ): TemplateDefinition<TProps> {
   try {
-    // Transform JSX to React.createElement calls
-    let processedSource = transformJSX(sourceCode);
-
     // Strip export keywords to make it work in function context
     // Convert "export const meta = ..." to "const meta = ..."
     // Convert "export default ..." to "const defaultExport = ..."
-    processedSource = processedSource
+    let processedSource = sourceCode
       .replace(/export\s+const\s+meta\s*=/g, 'const meta =')
       .replace(/export\s+default\s+/g, 'const defaultExport = ');
 
@@ -198,7 +151,7 @@ export function defineTemplateFromSource<TProps = any>(
       throw new Error('Template source must have a default export function');
     }
 
-    return defineTemplateFromFile(templateModule, options);
+    return defineTemplate(templateModule, options);
   } catch (error) {
     throw new Error(`Failed to parse template source: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -326,12 +279,15 @@ export function defineTemplateFromSchema<TProps = any>(
     }
   `)(React) as any;
 
-  return defineTemplate({
+  // Create a template module from the schema
+  const meta: TemplateMeta = {
     name: schema.name,
-    type: schema.type,
+    description: schema.name,
+    type: schema.type || 'image',
     size: schema.size,
     video: schema.video,
-    config: schema.config,
-    render,
-  });
+    props: {},
+  };
+
+  return defineTemplate({ meta, default: render }, { config: schema.config });
 }

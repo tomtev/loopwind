@@ -16,42 +16,53 @@ npm install loopwind
 
 ## Quick Start
 
+Create a template file in `_loopwind/templates/` or `templates/`:
+
+```tsx
+// _loopwind/templates/og-image/template.tsx
+export const meta = {
+  name: 'og-image',
+  description: 'OpenGraph image',
+  type: 'image' as const,
+  size: { width: 1200, height: 630 },
+  props: {
+    title: 'string',
+    description: 'string?',
+  },
+};
+
+export default function OgImage({ tw, title, description }) {
+  return (
+    <div style={tw!('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12')}>
+      <h1 style={tw!('text-6xl font-bold text-white')}>{title}</h1>
+      <p style={tw!('text-2xl text-white/80')}>{description}</p>
+    </div>
+  );
+}
+```
+
+Use it in your API route:
+
 ```typescript
 import { defineTemplate, renderImage } from 'loopwind/sdk';
+import * as ogTemplate from './_loopwind/templates/og-image/template';
 
-// Define template programmatically
-const ogTemplate = defineTemplate({
-  name: 'og-image',
-  size: { width: 1200, height: 630 },
-  render: ({ tw, title, description }) => (
-    <div style={tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12')}>
-      <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
-      <p style={tw('text-2xl text-white/80')}>{description}</p>
-    </div>
-  ),
+// Load template from file
+const template = defineTemplate(ogTemplate, {
+  config: {
+    colors: {
+      primary: '#3b82f6',
+      background: '#ffffff',
+    },
+  },
 });
 
 // Render to buffer
-const png = await renderImage(ogTemplate, {
+const png = await renderImage(template, {
   title: 'Hello World',
   description: 'Generated with loopwind SDK',
 });
 ```
-
-## SDK vs CLI
-
-The SDK is designed to be **completely stateless** and **self-contained** - perfect for serverless environments like Vercel, Netlify, or AWS Lambda.
-
-**Key differences:**
-
-| Feature | CLI (`loopwind render`) | SDK (`renderImage()`) |
-|---------|------------------------|----------------------|
-| **Configuration** | Uses `loopwind.json` for colors, fonts, paths | Programmatic `StyleConfig` passed directly |
-| **Templates** | File-based in `_loopwind/templates/` | Defined with `defineTemplate()` |
-| **State** | Stateful (project directory) | Stateless (no filesystem reads) |
-| **Use case** | Local development, project-based | APIs, serverless, dynamic generation |
-
-**Important:** The SDK does **not** read `loopwind.json` from the filesystem. All configuration (colors, fonts) must be passed programmatically using `StyleConfig`.
 
 ## Style Configuration
 
@@ -64,8 +75,29 @@ The SDK accepts configuration through the `StyleConfig` type, which you can pass
 
 ### Basic Example
 
+```tsx
+// templates/og-image.tsx
+export const meta = {
+  name: 'og-image',
+  type: 'image' as const,
+  size: { width: 1200, height: 630 },
+  props: {
+    title: 'string',
+  },
+};
+
+export default function OgImage({ tw, title }) {
+  return (
+    <div style={tw!('flex items-center justify-center w-full h-full bg-background')}>
+      <h1 style={tw!('text-6xl font-bold text-primary')}>{title}</h1>
+    </div>
+  );
+}
+```
+
 ```typescript
 import { defineTemplate, renderImage, type StyleConfig } from 'loopwind/sdk';
+import * as ogTemplate from './templates/og-image';
 
 // Define your style config
 const config: StyleConfig = {
@@ -79,16 +111,9 @@ const config: StyleConfig = {
   },
 };
 
-// Option 1: Pass config to template definition
-const template = defineTemplate({
-  name: 'og-image',
-  size: { width: 1200, height: 630 },
+// Option 1: Pass config when defining template
+const template = defineTemplate(ogTemplate, {
   config, // Fixed theme for this template
-  render: ({ tw, title }) => (
-    <div style={tw('flex items-center justify-center w-full h-full bg-background')}>
-      <h1 style={tw('text-6xl font-bold text-primary')}>{title}</h1>
-    </div>
-  ),
 });
 
 // Option 2: Pass config at render time
@@ -105,25 +130,42 @@ const png = await renderImage(template, { title: 'Hello' }, {
 
 Perfect for multi-tenant apps or user-customizable themes:
 
-```typescript
-const brandTemplate = defineTemplate({
+```tsx
+// templates/branded-og.tsx
+export const meta = {
   name: 'branded-og',
+  type: 'image' as const,
   size: { width: 1200, height: 630 },
-  render: ({ tw, title, subtitle }) => (
-    <div style={tw('flex flex-col w-full h-full bg-background p-12 justify-between')}>
-      <div style={tw('flex items-center gap-4')}>
-        <div style={tw('w-16 h-16 rounded-full bg-brand')} />
+  props: {
+    title: 'string',
+    subtitle: 'string',
+  },
+};
+
+export default function BrandedOg({ tw, title, subtitle }) {
+  return (
+    <div style={tw!('flex flex-col w-full h-full bg-background p-12 justify-between')}>
+      <div style={tw!('flex items-center gap-4')}>
+        <div style={tw!('w-16 h-16 rounded-full bg-brand')} />
       </div>
       <div>
-        <h1 style={tw('text-7xl font-bold text-foreground mb-4')}>{title}</h1>
-        <p style={tw('text-3xl text-muted-foreground')}>{subtitle}</p>
+        <h1 style={tw!('text-7xl font-bold text-foreground mb-4')}>{title}</h1>
+        <p style={tw!('text-3xl text-muted-foreground')}>{subtitle}</p>
       </div>
     </div>
-  ),
-});
+  );
+}
+```
+
+```typescript
+import { defineTemplate, renderImage } from 'loopwind/sdk';
+import * as brandTemplate from './templates/branded-og';
+
+// Load template
+const template = defineTemplate(brandTemplate);
 
 // Render with different brand colors for each customer
-const customer1 = await renderImage(brandTemplate,
+const customer1 = await renderImage(template,
   { title: 'Welcome', subtitle: 'Customer 1' },
   {
     config: {
@@ -137,7 +179,7 @@ const customer1 = await renderImage(brandTemplate,
   }
 );
 
-const customer2 = await renderImage(brandTemplate,
+const customer2 = await renderImage(template,
   { title: 'Welcome', subtitle: 'Customer 2' },
   {
     config: {
@@ -230,40 +272,59 @@ const template = defineTemplate({
 - ✅ OTF (`.otf`)
 - ❌ WOFF2 (not supported)
 
-### Alternative: Hardcoded Colors
+### Hardcoded Colors
 
-If you prefer not to use config, you can still hardcode colors:
+You can hardcode colors directly in your template using Tailwind arbitrary values:
 
-```typescript
-const template = defineTemplate({
+```tsx
+// templates/og-image.tsx
+export const meta = {
   name: 'og-image',
+  type: 'image' as const,
   size: { width: 1200, height: 630 },
-  render: ({ tw, title }) => (
-    <div style={tw('bg-[#3B82F6] text-white p-12')}>
-      <h1 style={tw('text-6xl font-bold')}>{title}</h1>
+  props: { title: 'string' },
+};
+
+export default function OgImage({ tw, title }) {
+  return (
+    <div style={tw!('bg-[#3B82F6] text-white p-12')}>
+      <h1 style={tw!('text-6xl font-bold')}>{title}</h1>
     </div>
-  ),
-});
+  );
+}
 ```
 
 ## Core Functions
 
 ### defineTemplate()
 
-Define a template programmatically without any file system dependencies:
+Load a template from a separate file (standard loopwind format):
+
+```tsx
+// _loopwind/templates/my-template/template.tsx
+export const meta = {
+  name: 'my-template',
+  type: 'image' as const,
+  size: { width: 1200, height: 630 },
+  props: {
+    title: 'string',
+  },
+};
+
+export default function MyTemplate({ tw, title }) {
+  return (
+    <div style={tw!('flex items-center justify-center w-full h-full bg-background')}>
+      <h1 style={tw!('text-6xl font-bold text-primary')}>{title}</h1>
+    </div>
+  );
+}
+```
 
 ```typescript
-import { defineTemplate, type StyleConfig } from 'loopwind/sdk';
+import { defineTemplate } from 'loopwind/sdk';
+import * as myTemplate from './_loopwind/templates/my-template/template';
 
-const template = defineTemplate({
-  name: 'my-template',           // Template name
-  type: 'image',                 // 'image' or 'video'
-  size: { width: 1200, height: 630 },
-
-  // For videos only
-  video: { fps: 30, duration: 3 },
-
-  // Optional style config (colors, fonts, etc.)
+const template = defineTemplate(myTemplate, {
   config: {
     colors: {
       primary: '#3b82f6',
@@ -273,15 +334,14 @@ const template = defineTemplate({
       sans: ['Inter', 'sans-serif'],
     },
   },
-
-  // The render function
-  render: ({ tw, title }) => (
-    <div style={tw('flex items-center justify-center w-full h-full bg-background')}>
-      <h1 style={tw('text-6xl font-bold text-primary')}>{title}</h1>
-    </div>
-  ),
 });
 ```
+
+**Benefits:**
+- ✅ Reuse templates between CLI and SDK
+- ✅ Clean separation of concerns
+- ✅ Full JSX support with `<div>`, `<h1>`, etc.
+- ✅ Standard loopwind format
 
 ### renderImage()
 
@@ -327,80 +387,164 @@ const buffer = await renderVideo(template, props, {
 });
 ```
 
-## Importing Template Files
+## Template Organization
 
-You can reuse file-based templates from `_loopwind/templates/` in your SDK code! Perfect for sharing templates between CLI and API.
+### Project Structure
 
-```typescript
-// Import a template file
-import * as videoIntro from './_loopwind/templates/video-intro/template';
-import { defineTemplateFromFile, renderVideo } from 'loopwind/sdk';
+Recommended structure for using templates in your project:
 
-// Create SDK template from file with optional config override
-const template = defineTemplateFromFile(videoIntro, {
-  config: {
-    colors: {
-      primary: '#ff0000',
-    },
-  },
-});
-
-// Render with props
-const mp4 = await renderVideo(template, {
-  version: '2.0.0',
-  changes: ['New feature added', 'Bug fixes'],
-});
+```
+my-project/
+├── _loopwind/
+│   ├── loopwind.json          # Optional: shared config
+│   └── templates/
+│       ├── og-image/
+│       │   └── template.tsx   # Image template
+│       └── intro-video/
+│           └── template.tsx   # Video template
+├── pages/
+│   └── api/
+│       ├── og-image.ts        # API route using og-image
+│       └── intro-video.ts     # API route using intro-video
+└── package.json
 ```
 
-**Benefits:**
-- ✅ Reuse templates between CLI and SDK
-- ✅ Keep templates in separate files (better organization)
-- ✅ Override config at SDK level
-- ✅ Type-safe with TypeScript
-- ✅ Works with any bundler (Next.js, Vite, webpack, etc.)
+Or with a top-level `templates/` folder (like in Astro):
 
-**Note:** Requires a bundler that handles TypeScript/TSX imports (Next.js, Vite, etc.)
+```
+my-project/
+├── templates/
+│   ├── og-image.tsx           # Image template
+│   └── intro-video.tsx        # Video template
+├── src/
+│   └── pages/
+│       └── api/
+│           └── og/
+│               └── [slug].ts  # API route
+└── tsconfig.json              # With path aliases
+```
 
-## User-Generated Templates
+### Path Aliases (Recommended)
 
-Build template editors where users create templates without writing code!
+Use TypeScript path aliases for cleaner imports:
 
-### Code Editor (defineTemplateFromSource)
+```json
+// tsconfig.json
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@templates/*": ["_loopwind/templates/*"],
+      "@/*": ["src/*"]
+    }
+  }
+}
+```
 
-For code editors where users write template source as strings:
+Then import with clean paths:
 
 ```typescript
+import * as ogTemplate from '@templates/og-image/template';
+```
+
+### Sharing Templates
+
+Templates are **portable** - copy the template folder to share between projects:
+
+```bash
+# Copy template to another project
+cp -r _loopwind/templates/og-image ../other-project/_loopwind/templates/
+
+# Or publish as npm package
+npm publish loopwind-templates
+```
+
+## Advanced: User-Generated Templates
+
+Build template editors where users create templates without writing code.
+
+### Code Editor (JSX Pre-compilation)
+
+For code editors where users write JSX templates, use a two-step workflow:
+
+**Step 1: Admin Panel - Compile JSX**
+
+```typescript
+// app/admin/templates/save/route.ts
+import { compileTemplate } from 'loopwind/sdk/compiler';
+
+export async function POST(req: Request) {
+  const { templateId, jsxCode } = await req.json();
+
+  // User wrote JSX in Monaco Editor, CodeMirror, etc.
+  const jsxCode = `
+    export const meta = {
+      name: 'user-card',
+      type: 'image',
+      size: { width: 1200, height: 630 }
+    };
+
+    export default ({ tw, title, description }) => (
+      <div style={tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12')}>
+        <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
+        <p style={tw('text-2xl text-white/80')}>{description}</p>
+      </div>
+    );
+  `;
+
+  try {
+    // Compile JSX to JavaScript
+    const compiled = compileTemplate(jsxCode);
+
+    // Save compiled version to database
+    await db.templates.update(templateId, {
+      sourceCode: compiled,
+      updatedAt: new Date()
+    });
+
+    return Response.json({ success: true });
+  } catch (error) {
+    return Response.json({
+      error: 'Compilation failed',
+      message: error.message
+    }, { status: 400 });
+  }
+}
+```
+
+**Step 2: Production API - Render Pre-compiled Templates**
+
+```typescript
+// app/api/render/route.ts
 import { defineTemplateFromSource, renderImage } from 'loopwind/sdk';
 
-// User writes template code in Monaco Editor, CodeMirror, etc.
-const userCode = `
-export const meta = {
-  name: 'user-card',
-  type: 'image',
-  size: { width: 1200, height: 630 }
-};
+export async function POST(req: Request) {
+  const { templateId, props } = await req.json();
 
-export default ({ tw, title, description }) => (
-  <div style={tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12')}>
-    <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
-    <p style={tw('text-2xl text-white/80')}>{description}</p>
-  </div>
-);
-`;
+  // Load pre-compiled template from database
+  const template = await db.templates.findById(templateId);
 
-// Create template from source string
-const template = defineTemplateFromSource(userCode, {
-  config: {
-    colors: { primary: '#3b82f6' }
-  }
-});
+  // No Babel needed! Already compiled
+  const templateDef = defineTemplateFromSource(template.sourceCode, {
+    config: { colors: { primary: '#3b82f6' } }
+  });
 
-// Render
-const png = await renderImage(template, {
-  title: 'User Created',
-  description: 'From code editor'
-});
+  // Render
+  const png = await renderImage(templateDef, props);
+
+  return new Response(png, {
+    headers: { 'Content-Type': 'image/png' }
+  });
+}
 ```
+
+**✨ Benefits:**
+
+- Users write natural JSX syntax (`<div>`, `<h1>`) in admin panel
+- JSX compiled once at save time (not every render)
+- Production bundle **36 MB smaller** (no @babel/standalone)
+- Faster cold starts in Vercel/Lambda
+- Syntax errors caught early (at save, not production)
 
 **⚠️ Security Warning:**
 
@@ -414,7 +558,7 @@ const png = await renderImage(template, {
 **Template format:**
 - Must export `meta` object with `name`, `size`, and optional `type`/`video`
 - Must have `export default` render function
-- **Supports JSX syntax!** Write normal React components with `<div>`, `<h1>`, etc.
+- Supports JSX syntax (compile with `compileTemplate()` first)
 - Props use curly braces: `style={tw('...')}`, `{title}`
 
 ### Visual Builder (defineTemplateFromSchema)
@@ -538,32 +682,51 @@ const brand2 = await renderImage(
 
 ### Image Generation
 
+Create your template:
+
+```tsx
+// _loopwind/templates/og-image/template.tsx
+export const meta = {
+  name: 'og-image',
+  type: 'image' as const,
+  size: { width: 1200, height: 630 },
+  props: {
+    title: 'string',
+    description: 'string',
+  },
+};
+
+export default function OgImage({ tw, title, description }) {
+  return (
+    <div style={tw!('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12 justify-between')}>
+      <div style={tw!('flex items-center gap-4')}>
+        <div style={tw!('w-12 h-12 rounded-full bg-white/20')} />
+        <span style={tw!('text-white/80 text-2xl')}>yoursite.com</span>
+      </div>
+      <div>
+        <h1 style={tw!('text-6xl font-bold text-white mb-4')}>{title}</h1>
+        <p style={tw!('text-2xl text-white/80')}>{description}</p>
+      </div>
+    </div>
+  );
+}
+```
+
+Use it in your API route:
+
 ```typescript
 // pages/api/og-image.ts
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { defineTemplate, renderImage } from 'loopwind/sdk';
+import * as ogTemplate from '../../_loopwind/templates/og-image/template';
 
-const ogTemplate = defineTemplate({
-  name: 'og-image',
-  size: { width: 1200, height: 630 },
-  render: ({ tw, title, description }) => (
-    <div style={tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12 justify-between')}>
-      <div style={tw('flex items-center gap-4')}>
-        <div style={tw('w-12 h-12 rounded-full bg-white/20')} />
-        <span style={tw('text-white/80 text-2xl')}>yoursite.com</span>
-      </div>
-      <div>
-        <h1 style={tw('text-6xl font-bold text-white mb-4')}>{title}</h1>
-        <p style={tw('text-2xl text-white/80')}>{description}</p>
-      </div>
-    </div>
-  ),
-});
+// Load template once at module level (cached)
+const template = defineTemplate(ogTemplate);
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { title = 'Welcome', description = 'Generated with loopwind' } = req.query;
 
-  const png = await renderImage(ogTemplate, {
+  const png = await renderImage(template, {
     title: String(title),
     description: String(description),
   });
@@ -581,34 +744,47 @@ https://yoursite.com/api/og-image?title=Hello&description=World
 
 ### Video Generation
 
+Create your template:
+
+```tsx
+// _loopwind/templates/intro-video/template.tsx
+export const meta = {
+  name: 'intro-video',
+  type: 'video' as const,
+  size: { width: 1920, height: 1080 },
+  video: { fps: 30, duration: 3 },
+  props: {
+    title: 'string',
+  },
+};
+
+export default function IntroVideo({ tw, title }) {
+  return (
+    <div style={tw!('flex items-center justify-center w-full h-full bg-gradient-to-br from-black to-gray-900')}>
+      {/* Fade in animation using utility classes */}
+      <h1 style={tw!('text-8xl font-bold text-white enter-fade-in/0/1500')}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+Use it in your API route:
+
 ```typescript
 // pages/api/intro-video.ts
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { defineTemplate, renderVideo } from 'loopwind/sdk';
+import * as introTemplate from '../../_loopwind/templates/intro-video/template';
 
-const introTemplate = defineTemplate({
-  name: 'intro-video',
-  type: 'video',
-  size: { width: 1920, height: 1080 },
-  video: { fps: 30, duration: 3 },
-  render: ({ tw, progress, title }) => {
-    // Fade in animation
-    const opacity = progress < 0.5 ? progress / 0.5 : 1;
-
-    return (
-      <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-black to-gray-900')}>
-        <h1 style={{ ...tw('text-8xl font-bold text-white'), opacity }}>
-          {title}
-        </h1>
-      </div>
-    );
-  },
-});
+// Load template once at module level (cached)
+const template = defineTemplate(introTemplate);
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { title = 'Welcome!' } = req.query;
 
-  const mp4 = await renderVideo(introTemplate, {
+  const mp4 = await renderVideo(template, {
     title: String(title),
   });
 
