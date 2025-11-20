@@ -47,6 +47,142 @@ loopwind uses three types of animations with **millisecond timing**:
 
 All timing values are in **milliseconds** (1000ms = 1 second).
 
+## Utility-Based Animations
+
+In addition to predefined animations, loopwind supports **Tailwind utility-based animations** that let you animate any transform or opacity property directly:
+
+```tsx
+// Slide in 20px from the left
+<div style={tw('enter-translate-x-5/0/1000')}>Content</div>
+
+// Rotate 90 degrees on entrance
+<div style={tw('enter-rotate-90/0/500')}>Spinning</div>
+
+// Fade to 50% opacity in a loop
+<div style={tw('loop-opacity-50/1000')}>Pulsing</div>
+
+// Scale down with negative value
+<div style={tw('enter--scale-50/0/800')}>Shrinking</div>
+```
+
+### Supported Utilities
+
+| Utility | Format | Description | Example |
+|---------|--------|-------------|---------|
+| **translate-x** | `enter-translate-x-{n}` | Translate horizontally (4px per unit) | `enter-translate-x-5` = 20px |
+| **translate-y** | `enter-translate-y-{n}` | Translate vertically (4px per unit) | `loop-translate-y-10` = 40px |
+| **opacity** | `enter-opacity-{n}` | Set opacity (0-100) | `enter-opacity-50` = 50% |
+| **scale** | `enter-scale-{n}` | Scale element (0-200) | `enter-scale-100` = 1.0x |
+| **rotate** | `enter-rotate-{n}` | Rotate in degrees | `enter-rotate-45` = 45° |
+| **skew-x** | `enter-skew-x-{n}` | Skew on X axis in degrees | `enter-skew-x-12` = 12° |
+| **skew-y** | `enter-skew-y-{n}` | Skew on Y axis in degrees | `exit-skew-y-6` = 6° |
+
+All utilities work with:
+- **All prefixes**: `enter-`, `exit-`, `loop-`, `animate-`
+- **Negative values**: Prefix with `-` (e.g., `-translate-x-5`, `-rotate-45`)
+- **Timing syntax**: Add `/start/duration` (e.g., `enter-translate-x-5/0/800`)
+
+### Translate Animations
+
+```tsx
+// Slide in from left: 20px (5 * 4px)
+<div style={tw('enter-translate-x-5/0/500')}>Content</div>
+
+// Slide down from top: 40px (10 * 4px)
+<div style={tw('enter-translate-y-10/0/800')}>Dropping</div>
+
+// Oscillate horizontally in a loop: 20px
+<div style={tw('loop-translate-x-5/1000')}>Swaying</div>
+
+// Slide up and out: -30px
+<div style={tw('exit--translate-y-8/2000/500')}>Rising</div>
+```
+
+### Opacity Animations
+
+```tsx
+// Fade to 100% opacity
+<div style={tw('enter-opacity-100/0/500')}>Fading In</div>
+
+// Fade to 50% opacity
+<div style={tw('enter-opacity-50/0/800')}>Half Opacity</div>
+
+// Pulse between 50% and 100%
+<div style={tw('loop-opacity-50/1000')}>Pulsing</div>
+
+// Fade out to 0%
+<div style={tw('exit-opacity-0/2500/500')}>Vanishing</div>
+```
+
+### Scale Animations
+
+```tsx
+// Scale from 0 to 100% (1.0x)
+<div style={tw('enter-scale-100/0/500')}>Growing</div>
+
+// Scale to 150% (1.5x)
+<div style={tw('enter-scale-150/0/800')}>Enlarging</div>
+
+// Pulse scale in a loop
+<div style={tw('loop-scale-110/1000')}>Breathing</div>
+
+// Scale down to 50%
+<div style={tw('exit-scale-50/2000/500')}>Shrinking</div>
+```
+
+### Rotate Animations
+
+```tsx
+// Rotate 90 degrees
+<div style={tw('enter-rotate-90/0/500')}>Quarter Turn</div>
+
+// Rotate 180 degrees
+<div style={tw('enter-rotate-180/0/1000')}>Half Turn</div>
+
+// Continuous rotation in loop (360 degrees per cycle)
+<div style={tw('loop-rotate-360/2000')}>Spinning</div>
+
+// Rotate backwards with negative value
+<div style={tw('enter--rotate-45/0/500')}>Counter Rotation</div>
+```
+
+### Skew Animations
+
+```tsx
+// Skew on X axis
+<div style={tw('enter-skew-x-12/0/500')}>Slanted</div>
+
+// Skew on Y axis
+<div style={tw('enter-skew-y-6/0/800')}>Tilted</div>
+
+// Oscillating skew in loop
+<div style={tw('loop-skew-x-6/1000')}>Wobbling</div>
+
+// Negative skew
+<div style={tw('exit--skew-x-12/2000/500')}>Reverse Slant</div>
+```
+
+### Combining Utilities
+
+You can combine multiple utility animations on the same element:
+
+```tsx
+// Translate and rotate together
+<div style={tw('enter-translate-y-10/0/500 enter-rotate-45/0/500')}>
+  Flying In
+</div>
+
+// Fade and scale
+<div style={tw('enter-opacity-100/0/800 enter-scale-100/0/800')}>
+  Appearing
+</div>
+
+// Enter with translate, exit with rotation
+<div style={tw('enter-translate-x-5/0/500 exit-rotate-180/2500/500')}>
+  Slide and Spin
+</div>
+```
+
 ### Bracket Notation
 
 For more CSS-like syntax, you can use brackets with units:
