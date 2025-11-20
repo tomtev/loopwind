@@ -380,15 +380,12 @@ export const meta = {
   size: { width: 1200, height: 630 }
 };
 
-export default ({ tw, title, description }) => {
-  const h = React.createElement;
-  return h('div', {
-    style: tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12')
-  },
-    h('h1', { style: tw('text-6xl font-bold text-white') }, title),
-    h('p', { style: tw('text-2xl text-white/80') }, description)
-  );
-};
+export default ({ tw, title, description }) => (
+  <div style={tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12')}>
+    <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
+    <p style={tw('text-2xl text-white/80')}>{description}</p>
+  </div>
+);
 `;
 
 // Create template from source string
@@ -417,7 +414,8 @@ const png = await renderImage(template, {
 **Template format:**
 - Must export `meta` object with `name`, `size`, and optional `type`/`video`
 - Must have `export default` render function
-- Use `React.createElement` (aliased as `h`) instead of JSX
+- **Supports JSX syntax!** Write normal React components with `<div>`, `<h1>`, etc.
+- Props use curly braces: `style={tw('...')}`, `{title}`
 
 ### Visual Builder (defineTemplateFromSchema)
 

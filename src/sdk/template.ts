@@ -1,6 +1,7 @@
 import type { TemplateProps, TemplateMeta } from '../types/template.js';
 import type { DesignConfig } from '../types/config.js';
 import React from 'react';
+import * as Babel from '@babel/standalone';
 
 // Public API: StyleConfig (alias for internal DesignConfig)
 export type StyleConfig = DesignConfig;
@@ -146,15 +147,35 @@ export function defineTemplateFromFile<TProps = any>(
  * const png = await renderImage(template, { title: 'Hello' });
  * ```
  */
+/**
+ * Transform JSX to JavaScript using Babel
+ * @internal
+ */
+function transformJSX(code: string): string {
+  try {
+    const result = Babel.transform(code, {
+      presets: ['react'],
+      filename: 'template.tsx',
+    });
+    return result.code || code;
+  } catch (error) {
+    // If Babel fails, return original code (might be plain JS without JSX)
+    return code;
+  }
+}
+
 export function defineTemplateFromSource<TProps = any>(
   sourceCode: string,
   options: { config?: StyleConfig } = {}
 ): TemplateDefinition<TProps> {
   try {
+    // Transform JSX to React.createElement calls
+    let processedSource = transformJSX(sourceCode);
+
     // Strip export keywords to make it work in function context
     // Convert "export const meta = ..." to "const meta = ..."
     // Convert "export default ..." to "const defaultExport = ..."
-    let processedSource = sourceCode
+    processedSource = processedSource
       .replace(/export\s+const\s+meta\s*=/g, 'const meta =')
       .replace(/export\s+default\s+/g, 'const defaultExport = ');
 
@@ -162,7 +183,6 @@ export function defineTemplateFromSource<TProps = any>(
     // This executes the source code and returns the exports
     const moduleFactory = new Function('React', `
       'use strict';
-      const h = React.createElement;
       ${processedSource}
       return { meta, default: defaultExport };
     `);

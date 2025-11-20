@@ -46,6 +46,7 @@
     "url": "https://github.com/tomtev/loopwind/issues"
   },
   "dependencies": {
+    "@babel/standalone": "^7.28.5",
     "@resvg/resvg-js": "^2.6.0",
     "@vitejs/plugin-react": "^5.1.1",
     "boxen": "^7.1.1",
@@ -74,6 +75,7 @@
     "vite": "^7.2.2"
   },
   "devDependencies": {
+    "@types/babel__standalone": "^7.1.9",
     "@types/chalk-animation": "^1.6.3",
     "@types/express": "^5.0.5",
     "@types/gradient-string": "^1.1.6",
