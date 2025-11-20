@@ -2,6 +2,13 @@
 
 This is the documentation website for loopwind, built with [Astro](https://astro.build/) and styled with [Tailwind CSS 4](https://tailwindcss.com/) using shadcn/ui design tokens.
 
+## Features
+
+- **Dynamic OG Images**: Each page generates its own Open Graph image on-the-fly using the loopwind SDK
+- **Dark Theme**: Beautiful dark mode optimized for readability
+- **Responsive Design**: Works perfectly on desktop, tablet, and mobile
+- **AI-Friendly**: Copy raw markdown for LLM context
+
 ## Development
 
 Install dependencies:
@@ -33,29 +40,19 @@ Preview the build:
 npm run preview
 ```
 
-## Generating Demo Videos
+## Dynamic OG Images
 
-The site includes live video examples. To generate the demo video:
+Each documentation page automatically gets a custom OG image generated using the loopwind SDK. The images are:
 
-```bash
-# In the main loopwind directory
-loopwind render video-intro '{"title":"loopwind","subtitle":"Generate videos with React + Tailwind"}' --out website/public/demo-intro.mp4
-```
+- Generated at build time (pre-rendered)
+- Cached indefinitely
+- Customized per page with title and description
 
-Or create a template file and render it:
-
-```bash
-cd website
-loopwind init
-loopwind add video-intro  # or create a custom template
-loopwind render video-intro '{"title":"loopwind","subtitle":"Generate videos with React + Tailwind"}' --out public/demo-intro.mp4
-```
-
-The `CodeVideoDemo` component expects videos in `/public/demo-intro.mp4`.
+The OG image API route is at `src/pages/api/og/[...slug].ts`.
 
 ## Deployment
 
-### Netlify
+### Netlify (Current)
 
 This site is configured to deploy on Netlify. The `netlify.toml` file in the root directory handles the configuration.
 
@@ -70,7 +67,7 @@ Just connect your GitHub repo to Netlify and it will automatically deploy!
 
 You can also deploy to:
 - **Vercel**: Connect repo, set build settings
-- **Cloudflare Pages**: Same as above
+- **Cloudflare Pages**: Install `@astrojs/cloudflare` adapter
 - **GitHub Pages**: May need additional configuration
 
 ## Adding Documentation
@@ -89,6 +86,7 @@ description: Page description
 ---
 ```
 3. Add to navigation in `src/layouts/DocsLayout.astro`
+4. Add metadata to `src/pages/api/og/[...slug].ts` for OG images
 
 ## Styling
 
@@ -108,12 +106,14 @@ website/
 ├── src/
 │   ├── components/
 │   │   ├── Hero.astro            # Home page hero
+│   │   ├── Logo.astro            # loopwind logo
 │   │   └── CodeVideoDemo.astro   # Code + video side-by-side
 │   ├── layouts/
 │   │   ├── BaseLayout.astro      # Base HTML with meta tags
 │   │   └── DocsLayout.astro      # Docs with sidebar
 │   ├── pages/
 │   │   ├── index.mdx             # Getting Started
+│   │   ├── getting-started.mdx   # Installation guide
 │   │   ├── templates.mdx         # Installing Templates
 │   │   ├── images.mdx            # Image Rendering
 │   │   ├── video.mdx             # Video Rendering
@@ -121,9 +121,14 @@ website/
 │   │   ├── helpers.mdx           # QR & Composition
 │   │   ├── styling.mdx           # Tailwind & shadcn/ui
 │   │   ├── fonts.mdx             # Font Handling
+│   │   ├── config.mdx            # loopwind.json reference
 │   │   ├── agents.mdx            # AI Agents & Cursor
 │   │   ├── sdk.mdx               # Programmatic SDK
-│   │   └── llm.txt.ts            # Combined docs endpoint
+│   │   ├── preview.mdx           # Preview Mode
+│   │   ├── llm.txt.ts            # Combined docs endpoint
+│   │   └── api/
+│   │       ├── og/[...slug].ts   # Dynamic OG image generation
+│   │       └── raw-markdown/[...path].ts  # Raw markdown API
 │   └── styles/
 │       └── global.css            # Tailwind 4 + design tokens
 ├── public/
@@ -136,3 +141,18 @@ website/
 ├── package.json
 └── tsconfig.json
 ```
+
+## Technologies
+
+- **[Astro](https://astro.build/)** - Static site generator
+- **[Tailwind CSS 4](https://tailwindcss.com/)** - Utility-first CSS
+- **[MDX](https://mdxjs.com/)** - Markdown with JSX
+- **[loopwind SDK](https://loopwind.dev/sdk)** - Dynamic OG image generation
+- **[shadcn/ui](https://ui.shadcn.com/)** - Design system tokens
+
+## Performance
+
+- Fast page loads with Astro's static generation
+- Pre-rendered OG images for instant social previews
+- Optimized fonts and assets
+- Minimal JavaScript bundle

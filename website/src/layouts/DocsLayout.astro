@@ -20,12 +20,17 @@ interface Props {
 const { 
   title, 
   description = 'CLI-based Image & Video Generator for developers and AI Agents. Generate stunning visuals from React + Tailwind templates.',
-  image = '/og-image.png',
+  image,
   type = 'website',
   article
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
+
+// Generate dynamic OG image URL using loopwind SDK
+const cleanPath = currentPath.replace(/^\//, '').replace(/\/$/, '') || 'index';
+const dynamicOgImage = `/api/og/${cleanPath}`;
+const finalImage = image || dynamicOgImage;
 const showHero = currentPath === '/';
 
 const navigation = [
@@ -39,6 +44,7 @@ const navigation = [
   { title: 'Helpers', href: '/helpers' },
   { title: 'Styling', href: '/styling' },
   { title: 'Fonts', href: '/fonts' },
+  { title: 'loopwind.json', href: '/config' },
   { title: 'SDK', href: '/sdk' },
   { title: 'Use with AI Agents', href: '/agents' },
   { title: 'llm.txt ⇱', href: '/llm.txt' },
@@ -48,7 +54,7 @@ const navigation = [
 const showToc = !showHero;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const socialImage = new URL(image, Astro.site);
+const socialImage = new URL(finalImage, Astro.site);
 
 // Structured Data (JSON-LD) for SEO
 const structuredData = {
