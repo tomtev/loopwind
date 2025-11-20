@@ -159,13 +159,15 @@ export function enhanceSatoriError(error: Error): {
   const suggestions: string[] = [];
 
   // Common Satori errors and their solutions
-  if (errorMessage.includes('display: flex')) {
+  if (errorMessage.includes('display: flex') || errorMessage.includes('display: contents') || errorMessage.includes('more than one child')) {
     return {
-      message: 'Satori requires explicit display: flex for containers with multiple children',
+      message: 'Satori requires explicit display property for containers with multiple children',
       suggestions: [
-        'Add "flex" or "flex-col" to your Tailwind classes: tw("flex items-center")',
-        'Or add display: flex directly: style={{ display: "flex", ...tw("...") }}',
-        'Every <div> with 2+ children MUST have display: flex or display: none',
+        'Every <div> with 2+ children MUST have "flex", "flex-col", or another display class',
+        'Quick fix: Add tw("flex") to the parent div',
+        'Example: <div style={tw("flex items-center gap-4")}>',
+        'Alternative: Use display directly: style={{ display: "flex", ...tw("gap-4") }}',
+        'Valid displays: flex, inline-flex, contents, none (but NOT block or missing)',
       ],
     };
   }
