@@ -1704,7 +1704,7 @@ export function tw(
 
   for (const className of classArray) {
     // Check for configurable spring easing: ease-spring/mass/stiffness/damping
-    const springConfigMatch = className.match(/^(enter-ease-|exit-ease-|loop-ease-)?ease-spring\/([^\/]+)\/([^\/]+)\/([^\/]+)$/);
+    const springConfigMatch = className.match(/^(enter-|exit-|loop-)?ease-spring\/([^\/]+)\/([^\/]+)\/([^\/]+)$/);
     if (springConfigMatch) {
       const [, prefix, massStr, stiffnessStr, dampingStr] = springConfigMatch;
       const mass = parseFloat(massStr);
@@ -1716,11 +1716,11 @@ export function tw(
         const customKey = `ease-spring-${mass}-${stiffness}-${damping}`;
         customEasingFunctions[customKey] = customSpring;
 
-        if (prefix === 'enter-ease-') {
+        if (prefix === 'enter-') {
           enterEasing = customKey;
-        } else if (prefix === 'exit-ease-') {
+        } else if (prefix === 'exit-') {
           exitEasing = customKey;
-        } else if (prefix === 'loop-ease-') {
+        } else if (prefix === 'loop-') {
           loopEasing = customKey;
         } else {
           defaultEasing = customKey;
