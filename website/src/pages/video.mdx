@@ -30,31 +30,19 @@ loopwind render video-intro props.json --out intro.mp4
 export const meta = {
   name: "video-intro",
   type: "video",
-  description: "Animated intro with fade-in title",
+  description: "Animated intro with bounce-in title",
   size: { width: 1920, height: 1080 },
   video: { fps: 30, duration: 3 },
   props: { title: "string" }
 };
 
-export default function VideoIntro({ tw, title, frame, progress }) {
-  // Animate opacity based on progress
-  const titleOpacity = progress < 0.3 ? progress / 0.3 : 1;
-
+export default function VideoIntro({ tw, title }) {
   return (
     <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700')}>
-      <h1
-        style={{
-          ...tw('text-8xl font-bold text-white'),
-          opacity: titleOpacity
-        }}
-      >
+      {/* Bounce in from below at start */}
+      <h1 style={tw('text-8xl font-bold text-white ease-out enter-bounce-in-up/0/600')}>
         {title}
       </h1>
-
-      {/* Show frame counter */}
-      <div style={tw('absolute bottom-10 right-10 text-white text-sm')}>
-        Frame: {frame}
-      </div>
     </div>
   );
 }
@@ -68,572 +56,90 @@ export default function VideoIntro({ tw, title, frame, progress }) {
 }
 ```
 
-## Video-Specific Props
+## Animation
 
-Every video template receives these additional props:
+loopwind provides **Tailwind-style animation classes** for creating smooth video animations without writing custom code.
 
-### `frame`
-Current frame number (0 to totalFrames - 1)
-
-```tsx
-export default function MyVideo({ frame }) {
-  // Frame 0, 1, 2, 3, ... 89 (for 3s @ 30fps)
-  return <div>Frame: {frame}</div>;
-}
-```
-
-### `progress`
-Animation progress from 0 to 1
+Use declarative animation classes with millisecond-based timing:
 
 ```tsx
-export default function MyVideo({ progress }) {
-  // 0.0 at start, 0.5 at middle, 1.0 at end
-  const x = progress * 100; // Move from 0 to 100
-  
+export default function AnimatedIntro({ tw, title, subtitle }) {
   return (
-    <div style={{ transform: `translateX(${x}px)` }}>
-      Moving element
-    </div>
-  );
-}
-```
-
-## Animation Patterns
-
-### Pulse Animation
-
-```tsx
-export default function PulseVideo({ tw, title }) {
-  return (
-    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
-      <h1 style={tw('text-8xl font-bold text-white animate-pulse')}>
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700')}>
+      {/* Bounce in from below: starts at 0ms, lasts 400ms */}
+      <h1 style={tw('text-8xl font-bold text-white ease-out enter-bounce-in-up/0/400')}>
         {title}
       </h1>
+
+      {/* Fade in with upward motion: starts at 300ms, lasts 400ms */}
+      <p style={tw('text-2xl text-white/80 mt-4 ease-out enter-fade-in-up/300/400')}>
+        {subtitle}
+      </p>
     </div>
   );
 }
 ```
 
-### Spin Animation
+### Common Animation Patterns
 
 ```tsx
-export default function SpinVideo({ tw, title }) {
-  return (
-    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-purple-600 to-pink-600 gap-8')}>
-      <div style={tw('w-32 h-32 border-8 border-white border-t-transparent rounded-full animate-spin')} />
-      <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
-    </div>
-  );
-}
+// Fade animations
+<div style={tw('enter-fade-in/0/500')}>Fade in</div>
+<div style={tw('enter-fade-in-up/0/600')}>Fade in with slide</div>
+
+// Slide animations
+<div style={tw('enter-slide-left/0/500')}>Slide from left</div>
+<div style={tw('exit-slide-up/2500/500')}>Slide out up</div>
+
+// Bounce and scale
+<div style={tw('enter-bounce-in/0/500')}>Bouncy entrance</div>
+<div style={tw('enter-scale-in/0/400')}>Scale up</div>
+
+// Loop animations (continuous)
+<div style={tw('loop-float/1000')}>Continuous floating</div>
+<div style={tw('loop-pulse/800')}>Pulsing effect</div>
 ```
 
-### Bounce Animation
+### Utility-Based Animations
+
+Animate any transform or opacity property directly:
 
 ```tsx
-export default function BounceVideo({ tw, title }) {
-  return (
-    <div style={tw('flex items-center justify-center w-full h-full bg-blue-600')}>
-      <h1 style={tw('text-8xl font-bold text-white animate-bounce')}>
-        {title}
-      </h1>
-    </div>
-  );
-}
+// Translate, rotate, scale
+<div style={tw('enter-translate-x-5/0/500')}>Slide 20px from left</div>
+<div style={tw('enter-rotate-90/0/800')}>Rotate 90 degrees</div>
+<div style={tw('enter-scale-100/0/500')}>Scale from 0 to 100%</div>
+
+// Combine multiple animations
+<div style={tw('enter-translate-y-10/0/500 enter-rotate-45/0/500')}>
+  Fly and spin
+</div>
 ```
 
-### Fade with Progress
+**See the full [Animation documentation](/animation)** for all animation classes, easing functions, staggered animations, and advanced patterns.
+
+### Programmatic Animations
+
+For complex custom animations, use the `progress` prop directly:
 
 ```tsx
-export default function FadeVideo({ progress, title, tw }) {
-  // Fade in first 20%, stay visible, fade out last 20%
-  let opacity = 1;
-  if (progress < 0.2) {
-    opacity = progress / 0.2;
-  } else if (progress > 0.8) {
-    opacity = (1 - progress) / 0.2;
-  }
+export default function CustomAnimation({ progress, title, tw }) {
+  const opacity = progress < 0.3 ? progress / 0.3 : 1;
+  const scale = 0.8 + (progress * 0.2);
   
   return (
-    <h1 style={{ ...tw('text-6xl font-bold'), opacity }}>
+    <h1 style={{
+      ...tw('text-8xl font-bold text-white'),
+      opacity,
+      transform: `scale(${scale})`
+    }}>
       {title}
     </h1>
   );
 }
 ```
 
-### Slide In
-
-```tsx
-export default function SlideVideo({ progress, tw }) {
-  // Slide in from left
-  const x = -100 + (progress * 100); // -100 to 0
-  
-  return (
-    <div style={{ 
-      ...tw('text-4xl font-bold'),
-      transform: `translateX(${x}%)`
-    }}>
-      Sliding Text
-    </div>
-  );
-}
-```
-
-### Scale Animation
-
-```tsx
-export default function ScaleVideo({ progress, tw }) {
-  // Scale from 0 to 1
-  const scale = progress;
-  
-  return (
-    <div style={{ 
-      ...tw('text-6xl font-bold'),
-      transform: `scale(${scale})`
-    }}>
-      Growing Text
-    </div>
-  );
-}
-```
-
-### Progress-Based Rotation
-
-```tsx
-export default function RotateVideo({ progress, tw }) {
-  // Rotate 360 degrees based on progress
-  const rotation = progress * 360;
-  
-  return (
-    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
-      <div style={{ 
-        ...tw('w-32 h-32 bg-blue-500 rounded-lg'),
-        transform: `rotate(${rotation}deg)`
-      }}>
-      </div>
-    </div>
-  );
-}
-```
-
-### Using Tailwind Animations
-
-Combine Tailwind's built-in animations with progress-based animations:
-
-```tsx
-export default function PulsingLogo({ tw, progress, image, logo }) {
-  // Fade in based on progress
-  const opacity = Math.min(progress / 0.3, 1);
-  
-  return (
-    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
-      {/* Tailwind's animate-pulse + custom opacity */}
-      <div style={{ ...tw('animate-pulse'), opacity }}>
-        <img src={image(logo)} style={tw('w-64 h-64')} />
-      </div>
-    </div>
-  );
-}
-```
-
-**Available Tailwind animations:**
-- `animate-spin` - Continuous rotation
-- `animate-pulse` - Subtle fade in/out
-- `animate-bounce` - Bouncing motion
-- `animate-ping` - Ripple effect (great for badges)
-
-**Example with multiple animations:**
-
-```tsx
-export default function NotificationVideo({ tw, progress, title }) {
-  const slideX = -100 + (progress * 100); // Slide in from left
-  
-  return (
-    <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-purple-600 to-blue-600')}>
-      <div 
-        style={{
-          ...tw('flex items-center gap-4 bg-white rounded-2xl p-6 shadow-2xl'),
-          transform: `translateX(${slideX}%)`
-        }}
-      >
-        {/* Pinging indicator */}
-        <div style={tw('relative')}>
-          <div style={tw('w-3 h-3 bg-green-500 rounded-full animate-ping absolute')} />
-          <div style={tw('w-3 h-3 bg-green-500 rounded-full')} />
-        </div>
-        
-        <div>
-          <h2 style={tw('text-2xl font-bold text-gray-900')}>{title}</h2>
-          <p style={tw('text-gray-600')}>New notification</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-```
-
-### Easing Functions
-
-Create smooth animations with easing:
-
-```tsx
-function easeOutCubic(t) {
-  return 1 - Math.pow(1 - t, 3);
-}
-
-export default function EasedVideo({ progress, tw }) {
-  const easedProgress = easeOutCubic(progress);
-  const x = easedProgress * 100;
-  
-  return (
-    <div style={{ transform: `translateX(${x}px)` }}>
-      Smooth animation
-    </div>
-  );
-}
-```
-
-## Embedding Videos
-
-Use the `video()` helper to embed video backgrounds that auto-sync with your animation.
-
-### Basic Usage
-
-```tsx
-export default function VideoOverlay({ tw, video, title, background }) {
-  return (
-    <div style={tw('relative w-full h-full')}>
-      {/* Background video - automatically synced to current frame */}
-      <img 
-        src={video(background)} 
-        style={tw('absolute inset-0 w-full h-full object-cover')}
-      />
-      
-      {/* Text overlay */}
-      <div style={tw('relative z-10 flex items-center justify-center w-full h-full')}>
-        <h1 style={tw('text-7xl font-bold text-white drop-shadow-lg')}>
-          {title}
-        </h1>
-      </div>
-    </div>
-  );
-}
-```
-
-**Props:**
-```json
-{
-  "title": "Amazing Video",
-  "background": "./footage/background.mp4"
-}
-```
-
-### How Video Sync Works
-
-1. **First pass**: Template calls `video()` to register needed videos
-2. **Pre-processing**: loopwind extracts all frames at template's FPS
-3. **Rendering**: Each frame uses the corresponding video frame
-4. **Caching**: Frames are cached in memory for fast access
-
-### Animated Overlay Example
-
-```tsx
-export default function VideoWithText({ tw, video, frame, progress, title, clip }) {
-  // Fade in title
-  const titleOpacity = progress < 0.2 ? progress / 0.2 : 1;
-  
-  return (
-    <div style={tw('relative w-full h-full')}>
-      {/* Synced video background */}
-      <img 
-        src={video(clip)} 
-        style={tw('absolute inset-0 w-full h-full object-cover')}
-      />
-      
-      {/* Dark overlay */}
-      <div style={tw('absolute inset-0 bg-black/40')} />
-      
-      {/* Animated title */}
-      <div style={tw('relative z-10 flex items-center justify-center w-full h-full')}>
-        <h1 
-          style={{
-            ...tw('text-8xl font-bold text-white text-center'),
-            opacity: titleOpacity
-          }}
-        >
-          {title}
-        </h1>
-      </div>
-      
-      {/* Frame counter */}
-      <div style={tw('absolute bottom-4 right-4 text-white text-sm bg-black/50 px-3 py-1 rounded')}>
-        {frame} / {Math.floor(3 * 30)}
-      </div>
-    </div>
-  );
-}
-```
-
-## Combining Videos and Images
-
-Use both `video()` and `image()` helpers together to create rich, branded video content.
-
-### Video Background with Logo
-
-```tsx
-export default function BrandedVideo({ tw, video, image, progress, background, logo, title }) {
-  // Logo slides in from top
-  const logoY = progress < 0.3 ? -100 + (progress / 0.3) * 100 : 0;
-  // Title fades in after logo
-  const titleOpacity = progress > 0.3 ? Math.min((progress - 0.3) / 0.3, 1) : 0;
-  
-  return (
-    <div style={tw('relative w-full h-full')}>
-      {/* Video background */}
-      <img 
-        src={video(background)} 
-        style={tw('absolute inset-0 w-full h-full object-cover')}
-      />
-      
-      {/* Gradient overlay */}
-      <div style={tw('absolute inset-0 bg-gradient-to-t from-black/80 to-transparent')} />
-      
-      {/* Animated logo */}
-      <div 
-        style={{
-          ...tw('absolute top-12 left-12'),
-          transform: `translateY(${logoY}px)`
-        }}
-      >
-        <img 
-          src={image(logo)} 
-          style={tw('h-16 w-auto')}
-        />
-      </div>
-      
-      {/* Animated title */}
-      <div style={tw('absolute bottom-20 left-12 right-12')}>
-        <h1 
-          style={{
-            ...tw('text-7xl font-bold text-white'),
-            opacity: titleOpacity
-          }}
-        >
-          {title}
-        </h1>
-      </div>
-    </div>
-  );
-}
-```
-
-**Props:**
-```json
-{
-  "title": "Introducing Our New Product",
-  "background": "./footage/product-demo.mp4",
-  "logo": "./images/company-logo.png"
-}
-```
-
-### Multi-Element Video Composition
-
-```tsx
-export default function ProductShowcase({ 
-  tw, 
-  video, 
-  image, 
-  progress, 
-  backgroundVideo,
-  productImage,
-  badge,
-  title,
-  price 
-}) {
-  // Product image zooms in
-  const scale = 0.8 + (Math.min(progress / 0.5, 1) * 0.2); // 0.8 to 1.0
-  
-  // Badge rotates in
-  const badgeRotation = progress < 0.4 ? (progress / 0.4) * 360 : 360;
-  const badgeOpacity = Math.min(progress / 0.4, 1);
-  
-  // Price slides up
-  const priceY = progress > 0.6 ? (1 - Math.min((progress - 0.6) / 0.4, 1)) * 50 : 50;
-  
-  return (
-    <div style={tw('relative w-full h-full bg-white')}>
-      {/* Video background (blurred) */}
-      <div style={tw('absolute inset-0 overflow-hidden')}>
-        <img 
-          src={video(backgroundVideo)} 
-          style={{
-            ...tw('w-full h-full object-cover'),
-            filter: 'blur(20px)',
-            transform: 'scale(1.1)' // Prevent blur edge artifacts
-          }}
-        />
-        <div style={tw('absolute inset-0 bg-white/50')} />
-      </div>
-      
-      {/* Main product image */}
-      <div style={tw('relative z-10 flex items-center justify-center w-full h-full p-20')}>
-        <div style={{ transform: `scale(${scale})` }}>
-          <img 
-            src={image(productImage)} 
-            style={tw('w-96 h-96 object-contain drop-shadow-2xl')}
-          />
-        </div>
-      </div>
-      
-      {/* Animated badge */}
-      <div 
-        style={{
-          ...tw('absolute top-20 right-20'),
-          opacity: badgeOpacity,
-          transform: `rotate(${badgeRotation}deg)`
-        }}
-      >
-        <img 
-          src={image(badge)} 
-          style={tw('w-32 h-32')}
-        />
-      </div>
-      
-      {/* Title */}
-      <div style={tw('absolute top-20 left-20')}>
-        <h2 style={tw('text-5xl font-bold text-gray-900')}>
-          {title}
-        </h2>
-      </div>
-      
-      {/* Animated price */}
-      <div 
-        style={{
-          ...tw('absolute bottom-20 left-20'),
-          transform: `translateY(${priceY}px)`
-        }}
-      >
-        <div style={tw('text-6xl font-black text-blue-600')}>
-          ${price}
-        </div>
-      </div>
-    </div>
-  );
-}
-```
-
-**Props:**
-```json
-{
-  "title": "Premium Headphones",
-  "price": "299",
-  "backgroundVideo": "./footage/studio-background.mp4",
-  "productImage": "./images/headphones.png",
-  "badge": "./images/new-badge.png"
-}
-```
-
-### Video with Multiple Image Overlays
-
-```tsx
-export default function TutorialVideo({ 
-  tw, 
-  video, 
-  image, 
-  progress, 
-  frame,
-  screencast,
-  avatar,
-  logo,
-  instructor,
-  lesson
-}) {
-  // Avatar pulses
-  const avatarScale = 1 + Math.sin(frame * 0.2) * 0.05;
-  
-  // Logo stays visible
-  const logoOpacity = 1;
-  
-  return (
-    <div style={tw('relative w-full h-full bg-gray-900')}>
-      {/* Main screencast video */}
-      <img 
-        src={video(screencast)} 
-        style={tw('absolute inset-0 w-full h-full object-contain')}
-      />
-      
-      {/* Company logo (top left) */}
-      <div style={{
-        ...tw('absolute top-8 left-8'),
-        opacity: logoOpacity
-      }}>
-        <img 
-          src={image(logo)} 
-          style={tw('h-12 w-auto')}
-        />
-      </div>
-      
-      {/* Instructor avatar (bottom right) */}
-      <div style={tw('absolute bottom-8 right-8')}>
-        <div 
-          style={{
-            ...tw('relative'),
-            transform: `scale(${avatarScale})`
-          }}
-        >
-          <img 
-            src={image(avatar)} 
-            style={tw('w-24 h-24 rounded-full border-4 border-blue-500')}
-          />
-          {/* Red recording dot */}
-          <div style={tw('absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full animate-pulse')} />
-        </div>
-      </div>
-      
-      {/* Lesson info overlay */}
-      <div style={tw('absolute bottom-8 left-8 bg-black/80 backdrop-blur px-6 py-4 rounded-lg')}>
-        <p style={tw('text-sm text-gray-400')}>Instructor</p>
-        <p style={tw('text-xl font-bold text-white mb-2')}>{instructor}</p>
-        <p style={tw('text-sm text-blue-400')}>{lesson}</p>
-      </div>
-    </div>
-  );
-}
-```
-
-**Props:**
-```json
-{
-  "instructor": "Sarah Johnson",
-  "lesson": "Lesson 3: Advanced Techniques",
-  "screencast": "./footage/screen-recording.mp4",
-  "avatar": "./images/instructor.jpg",
-  "logo": "./images/course-logo.png"
-}
-```
-
-### Supported Formats
-
-**Video formats** (via `video()` helper):
-- ✅ MP4 (`.mp4`)
-- ✅ MOV (`.mov`)
-- ✅ WebM (`.webm`)
-- ✅ AVI (`.avi`)
-
-**Image formats** (via `image()` helper):
-- ✅ JPEG (`.jpg`, `.jpeg`)
-- ✅ PNG (`.png`) - with transparency
-- ✅ GIF (`.gif`)
-- ✅ WebP (`.webp`)
-- ✅ SVG (`.svg`)
-
-### Best Practices
-
-1. **Pre-optimize assets**: Resize images and videos to match your output resolution
-2. **Use PNG for logos**: Transparency works perfectly with video backgrounds
-3. **Match frame rates**: If possible, use videos with the same FPS as your template
-4. **Consider file sizes**: Large videos take longer to process
-5. **Test opacity**: Ensure overlays are visible against video backgrounds
+Most use cases are better served by animation classes, but `progress` and `frame` props give you complete control when needed.
 
 ## FPS and Duration
 
@@ -734,24 +240,16 @@ For long videos, consider rendering in segments.
 ### Loading Spinner
 
 ```tsx
-export default function LoadingVideo({ tw, progress, title }) {
-  // Show spinner for first 60%, then fade to title
-  const spinnerOpacity = progress < 0.6 ? 1 : (1 - (progress - 0.6) / 0.4);
-  const titleOpacity = progress > 0.6 ? (progress - 0.6) / 0.4 : 0;
-  
+export default function LoadingVideo({ tw, title }) {
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gray-900')}>
-      {/* Tailwind's animate-spin */}
-      <div style={{ opacity: spinnerOpacity }}>
-        <div style={tw('w-32 h-32 border-8 border-blue-500 border-t-transparent rounded-full animate-spin')} />
+      {/* Spinner fades out at 60% (1800ms for 3s video) */}
+      <div style={tw('exit-fade-out/1800/400')}>
+        <div style={tw('w-32 h-32 border-8 border-blue-500 border-t-transparent rounded-full loop-spin/1000')} />
       </div>
       
-      <h1 
-        style={{
-          ...tw('text-6xl font-bold text-white mt-12'),
-          opacity: titleOpacity
-        }}
-      >
+      {/* Title fades in after spinner */}
+      <h1 style={tw('text-6xl font-bold text-white mt-12 ease-out enter-fade-in-up/1800/400')}>
         {title}
       </h1>
     </div>
@@ -759,27 +257,24 @@ export default function LoadingVideo({ tw, progress, title }) {
 }
 ```
 
-### Progress Bar with Pulse
+### Progress Bar
 
 ```tsx
-export default function ProgressVideo({ tw, progress, title, subtitle }) {
+export default function ProgressVideo({ tw, title, subtitle }) {
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gray-900 p-12')}>
-      <h2 style={tw('text-5xl font-bold text-white mb-12 animate-pulse')}>
+      {/* Title bounces in */}
+      <h2 style={tw('text-5xl font-bold text-white mb-12 ease-out enter-bounce-in/0/500')}>
         {title}
       </h2>
       
-      {/* Progress bar */}
-      <div style={tw('w-full max-w-2xl h-4 bg-gray-700 rounded-full overflow-hidden')}>
-        <div 
-          style={{
-            ...tw('h-full bg-gradient-to-r from-blue-500 to-green-500'),
-            width: `${progress * 100}%`
-          }}
-        />
+      {/* Progress bar container fades in */}
+      <div style={tw('w-full max-w-2xl h-4 bg-gray-700 rounded-full overflow-hidden ease-out enter-fade-in/300/400')}>
+        <div style={tw('h-full bg-gradient-to-r from-blue-500 to-green-500 w-full')} />
       </div>
       
-      <p style={tw('text-2xl text-gray-400 mt-8')}>
+      {/* Subtitle fades in last */}
+      <p style={tw('text-2xl text-gray-400 mt-8 ease-out enter-fade-in/600/400')}>
         {subtitle}
       </p>
     </div>
@@ -787,7 +282,7 @@ export default function ProgressVideo({ tw, progress, title, subtitle }) {
 }
 ```
 
-### Countdown Timer with Pulse
+### Countdown Timer
 
 ```tsx
 export default function CountdownVideo({ tw, frame, message }) {
@@ -796,11 +291,13 @@ export default function CountdownVideo({ tw, frame, message }) {
   
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-black')}>
-      {/* Add pulse animation when counting down */}
-      <div style={tw('text-[200px] font-black text-white animate-pulse')}>
+      {/* Number scales in and pulses continuously */}
+      <div style={tw('text-[200px] font-black text-white ease-out enter-scale-in/0/400 loop-pulse/1000')}>
         {secondsRemaining}
       </div>
-      <p style={tw('text-3xl text-gray-400 mt-8')}>
+      
+      {/* Message fades in */}
+      <p style={tw('text-3xl text-gray-400 mt-8 ease-out enter-fade-in/400/500')}>
         {message}
       </p>
     </div>
@@ -859,10 +356,41 @@ loopwind render video-intro '{"title":"Welcome"}' --out intro.gif
 - Complex gradients or photos
 - Best quality and smallest size
 
+## Video-Specific Props
+
+Every video template receives these additional props:
+
+### `frame`
+Current frame number (0 to totalFrames - 1)
+
+```tsx
+export default function MyVideo({ frame }) {
+  // Frame 0, 1, 2, 3, ... 89 (for 3s @ 30fps)
+  return <div>Frame: {frame}</div>;
+}
+```
+
+### `progress`
+Animation progress from 0 to 1
+
+```tsx
+export default function MyVideo({ progress }) {
+  // 0.0 at start, 0.5 at middle, 1.0 at end
+  const x = progress * 100; // Move from 0 to 100
+  
+  return (
+    <div style={{ transform: `translateX(${x}px)` }}>
+      Moving element
+    </div>
+  );
+}
+```
+
 ## Next Steps
 
-- [Learn about Image Rendering](/images)
-- [QR Codes and Template Composition](/helpers)
+- [Animation - Complete animation guide](/animation)
+- [Image Rendering](/images)
+- [Helpers - QR Codes and Template Composition](/helpers)
 - [Styling with Tailwind & shadcn/ui](/styling)
 - [Custom Fonts in Videos](/fonts)
 

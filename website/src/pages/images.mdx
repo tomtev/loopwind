@@ -387,25 +387,6 @@ Templates are cached after first load for faster subsequent renders.
 
 ## Troubleshooting
 
-### Fonts Not Rendering
-
-Make sure fonts are properly defined in your template's meta:
-
-```tsx
-export const meta = {
-  name: "my-template",
-  // ...
-  fonts: [
-    {
-      name: "Inter",
-      path: "fonts/Inter-Bold.woff",
-      weight: 700,
-      style: "normal"
-    }
-  ]
-};
-```
-
 ### Images Not Loading
 
 Check file paths are relative to the props file:

@@ -38,6 +38,50 @@ const png = await renderImage(ogTemplate, {
 });
 ```
 
+## SDK vs CLI
+
+The SDK is designed to be **completely stateless** and **self-contained** - perfect for serverless environments like Vercel, Netlify, or AWS Lambda.
+
+**Key differences:**
+
+| Feature | CLI (`loopwind render`) | SDK (`renderImage()`) |
+|---------|------------------------|----------------------|
+| **Configuration** | Uses `loopwind.json` for colors, fonts, paths | No config file - everything programmatic |
+| **Templates** | File-based in `_loopwind/templates/` | Defined with `defineTemplate()` |
+| **State** | Stateful (project directory) | Stateless (temporary files) |
+| **Use case** | Local development, project-based | APIs, serverless, dynamic generation |
+
+**Important:** The SDK does **not** read or use `loopwind.json`. All configuration (colors, fonts, sizes) must be embedded directly in your template definition or passed as props.
+
+If you want to use your project's Tailwind theme colors in the SDK, you have two options:
+
+1. **Hardcode colors:**
+   ```typescript
+   const template = defineTemplate({
+     render: ({ tw }) => (
+       <div style={tw('bg-[#3B82F6] text-white')}>
+         Using specific color values
+       </div>
+     ),
+   });
+   ```
+
+2. **Import Tailwind config:**
+   ```typescript
+   import tailwindConfig from './tailwind.config';
+
+   const template = defineTemplate({
+     render: ({ tw }) => {
+       const primary = tailwindConfig.theme.colors.primary;
+       return (
+         <div style={{ ...tw('p-8'), backgroundColor: primary }}>
+           Using imported config
+         </div>
+       );
+     },
+   });
+   ```
+
 ## Core Functions
 
 ### defineTemplate()
