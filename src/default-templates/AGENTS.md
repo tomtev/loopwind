@@ -219,6 +219,51 @@ loop-{animation}/{durationMs}
 
 **Available:** `loop-fade`, `loop-bounce`, `loop-spin`, `loop-ping`, `loop-wiggle`, `loop-float`, `loop-pulse`, `loop-shake`
 
+### Utility-Based Animations
+
+Animate any transform or opacity property directly using Tailwind-like utilities:
+
+```tsx
+// Translate - numeric (4px per unit)
+<div style={tw('enter-translate-x-5/0/500')}>Slide in 20px</div>
+<div style={tw('loop-translate-y-10/1000')}>Oscillate 40px</div>
+
+// Translate - keywords, fractions, arbitrary values
+<div style={tw('enter-translate-y-full/0/800')}>Slide full height (100%)</div>
+<div style={tw('enter-translate-x-1/2/0/600')}>Slide halfway (50%)</div>
+<div style={tw('enter-translate-y-[20px]/0/500')}>Exact 20px</div>
+<div style={tw('enter-translate-x-[5rem]/0/800')}>5rem (80px)</div>
+
+// Opacity (0-100)
+<div style={tw('enter-opacity-100/0/500')}>Fade to 100%</div>
+<div style={tw('loop-opacity-50/1000')}>Pulse to 50%</div>
+
+// Scale (0-200)
+<div style={tw('enter-scale-100/0/500')}>Scale to 1.0x</div>
+<div style={tw('enter-scale-150/0/800')}>Scale to 1.5x</div>
+
+// Rotate (degrees)
+<div style={tw('enter-rotate-90/0/500')}>Rotate 90°</div>
+<div style={tw('loop-rotate-360/2000')}>Spin continuously</div>
+
+// Skew (degrees)
+<div style={tw('enter-skew-x-12/0/500')}>Skew horizontally</div>
+<div style={tw('enter-skew-y-6/0/800')}>Skew vertically</div>
+
+// Negative values (prefix with -)
+<div style={tw('enter--translate-x-5/0/500')}>Slide left</div>
+<div style={tw('exit--rotate-45/2000/500')}>Rotate backwards</div>
+
+// Combine multiple utilities
+<div style={tw('enter-translate-y-10/0/500 enter-rotate-45/0/500')}>
+  Slide and rotate together
+</div>
+```
+
+**Available utilities:** `translate-x-{n}`, `translate-y-{n}`, `opacity-{n}`, `scale-{n}`, `rotate-{n}`, `skew-x-{n}`, `skew-y-{n}`
+
+**Works with:** All prefixes (`enter-`, `exit-`, `loop-`, `animate-`), negative values (`-translate-x-5`), timing syntax (`/start/duration`)
+
 ### Easing Functions
 
 Add before animation class:

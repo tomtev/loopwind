@@ -6,6 +6,8 @@ description: Learn how to install and use loopwind to generate images and videos
 
 ## Quick Start
 
+Loopwind is a CLI tool and SDK kit for generating images and videos with React and Tailwind CSS. It's designed to be used with AI Agents and Cursor.
+
 ### Installation
 
 ```bash
@@ -49,7 +51,11 @@ Templates are installed to: `_loopwind/templates/<template>/` (customizable in `
 ```bash
 loopwind render template-name '{"title":"Hello World","subtitle":"Built with loopwind"}'
 ```
+or use a local props file:
 
+```bash
+loopwind render template-name props.json
+```
 ## Commands
 
 ### `loopwind add <source>`
@@ -61,6 +67,7 @@ Install a template from various sources:
 loopwind add image-template
 loopwind add video-template
 ```
+These will be downloaded to `_loopwind/templates/<template>/`
 
 ### `loopwind list`
 

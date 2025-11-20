@@ -4,7 +4,7 @@ title: Installing Templates - loopwind
 description: Learn how to install templates from different sources
 ---
 
-# Installing Templates from Different Sources
+# Installing Templates
 
 ## Overview
 
@@ -15,27 +15,11 @@ loopwind supports installing templates from multiple sources:
 3. **GitHub Repositories**
 4. **Local Filesystem**
 
-## 1. Official Registry (Default)
-
-Install templates from the official loopwind registry at `https://loopwind.dev/r`
+## 1. Default templates
 
 ```bash
-loopwind add banner-hero
-loopwind add product-card
-loopwind add social-og-image
-```
-
-**How it works:**
-- Fetches from: `https://loopwind.dev/r/banner-hero`
-- Returns JSON with template files
-- Installs to: `_loopwind/templates/banner-hero/`
-
-### Custom Registry
-
-Use a different registry:
-
-```bash
-loopwind add banner-hero --registry https://my-registry.com/templates
+loopwind add image-template
+loopwind add video-template
 ```
 
 ## 2. Direct URLs

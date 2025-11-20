@@ -240,16 +240,16 @@ if (Astro.url.pathname !== '/') {
     <!-- Desktop Sidebar -->
     <aside class="desktop-sidebar fixed top-0 left-0 h-screen w-64 border-r border-border bg-card overflow-y-auto z-10">
       <div class="p-6">
-        <div class="block mb-8">
+        <div class="block mb-3">
           <Logo size="lg" />
         </div>
         <nav>
-          <ul class="space-y-1">
+          <ul class="space-y-0">
             {navigation.map(item => (
               <li>
                 <a 
                   href={item.href}
-                  class={`block px-3 py-2 rounded-md text-sm transition-colors no-underline ${
+                  class={`block px-3 py-1.5 rounded-md text-sm transition-colors no-underline ${
                     currentPath === item.href 
                       ? 'bg-accent text-accent-foreground font-medium' 
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
@@ -269,6 +269,18 @@ if (Astro.url.pathname !== '/') {
       {showHero && <Hero />}
       
       <div class={showHero ? "p-12 pt-0" : "p-12"}>
+        {!showHero && (
+          <button 
+            id="copy-to-llm-btn"
+            class="mb-6 px-4 py-2 bg-accent hover:bg-accent/80 text-accent-foreground rounded-md text-sm font-medium transition-colors flex items-center gap-2"
+            aria-label="Copy raw markdown to clipboard"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+            </svg>
+            <span id="copy-btn-text">Copy to LLM</span>
+          </button>
+        )}
         <article class={showHero ? "home-prose prose-invert max-w-4xl" : "prose prose-invert max-w-4xl"}>
           <slot />
         </article>
@@ -324,6 +336,11 @@ if (Astro.url.pathname !== '/') {
     background-color: rgba(255, 255, 255, 0.2);
   }
 
+  /* Copy to LLM button */
+  #copy-to-llm-btn {
+    cursor: pointer;
+  }
+
   /* Mobile responsive styles */
   @media (max-width: 768px) {
     .mobile-header {
@@ -343,6 +360,11 @@ if (Astro.url.pathname !== '/') {
 
     .toc-sidebar {
       display: none;
+    }
+
+    #copy-to-llm-btn {
+      width: 100%;
+      justify-content: center;
     }
   }
 
@@ -461,5 +483,58 @@ if (Astro.url.pathname !== '/') {
   
   // Re-run on navigation (for Astro view transitions if you add them later)
   document.addEventListener('astro:page-load', generateTOC);
+
+  // Copy to LLM functionality
+  function initCopyToLLM() {
+    const copyBtn = document.getElementById('copy-to-llm-btn');
+    const copyBtnText = document.getElementById('copy-btn-text');
+
+    if (!copyBtn || !copyBtnText) {
+      console.log('Copy to LLM: Button not found on this page');
+      return;
+    }
+
+    console.log('Copy to LLM: Initialized');
+
+    copyBtn.addEventListener('click', async () => {
+      const pathname = window.location.pathname;
+      // Convert pathname to local API URL
+      const cleanPath = pathname.replace(/^\//, '').replace(/\/$/, '');
+      const pathParam = cleanPath === '' ? 'index' : cleanPath;
+      const apiUrl = `/api/raw-markdown/${pathParam}`;
+      
+      console.log('Copy to LLM clicked: pathname=', pathname, 'apiUrl=', apiUrl);
+
+      try {
+        copyBtnText.textContent = 'Copying...';
+        const response = await fetch(apiUrl);
+        
+        console.log('Response status:', response.status);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const markdown = await response.text();
+        console.log('Got markdown, length:', markdown.length);
+        
+        await navigator.clipboard.writeText(markdown);
+        copyBtnText.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtnText.textContent = 'Copy to LLM';
+        }, 2000);
+      } catch (error) {
+        console.error('Copy failed:', error);
+        copyBtnText.textContent = 'Failed';
+        setTimeout(() => {
+          copyBtnText.textContent = 'Copy to LLM';
+        }, 2000);
+      }
+    });
+  }
+
+  // Initialize on page load
+  document.addEventListener('DOMContentLoaded', initCopyToLLM);
+  document.addEventListener('astro:page-load', initCopyToLLM);
 </script>
 

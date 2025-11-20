@@ -1039,6 +1039,47 @@ function spacingToPx(value: string): number {
 }
 
 /**
+ * Parse Tailwind spacing value to CSS value with units
+ * Supports: numeric (5 → 20px), keywords (full → 100%), fractions (1/2 → 50%), brackets ([20px] → 20px)
+ * https://tailwindcss.com/docs/translate
+ */
+function parseSpacingValue(value: string): string {
+  // Handle bracket notation: [20px], [5rem], [10%]
+  const bracketMatch = value.match(/^\[(.+)\]$/);
+  if (bracketMatch) {
+    const innerValue = bracketMatch[1];
+    // If it's rem, convert to px (1rem = 16px)
+    if (innerValue.endsWith('rem')) {
+      const rem = parseFloat(innerValue);
+      return `${rem * 16}px`;
+    }
+    // Otherwise return as-is (supports px, %, etc.)
+    return innerValue;
+  }
+
+  // Handle keywords
+  if (value === 'full') return '100%';
+
+  // Handle fractions: 1/2, 1/3, 2/3, 1/4, 3/4, etc.
+  const fractionMatch = value.match(/^(\d+)\/(\d+)$/);
+  if (fractionMatch) {
+    const numerator = parseFloat(fractionMatch[1]);
+    const denominator = parseFloat(fractionMatch[2]);
+    const percentage = (numerator / denominator) * 100;
+    return `${percentage}%`;
+  }
+
+  // Handle numeric values (Tailwind spacing scale)
+  const n = parseFloat(value);
+  if (!isNaN(n)) {
+    return `${n * 4}px`; // Tailwind spacing: 1 = 0.25rem = 4px
+  }
+
+  // Fallback to 0px for invalid values
+  return '0px';
+}
+
+/**
  * Convert Tailwind scale value to decimal
  * https://tailwindcss.com/docs/scale
  */
@@ -1060,7 +1101,11 @@ function opacityToDecimal(value: string): number {
 
 /**
  * Parse dynamic utility-based animation
- * Supports: translate-x-5, scale-50, opacity-50, rotate-45, skew-x-12, etc.
+ * Supports:
+ * - translate-x-5, translate-y-10 (numeric scale)
+ * - translate-x-full, translate-y-1/2 (keywords and fractions)
+ * - translate-x-[20px], translate-y-[5rem] (arbitrary values)
+ * - scale-50, opacity-50, rotate-45, skew-x-12, etc.
  * Returns null if not a utility animation
  */
 function parseUtilityAnimation(
@@ -1073,18 +1118,25 @@ function parseUtilityAnimation(
   if (translateMatch) {
     const [, axis, value] = translateMatch;
     const isNegative = type.startsWith('-');
-    const px = spacingToPx(value) * (isNegative ? -1 : 1);
+    const cssValue = parseSpacingValue(value);
+
+    // Extract numeric value and unit
+    const numericMatch = cssValue.match(/^(-?[\d.]+)(.*)$/);
+    if (!numericMatch) return null;
+
+    const numericValue = parseFloat(numericMatch[1]) * (isNegative ? -1 : 1);
+    const unit = numericMatch[2];
 
     if (mode === 'enter') {
-      const currentPx = px * easedProgress;
-      return { transform: axis === 'x' ? `translateX(${currentPx}px)` : `translateY(${currentPx}px)` };
+      const currentValue = numericValue * easedProgress;
+      return { transform: axis === 'x' ? `translateX(${currentValue}${unit})` : `translateY(${currentValue}${unit})` };
     } else if (mode === 'exit') {
-      const currentPx = px * easedProgress;
-      return { transform: axis === 'x' ? `translateX(${currentPx}px)` : `translateY(${currentPx}px)`, opacity: 1 - easedProgress };
+      const currentValue = numericValue * easedProgress;
+      return { transform: axis === 'x' ? `translateX(${currentValue}${unit})` : `translateY(${currentValue}${unit})`, opacity: 1 - easedProgress };
     } else if (mode === 'loop') {
       // Loop oscillates back and forth
-      const currentPx = Math.sin(easedProgress * Math.PI * 2) * px;
-      return { transform: axis === 'x' ? `translateX(${currentPx}px)` : `translateY(${currentPx}px)` };
+      const currentValue = Math.sin(easedProgress * Math.PI * 2) * numericValue;
+      return { transform: axis === 'x' ? `translateX(${currentValue}${unit})` : `translateY(${currentValue}${unit})` };
     }
   }
 

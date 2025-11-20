@@ -69,13 +69,19 @@ In addition to predefined animations, loopwind supports **Tailwind utility-based
 
 | Utility | Format | Description | Example |
 |---------|--------|-------------|---------|
-| **translate-x** | `enter-translate-x-{n}` | Translate horizontally (4px per unit) | `enter-translate-x-5` = 20px |
-| **translate-y** | `enter-translate-y-{n}` | Translate vertically (4px per unit) | `loop-translate-y-10` = 40px |
+| **translate-x** | `enter-translate-x-{value}` | Translate horizontally | `enter-translate-x-5` = 20px<br/>`enter-translate-x-full` = 100%<br/>`enter-translate-x-[20px]` = 20px |
+| **translate-y** | `enter-translate-y-{value}` | Translate vertically | `loop-translate-y-10` = 40px<br/>`enter-translate-y-1/2` = 50%<br/>`enter-translate-y-[5rem]` = 80px |
 | **opacity** | `enter-opacity-{n}` | Set opacity (0-100) | `enter-opacity-50` = 50% |
 | **scale** | `enter-scale-{n}` | Scale element (0-200) | `enter-scale-100` = 1.0x |
 | **rotate** | `enter-rotate-{n}` | Rotate in degrees | `enter-rotate-45` = 45° |
 | **skew-x** | `enter-skew-x-{n}` | Skew on X axis in degrees | `enter-skew-x-12` = 12° |
 | **skew-y** | `enter-skew-y-{n}` | Skew on Y axis in degrees | `exit-skew-y-6` = 6° |
+
+**Translate value formats:**
+- **Numeric**: `5` = 20px (Tailwind spacing scale: 1 unit = 4px)
+- **Keywords**: `full` = 100%
+- **Fractions**: `1/2` = 50%, `1/3` = 33.333%, `2/3` = 66.666%, etc.
+- **Arbitrary values**: `[20px]`, `[5rem]`, `[10%]` (rem converts to px: 1rem = 16px)
 
 All utilities work with:
 - **All prefixes**: `enter-`, `exit-`, `loop-`, `animate-`
@@ -85,16 +91,23 @@ All utilities work with:
 ### Translate Animations
 
 ```tsx
-// Slide in from left: 20px (5 * 4px)
+// Numeric (Tailwind spacing): 20px (5 * 4px)
 <div style={tw('enter-translate-x-5/0/500')}>Content</div>
 
-// Slide down from top: 40px (10 * 4px)
-<div style={tw('enter-translate-y-10/0/800')}>Dropping</div>
+// Keyword: Full width (100%)
+<div style={tw('enter-translate-y-full/0/800')}>Dropping full height</div>
 
-// Oscillate horizontally in a loop: 20px
-<div style={tw('loop-translate-x-5/1000')}>Swaying</div>
+// Fraction: Half width (50%)
+<div style={tw('enter-translate-x-1/2/0/600')}>Slide in halfway</div>
 
-// Slide up and out: -30px
+// Arbitrary values: Exact px or rem
+<div style={tw('enter-translate-y-[20px]/0/500')}>Slide 20px</div>
+<div style={tw('enter-translate-x-[5rem]/0/800')}>Slide 5rem (80px)</div>
+
+// Loop with fractions
+<div style={tw('loop-translate-y-1/4/1000')}>Oscillate 25%</div>
+
+// Negative values
 <div style={tw('exit--translate-y-8/2000/500')}>Rising</div>
 ```
 
