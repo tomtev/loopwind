@@ -1,10 +1,7 @@
 import chalk from 'chalk';
 import gradient from 'gradient-string';
-import ora from 'ora';
-import fs from 'fs/promises';
-import path from 'path';
-import { CWD } from '../lib/constants.js';
 import { checkForUpdates, displayUpdateNotification } from '../lib/version-check.js';
+import { configExists } from '../lib/config.js';
 
 export async function defaultCommand(): Promise<void> {
   console.log();
@@ -21,15 +18,7 @@ export async function defaultCommand(): Promise<void> {
   console.log();
 
   // Check if project is initialized
-  const configPath = path.join(CWD, 'loopwind.json');
-  let isInitialized = false;
-
-  try {
-    await fs.access(configPath);
-    isInitialized = true;
-  } catch {
-    isInitialized = false;
-  }
+  const isInitialized = await configExists();
 
   if (!isInitialized) {
     // Show quick start for new projects
