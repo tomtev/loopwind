@@ -231,6 +231,19 @@ export async function getTemplatePathAsync(name: string, relativeTo?: string): P
  * Load template metadata from exported meta in template file
  * Supports relative paths when relativeTo is provided
  */
+// Reserved prop names that cannot be used by templates
+const RESERVED_PROPS = [
+  'tw',        // Tailwind class converter
+  'qr',        // QR code generator
+  'image',     // Image loader
+  'template',  // Template embedder
+  'path',      // Path following helpers
+  'textPath',  // Text on path helpers
+  'config',    // User configuration
+  'frame',     // Video frame number
+  'progress',  // Video progress (0-1)
+];
+
 export async function loadTemplateMeta(name: string, relativeTo?: string): Promise<any> {
   // Import loadTemplate dynamically to avoid circular dependency
   const { loadTemplate } = await import('./renderer.js');
@@ -239,6 +252,29 @@ export async function loadTemplateMeta(name: string, relativeTo?: string): Promi
 
   if (!module.meta) {
     throw new Error(`Template "${name}" does not export a 'meta' object. Add 'export const meta = { ... }' to your template.`);
+  }
+
+  // Validate that props don't use reserved names
+  if (module.meta.props) {
+    const userPropNames = Object.keys(module.meta.props);
+    const conflicts = userPropNames.filter(name => RESERVED_PROPS.includes(name));
+
+    if (conflicts.length > 0) {
+      const suggestions = conflicts.map(name => {
+        // Suggest alternative names
+        if (name === 'image') return `"${name}" → "imageUrl" or "imageSrc"`;
+        if (name === 'config') return `"${name}" → "settings" or "options"`;
+        if (name === 'template') return `"${name}" → "templateName" or "layout"`;
+        return `"${name}"`;
+      }).join(', ');
+
+      throw new Error(
+        `Template "${name}" uses reserved prop names: ${conflicts.join(', ')}\n\n` +
+        `These names are reserved for loopwind helpers and cannot be used as props.\n` +
+        `Try renaming: ${suggestions}\n\n` +
+        `Reserved names: ${RESERVED_PROPS.join(', ')}`
+      );
+    }
   }
 
   return module.meta;

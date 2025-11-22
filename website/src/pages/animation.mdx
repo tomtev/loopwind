@@ -783,6 +783,498 @@ Use `progress`/`frame` instead of animation classes when you need:
 
 For everything else, prefer animation classes - they're simpler and more maintainable.
 
+### Animating Along Paths
+
+Animate elements along SVG paths with proper rotation using built-in **path helpers**:
+
+```tsx
+export default function PathFollowing({ tw, progress, path }) {
+  // Follow a quadratic Bezier curve - one line!
+  const rocket = path.followQuadratic(
+    { x: 200, y: 400 },   // Start point
+    { x: 960, y: 150 },   // Control point
+    { x: 1720, y: 400 },  // End point
+    progress
+  );
+
+  return (
+    <div style={{ display: 'flex', ...tw('relative w-full h-full bg-gray-900') }}>
+      {/* Draw the path (optional) */}
+      <svg width="1920" height="1080" style={{ position: 'absolute' }}>
+        <path
+          d="M 200 400 Q 960 150 1720 400"
+          stroke="rgba(255,255,255,0.2)"
+          strokeWidth={2}
+          fill="none"
+        />
+      </svg>
+
+      {/* Element following the path */}
+      <div
+        style={{
+          position: "absolute",
+          left: rocket.x,
+          top: rocket.y,
+          transform: `translate(-50%, -50%) rotate(${rocket.angle}deg)`,
+          fontSize: '48px'
+        }}
+      >
+        🚀
+      </div>
+    </div>
+  );
+}
+```
+
+### Text Path Animations
+
+Combine `textPath` helpers with animation classes to create animated text along curves:
+
+**Rotating text around a circle:**
+```tsx
+export default function RotatingCircleText({ tw, textPath, progress }) {
+  return (
+    <div style={tw('relative w-full h-full bg-black')}>
+      {/* Text rotates around circle using progress */}
+      {textPath.onCircle(
+        "SPINNING TEXT • AROUND • ",
+        960,      // center x
+        540,      // center y
+        400,      // radius
+        progress, // rotation offset (0-1 animates full rotation)
+        {
+          fontSize: "3xl",
+          fontWeight: "bold",
+          color: "yellow-300"
+        }
+      )}
+    </div>
+  );
+}
+```
+
+**Animated text reveal along a path:**
+```tsx
+export default function PathTextReveal({ tw, textPath, progress }) {
+  // Create custom path follower that animates position
+  const pathFollower = (t) => {
+    // Only show characters up to current progress
+    const visibleProgress = progress * 1.5; // Extend range for smooth reveal
+    const opacity = t < visibleProgress ? 1 : 0;
+
+    // Follow quadratic curve
+    const pos = {
+      x: (1 - t) * (1 - t) * 200 + 2 * (1 - t) * t * 960 + t * t * 1720,
+      y: (1 - t) * (1 - t) * 400 + 2 * (1 - t) * t * 150 + t * t * 400,
+      angle: 0
+    };
+
+    return { ...pos, opacity };
+  };
+
+  return (
+    <div style={tw('relative w-full h-full bg-gray-900')}>
+      {textPath.onPath(
+        "REVEALING TEXT",
+        pathFollower,
+        {
+          fontSize: "4xl",
+          fontWeight: "bold",
+          color: "blue-300"
+        }
+      ).map((char, i) => (
+        <div key={i} style={{ ...char.props.style, opacity: char.props.style.opacity || 1 }}>
+          {char}
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
+**Staggered character entrance:**
+```tsx
+export default function StaggeredCircleText({ tw, textPath }) {
+  const text = "HELLO WORLD";
+
+  return (
+    <div style={tw('relative w-full h-full bg-slate-900')}>
+      {textPath.onCircle(
+        text,
+        960, 540, 400, 0,
+        { fontSize: "4xl", fontWeight: "bold", color: "white" }
+      ).map((char, i) => {
+        // Stagger fade-in: each character starts 50ms later
+        const staggerDelay = i * 50;
+        return (
+          <div
+            key={i}
+            style={{
+              ...char.props.style,
+              ...tw(`enter-fade-in/${staggerDelay}/300 enter-scale-100/${staggerDelay}/300`)
+            }}
+          >
+            {char.props.children}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+```
+
+**Text with bounce entrance along arc:**
+```tsx
+export default function BouncyArcText({ tw, textPath }) {
+  return (
+    <div style={tw('relative w-full h-full bg-gradient-to-br from-purple-600 to-blue-500')}>
+      {/* Draw the arc path */}
+      <svg width="1920" height="1080" style={{ position: 'absolute' }}>
+        <path
+          d="M 300 900 A 600 600 0 0 1 1620 900"
+          stroke="rgba(255,255,255,0.2)"
+          strokeWidth={2}
+          fill="none"
+          strokeDasharray="5 5"
+        />
+      </svg>
+
+      {/* Text follows arc with staggered bounce */}
+      {textPath.onArc(
+        "BOUNCING ON ARC",
+        960,  // cx
+        300,  // cy
+        600,  // radius
+        180,  // start angle
+        360,  // end angle
+        { fontSize: "3xl", fontWeight: "bold", color: "white" }
+      ).map((char, i) => (
+        <div
+          key={i}
+          style={{
+            ...char.props.style,
+            ...tw(`ease-out enter-bounce-in-up/${i * 80}/500`)
+          }}
+        >
+          {char.props.children}
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
+**Loop animation with text on curve:**
+```tsx
+export default function LoopingCurveText({ tw, textPath, frame }) {
+  // Calculate wave effect using frame
+  const waveOffset = Math.sin(frame / 30 * Math.PI * 2) * 0.1;
+
+  return (
+    <div style={tw('relative w-full h-full bg-black')}>
+      {textPath.onQuadratic(
+        "WAVY TEXT",
+        { x: 200, y: 400 },
+        { x: 960, y: 150 },
+        { x: 1720, y: 400 },
+        { fontSize: "4xl", fontWeight: "bold", color: "pink-300" }
+      ).map((char, i) => (
+        <div
+          key={i}
+          style={{
+            ...char.props.style,
+            transform: `${char.props.style.transform} translateY(${Math.sin((i + frame) / 5) * 10}px)`
+          }}
+        >
+          {char.props.children}
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
+**Tips for animating text paths:**
+1. **Use `progress` for smooth rotation** on circles and arcs
+2. **Map over returned characters** to apply individual animations
+3. **Combine with animation classes** like `enter-fade-in`, `enter-bounce-in`, etc.
+4. **Stagger character animations** by calculating delays: `i * delayMs`
+5. **Use `frame` for continuous effects** like waves or pulsing
+6. **Preserve the original transform** when adding animations: `transform: '${char.props.style.transform} ...'`
+
+**Common path types:**
+
+**Quadratic Bezier** (Q command):
+```tsx
+// Position: (1-t)²·P0 + 2(1-t)t·P1 + t²·P2
+function pointOnQuadraticBezier(p0, p1, p2, t) {
+  const x = (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * p1.x + t * t * p2.x;
+  const y = (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * p1.y + t * t * p2.y;
+  return { x, y };
+}
+
+// Tangent angle
+function angleOnQuadraticBezier(p0, p1, p2, t) {
+  const dx = 2 * (1 - t) * (p1.x - p0.x) + 2 * t * (p2.x - p1.x);
+  const dy = 2 * (1 - t) * (p1.y - p0.y) + 2 * t * (p2.y - p1.y);
+  return Math.atan2(dy, dx) * (180 / Math.PI);
+}
+```
+
+**Cubic Bezier** (C command):
+```tsx
+// Position: (1-t)³·P0 + 3(1-t)²t·P1 + 3(1-t)t²·P2 + t³·P3
+function pointOnCubicBezier(p0, p1, p2, p3, t) {
+  const mt = 1 - t;
+  const mt2 = mt * mt;
+  const mt3 = mt2 * mt;
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const x = mt3 * p0.x + 3 * mt2 * t * p1.x + 3 * mt * t2 * p2.x + t3 * p3.x;
+  const y = mt3 * p0.y + 3 * mt2 * t * p1.y + 3 * mt * t2 * p2.y + t3 * p3.y;
+  return { x, y };
+}
+
+// Tangent angle
+function angleOnCubicBezier(p0, p1, p2, p3, t) {
+  const mt = 1 - t;
+  const mt2 = mt * mt;
+  const t2 = t * t;
+  const dx = -3 * mt2 * p0.x + 3 * mt2 * p1.x - 6 * mt * t * p1.x - 3 * t2 * p2.x + 6 * mt * t * p2.x + 3 * t2 * p3.x;
+  const dy = -3 * mt2 * p0.y + 3 * mt2 * p1.y - 6 * mt * t * p1.y - 3 * t2 * p2.y + 6 * mt * t * p2.y + 3 * t2 * p3.y;
+  return Math.atan2(dy, dx) * (180 / Math.PI);
+}
+```
+
+**Circle**:
+```tsx
+function pointOnCircle(cx, cy, radius, angleRadians) {
+  return {
+    x: cx + radius * Math.cos(angleRadians),
+    y: cy + radius * Math.sin(angleRadians)
+  };
+}
+
+// Usage
+const angleRadians = progress * Math.PI * 2;
+const pos = pointOnCircle(300, 300, 100, angleRadians);
+const tangentAngle = (angleRadians * 180 / Math.PI) + 90; // Tangent is perpendicular
+```
+
+**Tips:**
+- Use `progress` (0-1) for smooth animation
+- The `translate(-50%, -50%)` centers the element on the path
+- Combine rotation with the translate: `translate(-50%, -50%) rotate(${angle}deg)`
+- For text following a path, you can animate individual characters at different progress values
+
+## SVG Stroke Animations
+
+Animate SVG path strokes with the **stroke-dash** classes, perfect for drawing or erasing line art, icons, and illustrations.
+
+### How It Works
+
+SVG stroke animations use `strokeDasharray` and `strokeDashoffset` CSS properties to create drawing effects:
+
+1. **Enter animations** - Draw the stroke from start to finish
+2. **Exit animations** - Erase the stroke from finish to start
+3. **Loop animations** - Continuously draw and erase
+
+### Format
+
+All stroke-dash animations require the **path length** in brackets:
+
+```tsx
+enter-stroke-dash-[length]/start/duration
+exit-stroke-dash-[length]/start/duration
+loop-stroke-dash-[length]/duration
+```
+
+### Basic Examples
+
+```tsx
+export default function SVGAnimation({ tw }) {
+  return (
+    <svg width="400" height="200" viewBox="0 0 400 200">
+      {/* Draw a curve over 1 second */}
+      <path
+        d="M10 150 Q 95 10 180 150"
+        stroke="black"
+        strokeWidth={4}
+        fill="none"
+        style={tw('enter-stroke-dash-[300]/0/1000')}
+      />
+    </svg>
+  );
+}
+```
+
+### Enter Animations (Drawing)
+
+Draw strokes from 0% to 100%:
+
+```tsx
+// Draw a 300px path over 1 second
+<path style={tw('enter-stroke-dash-[300]/0/1000')} />
+
+// Draw with spring easing
+<path style={tw('ease-spring enter-stroke-dash-[500]/0/1500')} />
+
+// Stagger multiple paths
+<path style={tw('enter-stroke-dash-[200]/0/600')} />
+<path style={tw('enter-stroke-dash-[200]/200/600')} />
+<path style={tw('enter-stroke-dash-[200]/400/600')} />
+```
+
+### Exit Animations (Erasing)
+
+Erase strokes from 100% to 0%:
+
+```tsx
+// Erase starting at 2000ms, lasting 500ms
+<path style={tw('exit-stroke-dash-[300]/2000/500')} />
+
+// Draw then erase the same path
+<path style={tw('enter-stroke-dash-[400]/0/800 exit-stroke-dash-[400]/2200/800')} />
+```
+
+### Loop Animations
+
+Continuously draw and erase:
+
+```tsx
+// Loop every 2 seconds (draws in first half, erases in second half)
+<path style={tw('loop-stroke-dash-[300]/2000')} />
+
+// Faster loop
+<path style={tw('loop-stroke-dash-[200]/1000')} />
+```
+
+### Getting Path Length
+
+To find the path length for your SVG:
+
+```tsx
+// In browser console or component:
+const path = document.querySelector('path');
+const length = path.getTotalLength();
+console.log(length); // e.g., 347.89
+```
+
+Then use that value:
+
+```tsx
+<path style={tw('enter-stroke-dash-[347.89]/0/1000')} />
+```
+
+### Complete Example
+
+```tsx
+export default function DrawingEffect({ tw }) {
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
+      <svg width="600" height="400" viewBox="0 0 600 400">
+        {/* Checkmark icon drawn in sequence */}
+        <path
+          d="M100 200 L 200 300 L 400 100"
+          stroke="#10b981"
+          strokeWidth={8}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={tw('ease-out enter-stroke-dash-[600]/0/1200')}
+        />
+
+        {/* Circle drawn after checkmark */}
+        <circle
+          cx="250"
+          cy="200"
+          r="150"
+          stroke="#10b981"
+          strokeWidth={6}
+          fill="none"
+          style={tw('ease-out enter-stroke-dash-[942]/1000/1000')}
+        />
+      </svg>
+    </div>
+  );
+}
+```
+
+### Combining with Other Animations
+
+Stroke animations work alongside other animation classes:
+
+```tsx
+// Fade in while drawing
+<path style={tw('enter-stroke-dash-[300]/0/1000 enter-fade-in/0/1000')} />
+
+// Draw with pulsing color
+<svg>
+  <path
+    stroke="url(#gradient)"
+    style={tw('enter-stroke-dash-[500]/0/1500')}
+  />
+  <defs>
+    <linearGradient id="gradient">
+      <stop offset="0%" stopColor="#8b5cf6" />
+      <stop offset="100%" stopColor="#ec4899" />
+    </linearGradient>
+  </defs>
+</svg>
+```
+
+### Animated Dashed Strokes (Marching Ants)
+
+For **marching ants** or **animated dashed patterns**, use `frame` or `progress` directly instead of animation classes:
+
+```tsx
+export default function MarchingAnts({ tw, frame }) {
+  // Calculate animated offset (loops every 30 frames)
+  const dashOffset = -(frame % 30) * 2;
+
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-gray-900')}>
+      <svg width="600" height="400" viewBox="0 0 600 400">
+        {/* Marching ants border */}
+        <rect
+          x="50"
+          y="50"
+          width="500"
+          height="300"
+          fill="none"
+          stroke="#3b82f6"
+          strokeWidth={3}
+          strokeDasharray="10 5"
+          strokeDashoffset={dashOffset}
+        />
+
+        {/* Animated circle with different speed */}
+        <circle
+          cx="300"
+          cy="200"
+          r="80"
+          fill="none"
+          stroke="#10b981"
+          strokeWidth={4}
+          strokeDasharray="15 8"
+          strokeDashoffset={dashOffset * 1.5}
+        />
+      </svg>
+    </div>
+  );
+}
+```
+
+**Tips:**
+- `strokeDasharray="10 5"` - 10px dash, 5px gap
+- `strokeDashoffset={dashOffset}` - animates the pattern position
+- Negative offset moves forward, positive moves backward
+- Different speeds: multiply by different values (e.g., `dashOffset * 2`)
+
+This technique is different from `stroke-dash` classes:
+- **`stroke-dash` classes** - Draw/erase the stroke (reveal animation)
+- **Marching ants** - Move a dashed pattern along the stroke
+
 ## Performance Tips
 
 1. **Use Tailwind classes** when possible - they're optimized for the renderer

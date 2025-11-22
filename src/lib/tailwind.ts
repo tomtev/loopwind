@@ -1138,19 +1138,92 @@ function parseTimeValue(value: string): number {
  *   - Negative values: -translate-x-5, -rotate-45, -scale-50
  *   - Works with all prefixes: enter-, exit-, loop-, animate-
  *   - Works with /start/duration syntax: enter-translate-x-5/0/800
+ * - SVG stroke animations: enter-stroke-dash-[300], exit-stroke-dash-[300], loop-stroke-dash-[300]
+ *   - Animates strokeDashoffset for drawing/erasing effects
+ *   - Requires path length in brackets: stroke-dash-[300]
  */
 function parseAnimationClass(
   className: string,
   context: AnimationContext,
   easing: string,
   customEasingFunctions: Record<string, (t: number) => number> = {}
-): { opacity?: number; transform?: string; transformOrigin?: string } | null {
+): { opacity?: number; transform?: string; transformOrigin?: string; strokeDasharray?: number | string; strokeDashoffset?: number } | null {
   const { frame = 0, totalFrames = 100, durationMs = 3000 } = context;
   const allEasingFunctions = { ...easingFunctions, ...customEasingFunctions };
   const easeFn = allEasingFunctions[easing] || allEasingFunctions['ease-out'];
 
   // Convert current frame to milliseconds
   const currentMs = (frame / totalFrames) * durationMs;
+
+  // Match stroke-dash animations: enter-stroke-dash-[length], exit-stroke-dash-[length], loop-stroke-dash-[length]
+  const strokeDashMatch = className.match(/^(enter|exit|loop)-stroke-dash-\[(.+?)\](?:\/(\[[\d.]+(?:ms|s)?]|\d+)(?:\/(\[[\d.]+(?:ms|s)?]|\d+))?)?$/);
+  if (strokeDashMatch) {
+    const [, mode, lengthStr, startStr, durationStr] = strokeDashMatch;
+    const pathLength = parseFloat(lengthStr);
+
+    if (isNaN(pathLength)) return null;
+
+    if (mode === 'enter') {
+      const startMs = startStr ? parseTimeValue(startStr) : 0;
+      const animDurationMs = durationStr ? parseTimeValue(durationStr) : durationMs;
+      const endMs = startMs + animDurationMs;
+
+      let localProgress = 0;
+      if (currentMs <= startMs) {
+        localProgress = 0;
+      } else if (currentMs >= endMs) {
+        localProgress = 1;
+      } else {
+        localProgress = (currentMs - startMs) / animDurationMs;
+      }
+
+      const easedProgress = easeFn(localProgress);
+
+      // Draw from 0% to 100%: offset goes from pathLength to 0
+      return {
+        strokeDasharray: pathLength,
+        strokeDashoffset: pathLength * (1 - easedProgress)
+      };
+    }
+
+    if (mode === 'exit') {
+      const startMs = startStr ? parseTimeValue(startStr) : 0;
+      const animDurationMs = durationStr ? parseTimeValue(durationStr) : durationMs;
+      const endMs = startMs + animDurationMs;
+
+      let localProgress = 0;
+      if (currentMs <= startMs) {
+        localProgress = 0;
+      } else if (currentMs >= endMs) {
+        localProgress = 1;
+      } else {
+        localProgress = (currentMs - startMs) / animDurationMs;
+      }
+
+      const easedProgress = easeFn(localProgress);
+
+      // Erase from 100% to 0%: offset goes from 0 to pathLength
+      return {
+        strokeDasharray: pathLength,
+        strokeDashoffset: pathLength * easedProgress
+      };
+    }
+
+    if (mode === 'loop') {
+      const loopDurationMs = startStr ? parseTimeValue(startStr) : 1000;
+      const loopProgress = (currentMs % loopDurationMs) / loopDurationMs;
+
+      // Oscillate: draw in first half, erase in second half
+      const offset = loopProgress < 0.5
+        ? pathLength * (1 - loopProgress * 2)  // Draw: 1 -> 0
+        : pathLength * ((loopProgress - 0.5) * 2);  // Erase: 0 -> 1
+
+      return {
+        strokeDasharray: pathLength,
+        strokeDashoffset: offset
+      };
+    }
+  }
 
   // Match enter animations: enter-{type} or enter-{type}/{start}/{duration}
   // Supports both plain numbers and bracketed values like [0.6s]
@@ -1787,6 +1860,12 @@ export function tw(
       }
       if (animationResult.transformOrigin) {
         styles.transformOrigin = animationResult.transformOrigin;
+      }
+      if (animationResult.strokeDasharray !== undefined) {
+        styles.strokeDasharray = animationResult.strokeDasharray;
+      }
+      if (animationResult.strokeDashoffset !== undefined) {
+        styles.strokeDashoffset = animationResult.strokeDashoffset;
       }
       continue;
     }

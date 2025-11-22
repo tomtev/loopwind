@@ -13,6 +13,8 @@ import { loadConfig } from './config.js';
 import { tw } from './tailwind.js';
 import { loadTailwindConfig } from './tailwind-config-loader.js';
 import { qr, image } from './helpers.js';
+import { followLine, followQuadratic, followCubic, followCircle, followEllipse, followArc } from './path-helpers.js';
+import * as textHelpers from './text-helpers.js';
 import type { TemplateProps } from '../types/template.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -276,13 +278,36 @@ export async function renderToSVG(
       const embeddedTotalFrames = cached.meta.video ? Math.floor(cached.meta.video.fps * cached.meta.video.duration) : undefined;
       const embeddedDurationMs = cached.meta.video ? cached.meta.video.duration * 1000 : undefined;
       
+      const embeddedTw = (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress: embeddedProgress, frame: embeddedFrame, totalFrames: embeddedTotalFrames, durationMs: embeddedDurationMs });
+      const embeddedPath = {
+        followLine,
+        followQuadratic,
+        followCubic,
+        followCircle,
+        followEllipse,
+        followArc,
+      };
+
       const embeddedFullProps = {
         ...(templateProps || {}),
-        tw: (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress: embeddedProgress, frame: embeddedFrame, totalFrames: embeddedTotalFrames, durationMs: embeddedDurationMs }),
+        tw: embeddedTw,
         qr: qrHelper,
         image: imageHelper,
         template: createTemplateHelper(cached.templatePath), // Allow nested templates with proper context
         config: loopwindConfig,
+        path: embeddedPath,
+        textPath: {
+          onPath: (text: string, pathFollower: (t: number) => any, options = {}) =>
+            textHelpers.onPath(text, pathFollower, options, embeddedTw),
+          onCircle: (text: string, cx: number, cy: number, radius: number, offset: number, options = {}) =>
+            textHelpers.onCircle(text, cx, cy, radius, offset, embeddedPath, options, embeddedTw),
+          onQuadratic: (text: string, p0: any, p1: any, p2: any, options = {}) =>
+            textHelpers.onQuadratic(text, p0, p1, p2, embeddedPath, options, embeddedTw),
+          onCubic: (text: string, p0: any, p1: any, p2: any, p3: any, options = {}) =>
+            textHelpers.onCubic(text, p0, p1, p2, p3, embeddedPath, options, embeddedTw),
+          onArc: (text: string, cx: number, cy: number, radius: number, startAngle: number, endAngle: number, options = {}) =>
+            textHelpers.onArc(text, cx, cy, radius, startAngle, endAngle, embeddedPath, options, embeddedTw),
+        },
       };
 
       // Return JSX wrapped in a sized container (using template's own meta size)
@@ -298,13 +323,36 @@ export async function renderToSVG(
   const templateHelper = createTemplateHelper(currentTemplatePath);
 
   // First pass: render to collect template and image dependencies
+  const firstPassPath = {
+    followLine,
+    followQuadratic,
+    followCubic,
+    followCircle,
+    followEllipse,
+    followArc,
+  };
+  const firstPassTw = () => ({});
+
   Component({
     ...props,
-    tw: () => ({}),
+    tw: firstPassTw,
     qr: () => '',
     image: imageHelper,
     template: templateHelper,
-    config: loopwindConfig
+    config: loopwindConfig,
+    path: firstPassPath,
+    textPath: {
+      onPath: (text: string, pathFollower: (t: number) => any, options = {}) =>
+        textHelpers.onPath(text, pathFollower, options, firstPassTw),
+      onCircle: (text: string, cx: number, cy: number, radius: number, offset: number, options = {}) =>
+        textHelpers.onCircle(text, cx, cy, radius, offset, firstPassPath, options, firstPassTw),
+      onQuadratic: (text: string, p0: any, p1: any, p2: any, options = {}) =>
+        textHelpers.onQuadratic(text, p0, p1, p2, firstPassPath, options, firstPassTw),
+      onCubic: (text: string, p0: any, p1: any, p2: any, p3: any, options = {}) =>
+        textHelpers.onCubic(text, p0, p1, p2, p3, firstPassPath, options, firstPassTw),
+      onArc: (text: string, cx: number, cy: number, radius: number, startAngle: number, endAngle: number, options = {}) =>
+        textHelpers.onArc(text, cx, cy, radius, startAngle, endAngle, firstPassPath, options, firstPassTw),
+    },
   });
 
   // Load all requested images in parallel
@@ -377,15 +425,40 @@ export async function renderToSVG(
   const totalFrames = meta.video ? Math.floor(meta.video.fps * meta.video.duration) : undefined;
   const durationMs = meta.video ? meta.video.duration * 1000 : undefined;
 
+  const mainTw = (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress, frame, totalFrames, durationMs });
+  const mainPath = {
+    followLine,
+    followQuadratic,
+    followCubic,
+    followCircle,
+    followEllipse,
+    followArc,
+  };
+
   const fullProps = {
     ...props,
     frame,
     progress,
     config: loopwindConfig, // Pass the design config to the template
-    tw: (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress, frame, totalFrames, durationMs }), // Tailwind class converter with animation context
+    tw: mainTw, // Tailwind class converter with animation context
     qr: qrHelper, // QR code generator (cached)
     image: imageHelper, // Image loader (cached)
     template: templateHelper, // Template embedder (cached)
+    // Path following helpers for animations
+    path: mainPath,
+    // Text on path helpers
+    textPath: {
+      onPath: (text: string, pathFollower: (t: number) => any, options = {}) =>
+        textHelpers.onPath(text, pathFollower, options, mainTw),
+      onCircle: (text: string, cx: number, cy: number, radius: number, offset: number, options = {}) =>
+        textHelpers.onCircle(text, cx, cy, radius, offset, mainPath, options, mainTw),
+      onQuadratic: (text: string, p0: any, p1: any, p2: any, options = {}) =>
+        textHelpers.onQuadratic(text, p0, p1, p2, mainPath, options, mainTw),
+      onCubic: (text: string, p0: any, p1: any, p2: any, p3: any, options = {}) =>
+        textHelpers.onCubic(text, p0, p1, p2, p3, mainPath, options, mainTw),
+      onArc: (text: string, cx: number, cy: number, radius: number, startAngle: number, endAngle: number, options = {}) =>
+        textHelpers.onArc(text, cx, cy, radius, startAngle, endAngle, mainPath, options, mainTw),
+    },
   };
 
   // Load fonts (template-specific or default)

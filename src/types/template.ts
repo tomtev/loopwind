@@ -60,6 +60,21 @@ export interface TemplateProps {
     color?: { dark?: string; light?: string };
   }) => string; // QR code generator (returns data URI)
   template?: (name: string, props?: Record<string, any>) => string; // Embed another template (returns data URI)
+  path?: {
+    followLine: (p0: { x: number; y: number }, p1: { x: number; y: number }, t: number) => { x: number; y: number; angle: number };
+    followQuadratic: (p0: { x: number; y: number }, p1: { x: number; y: number }, p2: { x: number; y: number }, t: number) => { x: number; y: number; angle: number };
+    followCubic: (p0: { x: number; y: number }, p1: { x: number; y: number }, p2: { x: number; y: number }, p3: { x: number; y: number }, t: number) => { x: number; y: number; angle: number };
+    followCircle: (cx: number, cy: number, radius: number, t: number) => { x: number; y: number; angle: number };
+    followEllipse: (cx: number, cy: number, rx: number, ry: number, t: number) => { x: number; y: number; angle: number };
+    followArc: (cx: number, cy: number, radius: number, startAngle: number, endAngle: number, t: number) => { x: number; y: number; angle: number };
+  };
+  textPath?: {
+    onPath: (text: string, pathFollower: (t: number) => { x: number; y: number; angle: number }, options?: { fontSize?: string; fontWeight?: string; color?: string; letterSpacing?: number; style?: any }) => JSX.Element[];
+    onCircle: (text: string, cx: number, cy: number, radius: number, offset: number, options?: { fontSize?: string; fontWeight?: string; color?: string; letterSpacing?: number; style?: any }) => JSX.Element[];
+    onQuadratic: (text: string, p0: { x: number; y: number }, p1: { x: number; y: number }, p2: { x: number; y: number }, options?: { fontSize?: string; fontWeight?: string; color?: string; letterSpacing?: number; style?: any }) => JSX.Element[];
+    onCubic: (text: string, p0: { x: number; y: number }, p1: { x: number; y: number }, p2: { x: number; y: number }, p3: { x: number; y: number }, options?: { fontSize?: string; fontWeight?: string; color?: string; letterSpacing?: number; style?: any }) => JSX.Element[];
+    onArc: (text: string, cx: number, cy: number, radius: number, startAngle: number, endAngle: number, options?: { fontSize?: string; fontWeight?: string; color?: string; letterSpacing?: number; style?: any }) => JSX.Element[];
+  };
 }
 
 export interface Template {
