@@ -1,6 +1,6 @@
 {
   "name": "loopwind",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "A CLI tool for AI code agents and developers for generating images and videos.",
   "type": "module",
   "bin": {
