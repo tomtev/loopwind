@@ -5,6 +5,130 @@ import path from 'path';
 import type { TemplateProps } from '../types/template.js';
 import HME from 'h264-mp4-encoder';
 import sharp from 'sharp';
+import { spawn, execSync } from 'child_process';
+
+/**
+ * Check if FFmpeg is available on the system
+ */
+export function isFFmpegAvailable(): boolean {
+  try {
+    execSync('ffmpeg -version', { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Encode RGBA frames to MP4 using FFmpeg (much faster than WASM)
+ * Pipes raw RGBA data directly to FFmpeg - no temp files needed
+ */
+export async function encodeWithFFmpeg(
+  rgbaFrames: Uint8Array[],
+  outputPath: string,
+  options: {
+    fps: number;
+    width: number;
+    height: number;
+    quality?: number;
+    onProgress?: (frame: number) => void;
+  }
+): Promise<void> {
+  const { fps, width, height, quality = 23, onProgress } = options;
+
+  return new Promise((resolve, reject) => {
+    const ffmpeg = spawn('ffmpeg', [
+      '-y',
+      '-f', 'rawvideo',
+      '-pix_fmt', 'rgba',
+      '-s', `${width}x${height}`,
+      '-r', String(fps),
+      '-i', 'pipe:0',
+      '-c:v', 'libx264',
+      '-preset', 'fast',
+      '-crf', String(quality),
+      '-pix_fmt', 'yuv420p',
+      '-movflags', '+faststart',
+      outputPath
+    ], {
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+
+    ffmpeg.stderr?.on('data', (data) => {
+      const str = data.toString();
+      const frameMatch = str.match(/frame=\s*(\d+)/);
+      if (frameMatch && onProgress) {
+        onProgress(parseInt(frameMatch[1], 10));
+      }
+    });
+
+    ffmpeg.on('error', (err) => {
+      reject(new Error(`FFmpeg error: ${err.message}`));
+    });
+
+    ffmpeg.on('close', (code) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`FFmpeg exited with code ${code}`));
+      }
+    });
+
+    (async () => {
+      try {
+        for (let i = 0; i < rgbaFrames.length; i++) {
+          const canWrite = ffmpeg.stdin?.write(rgbaFrames[i]);
+          if (!canWrite) {
+            await new Promise(r => ffmpeg.stdin?.once('drain', r));
+          }
+        }
+        ffmpeg.stdin?.end();
+      } catch (err) {
+        ffmpeg.kill();
+        reject(err);
+      }
+    })();
+  });
+}
+
+/**
+ * Encode RGBA frames to MP4 using WASM encoder
+ * Serverless-compatible: works in Cloudflare Workers, Vercel Functions, etc.
+ */
+async function encodeWithWasm(
+  rgbaFrames: Uint8Array[],
+  outputPath: string,
+  options: {
+    fps: number;
+    width: number;
+    height: number;
+    quality?: number;
+    onProgress?: (frame: number) => void;
+  }
+): Promise<void> {
+  const { fps, width, height, quality = 23, onProgress } = options;
+
+  const encoder = await HME.createH264MP4Encoder();
+  encoder.width = width;
+  encoder.height = height;
+  encoder.frameRate = fps;
+  encoder.quantizationParameter = quality;
+  encoder.speed = 10;
+  encoder.groupOfPictures = fps;
+  encoder.initialize();
+
+  for (let i = 0; i < rgbaFrames.length; i++) {
+    encoder.addFrameRgba(rgbaFrames[i]);
+    if (onProgress && i % 10 === 0) {
+      onProgress(i);
+    }
+  }
+
+  encoder.finalize();
+  const uint8Array = encoder.FS.readFile(encoder.outputFilename);
+  await fs.writeFile(outputPath, uint8Array);
+  encoder.delete();
+}
 
 /**
  * Render video frames to a directory
@@ -222,7 +346,9 @@ export async function encodeFramesToVideo(
 }
 
 /**
- * Render a video template to MP4 using WASM encoder (works everywhere, no ffmpeg!)
+ * Render a video template to MP4
+ * - Default: WASM encoder (serverless-compatible)
+ * - Fast mode: FFmpeg encoder (requires FFmpeg installed)
  */
 export async function renderVideo(
   templateName: string,
@@ -230,12 +356,19 @@ export async function renderVideo(
   outputPath: string,
   options: {
     quality?: number;
+    fast?: boolean; // Use FFmpeg for faster encoding (requires FFmpeg)
     onFrameProgress?: (frame: number, total: number, phase?: 'svg' | 'encode') => void;
     config?: any;
     debug?: boolean;
   } = {}
 ): Promise<void> {
-  const { quality = 23, onFrameProgress, config, debug } = options;
+  const { quality = 23, fast = false, onFrameProgress, config, debug } = options;
+
+  // Check if fast mode requested and FFmpeg available
+  const useFFmpeg = fast && isFFmpegAvailable();
+  if (fast && !useFFmpeg) {
+    console.log('Warning: --fast requires FFmpeg. Falling back to WASM encoder.');
+  }
 
   // Load template metadata
   const meta = await loadTemplateMeta(templateName);
@@ -258,63 +391,75 @@ export async function renderVideo(
     image: new Map<string, string>()
   };
 
-  // Step 1: Generate ALL SVGs in parallel
   const startTotal = Date.now();
-  const svgs: string[] = new Array(totalFrames);
 
-  const svgPromises = [];
-  for (let frame = 0; frame < totalFrames; frame++) {
-    const progress = frame / (totalFrames - 1);
-    const frameProps = { ...props, frame, progress };
-    svgPromises.push(
-      renderToSVG(templateName, frameProps, { config, debug, sharedCache }).then(svg => {
-        svgs[frame] = svg;
-      })
-    );
-  }
-  await Promise.all(svgPromises);
-
-  // Step 2: Convert ALL SVGs to RGBA in parallel
+  // Memory-efficient streaming approach:
+  // Process frames in batches, converting SVG→RGBA and freeing memory as we go
+  const batchSize = 50; // Process 50 frames at a time
   const rgbaFrames: Uint8Array[] = new Array(totalFrames);
-  const rgbaPromises = [];
-  for (let i = 0; i < totalFrames; i++) {
-    rgbaPromises.push(
-      sharp(Buffer.from(svgs[i]))
-        .resize(width, height, { fit: 'fill' })
-        .ensureAlpha()
-        .raw()
-        .toBuffer({ resolveWithObject: true })
-        .then(({ data }) => {
-          rgbaFrames[i] = data;
+
+  for (let batchStart = 0; batchStart < totalFrames; batchStart += batchSize) {
+    const batchEnd = Math.min(batchStart + batchSize, totalFrames);
+
+    // Step 1: Generate SVGs for this batch
+    const batchSvgs: string[] = new Array(batchEnd - batchStart);
+    const svgPromises = [];
+    for (let frame = batchStart; frame < batchEnd; frame++) {
+      const progress = frame / (totalFrames - 1);
+      const frameProps = { ...props, frame, progress };
+      const localIndex = frame - batchStart;
+      svgPromises.push(
+        renderToSVG(templateName, frameProps, { config, debug, sharedCache }).then(svg => {
+          batchSvgs[localIndex] = svg;
         })
-    );
+      );
+    }
+    await Promise.all(svgPromises);
+
+    // Step 2: Convert this batch to RGBA
+    const rgbaPromises = [];
+    for (let i = 0; i < batchSvgs.length; i++) {
+      const globalIndex = batchStart + i;
+      rgbaPromises.push(
+        sharp(Buffer.from(batchSvgs[i]))
+          .resize(width, height, { fit: 'fill' })
+          .ensureAlpha()
+          .raw()
+          .toBuffer({ resolveWithObject: true })
+          .then(({ data }) => {
+            rgbaFrames[globalIndex] = data;
+          })
+      );
+    }
+    await Promise.all(rgbaPromises);
+
+    // SVGs for this batch are now garbage-collectible
   }
-  await Promise.all(rgbaPromises);
 
   console.log(`SVG + RGBA: ${Date.now() - startTotal}ms`);
 
   // Step 3: Encode RGBA frames to H.264
   const startEncoding = Date.now();
-  const encoder = await HME.createH264MP4Encoder();
-  encoder.width = width;
-  encoder.height = height;
-  encoder.frameRate = fps;
-  encoder.quantizationParameter = quality;
-  encoder.speed = 10;
-  encoder.groupOfPictures = fps;
-  encoder.initialize();
 
-  for (let i = 0; i < rgbaFrames.length; i++) {
-    encoder.addFrameRgba(rgbaFrames[i]);
-    if (onFrameProgress && i % 10 === 0) {
-      onFrameProgress(i, totalFrames, 'encode');
-    }
+  if (useFFmpeg) {
+    console.log('Using FFmpeg encoder (fast mode)...');
+    await encodeWithFFmpeg(rgbaFrames, outputPath, {
+      fps,
+      width,
+      height,
+      quality,
+      onProgress: onFrameProgress ? (frame) => onFrameProgress(frame, totalFrames, 'encode') : undefined
+    });
+  } else {
+    console.log('Using WASM encoder (serverless-compatible)...');
+    await encodeWithWasm(rgbaFrames, outputPath, {
+      fps,
+      width,
+      height,
+      quality,
+      onProgress: onFrameProgress ? (frame) => onFrameProgress(frame, totalFrames, 'encode') : undefined
+    });
   }
-
-  encoder.finalize();
-  const uint8Array = encoder.FS.readFile(encoder.outputFilename);
-  await fs.writeFile(outputPath, uint8Array);
-  encoder.delete();
 
   console.log(`H.264 encoding: ${Date.now() - startEncoding}ms`);
 }
@@ -355,38 +500,50 @@ export async function renderVideoToGif(
     image: new Map<string, string>()
   };
 
-  // Step 1: Generate ALL SVGs in parallel
   const startTotal = Date.now();
-  const svgs: string[] = new Array(totalFrames);
 
-  const svgPromises = [];
-  for (let frame = 0; frame < totalFrames; frame++) {
-    const progress = frame / (totalFrames - 1);
-    const frameProps = { ...props, frame, progress };
-    svgPromises.push(
-      renderToSVG(templateName, frameProps, { config, debug, sharedCache }).then(svg => {
-        svgs[frame] = svg;
-      })
-    );
-  }
-  await Promise.all(svgPromises);
-
-  // Step 2: Convert ALL SVGs to raw RGBA buffers in parallel
+  // Memory-efficient streaming approach:
+  // Process frames in batches, converting SVG→RGBA and freeing memory as we go
+  const batchSize = 50; // Process 50 frames at a time
   const rgbaBuffers: Uint8Array[] = new Array(totalFrames);
-  const rgbaPromises = [];
-  for (let i = 0; i < totalFrames; i++) {
-    rgbaPromises.push(
-      sharp(Buffer.from(svgs[i]))
-        .resize(width, height, { fit: 'fill' })
-        .ensureAlpha()
-        .raw()
-        .toBuffer()
-        .then((buffer) => {
-          rgbaBuffers[i] = new Uint8Array(buffer);
+
+  for (let batchStart = 0; batchStart < totalFrames; batchStart += batchSize) {
+    const batchEnd = Math.min(batchStart + batchSize, totalFrames);
+
+    // Step 1: Generate SVGs for this batch
+    const batchSvgs: string[] = new Array(batchEnd - batchStart);
+    const svgPromises = [];
+    for (let frame = batchStart; frame < batchEnd; frame++) {
+      const progress = frame / (totalFrames - 1);
+      const frameProps = { ...props, frame, progress };
+      const localIndex = frame - batchStart;
+      svgPromises.push(
+        renderToSVG(templateName, frameProps, { config, debug, sharedCache }).then(svg => {
+          batchSvgs[localIndex] = svg;
         })
-    );
+      );
+    }
+    await Promise.all(svgPromises);
+
+    // Step 2: Convert this batch to RGBA
+    const rgbaPromises = [];
+    for (let i = 0; i < batchSvgs.length; i++) {
+      const globalIndex = batchStart + i;
+      rgbaPromises.push(
+        sharp(Buffer.from(batchSvgs[i]))
+          .resize(width, height, { fit: 'fill' })
+          .ensureAlpha()
+          .raw()
+          .toBuffer()
+          .then((buffer) => {
+            rgbaBuffers[globalIndex] = new Uint8Array(buffer);
+          })
+      );
+    }
+    await Promise.all(rgbaPromises);
+
+    // SVGs for this batch are now garbage-collectible
   }
-  await Promise.all(rgbaPromises);
 
   console.log(`SVG + RGBA: ${Date.now() - startTotal}ms`);
 

@@ -1041,7 +1041,7 @@ export default function Template({ title, frame, progress, tw, qr, template }) {
 ### Rendering Videos
 
 ```bash
-# Render to MP4 (default)
+# Render to MP4 (default - serverless-compatible WASM encoder)
 loopwind render my-video '{"title":"Animated Title"}' -o output.mp4
 
 # Render to GIF (great for emails, GitHub, Slack)
@@ -1049,6 +1049,9 @@ loopwind render my-video '{"title":"Animated Title"}' --format gif -o output.gif
 
 # With custom quality settings
 loopwind render my-video props.json --crf 18   # Higher quality (lower CRF = better quality)
+
+# Fast encoding with FFmpeg (2x faster, requires FFmpeg installed)
+loopwind render my-video props.json --ffmpeg
 
 # Export frames only (for manual encoding)
 loopwind render my-video props.json --frames-only -o frames/
@@ -1060,8 +1063,12 @@ loopwind render my-video props.json --frames-only -o frames/
 
 **How it works:**
 1. **SVG Generation**: All frames generated in parallel (~0.8s for 90 frames)
-2. **WASM Encoding**: Frames encoded to H.264 MP4 using pure JavaScript (~1.2s for 90 frames)
+2. **H.264 Encoding**: Frames encoded to MP4 (~1.2s for 90 frames with WASM)
 3. **Total**: 3-second video renders in ~2 seconds on M1 Mac
+
+**Encoding options:**
+- **Default (WASM)**: Pure JavaScript encoder, works everywhere including serverless
+- **FFmpeg (`--ffmpeg`)**: 2x faster encoding, smaller files, requires FFmpeg installed
 
 **Props available in video templates:**
 - `frame` - Current frame number (0 to totalFrames-1)

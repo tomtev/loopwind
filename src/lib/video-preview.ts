@@ -41,22 +41,30 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
 
   const startTime = Date.now();
 
+  // Render all frames in parallel (much faster than sequential)
+  const framePromises = [];
   for (let frame = 0; frame < totalFrames; frame++) {
     const progress = frame / totalFrames;
-    const svg = await renderToSVG(templateName, {
-      ...props,
-      frame,
-      progress,
-    }, { config: loopwindConfig, debug, sharedCache });
-
-    frames.push(svg);
-
-    // Show progress every 30 frames
-    if (frame % 30 === 0 || frame === totalFrames - 1) {
-      const percent = Math.round((frame / totalFrames) * 100);
-      process.stdout.write(`\r${chalk.dim(`  Rendering frames... ${percent}% (${frame + 1}/${totalFrames})`)}`);
-    }
+    framePromises.push(
+      renderToSVG(templateName, {
+        ...props,
+        frame,
+        progress,
+      }, { config: loopwindConfig, debug, sharedCache }).then(svg => {
+        frames[frame] = svg;
+      })
+    );
   }
+
+  // Show progress while rendering
+  const progressInterval = setInterval(() => {
+    const completed = frames.filter(f => f !== undefined).length;
+    const percent = Math.round((completed / totalFrames) * 100);
+    process.stdout.write(`\r${chalk.dim(`  Rendering frames... ${percent}% (${completed}/${totalFrames})`)}`);
+  }, 100);
+
+  await Promise.all(framePromises);
+  clearInterval(progressInterval);
 
   const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
   console.log(`\n${chalk.green('✓')} ${chalk.dim(`Rendered ${totalFrames} frames in ${elapsed}s`)}\n`);
@@ -92,23 +100,31 @@ export async function startVideoPreview(options: VideoPreviewOptions) {
         image: new Map<string, string>()
       };
 
-      // Re-render all frames
+      // Re-render all frames in parallel
       const startTime = Date.now();
+      const framePromises = [];
       for (let frame = 0; frame < totalFrames; frame++) {
         const progress = frame / totalFrames;
-        const svg = await renderToSVG(templateName, {
-          ...props,
-          frame,
-          progress,
-        }, { config: loopwindConfig, debug, sharedCache: regenerateCache });
-
-        frames.push(svg);
-
-        if (frame % 30 === 0 || frame === totalFrames - 1) {
-          const percent = Math.round((frame / totalFrames) * 100);
-          process.stdout.write(`\r${chalk.dim(`  Rendering frames... ${percent}% (${frame + 1}/${totalFrames})`)}`);
-        }
+        framePromises.push(
+          renderToSVG(templateName, {
+            ...props,
+            frame,
+            progress,
+          }, { config: loopwindConfig, debug, sharedCache: regenerateCache }).then(svg => {
+            frames[frame] = svg;
+          })
+        );
       }
+
+      // Show progress while rendering
+      const progressInterval = setInterval(() => {
+        const completed = frames.filter(f => f !== undefined).length;
+        const percent = Math.round((completed / totalFrames) * 100);
+        process.stdout.write(`\r${chalk.dim(`  Rendering frames... ${percent}% (${completed}/${totalFrames})`)}`);
+      }, 100);
+
+      await Promise.all(framePromises);
+      clearInterval(progressInterval);
 
       const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
       console.log(`\n${chalk.green('✓')} ${chalk.dim(`Regenerated ${totalFrames} frames in ${elapsed}s`)}\n`);

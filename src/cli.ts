@@ -46,6 +46,7 @@ program
   .option('--format <format>', 'Output format (png, svg, webp, jpg, jpeg)', 'png')
   .option('--frames-only', 'Render video frames only (no encoding)')
   .option('--crf <number>', 'Video quality (0-51, lower = better quality)', '23')
+  .option('--ffmpeg', 'Use FFmpeg for faster encoding (requires FFmpeg installed)')
   .option('--debug', 'Enable Satori debug mode (shows element bounding boxes)')
   .addHelpText('after', `
 Examples:
@@ -55,11 +56,12 @@ Examples:
     $ loopwind render banner-hero '{"title":"Test"}' --format svg
     $ loopwind render banner-hero props.json --format webp --out banner.webp
 
-  Videos (serverless-compatible, no ffmpeg required):
+  Videos (serverless-compatible by default):
     $ loopwind render my-video '{"title":"Video Title"}'
     $ loopwind render my-video props.json --out video.mp4
-    $ loopwind render my-video '{"title":"Test"}' --crf 20   # Higher quality
-    $ loopwind render my-video props.json --frames-only      # Just export frames
+    $ loopwind render my-video '{"title":"Test"}' --crf 20       # Higher quality
+    $ loopwind render my-video props.json --ffmpeg               # 2x faster (needs FFmpeg)
+    $ loopwind render my-video props.json --frames-only          # Just export frames
 `)
   .action(renderCommand);
 

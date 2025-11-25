@@ -16,6 +16,7 @@ interface RenderOptions {
   format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg' | 'mp4' | 'gif';
   framesOnly?: boolean;
   crf?: number;
+  ffmpeg?: boolean;
   debug?: boolean;
 }
 
@@ -185,6 +186,7 @@ export async function renderCommand(
       } else {
         await renderVideo(templateName, props, outputPath, {
           quality: options.crf ? parseInt(String(options.crf), 10) : undefined,
+          fast: options.ffmpeg,
           onFrameProgress: (frame, total, phase) => {
             if (Date.now() - lastUpdate > 100) {
               if (phase === 'svg') {
