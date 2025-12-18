@@ -6,6 +6,8 @@ import type { TemplateProps } from '../types/template.js';
 import HME from 'h264-mp4-encoder';
 import sharp from 'sharp';
 import { spawn, execSync } from 'child_process';
+import { Resvg } from '@resvg/resvg-wasm';
+import { ensureResvgWasm } from './resvg-init.js';
 
 /**
  * Check if FFmpeg is available on the system
@@ -212,6 +214,9 @@ export async function renderVideoFrames(
       onProgress(totalFrames, totalFrames, 'svg');
     }
 
+    // Ensure WASM is initialized for resvg
+    await ensureResvgWasm();
+
     // Convert SVGs to PNG/JPEG in batches
     let completedFrames = 0;
     for (let batchStart = 0; batchStart < totalFrames; batchStart += batchSize) {
@@ -229,24 +234,21 @@ export async function renderVideoFrames(
 
           if (format === 'jpeg' || format === 'jpg') {
             // Convert SVG string directly to JPEG
-            const { Resvg } = await import('@resvg/resvg-js');
             const resvg = new Resvg(svg, {
               fitTo: { mode: 'width', value: meta.size.width },
             });
             const pngData = resvg.render();
-            const pngBuffer = pngData.asPng();
+            const pngBuffer = Buffer.from(pngData.asPng());
 
-            const sharp = (await import('sharp')).default;
             const jpegBuffer = await sharp(pngBuffer).jpeg({ quality: 85 }).toBuffer();
             await fs.writeFile(framePath, jpegBuffer);
           } else {
             // Convert SVG string directly to PNG
-            const { Resvg } = await import('@resvg/resvg-js');
             const resvg = new Resvg(svg, {
               fitTo: { mode: 'width', value: meta.size.width },
             });
             const pngData = resvg.render();
-            const pngBuffer = pngData.asPng();
+            const pngBuffer = Buffer.from(pngData.asPng());
             await fs.writeFile(framePath, pngBuffer);
           }
         })();

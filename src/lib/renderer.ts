@@ -1,5 +1,5 @@
 import satori from 'satori';
-import { Resvg } from '@resvg/resvg-js';
+import { Resvg } from '@resvg/resvg-wasm';
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
@@ -11,10 +11,10 @@ import React from 'react';
 import { getTemplatePath, getTemplatePathAsync, loadTemplateMeta } from './utils.js';
 import { loadConfig } from './config.js';
 import { tw } from './tailwind.js';
-import { loadTailwindConfig } from './tailwind-config-loader.js';
 import { qr, image } from './helpers.js';
 import { followLine, followQuadratic, followCubic, followCircle, followEllipse, followArc } from './path-helpers.js';
 import * as textHelpers from './text-helpers.js';
+import { ensureResvgWasm } from './resvg-init.js';
 import type { TemplateProps } from '../types/template.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -163,7 +163,6 @@ export async function renderToSVG(
   const { module: template, templatePath: currentTemplatePath } = await loadTemplate(templateName);
   const meta = await loadTemplateMeta(templateName);
   const loopwindConfig = options.config || await loadConfig();
-  const tailwindConfig = await loadTailwindConfig();
 
   // Get the component
   const Component = template.default;
@@ -278,7 +277,7 @@ export async function renderToSVG(
       const embeddedTotalFrames = cached.meta.video ? Math.floor(cached.meta.video.fps * cached.meta.video.duration) : undefined;
       const embeddedDurationMs = cached.meta.video ? cached.meta.video.duration * 1000 : undefined;
       
-      const embeddedTw = (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress: embeddedProgress, frame: embeddedFrame, totalFrames: embeddedTotalFrames, durationMs: embeddedDurationMs });
+      const embeddedTw = (classes: string) => tw(classes, null, loopwindConfig, { progress: embeddedProgress, frame: embeddedFrame, totalFrames: embeddedTotalFrames, durationMs: embeddedDurationMs });
       const embeddedPath = {
         followLine,
         followQuadratic,
@@ -425,7 +424,7 @@ export async function renderToSVG(
   const totalFrames = meta.video ? Math.floor(meta.video.fps * meta.video.duration) : undefined;
   const durationMs = meta.video ? meta.video.duration * 1000 : undefined;
 
-  const mainTw = (classes: string) => tw(classes, tailwindConfig, loopwindConfig, { progress, frame, totalFrames, durationMs });
+  const mainTw = (classes: string) => tw(classes, null, loopwindConfig, { progress, frame, totalFrames, durationMs });
   const mainPath = {
     followLine,
     followQuadratic,
@@ -535,6 +534,9 @@ export async function renderToPNG(
   props: TemplateProps = {},
   options: { scale?: number; debug?: boolean; config?: any } = {}
 ): Promise<Buffer> {
+  // Ensure WASM is initialized for resvg
+  await ensureResvgWasm();
+
   const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
   const meta = await loadTemplateMeta(templateName);
 
@@ -553,7 +555,7 @@ export async function renderToPNG(
   });
 
   const pngData = resvg.render();
-  const pngBuffer = pngData.asPng();
+  const pngBuffer = Buffer.from(pngData.asPng());
 
   return pngBuffer;
 }
@@ -566,6 +568,9 @@ export async function renderToJPEG(
   props: TemplateProps = {},
   options: { scale?: number; quality?: number; debug?: boolean; config?: any } = {}
 ): Promise<Buffer> {
+  // Ensure WASM is initialized for resvg
+  await ensureResvgWasm();
+
   const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
   const meta = await loadTemplateMeta(templateName);
 
@@ -581,7 +586,7 @@ export async function renderToJPEG(
   });
 
   const pngData = resvg.render();
-  const pngBuffer = pngData.asPng();
+  const pngBuffer = Buffer.from(pngData.asPng());
 
   // Convert PNG to JPEG using Sharp (faster encoding, smaller files)
   const jpegBuffer = await sharp(pngBuffer)

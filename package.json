@@ -1,6 +1,6 @@
 {
   "name": "loopwind",
-  "version": "0.22.0",
+  "version": "0.22.1",
   "description": "A CLI tool for AI code agents and developers for generating images and videos.",
   "type": "module",
   "bin": {
@@ -19,6 +19,10 @@
     "./sdk/compiler": {
       "types": "./dist/sdk/compiler.d.ts",
       "default": "./dist/sdk/compiler.js"
+    },
+    "./sdk/workers": {
+      "types": "./dist/sdk/workers/index.d.ts",
+      "default": "./dist/sdk/workers/index.js"
     }
   },
   "scripts": {
@@ -50,7 +54,7 @@
     "url": "https://github.com/tomtev/loopwind/issues"
   },
   "dependencies": {
-    "@resvg/resvg-js": "^2.6.0",
+    "@resvg/resvg-wasm": "^2.6.2",
     "@vitejs/plugin-react": "^5.1.1",
     "boxen": "^7.1.1",
     "chalk": "^5.3.0",
