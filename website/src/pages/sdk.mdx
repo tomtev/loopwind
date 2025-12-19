@@ -1457,6 +1457,336 @@ export function TemplateEditor() {
 - **Marketing sites** - Showcase video templates
 - **Template galleries** - Browse available templates
 
+## Cloudflare Workers
+
+Use loopwind in Cloudflare Workers and other edge runtimes with the dedicated workers SDK.
+
+### Installation
+
+```bash
+npm install loopwind @resvg/resvg-wasm
+```
+
+### Quick Start
+
+```typescript
+import { renderImage, renderSVG, defineTemplate, initWasm } from 'loopwind/sdk/workers';
+import React from 'react';
+
+// Define a template using React.createElement
+const template = defineTemplate({
+  name: 'og-image',
+  size: { width: 1200, height: 630 },
+  render: ({ tw, title, subtitle }) => React.createElement(
+    'div',
+    { style: tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-blue-500 to-purple-600 p-12') },
+    React.createElement('h1', { style: tw('text-7xl font-bold text-white text-center') }, title),
+    subtitle && React.createElement('p', { style: tw('text-3xl text-white mt-6') }, subtitle)
+  )
+});
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const title = url.searchParams.get('title') || 'Hello World';
+    const format = url.searchParams.get('format') || 'svg';
+
+    if (format === 'png') {
+      // Initialize WASM once (required for PNG)
+      await initWasm();
+      const png = await renderImage(template, { title }, { format: 'png' });
+      return new Response(png, {
+        headers: { 'Content-Type': 'image/png' }
+      });
+    }
+
+    // SVG doesn't require WASM initialization
+    const svg = await renderSVG(template, { title });
+    return new Response(svg, {
+      headers: { 'Content-Type': 'image/svg+xml' }
+    });
+  }
+};
+```
+
+### Key Differences from Main SDK
+
+The workers SDK (`loopwind/sdk/workers`) is designed for edge runtimes:
+
+| Feature | Main SDK (`loopwind/sdk`) | Workers SDK (`loopwind/sdk/workers`) |
+|---------|---------------------------|--------------------------------------|
+| **Runtime** | Node.js | Cloudflare Workers, Edge |
+| **File System** | Uses temp files | All in-memory |
+| **PNG Rendering** | @resvg/resvg-js (native) | @resvg/resvg-wasm |
+| **Templates** | JSX or React.createElement | React.createElement only |
+| **Fonts** | Local files or CDN | ArrayBuffer (from CDN, R2, or bundled) |
+| **Video** | Full support | Not supported |
+
+### API Reference
+
+#### initWasm()
+
+Initialize WASM modules. Required before rendering PNG images.
+
+```typescript
+// Initialize with default CDN
+await initWasm();
+
+// Or provide your own WASM binary
+const wasmBinary = await fetch('/resvg.wasm').then(r => r.arrayBuffer());
+await initWasm(wasmBinary);
+```
+
+#### renderSVG()
+
+Render a template to SVG string. No WASM required.
+
+```typescript
+const svg = await renderSVG(template, { title: 'Hello' });
+// Returns: string (SVG markup)
+```
+
+#### renderImage()
+
+Render a template to PNG. Requires `initWasm()` first.
+
+```typescript
+await initWasm();
+const png = await renderImage(template, { title: 'Hello' }, {
+  format: 'png',
+  scale: 2  // 2x resolution (default: 2)
+});
+// Returns: Uint8Array (PNG data)
+```
+
+#### defineTemplate()
+
+Define a template inline using React.createElement.
+
+```typescript
+const template = defineTemplate({
+  name: 'my-template',
+  size: { width: 1200, height: 630 },
+  config: {
+    colors: {
+      primary: '#3b82f6',
+      background: '#ffffff'
+    }
+  },
+  render: ({ tw, title }) => React.createElement(
+    'div',
+    { style: tw('flex items-center justify-center w-full h-full bg-background') },
+    React.createElement('h1', { style: tw('text-6xl font-bold text-primary') }, title)
+  )
+});
+```
+
+#### loadFont()
+
+Load a custom font from a URL. By default, the SDK fetches Inter fonts from CDN, but you can use your own fonts.
+
+```typescript
+import { loadFont, renderImage } from 'loopwind/sdk/workers';
+
+// Load custom fonts
+const fonts = await Promise.all([
+  loadFont('https://your-cdn.com/fonts/custom-400.woff', 'CustomFont', 400),
+  loadFont('https://your-cdn.com/fonts/custom-700.woff', 'CustomFont', 700),
+]);
+
+// Use custom fonts when rendering
+const png = await renderImage(template, { title: 'Hello' }, { fonts });
+```
+
+You can also load fonts from Cloudflare R2 or KV storage:
+
+```typescript
+// From R2 bucket
+const fontData = await env.FONTS_BUCKET.get('my-font.woff');
+const fonts = [{
+  name: 'MyFont',
+  data: await fontData.arrayBuffer(),
+  weight: 400,
+  style: 'normal'
+}];
+```
+
+#### fetchImage()
+
+Fetch an image from URL and convert to data URI for use in templates. Satori requires images as data URIs, so you need to pre-fetch them before rendering.
+
+```typescript
+import { fetchImage, renderImage, defineTemplate } from 'loopwind/sdk/workers';
+
+// Pre-fetch images before rendering
+const logo = await fetchImage('https://example.com/logo.png');
+const background = await fetchImage('https://example.com/bg.jpg');
+
+const template = defineTemplate({
+  name: 'og-image',
+  size: { width: 1200, height: 630 },
+  render: ({ tw, logo, background }) => React.createElement(
+    'div',
+    { style: { ...tw('flex items-center justify-center w-full h-full'), backgroundImage: `url(${background})` } },
+    React.createElement('img', { src: logo, width: 100, height: 100 })
+  )
+});
+
+// Pass pre-fetched images as props
+const png = await renderImage(template, { logo, background });
+```
+
+### Wrangler Configuration
+
+```toml
+# wrangler.toml
+name = "my-og-image-worker"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+# Required for satori and resvg-wasm dependencies
+compatibility_flags = ["nodejs_compat_v2"]
+```
+
+### Local Development Note
+
+Local development with `wrangler dev` may have WASM limitations due to the local workerd runtime. For full testing:
+
+1. **Use SVG format locally**: `?format=svg` works without WASM
+2. **Test with Node.js**: Create a test script to verify PNG rendering
+3. **Deploy to production**: Full PNG support works on Cloudflare's production runtime
+
+```typescript
+// test-sdk.mjs - Test locally with Node.js
+import { renderImage, renderSVG, defineTemplate, initWasm } from 'loopwind/sdk/workers';
+import React from 'react';
+import fs from 'fs/promises';
+
+const template = defineTemplate({
+  name: 'test',
+  size: { width: 1200, height: 630 },
+  render: ({ tw, title }) => React.createElement(
+    'div',
+    { style: tw('flex items-center justify-center w-full h-full bg-blue-500') },
+    React.createElement('h1', { style: tw('text-6xl font-bold text-white') }, title)
+  )
+});
+
+// Test SVG
+const svg = await renderSVG(template, { title: 'Hello' });
+console.log('SVG length:', svg.length);
+
+// Test PNG
+await initWasm();
+const png = await renderImage(template, { title: 'Hello' });
+await fs.writeFile('test.png', png);
+console.log('PNG saved!');
+```
+
+### Custom Fonts
+
+Fonts are fetched from CDN by default (Inter). You can provide custom fonts:
+
+```typescript
+const customFonts = [
+  {
+    name: 'Roboto',
+    data: await fetch('https://example.com/Roboto-Regular.woff').then(r => r.arrayBuffer()),
+    weight: 400,
+    style: 'normal' as const
+  },
+  {
+    name: 'Roboto',
+    data: await fetch('https://example.com/Roboto-Bold.woff').then(r => r.arrayBuffer()),
+    weight: 700,
+    style: 'normal' as const
+  }
+];
+
+const png = await renderImage(template, { title: 'Hello' }, {
+  fonts: customFonts
+});
+```
+
+**Supported font formats:** WOFF, TTF, OTF (not WOFF2)
+
+### Full Cloudflare Worker Example
+
+```typescript
+// src/index.ts
+import { renderImage, renderSVG, defineTemplate, initWasm } from 'loopwind/sdk/workers';
+import React from 'react';
+
+let wasmInitialized = false;
+
+const ogTemplate = defineTemplate({
+  name: 'og-image',
+  size: { width: 1200, height: 630 },
+  render: ({ tw, title, subtitle }) => React.createElement(
+    'div',
+    { style: tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 p-12') },
+    React.createElement('h1', { style: tw('text-7xl font-bold text-white text-center mb-4') }, title),
+    subtitle && React.createElement('p', { style: tw('text-3xl text-white/80') }, subtitle)
+  )
+});
+
+export default {
+  async fetch(request: Request, env: any, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+
+    // Health check
+    if (url.pathname === '/health') {
+      return Response.json({ status: 'ok', wasmInitialized });
+    }
+
+    const title = url.searchParams.get('title') || 'Hello from Loopwind!';
+    const subtitle = url.searchParams.get('subtitle') || '';
+    const format = url.searchParams.get('format') || 'png';
+
+    try {
+      if (format === 'svg') {
+        const svg = await renderSVG(ogTemplate, { title, subtitle });
+        return new Response(svg, {
+          headers: {
+            'Content-Type': 'image/svg+xml',
+            'Cache-Control': 'public, max-age=3600'
+          }
+        });
+      }
+
+      // PNG requires WASM
+      if (!wasmInitialized) {
+        await initWasm();
+        wasmInitialized = true;
+      }
+
+      const png = await renderImage(ogTemplate, { title, subtitle }, { format: 'png', scale: 1 });
+      return new Response(png, {
+        headers: {
+          'Content-Type': 'image/png',
+          'Cache-Control': 'public, max-age=3600'
+        }
+      });
+    } catch (error) {
+      return new Response(`Error: ${error}`, { status: 500 });
+    }
+  }
+};
+```
+
+**Deploy:**
+
+```bash
+npx wrangler deploy
+```
+
+**Test:**
+
+```
+https://your-worker.workers.dev/?title=Hello&format=png
+https://your-worker.workers.dev/?title=Hello&format=svg
+```
+
 ## Example Project
 
 See the full Next.js example at [examples/nextjs-api/](https://github.com/tomtev/loopwind/tree/main/examples/nextjs-api)

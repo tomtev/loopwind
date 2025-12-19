@@ -1,0 +1,9 @@
+name = "loopwind-docs"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat_v2"]
+
+[build]
+command = "npm run build"
+
+[site]
+bucket = "./dist"

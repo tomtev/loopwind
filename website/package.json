@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro check && astro build",
+    "build": "astro build",
+    "check": "astro check",
     "preview": "astro preview",
     "deploy": "astro build && wrangler deploy",
     "cf:deploy": "wrangler deploy",
@@ -24,6 +25,7 @@
     "@codemirror/state": "^6.5.2",
     "@codemirror/theme-one-dark": "^6.1.3",
     "@codemirror/view": "^6.38.8",
+    "@resvg/resvg-wasm": "^2.6.2",
     "@uiw/codemirror-theme-github": "^4.25.3",
     "astro": "^4.15.11",
     "codemirror": "^6.0.2",

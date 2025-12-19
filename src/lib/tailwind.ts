@@ -1,11 +1,10 @@
-import { loadConfig } from './config.js';
-import type { TailwindConfig } from './tailwind-config-loader.js';
+import type { TailwindConfig } from './tailwind/types.js';
 import {
   resolveColor,
   resolveSpacing,
   resolveFontSize,
   resolveBorderRadius,
-} from './tailwind-config-loader.js';
+} from './tailwind/resolvers.js';
 import type { CSSProperties } from 'react';
 
 /**

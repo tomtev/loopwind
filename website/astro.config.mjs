@@ -17,24 +17,20 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     ssr: {
+      // Only external Node.js built-ins that aren't used in workers paths
       external: [
         'node:fs/promises',
         'node:fs',
         'node:path',
+        'node:os',
         'fs',
         'fs/promises',
         'path',
-        'loopwind',
-        '@resvg/resvg-js',
-        '@resvg/resvg-js-darwin-arm64',
-        '@resvg/resvg-js-darwin-x64',
-        '@resvg/resvg-js-linux-arm64-gnu',
-        '@resvg/resvg-js-linux-x64-gnu',
-        '@resvg/resvg-js-win32-x64-msvc',
+        'os',
       ],
     },
     optimizeDeps: {
-      exclude: ['loopwind', '@resvg/resvg-js'],
+      exclude: ['@resvg/resvg-wasm'],
     },
   },
   markdown: {
@@ -43,4 +39,3 @@ export default defineConfig({
     },
   },
 });
-

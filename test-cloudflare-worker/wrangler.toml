@@ -1,0 +1,14 @@
+name = "loopwind-worker-test"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+
+# Enable nodejs_compat for Node.js API support
+# This is required for satori and resvg-wasm dependencies
+compatibility_flags = ["nodejs_compat_v2"]
+
+[observability]
+enabled = true
+
+# NOTE: Local development (wrangler dev) may fail due to WASM restrictions.
+# This is a known limitation of the local workerd runtime.
+# Deploy to production (wrangler deploy) for full functionality.
