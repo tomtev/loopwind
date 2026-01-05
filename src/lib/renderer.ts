@@ -167,6 +167,18 @@ export async function renderToSVG(
   const meta = await loadTemplateMeta(templateName);
   const loopwindConfig = options.config || await loadConfig();
 
+  // Load layout template if specified
+  let layoutModule: { module: any; templatePath: string } | null = null;
+  let layoutMeta: any = null;
+  if (meta.layout) {
+    layoutModule = await loadTemplate(meta.layout, currentTemplatePath);
+    layoutMeta = await loadTemplateMeta(meta.layout, currentTemplatePath);
+  }
+
+  // Use layout's size if layout exists, otherwise use template's size
+  const finalWidth = layoutMeta?.size?.width ?? meta.size.width;
+  const finalHeight = layoutMeta?.size?.height ?? meta.size.height;
+
   // Get the component
   const Component = template.default;
 
@@ -466,14 +478,34 @@ export async function renderToSVG(
   // Load fonts (template-specific or default)
   const fonts = await loadTemplateFonts(templateName, meta, loopwindConfig);
 
+  // Render child component
+  const childElement = Component(fullProps);
+
+  // Wrap with layout if specified
+  let finalElement;
+  if (layoutModule) {
+    const LayoutComponent = layoutModule.module.default;
+    if (!LayoutComponent) {
+      throw new Error(`Layout ${meta.layout} does not export a default component`);
+    }
+    // Layout receives same helpers plus children prop
+    const layoutProps = {
+      ...fullProps,
+      children: childElement,
+    };
+    finalElement = LayoutComponent(layoutProps);
+  } else {
+    finalElement = childElement;
+  }
+
   // Render to SVG using Satori at the base size
   // Scale will be applied during PNG conversion
   if (options.debug) {
     console.log('[DEBUG] Satori debug mode enabled - bounding boxes will be shown');
   }
-  const svg = await satori(Component(fullProps), {
-    width: meta.size.width,
-    height: meta.size.height,
+  const svg = await satori(finalElement, {
+    width: finalWidth,
+    height: finalHeight,
     fonts,
     graphemeImages: {},
     embedFont: true,
@@ -543,6 +575,14 @@ export async function renderToPNG(
   const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
   const meta = await loadTemplateMeta(templateName);
 
+  // Get final size (use layout's size if present)
+  let finalWidth = meta.size.width;
+  if (meta.layout) {
+    const { templatePath } = await loadTemplate(templateName);
+    const layoutMeta = await loadTemplateMeta(meta.layout, templatePath);
+    finalWidth = layoutMeta.size.width;
+  }
+
   // Get scale for high-resolution rendering
   // For video frames, use 1x scale (faster, compression reduces quality anyway)
   // For images, use 2x scale for sharp text
@@ -553,7 +593,7 @@ export async function renderToPNG(
   const resvg = new Resvg(svg, {
     fitTo: {
       mode: 'width',
-      value: Math.round(meta.size.width * scale),
+      value: Math.round(finalWidth * scale),
     },
   });
 
@@ -577,6 +617,14 @@ export async function renderToJPEG(
   const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
   const meta = await loadTemplateMeta(templateName);
 
+  // Get final size (use layout's size if present)
+  let finalWidth = meta.size.width;
+  if (meta.layout) {
+    const { templatePath } = await loadTemplate(templateName);
+    const layoutMeta = await loadTemplateMeta(meta.layout, templatePath);
+    finalWidth = layoutMeta.size.width;
+  }
+
   const scale = options.scale ?? meta.size.scale ?? 1; // Default 1x for JPEG (video use)
   const quality = options.quality ?? 85; // JPEG quality (85 is good balance)
 
@@ -584,7 +632,7 @@ export async function renderToJPEG(
   const resvg = new Resvg(svg, {
     fitTo: {
       mode: 'width',
-      value: Math.round(meta.size.width * scale),
+      value: Math.round(finalWidth * scale),
     },
   });
 

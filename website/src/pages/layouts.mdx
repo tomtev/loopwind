@@ -1,0 +1,249 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: Layouts - loopwind
+description: Wrap templates with reusable layouts
+---
+
+# Layouts
+
+Layouts let you wrap templates with consistent headers, footers, and styling. A child template specifies a layout in its meta, and the layout receives the child content as a `children` prop.
+
+## Basic Usage
+
+### Layout Template
+
+Create a layout template that receives `children`:
+
+```tsx
+// .loopwind/base-layout/template.tsx
+export const meta = {
+  name: 'base-layout',
+  type: 'image',
+  size: { width: 1200, height: 630 },
+  props: {},
+};
+
+export default function BaseLayout({ tw, children }) {
+  return (
+    <div style={tw('flex flex-col w-full h-full bg-background')}>
+      {/* Header */}
+      <div style={tw('flex items-center px-8 py-4 border-b border-border')}>
+        <span style={tw('text-2xl font-bold text-primary')}>loopwind</span>
+      </div>
+
+      {/* Content slot */}
+      <div style={tw('flex flex-1')}>
+        {children}
+      </div>
+
+      {/* Footer */}
+      <div style={tw('flex items-center justify-between px-8 py-4 border-t border-border')}>
+        <span style={tw('text-muted-foreground')}>loopwind.dev</span>
+      </div>
+    </div>
+  );
+}
+```
+
+### Child Template
+
+Reference the layout using a relative path:
+
+```tsx
+// .loopwind/blog-post/template.tsx
+export const meta = {
+  name: 'blog-post',
+  type: 'image',
+  size: { width: 800, height: 400 }, // Ignored - layout controls size
+  layout: '../base-layout',          // Relative path to layout
+  props: {
+    title: 'string',
+    excerpt: 'string',
+  },
+};
+
+export default function BlogPost({ tw, title, excerpt }) {
+  return (
+    <div style={tw('flex flex-col justify-center p-12')}>
+      <h1 style={tw('text-5xl font-bold text-foreground mb-4 text-balance')}>
+        {title}
+      </h1>
+      <p style={tw('text-xl text-muted-foreground leading-relaxed')}>
+        {excerpt}
+      </p>
+    </div>
+  );
+}
+```
+
+### Render
+
+```bash
+loopwind render blog-post '{"title":"Hello World","excerpt":"My first post"}'
+```
+
+The output uses the layout's size (1200x630) with the child content inside.
+
+---
+
+## Key Concepts
+
+### Size Inheritance
+
+The **layout's size** controls the final output dimensions. The child template's size is ignored:
+
+```tsx
+// Layout: 1200x630
+export const meta = {
+  size: { width: 1200, height: 630 },  // This is used
+};
+
+// Child: 800x400
+export const meta = {
+  size: { width: 800, height: 400 },   // This is ignored
+  layout: '../base-layout',
+};
+```
+
+### Path Resolution
+
+Use relative paths to reference layouts:
+
+```tsx
+layout: '../base-layout'      // Sibling directory
+layout: './shared/layout'     // Subdirectory
+layout: '../../layouts/main'  // Parent's sibling
+```
+
+### Props Flow
+
+The layout receives:
+- All standard helpers (`tw`, `image`, `qr`, `template`, etc.)
+- `children` prop containing the rendered child content
+- Animation context (`frame`, `progress`) for video layouts
+
+```tsx
+export default function Layout({ tw, children, frame, progress }) {
+  // tw, image, qr, template, path, textPath all available
+  return (
+    <div style={tw('flex w-full h-full')}>
+      {children}
+    </div>
+  );
+}
+```
+
+---
+
+## Video Layouts
+
+Layouts work with video templates. Both the layout and child can use animations:
+
+```tsx
+// .loopwind/video-layout/template.tsx
+export const meta = {
+  name: 'video-layout',
+  type: 'video',
+  size: { width: 1920, height: 1080 },
+  video: { fps: 60, duration: 4 },
+  props: {},
+};
+
+export default function VideoLayout({ tw, children }) {
+  return (
+    <div style={tw('flex flex-col w-full h-full bg-background')}>
+      {/* Animated header */}
+      <div style={tw('flex items-center px-12 py-6 ease-out enter-slide-down/0/500')}>
+        <span style={tw('text-3xl font-bold text-primary')}>loopwind</span>
+      </div>
+
+      {/* Content */}
+      <div style={tw('flex flex-1')}>
+        {children}
+      </div>
+
+      {/* Animated footer */}
+      <div style={tw('flex px-12 py-6 ease-out enter-fade-in/500/400')}>
+        <span style={tw('text-muted-foreground')}>loopwind.dev</span>
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+## Example: Consistent OG Images
+
+Create a layout for all your OG images:
+
+```tsx
+// .loopwind/og-layout/template.tsx
+export const meta = {
+  name: 'og-layout',
+  type: 'image',
+  size: { width: 1200, height: 630 },
+  props: {},
+};
+
+export default function OGLayout({ tw, image, children }) {
+  return (
+    <div style={tw('flex w-full h-full bg-background')}>
+      {/* Content area */}
+      <div style={tw('flex flex-col flex-1 p-12')}>
+        {/* Logo */}
+        <div style={tw('flex items-center gap-3 mb-auto')}>
+          <img src={image('logo.svg')} style={tw('h-10 w-auto')} />
+          <span style={tw('text-2xl font-bold')}>MyBrand</span>
+        </div>
+
+        {/* Slot for page-specific content */}
+        <div style={tw('flex flex-1 items-center')}>
+          {children}
+        </div>
+
+        {/* Domain */}
+        <span style={tw('text-muted-foreground mt-auto')}>mybrand.com</span>
+      </div>
+    </div>
+  );
+}
+```
+
+Then create page-specific templates:
+
+```tsx
+// .loopwind/og-blog/template.tsx
+export const meta = {
+  name: 'og-blog',
+  type: 'image',
+  size: { width: 800, height: 400 },
+  layout: '../og-layout',
+  props: {
+    title: 'string',
+    author: 'string',
+  },
+};
+
+export default function OGBlog({ tw, title, author }) {
+  return (
+    <div style={tw('flex flex-col')}>
+      <span style={tw('text-sm text-muted-foreground uppercase tracking-wider mb-2')}>
+        Blog Post
+      </span>
+      <h1 style={tw('text-4xl font-bold text-foreground mb-4 text-balance')}>
+        {title}
+      </h1>
+      <span style={tw('text-muted-foreground')}>By {author}</span>
+    </div>
+  );
+}
+```
+
+---
+
+## Next Steps
+
+- [Templates](/templates) - Template structure and metadata
+- [Animation](/animation) - Animation classes for video layouts
+- [Helpers](/helpers) - Using image(), qr(), and template()

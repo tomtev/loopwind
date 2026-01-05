@@ -12,6 +12,7 @@ export interface TemplateMeta {
     scale?: number; // Render scale for high-resolution output (default: 2, e.g. 2 = 2x resolution)
   };
   props: Record<string, string>; // e.g., { title: "string", subtitle: "string?" }
+  layout?: string; // Layout template to wrap this template (receives children prop)
 
   // Embedded templates (optional - for backward compatibility)
   // NOTE: Declaration is no longer required! Just call template('name') in your template
