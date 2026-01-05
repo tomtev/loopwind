@@ -8,23 +8,22 @@ import { DEFAULT_CONFIG } from '../types/config.js';
 const CONFIG_FILE = 'loopwind.json';
 
 /**
- * Get the config file path (inside _loopwind directory)
+ * Get the config file path (inside .loopwind directory)
  */
 function getConfigPath(): string {
   return path.join(CWD, DEFAULT_LOOPWIND_DIR_NAME, CONFIG_FILE);
 }
 
 /**
- * Resolved paths for loopwind directories
+ * Resolved paths for loopwind directory
  */
 export interface ResolvedPaths {
   root: string;
-  templates: string;
-  outputs: string;
 }
 
 /**
  * Get resolved paths from config or use defaults
+ * Templates are stored directly in .loopwind/{name}/template.tsx
  */
 export async function getResolvedPaths(config?: DesignConfig): Promise<ResolvedPaths> {
   // If no config provided, try to load it
@@ -37,12 +36,6 @@ export async function getResolvedPaths(config?: DesignConfig): Promise<ResolvedP
 
   return {
     root: resolvedRoot,
-    templates: config.paths?.templates
-      ? (path.isAbsolute(config.paths.templates) ? config.paths.templates : path.join(CWD, config.paths.templates))
-      : path.join(resolvedRoot, 'templates'),
-    outputs: config.paths?.outputs
-      ? (path.isAbsolute(config.paths.outputs) ? config.paths.outputs : path.join(CWD, config.paths.outputs))
-      : path.join(resolvedRoot, 'outputs'),
   };
 }
 
@@ -109,7 +102,7 @@ export async function configExists(): Promise<boolean> {
 export async function createSampleConfig(): Promise<void> {
   const configPath = getConfigPath();
 
-  // Ensure _loopwind directory exists
+  // Ensure .loopwind directory exists
   await fs.mkdir(path.dirname(configPath), { recursive: true });
 
   // shadcn/ui design system (zinc theme)
@@ -186,7 +179,7 @@ export async function createSampleConfig(): Promise<void> {
 export async function createConfigFromDetected(detected: any): Promise<void> {
   const configPath = getConfigPath();
 
-  // Ensure _loopwind directory exists
+  // Ensure .loopwind directory exists
   await fs.mkdir(path.dirname(configPath), { recursive: true });
 
   // Start with shadcn defaults

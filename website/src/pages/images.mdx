@@ -67,7 +67,7 @@ export default function BannerHero({ title, subtitle, tw }) {
 
 ```bash
 loopwind render my-template '{"title":"Hello"}'
-# Output: _loopwind/outputs/my-template.png
+# Output: my-template.png (in current directory)
 ```
 
 **Best for:**
@@ -172,7 +172,7 @@ This loads `check.svg` from the same directory as your template file. You can al
 
 **Template directory structure:**
 ```
-_loopwind/templates/my-template/
+.loopwind/my-template/
 ├── template.tsx
 ├── check.svg           ← image('check.svg')
 └── assets/

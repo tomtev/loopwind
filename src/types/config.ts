@@ -35,11 +35,9 @@ export interface DesignConfig {
     [key: string]: any;
   };
 
-  // Custom paths for loopwind directories
+  // Custom paths for loopwind directory
   paths?: {
-    root?: string;          // Root loopwind directory (default: "_loopwind")
-    templates?: string;     // Templates directory (default: "{root}/templates")
-    outputs?: string;       // Outputs directory (default: "{root}/outputs")
+    root?: string;          // Root loopwind directory (default: ".loopwind")
   };
 }
 

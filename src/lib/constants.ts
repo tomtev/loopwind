@@ -9,13 +9,11 @@ const isBrowser = typeof window !== 'undefined' && (typeof process === 'undefine
 export const CWD = isBrowser ? '' : process.cwd();
 
 // Default directory name (can be overridden in loopwind.json)
-export const DEFAULT_LOOPWIND_DIR_NAME = '_loopwind';
+export const DEFAULT_LOOPWIND_DIR_NAME = '.loopwind';
 
-// Project-local directories (defaults - can be overridden via config)
+// Project-local directory
 // In browser, these paths won't be used
 export const LOOPWIND_DIR = isBrowser ? '' : path.join(CWD, DEFAULT_LOOPWIND_DIR_NAME);
-export const TEMPLATES_DIR = isBrowser ? '' : path.join(LOOPWIND_DIR, 'templates');
-export const OUTPUT_DIR = isBrowser ? '' : path.join(LOOPWIND_DIR, 'outputs');
 
 // Default registry URL
 export const DEFAULT_REGISTRY = 'https://loopwind.dev/r';

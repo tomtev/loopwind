@@ -47,11 +47,13 @@ loopwind validate [template]  # Validate one or all templates
 
 ```
 project/
-└── _loopwind/
-    ├── AGENTS.md       # This file
-    ├── templates/      # Installed templates
-    └── outputs/        # Generated files
-    └── loopwind.json           # Config (colors, fonts, paths)
+└── .loopwind/
+    ├── AGENTS.md           # This file
+    ├── loopwind.json       # Config (colors, fonts, paths)
+    ├── my-template/        # Template folder
+    │   └── template.tsx
+    └── my-video/           # Another template
+        └── template.tsx
 ```
 
 ## Template Types
@@ -400,32 +402,16 @@ loopwind render og-image '{"title":"My Page"}'
 **Fully Supported:**
 - Flexbox, colors, gradients, typography, spacing, borders, opacity, shadows, text-shadow, filters (blur, brightness, contrast, etc.)
 
-## SDK vs CLI
-
-**Important:** loopwind has two modes:
-
-### CLI Mode (`loopwind render`)
-- Uses `loopwind.json` for project configuration (colors, fonts)
-- File-based templates in `_loopwind/templates/`
-- Stateful (requires project directory)
-
-### SDK Mode (`import { renderImage } from 'loopwind/sdk'`)
-- **No configuration file** - completely stateless
-- Templates defined programmatically with `defineTemplate()`
-- Perfect for serverless/APIs
-
-**The SDK does NOT use `loopwind.json`** - all config must be embedded in template definitions or passed as props.
-
 ## Key Points for Agents
 
-1. Always run `loopwind init` first in new projects (CLI mode only)
+1. Always run `loopwind init` first in new projects
 2. Check `loopwind list` to see available templates
 3. Videos can be rendered to MP4 or GIF (use `--format gif`)
 4. Image props are auto-detected (any prop ending in .jpg, .png, etc.)
 5. Video props are extracted at template FPS and cached
-6. Use `tw()` for all styling - it uses project's Tailwind config (CLI) or default config (SDK)
+6. Use `tw()` for all styling - it uses project's Tailwind config
 7. Templates use React/JSX but render to static images/videos
-8. Default output: `_loopwind/outputs/<template>.<format>`
+8. Default output: current directory (e.g., `my-template.png` or `my-video.mp4`)
 
 ## Need Help?
 

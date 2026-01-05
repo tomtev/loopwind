@@ -1,11 +1,11 @@
 import fs from 'fs/promises';
 import { accessSync } from 'fs';
 import path from 'path';
-import { TEMPLATES_DIR, OUTPUT_DIR, LOOPWIND_DIR, CWD } from './constants.js';
+import { LOOPWIND_DIR, CWD } from './constants.js';
 import { getResolvedPaths } from './config.js';
 
 /**
- * Ensure the loopwind directory structure exists
+ * Ensure the loopwind directory exists
  */
 export async function ensureLoopwindDir(): Promise<void> {
   const paths = await getResolvedPaths();
@@ -13,40 +13,27 @@ export async function ensureLoopwindDir(): Promise<void> {
 }
 
 /**
- * Ensure the templates directory exists
- */
-export async function ensureTemplatesDir(): Promise<void> {
-  const paths = await getResolvedPaths();
-  await fs.mkdir(paths.templates, { recursive: true });
-}
-
-/**
- * Ensure the output directory exists
- */
-export async function ensureOutputDir(): Promise<void> {
-  const paths = await getResolvedPaths();
-  await fs.mkdir(paths.outputs, { recursive: true });
-}
-
-/**
- * Get all installed template names
- * Includes both folder-based and single-file templates
+ * Get all installed template names from .loopwind/
+ * Templates are stored as .loopwind/{name}/template.tsx
  */
 export async function getInstalledTemplates(): Promise<string[]> {
   try {
-    await ensureTemplatesDir();
     const paths = await getResolvedPaths();
-    const entries = await fs.readdir(paths.templates, { withFileTypes: true });
+    const entries = await fs.readdir(paths.root, { withFileTypes: true });
 
     const templates: string[] = [];
 
     for (const entry of entries) {
-      if (entry.isDirectory()) {
-        // Folder-based template
+      // Skip config files and non-directories
+      if (!entry.isDirectory()) continue;
+
+      // Check if this directory contains a template.tsx file
+      const templatePath = path.join(paths.root, entry.name, 'template.tsx');
+      try {
+        await fs.access(templatePath);
         templates.push(entry.name);
-      } else if (entry.isFile() && entry.name.endsWith('.tsx')) {
-        // Single-file template
-        templates.push(entry.name.replace('.tsx', ''));
+      } catch {
+        // Not a template directory, skip
       }
     }
 
@@ -57,9 +44,10 @@ export async function getInstalledTemplates(): Promise<string[]> {
 }
 
 /**
- * Check if a template is installed
- * Checks for both folder-based and single-file templates
- * Also supports direct file paths (e.g., template.tsx or custom/template.tsx)
+ * Check if a template exists
+ * Supports:
+ * - Direct file paths: template.tsx, ./path/to/template.tsx
+ * - Template names: looks in .loopwind/{name}/template.tsx
  */
 export async function isTemplateInstalled(name: string): Promise<boolean> {
   // Check if this is a direct file path (contains .tsx)
@@ -73,158 +61,63 @@ export async function isTemplateInstalled(name: string): Promise<boolean> {
     }
   }
 
+  // Check for template in .loopwind/{name}/template.tsx
   const paths = await getResolvedPaths();
-
-  // Check for folder-based template
-  const folderPath = path.join(paths.templates, name);
+  const templatePath = path.join(paths.root, name, 'template.tsx');
   try {
-    await fs.access(folderPath);
+    await fs.access(templatePath);
     return true;
   } catch {
-    // Check for single-file template
-    const singleFilePath = path.join(paths.templates, `${name}.tsx`);
-    try {
-      await fs.access(singleFilePath);
-      return true;
-    } catch {
-      return false;
-    }
+    return false;
   }
 }
 
 /**
- * Get the path to a template's main file
- * Note: This is a sync function for backwards compatibility
- * It uses default paths - for custom paths, use getTemplatePathAsync
- *
- * Resolution order:
- * 1. templates/{name}/template.tsx (folder with template.tsx)
- * 2. templates/{name}.tsx (single file)
- * 3. templates/{name}/{name}.tsx (folder with named file - legacy)
+ * Get the path to a template's main file (sync version)
+ * Looks in .loopwind/{name}/template.tsx
  */
 export function getTemplatePath(name: string): string {
-  const basePath = path.join(TEMPLATES_DIR, name);
-
-  // Try template.tsx in folder first
-  const templatePath = path.join(basePath, 'template.tsx');
-  try {
-    accessSync(templatePath);
-    return templatePath;
-  } catch {
-    // Try single file {name}.tsx
-    const singleFilePath = path.join(TEMPLATES_DIR, `${name}.tsx`);
-    try {
-      accessSync(singleFilePath);
-      return singleFilePath;
-    } catch {
-      // Fallback to {name}/{name}.tsx for legacy
-      return path.join(basePath, `${name}.tsx`);
-    }
-  }
+  return path.join(LOOPWIND_DIR, name, 'template.tsx');
 }
 
 /**
  * Get the path to a template's main file (async version that respects config)
- * Supports relative paths when relativeTo is provided:
- * - './child' resolves relative to relativeTo directory
- * - '../sibling' resolves relative to relativeTo parent directory
- * - 'template-name' uses default template resolution
- * Also supports direct file paths:
- * - 'template.tsx' resolves relative to CWD
- * - 'custom/template.tsx' resolves relative to CWD
+ * Supports:
+ * - Direct file paths: template.tsx, ./path/to/template.tsx
+ * - Relative paths with relativeTo: ./child, ../sibling
+ * - Template names: resolves to .loopwind/{name}/template.tsx
  */
 export async function getTemplatePathAsync(name: string, relativeTo?: string): Promise<string> {
   const paths = await getResolvedPaths();
 
-  // Check if this is an absolute path (e.g., from SDK temp dir)
+  // Check if this is an absolute path
   if (path.isAbsolute(name)) {
-    // If the path itself is a .tsx file, use it directly
     if (name.endsWith('.tsx')) {
       return name;
     }
-    // Try template.tsx in folder first
-    const templatePath = path.join(name, 'template.tsx');
-    try {
-      await fs.access(templatePath);
-      return templatePath;
-    } catch {
-      // Try single file (parent dir + {basename}.tsx)
-      const baseName = path.basename(name);
-      const parentDir = path.dirname(name);
-      const singleFilePath = path.join(parentDir, `${baseName}.tsx`);
-      try {
-        await fs.access(singleFilePath);
-        return singleFilePath;
-      } catch {
-        // Fallback to {name}/{basename}.tsx for legacy
-        return path.join(name, `${baseName}.tsx`);
+    return path.join(name, 'template.tsx');
+  }
+
+  // Check if this is a direct file path (ends with .tsx)
+  if (name.endsWith('.tsx')) {
+    // Handle relative paths like ./template.tsx or ../other/template.tsx
+    if (name.startsWith('./') || name.startsWith('../')) {
+      if (relativeTo) {
+        return path.resolve(path.dirname(relativeTo), name);
       }
     }
+    // Resolve relative to CWD
+    return path.resolve(CWD, name);
   }
 
-  // Check if this is a direct file path (ends with .tsx but not starting with ./ or ../)
-  // This handles cases like "template.tsx" or "custom/template.tsx"
-  if (name.endsWith('.tsx') && !name.startsWith('./') && !name.startsWith('../')) {
-    const resolvedPath = path.resolve(CWD, name);
-    try {
-      await fs.access(resolvedPath);
-      return resolvedPath;
-    } catch {
-      // Fall through to other resolution methods if file doesn't exist
-    }
-  }
-
-  // Check if this is a relative path
-  const isRelativePath = name.startsWith('./') || name.startsWith('../');
-
-  if (isRelativePath && relativeTo) {
-    // Resolve relative to the provided template directory
+  // Check if this is a relative directory path (starts with ./ or ../)
+  if ((name.startsWith('./') || name.startsWith('../')) && relativeTo) {
     const resolvedPath = path.resolve(path.dirname(relativeTo), name);
-
-    // If the path itself is a .tsx file, use it directly
-    if (resolvedPath.endsWith('.tsx')) {
-      return resolvedPath;
-    }
-
-    // Try template.tsx in folder first
-    const templatePath = path.join(resolvedPath, 'template.tsx');
-    try {
-      await fs.access(templatePath);
-      return templatePath;
-    } catch {
-      // Try single file (parent dir + {basename}.tsx)
-      const baseName = path.basename(resolvedPath);
-      const parentDir = path.dirname(resolvedPath);
-      const singleFilePath = path.join(parentDir, `${baseName}.tsx`);
-      try {
-        await fs.access(singleFilePath);
-        return singleFilePath;
-      } catch {
-        // Fallback to {name}/{basename}.tsx for legacy
-        return path.join(resolvedPath, `${baseName}.tsx`);
-      }
-    }
+    return path.join(resolvedPath, 'template.tsx');
   }
 
-  // Default behavior: resolve from templates directory
-  const basePath = path.join(paths.templates, name);
-
-  // Try template.tsx in folder first
-  const templatePath = path.join(basePath, 'template.tsx');
-  try {
-    await fs.access(templatePath);
-    return templatePath;
-  } catch {
-    // Try single file {name}.tsx
-    const singleFilePath = path.join(paths.templates, `${name}.tsx`);
-    try {
-      await fs.access(singleFilePath);
-      return singleFilePath;
-    } catch {
-      // Fallback to {name}/{name}.tsx for legacy
-      return path.join(basePath, `${name}.tsx`);
-    }
-  }
+  // Default: resolve from .loopwind/{name}/template.tsx
+  return path.join(paths.root, name, 'template.tsx');
 }
 
 /**

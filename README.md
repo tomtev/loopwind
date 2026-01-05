@@ -4,14 +4,12 @@
 
 ## Features
 - **Template-based**: Install templates and get full control over code.
-- **Serverless Video Rendering**: Extremely fast WASM-based MP4 encoding.
-- **Serverless Image Rendering**: Pure JavaScript rendering with Satori - works on Vercel, Netlify, Cloudflare Workers
+- **Fast Video Rendering**: WASM-based MP4 encoding with optional FFmpeg for 2x speed.
 - **Tailwind CSS & shadcn/ui styling**: Style templates with Tailwind & shadcn/ui utility classes (`text-foreground bg-primary/50`)
 - **Animate with classes**: Tailwind-style animation classes for video templates. (enter-fade-in/0/500, exit-fade-out/2500/500, loop-ping/500)
 - **Built-in Helpers**: QR codes, image embedding, video backgrounds, template composition
 - **Agent-friendly**: Machine-readable metadata for LLMs
 - **Easy installation**: `npx loopwind add image-template`
-- **Pure JavaScript/WASM**: No native dependencies, works everywhere
 
 ## Quick Start
 
@@ -36,7 +34,7 @@ loopwind add image-template
 loopwind add video-template
 ```
 
-Templates are installed to: `_loopwind/templates/<template>/`.
+Templates are installed to: `.loopwind/<template>/`.
 
 **Benefits:**
 - Templates are local to your project (like npm packages)
@@ -45,17 +43,15 @@ Templates are installed to: `_loopwind/templates/<template>/`.
 - Easy to share within your team
 - Works offline once installed
 
-See `REGISTRY_SETUP.md` to create your own registry.
-
 ### Render a Video
 
 ```bash
 loopwind render my-video '{"title":"Hello World"}'
 ```
 
-Videos are rendered to MP4 by default and saved to `_loopwind/outputs/`.
+Videos are rendered to MP4 by default and saved to the current directory.
 
-**Example video template** (`_loopwind/templates/my-video/template.tsx`):
+**Example video template** (`.loopwind/my-video/template.tsx`):
 
 ```tsx
 export const meta = {
@@ -85,7 +81,7 @@ loopwind render banner-hero \
   --props '{"title":"Hello World","subtitle":"Welcome to loopwind"}'
 ```
 
-By default, images are saved to `_loopwind/outputs/` in your current project.
+By default, images are saved to the current directory.
 
 You can specify a custom output path:
 
@@ -142,94 +138,6 @@ loopwind validate
 loopwind validate banner-hero
 ```
 
-## SDK for Programmatic Use
-
-Use **loopwind** programmatically in your Next.js API routes, serverless functions, or Node.js applications!
-
-### Installation
-
-```bash
-npm install loopwind
-```
-
-### Quick Example
-
-```typescript
-import { defineTemplate, renderImage } from 'loopwind/sdk';
-
-// Define template programmatically
-const ogTemplate = defineTemplate({
-  name: 'og-image',
-  size: { width: 1200, height: 630 },
-  render: ({ tw, title, description }) => (
-    <div style={tw('flex flex-col w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 p-12')}>
-      <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
-      <p style={tw('text-2xl text-white/80')}>{description}</p>
-    </div>
-  ),
-});
-
-// Render to buffer
-const png = await renderImage(ogTemplate, {
-  title: 'Hello World',
-  description: 'Generated with loopwind SDK',
-});
-
-// Use in Next.js API route
-export default async function handler(req, res) {
-  const png = await renderImage(ogTemplate, req.query);
-  res.setHeader('Content-Type', 'image/png');
-  res.send(png);
-}
-```
-
-### Key Features
-
-- ✅ **No file system dependencies** - templates defined in code
-- ✅ **Returns buffers** - integrate with any framework or storage
-- ✅ **Serverless-first** - works on Vercel, Netlify, Cloudflare Workers
-- ✅ **Full TypeScript support** - type-safe props and templates
-- ✅ **Same Tailwind + shadcn/ui styling** - consistent with CLI
-
-### Use Cases
-
-- 🖼️ **Dynamic OG images** for blogs and marketing sites
-- 🎬 **Programmatic videos** for social media automation
-- 📧 **Email images** generated on-the-fly
-- 🎨 **User-generated content** like certificates, cards, badges
-- 🔄 **Batch processing** of images or videos
-
-### Example: Next.js API Route
-
-See the full example in [`examples/nextjs-api/`](examples/nextjs-api/)
-
-```typescript
-// pages/api/og-image.ts
-import { defineTemplate, renderImage } from 'loopwind/sdk';
-
-const template = defineTemplate({
-  name: 'og-image',
-  size: { width: 1200, height: 630 },
-  render: ({ tw, title }) => (
-    <div style={tw('flex items-center justify-center w-full h-full bg-white')}>
-      <h1 style={tw('text-6xl font-bold')}>{title}</h1>
-    </div>
-  ),
-});
-
-export default async function handler(req, res) {
-  const png = await renderImage(template, req.query);
-  res.setHeader('Content-Type', 'image/png');
-  res.setHeader('Cache-Control', 's-maxage=86400');
-  res.send(png);
-}
-```
-
-**Usage:**
-```
-https://yoursite.com/api/og-image?title=Hello+World
-```
-
 ## shadcn/ui Design System
 
 loopwind uses **shadcn/ui's design system** by default! All templates have access to semantic color tokens:
@@ -251,7 +159,7 @@ See `SHADCN_INTEGRATION.md` for complete documentation.
 
 ## Configuration (loopwind.json)
 
-Templates automatically use your project's design tokens defined in `_loopwind/loopwind.json`. This allows generated images to match your brand colors and design system.
+Templates automatically use your project's design tokens defined in `.loopwind/loopwind.json`. This allows generated images to match your brand colors and design system.
 
 ### Initialize Config
 
@@ -259,7 +167,7 @@ Templates automatically use your project's design tokens defined in `_loopwind/l
 loopwind init
 ```
 
-This creates a `_loopwind/loopwind.json` file in your project:
+This creates a `.loopwind/loopwind.json` file in your project:
 
 ```json
 {
@@ -881,7 +789,7 @@ See the [Animation Documentation](https://loopwind.dev/animation) for complete r
 
 ### `loopwind init`
 
-Initialize a `_loopwind/loopwind.json` config file with default design tokens.
+Initialize a `.loopwind/loopwind.json` config file with default design tokens.
 
 ### `loopwind add <template>`
 
@@ -948,12 +856,12 @@ See `VALIDATION.md` for complete validation documentation and troubleshooting.
 
 ## Creating Custom Templates
 
-Templates are stored in your project's `_loopwind/templates/` directory. You can create custom templates:
+Templates are stored in your project's `.loopwind/` directory. Each template has its own folder with a `template.tsx` file.
 
 1. Create a folder:
 
 ```bash
-mkdir -p _loopwind/templates/my-template
+mkdir -p .loopwind/my-template
 ```
 
 2. Create `template.tsx` with exported meta:
@@ -995,18 +903,6 @@ loopwind render my-template --props '{"title":"Hello"}' --out test.png
 
 Video templates use `type: "video"` and support `frame` and `progress` props for animations.
 
-### ⚡ No Dependencies Required
-
-**loopwind uses pure JavaScript/WASM for video encoding** - works everywhere!
-
-✅ Works on **Vercel Edge Functions**
-✅ Works on **Netlify Functions**
-✅ Works on **Cloudflare Workers**
-✅ Works on **AWS Lambda**
-✅ Works **everywhere** (Docker, CI/CD, local)
-
-**12x faster than traditional approaches** - renders a 3-second video in ~2 seconds!
-
 ### Creating Video Templates
 
 Video templates are similar to image templates but include `frame` and `progress` props for animations:
@@ -1041,7 +937,7 @@ export default function Template({ title, frame, progress, tw, qr, template }) {
 ### Rendering Videos
 
 ```bash
-# Render to MP4 (default - serverless-compatible WASM encoder)
+# Render to MP4 (default - WASM encoder, no dependencies)
 loopwind render my-video '{"title":"Animated Title"}' -o output.mp4
 
 # Render to GIF (great for emails, GitHub, Slack)
@@ -1067,7 +963,7 @@ loopwind render my-video props.json --frames-only -o frames/
 3. **Total**: 3-second video renders in ~2 seconds on M1 Mac
 
 **Encoding options:**
-- **Default (WASM)**: Pure JavaScript encoder, works everywhere including serverless
+- **Default (WASM)**: Pure JavaScript encoder, no dependencies needed
 - **FFmpeg (`--ffmpeg`)**: 2x faster encoding, smaller files, requires FFmpeg installed
 
 **Props available in video templates:**
@@ -1079,7 +975,7 @@ loopwind render my-video props.json --frames-only -o frames/
 - **12x faster** than traditional approaches
 - 90 frames (3s @ 30fps) renders in ~2 seconds
 - ~60 frames per second rendering speed
-- Perfect for serverless environments with execution time limits
+- Perfect for CI/CD and automated workflows
 
 ## Documentation Website
 

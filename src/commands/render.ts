@@ -2,12 +2,11 @@ import chalk from 'chalk';
 import ora from 'ora';
 import gradient from 'gradient-string';
 import path from 'path';
-import { isTemplateInstalled, parseProps, ensureOutputDir, loadTemplateMeta } from '../lib/utils.js';
+import { isTemplateInstalled, parseProps, loadTemplateMeta } from '../lib/utils.js';
 import { render } from '../lib/renderer.js';
 import { renderVideo, renderVideoFrames, renderVideoToGif } from '../lib/video-renderer.js';
-import { OUTPUT_DIR } from '../lib/constants.js';
+import { CWD } from '../lib/constants.js';
 import { validateTemplateForRendering, enhanceSatoriError } from '../lib/template-validator.js';
-import { getResolvedPaths } from '../lib/config.js';
 import { checkForUpdates } from '../lib/version-check.js';
 
 interface RenderOptions {
@@ -47,20 +46,20 @@ export async function renderCommand(
   }).start();
 
   try {
-    // Check if template is installed
+    // Check if template exists
     const installed = await isTemplateInstalled(templateName);
     if (!installed) {
-      spinner.fail(chalk.red(`Template ${templateName} is not installed`));
+      spinner.fail(chalk.red(`Template not found: ${templateName}`));
       if (templateName.endsWith('.tsx')) {
-        console.log(chalk.dim(`\nMake sure the file exists at the specified path.\n`));
+        console.log(chalk.dim(`\nMake sure the file exists at the specified path.`));
+        console.log(chalk.dim(`Example: loopwind render ./my-template.tsx '{"title":"Hello"}'\n`));
       } else {
-        console.log(chalk.dim(`\nInstall it with: ${chalk.cyan(`loopwind add ${templateName}`)}\n`));
+        console.log(chalk.dim(`\nEither provide a .tsx file path or install from registry:`));
+        console.log(chalk.dim(`  ${chalk.cyan(`loopwind render ./template.tsx '{...}'`)} (file path)`));
+        console.log(chalk.dim(`  ${chalk.cyan(`loopwind add ${templateName}`)} (install to .loopwind/)\n`));
       }
       process.exit(1);
     }
-
-    // Ensure output directory exists
-    await ensureOutputDir();
 
     // Load template metadata to check type
     spinner.text = 'Loading template...';
@@ -107,17 +106,17 @@ export async function renderCommand(
       process.exit(1);
     }
 
-    // Determine output path (default to outputs folder)
-    const paths = await getResolvedPaths();
+    // Get base name for output file (strip path and .tsx extension if present)
+    const baseName = templateName.endsWith('.tsx')
+      ? path.basename(templateName, '.tsx')
+      : templateName;
 
     // Handle video templates
     if (templateType === 'video') {
       // Determine video format (mp4 or gif)
       const videoFormat = options.format === 'gif' ? 'gif' : 'mp4';
-      const defaultFileName = `${templateName}-${Date.now()}.${videoFormat}`;
-      let outputPath = options.out
-        ? options.out
-        : path.join(paths.outputs, defaultFileName);
+      const defaultFileName = `${baseName}.${videoFormat}`;
+      let outputPath = options.out || defaultFileName;
 
       // Auto-correct extension if user provided wrong format
       const validVideoExts = ['.mp4', '.gif'];
@@ -133,7 +132,7 @@ export async function renderCommand(
 
       // Frames-only mode
       if (options.framesOnly) {
-        const framesDir = options.out || path.join(paths.outputs, `${templateName}-frames-${Date.now()}`);
+        const framesDir = options.out || `${baseName}-frames`;
         spinner.text = 'Rendering video frames...';
 
         let lastUpdate = Date.now();
@@ -216,10 +215,8 @@ export async function renderCommand(
     const imageFormat = (options.format === 'mp4' || options.format === 'gif')
       ? 'png'
       : (options.format || 'png');
-    const defaultFileName = `${templateName}-${Date.now()}.${imageFormat}`;
-    const outputPath = options.out
-      ? options.out
-      : path.join(paths.outputs, defaultFileName);
+    const defaultFileName = `${baseName}.${imageFormat}`;
+    const outputPath = options.out || defaultFileName;
 
     // Render
     spinner.text = `Rendering to ${imageFormat.toUpperCase()}...`;

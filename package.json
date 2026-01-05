@@ -11,18 +11,6 @@
     ".": {
       "types": "./dist/cli.d.ts",
       "default": "./dist/cli.js"
-    },
-    "./sdk": {
-      "types": "./dist/sdk/index.d.ts",
-      "default": "./dist/sdk/index.js"
-    },
-    "./sdk/compiler": {
-      "types": "./dist/sdk/compiler.d.ts",
-      "default": "./dist/sdk/compiler.js"
-    },
-    "./sdk/workers": {
-      "types": "./dist/sdk/workers/index.d.ts",
-      "default": "./dist/sdk/workers/index.js"
     }
   },
   "scripts": {
@@ -82,8 +70,6 @@
     "vite": "^7.2.2"
   },
   "devDependencies": {
-    "@babel/standalone": "^7.28.5",
-    "@types/babel__standalone": "^7.1.9",
     "@types/chalk-animation": "^1.6.3",
     "@types/express": "^5.0.5",
     "@types/gradient-string": "^1.1.6",

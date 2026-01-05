@@ -114,7 +114,10 @@ export async function loadTemplate(
     code = code.replace(/from\s+["']react\/jsx-runtime["']/g, `from "${jsxRuntimePath}"`);
 
     // If React.createElement is used but React is not imported, inject it
-    if (code.includes('React.createElement') && !code.includes('import') && !code.includes('from')) {
+    // Check for actual React import statement, not just "from" which may appear in class names
+    const hasReactImport = /import\s+.*\s+from\s+["']react["']/.test(code) ||
+                           /import\s+.*\s+from\s+["']file:\/\/.*react/.test(code);
+    if (code.includes('React.createElement') && !hasReactImport) {
       code = `import * as React from "${reactPath}";\n` + code;
     }
 

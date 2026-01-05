@@ -34,13 +34,11 @@ export async function addCommand(
       spinner.succeed(chalk.green(`Successfully installed ${chalk.bold(templateSource)}`));
 
       const paths = await getResolvedPaths();
-      const templatesPath = paths.templates.replace(process.cwd() + '/', '');
-      const outputsPath = paths.outputs.replace(process.cwd() + '/', '');
+      const rootPath = paths.root.replace(process.cwd() + '/', '');
 
-      console.log(chalk.dim(`\nTemplate installed to: ${chalk.cyan(`${templatesPath}/${templateSource}`)}`));
+      console.log(chalk.dim(`\nTemplate installed to: ${chalk.cyan(`${rootPath}/${templateSource}/`)}`));
       console.log(chalk.dim(`Customize the template files to fit your needs!`));
-      console.log(chalk.dim(`\nTo render: ${chalk.cyan(`loopwind render ${templateSource} '{"title":"Hello"}'`)}`));
-      console.log(chalk.dim(`Output will be saved to: ${chalk.cyan(`${outputsPath}/`)}\n`));
+      console.log(chalk.dim(`\nTo render: ${chalk.cyan(`loopwind render ${templateSource} '{"title":"Hello"}'`)}\n`));
       return;
     } catch (error) {
       spinner.fail(chalk.red('Failed to install template'));
@@ -90,12 +88,10 @@ export async function addCommand(
     spinner.succeed(chalk.green(`Successfully installed ${chalk.bold(templateName)}`));
 
     const paths = await getResolvedPaths();
-    const templatesPath = paths.templates.replace(process.cwd() + '/', '');
-    const outputsPath = paths.outputs.replace(process.cwd() + '/', '');
+    const rootPath = paths.root.replace(process.cwd() + '/', '');
 
-    console.log(chalk.dim(`\nTemplate installed to: ${chalk.cyan(`${templatesPath}/${templateName}`)}`));
-    console.log(chalk.dim(`\nTo render: ${chalk.cyan(`loopwind render ${templateName}`)}`));
-    console.log(chalk.dim(`Output will be saved to: ${chalk.cyan(`${outputsPath}/`)}\n`));
+    console.log(chalk.dim(`\nTemplate installed to: ${chalk.cyan(`${rootPath}/${templateName}/`)}`));
+    console.log(chalk.dim(`\nTo render: ${chalk.cyan(`loopwind render ${templateName}`)}\n`));
   } catch (error) {
     spinner.fail(chalk.red('Failed to install template'));
     console.error(chalk.red(`\nError: ${(error as Error).message}\n`));

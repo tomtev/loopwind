@@ -1,8 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { TEMPLATES_DIR, CWD } from './constants.js';
-import { ensureTemplatesDir, isTemplateInstalled } from './utils.js';
+import { CWD } from './constants.js';
 import type { RegistryTemplate } from '../types/template.js';
 import { getResolvedPaths } from './config.js';
 
@@ -156,16 +155,15 @@ export async function fetchTemplate(
 
 /**
  * Install a template to the current project
+ * Installs to .loopwind/{name}/
  */
 export async function installTemplate(
   templateData: RegistryTemplate
 ): Promise<void> {
-  await ensureTemplatesDir();
-
   const paths = await getResolvedPaths();
-  const templateDir = path.join(paths.templates, templateData.name);
+  const templateDir = path.join(paths.root, templateData.name);
 
-  // Create template directory
+  // Create template directory (and .loopwind root if needed)
   await fs.mkdir(templateDir, { recursive: true });
 
   // Write all files
@@ -192,16 +190,15 @@ export async function templateExistsInRegistry(
 
 /**
  * Install a default template bundled with the CLI
+ * Installs to .loopwind/{name}/
  */
 export async function installDefaultTemplate(templateName: 'image' | 'video'): Promise<void> {
-  await ensureTemplatesDir();
-
   // Path to bundled default template (in dist/default-templates/)
   const defaultTemplatePath = path.join(__dirname, '..', 'default-templates', templateName);
 
-  // Destination path
+  // Destination path: .loopwind/{name}/
   const paths = await getResolvedPaths();
-  const templateDir = path.join(paths.templates, templateName);
+  const templateDir = path.join(paths.root, templateName);
 
   try {
     // Create template directory

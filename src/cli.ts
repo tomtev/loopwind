@@ -40,7 +40,7 @@ program
 // design render <template> [props]
 program
   .command('render <template> [props]')
-  .description('Render a template to an image or video')
+  .description('Render a template file to an image or video')
   .option('-p, --props <file>', 'Props file (JSON) - deprecated, use positional argument instead')
   .option('-o, --out <file>', 'Output file path')
   .option('--format <format>', 'Output format (png, svg, webp, jpg, jpeg)', 'png')
@@ -50,18 +50,18 @@ program
   .option('--debug', 'Enable Satori debug mode (shows element bounding boxes)')
   .addHelpText('after', `
 Examples:
-  Images:
+  Render a file directly:
+    $ loopwind render banner.tsx '{"title":"Hello World"}'
+    $ loopwind render ./my-video/video.tsx props.json --out video.mp4
+
+  Render from .loopwind/:
     $ loopwind render banner-hero '{"title":"Hello World"}'
-    $ loopwind render banner-hero props.json
-    $ loopwind render banner-hero '{"title":"Test"}' --format svg
     $ loopwind render banner-hero props.json --format webp --out banner.webp
 
-  Videos (serverless-compatible by default):
-    $ loopwind render my-video '{"title":"Video Title"}'
-    $ loopwind render my-video props.json --out video.mp4
-    $ loopwind render my-video '{"title":"Test"}' --crf 20       # Higher quality
-    $ loopwind render my-video props.json --ffmpeg               # 2x faster (needs FFmpeg)
-    $ loopwind render my-video props.json --frames-only          # Just export frames
+  Video options:
+    $ loopwind render video.tsx '{"title":"Test"}' --crf 20      # Higher quality
+    $ loopwind render video.tsx props.json --ffmpeg              # 2x faster (needs FFmpeg)
+    $ loopwind render video.tsx props.json --frames-only         # Just export frames
 `)
   .action(renderCommand);
 

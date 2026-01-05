@@ -27,7 +27,7 @@ const {
 
 const currentPath = Astro.url.pathname;
 
-// Generate dynamic OG image URL using loopwind SDK
+// Generate dynamic OG image URL
 const cleanPath = currentPath.replace(/^\//, '').replace(/\/$/, '') || 'index';
 const dynamicOgImage = `/api/og/${cleanPath}`;
 const finalImage = image || dynamicOgImage;
@@ -45,8 +45,6 @@ const navigation = [
   { title: 'Styling', href: '/styling' },
   { title: 'Fonts', href: '/fonts' },
   { title: 'loopwind.json', href: '/config' },
-  { title: 'SDK', href: '/sdk' },
-  { title: 'Playground', href: '/playground' },
   { title: 'Use with AI Agents', href: '/agents' },
   { title: 'llm.txt ⇱', href: '/llm.txt' },
 ];
@@ -85,7 +83,6 @@ const structuredData = {
     'Tailwind CSS support',
     'shadcn/ui design system',
     'CLI-based workflow',
-    'Serverless rendering',
     'TypeScript support',
     'AI Agent friendly'
   ]

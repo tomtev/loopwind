@@ -6,20 +6,20 @@ description: Configuration reference for loopwind.json
 
 # loopwind.json
 
-Configure colors and fonts for all your templates in `_loopwind/loopwind.json`.
+Configure colors and fonts for all your templates in `.loopwind/loopwind.json`.
 
 ## File Location
 
 ```
 your-project/
-├── _loopwind/
+├── .loopwind/
 │   ├── loopwind.json     ← Configuration file
 │   └── templates/
 ```
 
 ## Minimal Example
 
-```json title="_loopwind/loopwind.json"
+```json title=".loopwind/loopwind.json"
 {
   "theme": {
     "colors": {
@@ -34,7 +34,7 @@ your-project/
 
 ### Default shadcn/ui Palette
 
-```json title="_loopwind/loopwind.json"
+```json title=".loopwind/loopwind.json"
 {
   "theme": {
     "colors": {
@@ -69,7 +69,7 @@ your-project/
 
 ### Custom Colors
 
-```json title="_loopwind/loopwind.json"
+```json title=".loopwind/loopwind.json"
 {
   "theme": {
     "colors": {
@@ -94,7 +94,7 @@ tw('border-warning')  // #f59e0b
 
 ### Simple (System Fonts)
 
-```json title="_loopwind/loopwind.json"
+```json title=".loopwind/loopwind.json"
 {
   "fonts": {
     "sans": ["Inter", "system-ui", "sans-serif"],
@@ -106,7 +106,7 @@ tw('border-warning')  // #f59e0b
 
 ### With Font Files
 
-```json title="_loopwind/loopwind.json"
+```json title=".loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
@@ -130,7 +130,7 @@ Paths are relative to `loopwind.json`.
 
 ### External URLs
 
-```json title="_loopwind/loopwind.json"
+```json title=".loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
@@ -148,7 +148,7 @@ Paths are relative to `loopwind.json`.
 
 ## Complete Example
 
-```json title="_loopwind/loopwind.json"
+```json title=".loopwind/loopwind.json"
 {
   "theme": {
     "colors": {
@@ -209,12 +209,12 @@ If no `loopwind.json` exists, loopwind auto-detects `tailwind.config.js`:
 ```
 your-project/
 ├── tailwind.config.js  ← Auto-detected
-└── _loopwind/
+└── .loopwind/
     └── templates/
 ```
 
 **Priority:**
-1. `_loopwind/loopwind.json`
+1. `.loopwind/loopwind.json`
 2. `tailwind.config.js`
 3. Built-in defaults
 

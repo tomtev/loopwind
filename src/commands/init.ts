@@ -13,7 +13,7 @@ export async function initCommand(): Promise<void> {
     const exists = await configExists();
 
     if (exists) {
-      spinner.warn(chalk.yellow('_loopwind/loopwind.json already exists'));
+      spinner.warn(chalk.yellow('.loopwind/loopwind.json already exists'));
       console.log(chalk.dim('\nTo recreate, delete the file and run this command again.\n'));
       return;
     }
@@ -53,22 +53,22 @@ export async function initCommand(): Promise<void> {
     console.log();
 
     // Create config
-    spinner.start('Creating _loopwind/loopwind.json...');
+    spinner.start('Creating .loopwind/loopwind.json...');
 
     if (detected.jsColors || detected.shadcn.hasShadcn) {
       // Create config based on detected settings
       await createConfigFromDetected(detected);
-      spinner.succeed(chalk.green('Created _loopwind/loopwind.json from existing Tailwind config'));
+      spinner.succeed(chalk.green('Created .loopwind/loopwind.json from existing Tailwind config'));
     } else {
       // Use default shadcn config
       await createSampleConfig();
-      spinner.succeed(chalk.green('Created _loopwind/loopwind.json with shadcn defaults'));
+      spinner.succeed(chalk.green('Created .loopwind/loopwind.json with shadcn defaults'));
     }
 
     console.log();
     console.log(chalk.dim('Configuration summary:'));
     console.log(chalk.dim('  • Templates will use colors from your existing config'));
-    console.log(chalk.dim('  • Customize design tokens in _loopwind/loopwind.json'));
+    console.log(chalk.dim('  • Customize design tokens in .loopwind/loopwind.json'));
     console.log(chalk.dim('  • Run: loopwind render <template> to generate images\n'));
 
     // Copy AGENTS.md file
@@ -76,7 +76,7 @@ export async function initCommand(): Promise<void> {
     await ensureLoopwindDir();
     await createAgentsDoc();
     const config = await loadConfig();
-    const rootDir = config.paths?.root || '_loopwind';
+    const rootDir = config.paths?.root || '.loopwind';
     spinner.succeed(chalk.green(`Created ${rootDir}/AGENTS.md`));
 
     console.log(chalk.dim(`\n  • Agent documentation available at ${rootDir}/AGENTS.md\n`));

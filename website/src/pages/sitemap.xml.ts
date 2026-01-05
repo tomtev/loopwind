@@ -10,7 +10,6 @@ export async function GET() {
     { url: '/styling', priority: '0.7', changefreq: 'monthly' },
     { url: '/fonts', priority: '0.6', changefreq: 'monthly' },
     { url: '/agents', priority: '0.7', changefreq: 'monthly' },
-    { url: '/sdk', priority: '0.7', changefreq: 'monthly' },
     { url: '/llm.txt', priority: '0.5', changefreq: 'monthly' }
   ];
 

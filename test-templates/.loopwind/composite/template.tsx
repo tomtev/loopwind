@@ -30,7 +30,7 @@ export default function Composite({ tw, template, title, qrUrl }) {
 
       {/* Right side - embedded QR template */}
       <div style={tw('w-96 flex items-center justify-center bg-white border-l border-gray-200')}>
-        {template('qr-code', { url: qrUrl, title: 'Scan Me' })}
+        {template('../qr-code', { url: qrUrl, title: 'Scan Me' })}
       </div>
     </div>
   );

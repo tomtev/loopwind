@@ -6,7 +6,7 @@ description: The Shadcn for design and marketing. Generate stunning images and v
 
 import CodeVideoDemo from '../components/CodeVideoDemo.astro';
 
-export const videoCode = `// _loopwind/templates/video-intro.tsx
+export const videoCode = `// .loopwind/video-intro/template.tsx
 export const meta = {
   name: 'video-intro',
   type: 'video',
@@ -39,7 +39,7 @@ export default function VideoIntro({ tw, title, subtitle }) {
 }
 `;
 
-export const imageCode = `// _loopwind/templates/og-image.tsx
+export const imageCode = `// .loopwind/og-image/template.tsx
 export const meta = {
   name: 'og-image',
   type: 'image',
@@ -113,7 +113,7 @@ Generate Open Graph images, Twitter cards, and more:
 loopwind render og-image '{"title":"Hello World","description":"My awesome post"}'
 ```
 
-**Output:** `_loopwind/outputs/og-image.png` (1200×630px)
+**Output:** `og-image.png` (1200×630px)
 
 ---
 
@@ -125,9 +125,9 @@ Built on shadcn/ui design system with semantic colors (`text-primary`, `bg-card`
 
 ### ⚡ Blazing Fast Rendering
 
-- **Serverless-ready**: Pure JavaScript rendering with Satori - works on Vercel, Netlify, Cloudflare Workers
 - **WASM-powered video**: MP4 encoding that's 12x faster than traditional approaches
-- **No dependencies**: No FFmpeg, no Chrome, no Docker. Just JavaScript.
+- **No dependencies**: No FFmpeg required by default. Just JavaScript.
+- **Optional FFmpeg**: Use `--ffmpeg` flag for 2x faster encoding when available.
 
 ### 📦 Template Marketplace (coming soon)
 
@@ -211,6 +211,5 @@ loopwind render video-intro '{"title":"Hello World"}'
 - [Images](/images) - Static image generation
 - [Video](/video) - Animated video rendering
 - [Styling](/styling) - Tailwind & shadcn/ui integration
-- [SDK](/sdk) - Programmatic usage
 - [AI Agents](/agents) - Integration guide for LLMs
 

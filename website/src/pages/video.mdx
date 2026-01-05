@@ -190,7 +190,7 @@ loopwind supports two encoding backends:
 loopwind render video-intro '{"title":"Welcome"}'
 ```
 
-Pure JavaScript/WASM H.264 encoder. **Serverless-compatible** - works on Vercel, Cloudflare Workers, AWS Lambda, and anywhere JavaScript runs.
+Pure JavaScript/WASM H.264 encoder. **No dependencies required** - works anywhere Node.js runs.
 
 ### FFmpeg Encoder (Faster)
 
@@ -226,7 +226,7 @@ loopwind render video-intro '{"title":"Welcome"}' --crf 28
 
 | Encoder | Use Case |
 |---------|----------|
-| **WASM (default)** | Serverless, CI/CD, no dependencies needed |
+| **WASM (default)** | CI/CD, no dependencies needed |
 | **FFmpeg (`--ffmpeg`)** | Local development, faster iteration, smaller files |
 
 ## Performance

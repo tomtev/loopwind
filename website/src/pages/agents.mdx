@@ -6,11 +6,11 @@ description: Using loopwind with Cursor and Claude Code
 
 # AI Agents
 
-loopwind is designed to work with AI coding assistants. Simply add the `_loopwind` folder to context.
+loopwind is designed to work with AI coding assistants. Simply add the `.loopwind` folder to context.
 
 ## Using with AI Code Agents
 
-In Cursor or Claude Code (Cline), type `@_loopwind` to add the folder to context, then ask:
+In Cursor or Claude Code (Cline), type `@.loopwind` to add the folder to context, then ask:
 
 ```
 Generate an Open Graph image for my blog post about React hooks
@@ -20,7 +20,7 @@ The AI will read the templates and generate the appropriate command.
 
 ## The AGENTS.md File
 
-When you run `loopwind init`, a `_loopwind/AGENTS.md` file is created with:
+When you run `loopwind init`, a `.loopwind/AGENTS.md` file is created with:
 - Essential commands
 - Template helpers reference
 - Common workflows
@@ -43,7 +43,7 @@ Create a social media card using the og-image template:
 loopwind render og-image '{"title":"10 React Tips","description":"Learn advanced patterns"}'
 ```
 
-**Output:** `_loopwind/outputs/og-image.png`
+**Output:** `og-image.png`
 
 ### Changelog Image
 
@@ -67,7 +67,7 @@ loopwind render changelog-card '{
 }'
 ```
 
-**Output:** `_loopwind/outputs/changelog-card.png`
+**Output:** `changelog-card.png`
 
 ## Next Steps
 

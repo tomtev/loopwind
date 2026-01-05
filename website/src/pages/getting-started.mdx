@@ -6,7 +6,7 @@ description: Learn how to install and use loopwind to generate images and videos
 
 ## Quick Start
 
-Loopwind is a CLI tool and SDK kit for generating images and videos with React and Tailwind CSS. It's designed to be used with AI Agents and Cursor.
+Loopwind is a CLI tool for generating images and videos with React and Tailwind CSS. It's designed to be used with AI Agents and Cursor.
 
 ### Installation
 
@@ -28,7 +28,7 @@ Navigate to any project folder and run:
 loopwind init
 ```
 
-This creates a `_loopwind/` folder with `loopwind.json` config, templates, and outputs.
+This creates a `.loopwind/` folder with `loopwind.json` config.
 
 ### Install a Template
 
@@ -39,7 +39,7 @@ loopwind add image-template
 loopwind add video-template
 ```
 
-Templates are installed to: `_loopwind/templates/<template>/` (customizable in `_loopwind/loopwind.json`)
+Templates are installed to: `.loopwind/<template>/`
 
 **Benefits:**
 - Templates are local to your project
@@ -67,7 +67,7 @@ Install a template from various sources:
 loopwind add image-template
 loopwind add video-template
 ```
-These will be downloaded to `_loopwind/templates/<template>/`
+These will be downloaded to `.loopwind/<template>/`
 
 ### `loopwind list`
 
@@ -99,7 +99,7 @@ loopwind render banner-hero '{"title":"Hello"}' --format jpeg
 ```
 
 Options:
-- `--out, -o` - Output filename (default: `_loopwind/outputs/<template>.<ext>`)
+- `--out, -o` - Output filename (default: `<template>.<ext>` in current directory)
 - `--format` - Output format: `png`, `jpeg`, `svg` (images only)
 - `--quality` - JPEG quality 1-100 (default: 92)
 
@@ -125,7 +125,7 @@ Initialize loopwind in a project:
 loopwind init
 ```
 
-Creates `_loopwind/loopwind.json` configuration file.
+Creates `.loopwind/loopwind.json` configuration file.
 
 ## Animation Classes (Video Only)
 
@@ -153,6 +153,5 @@ See [Animation](/animation) for the complete reference.
 - [Helpers (QR, Template Composition)](/helpers)
 - [Styling with Tailwind & shadcn/ui](/styling)
 - [Custom Fonts](/fonts)
-- [SDK Usage](/sdk)
 - [AI Agent Integration](/agents)
 
