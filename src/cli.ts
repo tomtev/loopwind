@@ -8,6 +8,7 @@ import { validateCommand } from './commands/validate.js';
 import { initCommand } from './commands/init.js';
 import { defaultCommand } from './commands/default.js';
 import { previewCommand } from './commands/preview.js';
+import { agentCommand } from './commands/agent.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -76,6 +77,12 @@ program
   .command('init')
   .description('Initialize a loopwind.json config file')
   .action(initCommand);
+
+// design agent
+program
+  .command('agent')
+  .description('Install loopwind sub-agent for Claude Code')
+  .action(agentCommand);
 
 // design preview <template> [props]
 program.addCommand(previewCommand);

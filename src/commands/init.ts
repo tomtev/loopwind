@@ -3,6 +3,7 @@ import ora from 'ora';
 import { configExists, createSampleConfig, createConfigFromDetected, createAgentsDoc, loadConfig } from '../lib/config.js';
 import { detectAllConfigs } from '../lib/tailwind-detector.js';
 import { ensureLoopwindDir } from '../lib/utils.js';
+import { detectAndOfferAgent, installAgentSilently } from './agent.js';
 
 export async function initCommand(): Promise<void> {
   console.log(chalk.blue('\nInitializing loopwind config...\n'));
@@ -79,7 +80,18 @@ export async function initCommand(): Promise<void> {
     const rootDir = config.paths?.root || '.loopwind';
     spinner.succeed(chalk.green(`Created ${rootDir}/AGENTS.md`));
 
-    console.log(chalk.dim(`\n  • Agent documentation available at ${rootDir}/AGENTS.md\n`));
+    console.log(chalk.dim(`\n  • Agent documentation available at ${rootDir}/AGENTS.md`));
+
+    // Check for Claude Code and offer to install sub-agent
+    const shouldOfferAgent = await detectAndOfferAgent();
+    if (shouldOfferAgent) {
+      spinner.start('Installing Claude Code sub-agent...');
+      await installAgentSilently();
+      spinner.succeed(chalk.green('Installed .claude/agents/loopwind.md'));
+      console.log(chalk.dim('  • Claude Code will now have loopwind expertise'));
+    }
+
+    console.log();
 
   } catch (error) {
     spinner.fail(chalk.red('Failed to create config'));
