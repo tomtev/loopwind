@@ -6,10 +6,15 @@ export const meta = {
   props: {
     title: 'string',
     description: 'string',
+    cover: 'string?',
   },
 };
 
-export default function OGVideo({ tw, image, title, description }) {
+export default function OGVideo({ tw, image, title, description, cover }) {
+  const coverSrc = cover
+    ? image('cover')
+    : 'http://localhost:4321/og-cover.png';
+
   return (
     <div style={tw('flex w-full h-full bg-background')}>
       {/* Left side - Content */}
@@ -38,7 +43,7 @@ export default function OGVideo({ tw, image, title, description }) {
             </div>
             <span style={tw('text-sm font-medium text-primary')}>Version 1.0 is out</span>
           </div>
-          <h1 style={tw('text-5xl font-bold text-foreground leading-tight mb-4 ease-out enter-fade-in/300/800 enter-slide-left/300/600')}>
+          <h1 style={tw('text-5xl font-bold text-foreground leading-tight mb-4 text-balance ease-out enter-fade-in/300/800 enter-slide-left/300/600')}>
             {title}
           </h1>
           <p style={tw('text-xl text-muted-foreground leading-relaxed ease-out enter-fade-in/600/800 enter-slide-left/600/600')}>
@@ -53,7 +58,7 @@ export default function OGVideo({ tw, image, title, description }) {
       {/* Right side - Cover image */}
       <div style={tw('flex w-[45%] ease-out enter-fade-in/200/1000')}>
         <img
-          src={image('cover.png')}
+          src={coverSrc}
           style={tw('w-full h-full object-cover')}
         />
       </div>

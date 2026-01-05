@@ -1,130 +1,40 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Image Rendering - loopwind
-description: Generate images from React components with Satori
+title: Embedding Images - loopwind
+description: Using the image() helper to embed images in templates
 ---
 
-# Image Rendering
+# Embedding Images
 
-Generate beautiful images from React components using loopwind's powerful image rendering engine powered by Satori.
+Use the `image()` helper to embed images in your templates. It supports loading from props, template directories, and URLs.
 
-## Quick Start
-
-```bash
-# Render an image template with inline props
-loopwind render banner-hero '{"title":"Hello World","subtitle":"Welcome"}'
-
-# Custom output name
-loopwind render banner-hero '{"title":"Hello"}' --out custom-name.png
-
-# Different format
-loopwind render banner-hero '{"title":"Hello"}' --format jpeg --quality 95
-
-# Or use a props file
-loopwind render banner-hero props.json
-```
-
-## Image Template Structure
-
-### Basic Template
-
-```tsx
-// banner-hero.tsx
-export const meta = {
-  name: "banner-hero",
-  type: "image",
-  description: "Hero banner with gradient background",
-  size: { width: 1600, height: 900 },
-  props: { title: "string", subtitle: "string" }
-};
-
-export default function BannerHero({ title, subtitle, tw }) {
-  return (
-    <div style={tw('flex flex-col justify-center items-center w-full h-full bg-gradient-to-br from-purple-600 to-blue-500 p-12')}>
-      <h1 style={tw('text-7xl font-bold text-white mb-4')}>
-        {title}
-      </h1>
-      <p style={tw('text-2xl text-white/80')}>
-        {subtitle}
-      </p>
-    </div>
-  );
-}
-```
-
-### Props File
-
-```json
-{
-  "title": "Welcome to loopwind",
-  "subtitle": "Generate beautiful images from React"
-}
-```
-
-## Output Formats
-
-### PNG (Default)
-
-```bash
-loopwind render my-template '{"title":"Hello"}'
-# Output: my-template.png (in current directory)
-```
-
-**Best for:**
-- Designs with transparency
-- High-quality graphics
-- Sharp text and logos
-- Web graphics
-
-### JPEG
-
-```bash
-loopwind render my-template '{"title":"Hello"}' --format jpeg --quality 92
-```
-
-**Options:**
-- `--quality` - 1-100 (default: 92)
-
-**Best for:**
-- Photographs
-- Gradients
-- Smaller file sizes
-- Social media images
-
-### SVG
-
-```bash
-loopwind render my-template '{"title":"Hello"}' --format svg
-```
-
-**Best for:**
-- Vector graphics
-- Scalable designs
-- Print-ready artwork
-- Logos and icons
-
-## Embedding Images
-
-Use the `image()` helper to embed images in your templates. It supports two modes:
-
-1. **Prop-based** - Load from a prop value: `image('logo')`
-2. **Direct file** - Load from template directory: `image('icon.svg')`
-
-### Prop-based Images
+## Prop-based Images
 
 Pass the prop name to load an image path from props:
 
 ```tsx
+export const meta = {
+  name: "product-card",
+  type: "image",
+  size: { width: 1200, height: 630 },
+  props: {
+    title: "string",
+    background: "string?"
+  }
+};
+
 export default function ProductCard({ tw, image, title, background }) {
+  // Use fallback if no background prop provided
+  const bgSrc = background
+    ? image('background')
+    : 'https://images.unsplash.com/photo-1557682250-33bd709cbe85?w=1200';
+
   return (
     <div style={tw('relative w-full h-full')}>
-      {/* Load image from 'background' prop */}
       <img
-        src={image('background')}
+        src={bgSrc}
         style={tw('absolute inset-0 w-full h-full object-cover')}
       />
-
-      {/* Content overlay */}
       <div style={tw('relative z-10 p-12')}>
         <h1 style={tw('text-6xl font-bold text-white')}>{title}</h1>
       </div>
@@ -133,15 +43,9 @@ export default function ProductCard({ tw, image, title, background }) {
 }
 ```
 
-**Props:**
-```json
-{
-  "title": "New Product",
-  "background": "./images/background.jpg"
-}
-```
+The `image('background')` helper loads from the `background` prop value (file path or URL).
 
-### Direct File Images
+## Direct File Images
 
 Load images directly from your template directory by including the file extension:
 
@@ -160,13 +64,10 @@ export default function ChangelogItem({ tw, image, text }) {
 }
 ```
 
-This loads `check.svg` from the same directory as your template file. You can also use subdirectories:
+You can also use subdirectories:
 
 ```tsx
-// Load from assets subdirectory
 <img src={image('assets/icons/star.svg')} />
-
-// Load from shared folder
 <img src={image('shared/logo.png')} />
 ```
 
@@ -180,7 +81,7 @@ This loads `check.svg` from the same directory as your template file. You can al
         └── star.svg    ← image('assets/icons/star.svg')
 ```
 
-### URLs
+## URLs
 
 The `image()` helper also supports loading images from URLs:
 
@@ -190,200 +91,43 @@ The `image()` helper also supports loading images from URLs:
 }
 ```
 
-### Supported Image Formats
+## Supported Formats
 
-- ✅ **JPEG** (`.jpg`, `.jpeg`)
-- ✅ **PNG** (`.png`)
-- ✅ **GIF** (`.gif`)
-- ✅ **WebP** (`.webp`)
-- ✅ **SVG** (`.svg`)
+- **JPEG** (`.jpg`, `.jpeg`)
+- **PNG** (`.png`)
+- **GIF** (`.gif`)
+- **WebP** (`.webp`)
+- **SVG** (`.svg`)
 
-### Image Positioning
+## Image Positioning
+
+Use Tailwind's object-fit utilities:
 
 ```tsx
 export default function ImageGrid({ tw, image, img1, img2, img3 }) {
   return (
-    <div style={tw('grid grid-cols-3 gap-4 w-full h-full p-8 bg-gray-100')}>
-      {/* Cover - fills entire area */}
-      <img 
-        src={image(img1)} 
+    <div style={tw('flex gap-4 w-full h-full p-8 bg-gray-100')}>
+      {/* Cover - fills entire area, may crop */}
+      <img
+        src={image('img1')}
         style={tw('w-full h-full object-cover rounded-lg')}
       />
-      
-      {/* Contain - fits within area */}
-      <img 
-        src={image(img2)} 
+
+      {/* Contain - fits within area, may letterbox */}
+      <img
+        src={image('img2')}
         style={tw('w-full h-full object-contain')}
       />
-      
+
       {/* Fill - stretches to fill */}
-      <img 
-        src={image(img3)} 
+      <img
+        src={image('img3')}
         style={tw('w-full h-full object-fill')}
       />
     </div>
   );
 }
 ```
-
-## Common Image Templates
-
-### Open Graph / Social Cards
-
-```tsx
-// og-image.tsx
-export default function OGImage({ tw, title, description, image, logo }) {
-  return (
-    <div style={tw('flex w-full h-full bg-white')}>
-      {/* Left side - Content */}
-      <div style={tw('flex-1 flex flex-col justify-between p-12')}>
-        <img src={image(logo)} style={tw('h-12 w-auto')} />
-        
-        <div>
-          <h1 style={tw('text-5xl font-bold text-gray-900 mb-4')}>
-            {title}
-          </h1>
-          <p style={tw('text-xl text-gray-600')}>
-            {description}
-          </p>
-        </div>
-        
-        <p style={tw('text-gray-400')}>yoursite.com</p>
-      </div>
-      
-      {/* Right side - Image */}
-      <div style={tw('flex-1')}>
-        <img 
-          src={image(featuredImage)} 
-          style={tw('w-full h-full object-cover')}
-        />
-      </div>
-    </div>
-  );
-}
-```
-
-**Size:** 1200x630 (standard OG image size)
-
-### Product Cards
-
-```tsx
-export default function ProductCard({ tw, image, product, price, badge }) {
-  return (
-    <div style={tw('flex flex-col w-full h-full bg-white rounded-2xl overflow-hidden')}>
-      {/* Product image */}
-      <div style={tw('relative h-2/3')}>
-        <img 
-          src={image(product)} 
-          style={tw('w-full h-full object-cover')}
-        />
-        {badge && (
-          <div style={tw('absolute top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-full text-sm font-bold')}>
-            {badge}
-          </div>
-        )}
-      </div>
-      
-      {/* Product info */}
-      <div style={tw('flex-1 p-6 flex flex-col justify-between')}>
-        <h2 style={tw('text-2xl font-bold text-gray-900')}>
-          {title}
-        </h2>
-        <div style={tw('flex justify-between items-center')}>
-          <span style={tw('text-3xl font-bold text-gray-900')}>
-            ${price}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-```
-
-### Quote Cards
-
-```tsx
-export default function QuoteCard({ tw, image, quote, author, avatar }) {
-  return (
-    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-indigo-500 to-purple-600 p-16')}>
-      {avatar && (
-        <img 
-          src={image(avatar)} 
-          style={tw('w-24 h-24 rounded-full border-4 border-white mb-8')}
-        />
-      )}
-      
-      <blockquote style={tw('text-3xl text-white text-center font-light mb-8 max-w-3xl')}>
-        "{quote}"
-      </blockquote>
-      
-      <p style={tw('text-xl text-white/80')}>
-        — {author}
-      </p>
-    </div>
-  );
-}
-```
-
-## Performance Tips
-
-### 1. Optimize Image Sizes
-
-Use appropriately sized images before embedding:
-
-```bash
-# Resize large images before using them
-convert large-image.jpg -resize 1600x900 optimized.jpg
-```
-
-### 2. Use Web-Optimized Formats
-
-- **WebP** for modern browsers (smaller file sizes)
-- **JPEG** for photos with controlled quality
-- **PNG** only when transparency is needed
-
-### 3. Batch Rendering
-
-Render multiple images at once:
-
-```bash
-# Using a script with inline props
-loopwind render my-template '{"title":"Image 1"}'
-loopwind render my-template '{"title":"Image 2"}'
-loopwind render my-template '{"title":"Image 3"}'
-
-# Or loop through props files
-for props in props/*.json; do
-  loopwind render my-template "$props"
-done
-```
-
-### 4. Cache Templates
-
-Templates are cached after first load for faster subsequent renders.
-
-## Common Sizes
-
-### Social Media
-
-- **Twitter/X Card**: 1200x675
-- **Facebook Post**: 1200x630
-- **Instagram Post**: 1080x1080
-- **LinkedIn Post**: 1200x627
-- **Pinterest Pin**: 1000x1500
-
-### Web Graphics
-
-- **Hero Banner**: 1920x1080
-- **Blog Header**: 1600x900
-- **Thumbnail**: 640x360
-- **Avatar**: 400x400
-
-### Print
-
-- **Flyer (A4)**: 2480x3508 (300 DPI)
-- **Business Card**: 1050x600 (300 DPI)
-- **Poster (A3)**: 3508x4961 (300 DPI)
 
 ## Troubleshooting
 
@@ -393,19 +137,24 @@ Check file paths are relative to the props file:
 
 ```json
 {
-  "background": "./images/bg.jpg"  // ✅ Relative path
-  "background": "/images/bg.jpg"   // ❌ Absolute path won't work
+  "background": "./images/bg.jpg"
 }
 ```
 
-### Blurry Text
+Absolute paths won't work.
 
-Ensure you're using appropriate dimensions. Satori renders at exact pixel dimensions.
+### Optimize Image Sizes
+
+Use appropriately sized images before embedding:
+
+```bash
+convert large-image.jpg -resize 1600x900 optimized.jpg
+```
+
+---
 
 ## Next Steps
 
-- [Learn about Video Rendering](/video)
-- [QR Codes and Template Composition](/helpers)
-- [Styling with Tailwind & shadcn/ui](/styling)
-- [Using Custom Fonts](/fonts)
-
+- [Templates](/templates) - Creating image and video templates
+- [Animation](/animation) - Animation classes for videos
+- [Styling](/styling) - Tailwind & shadcn/ui integration

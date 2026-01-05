@@ -120,6 +120,10 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'text-right': { textAlign: 'right' },
   'text-justify': { textAlign: 'justify' },
 
+  // Text Wrap (Satori supports: wrap, balance)
+  'text-wrap': { textWrap: 'wrap' },
+  'text-balance': { textWrap: 'balance' },
+
   // Text Transform
   'uppercase': { textTransform: 'uppercase' },
   'lowercase': { textTransform: 'lowercase' },
@@ -1275,14 +1279,17 @@ function parseAnimationClass(
     return getExitAnimationStyles(type, easedProgress);
   }
 
-  // Match loop animations: loop-{type} or loop-{type}/{loopDuration}
-  const loopMatch = className.match(/^loop-([\w-]+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
+  // Match loop animations: loop-{type}, loop-{type}/{loopDuration}, or loop-{type}/{loopDuration}/{delay}
+  const loopMatch = className.match(/^loop-([\w-]+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+))?)?$/);
   if (loopMatch) {
-    const [, type, loopDurationStr] = loopMatch;
+    const [, type, loopDurationStr, delayStr] = loopMatch;
     const loopDurationMs = loopDurationStr ? parseTimeValue(loopDurationStr) : 1000;
+    const delayMs = delayStr ? parseTimeValue(delayStr) : 0;
 
-    // Calculate position within loop (0-1)
-    const loopProgress = (currentMs % loopDurationMs) / loopDurationMs;
+    // Calculate position within loop (0-1), offset by delay
+    // The delay shifts the phase of the loop, creating stagger effects
+    const offsetMs = currentMs - delayMs;
+    const loopProgress = ((offsetMs % loopDurationMs) + loopDurationMs) % loopDurationMs / loopDurationMs;
 
     return getLoopAnimationStyles(type, loopProgress);
   }

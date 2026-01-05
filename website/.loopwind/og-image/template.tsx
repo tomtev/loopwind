@@ -5,10 +5,15 @@ export const meta = {
   props: {
     title: 'string',
     description: 'string',
+    cover: 'string?',
   },
 };
 
-export default function OGImage({ tw, image, title, description }) {
+export default function OGImage({ tw, image, title, description, cover }) {
+  const coverSrc = cover
+    ? image('cover')
+    : 'http://localhost:4321/og-cover.png';
+
   return (
     <div style={tw('flex w-full h-full bg-background')}>
       {/* Left side - Content */}
@@ -44,7 +49,7 @@ export default function OGImage({ tw, image, title, description }) {
       {/* Right side - Cover image */}
       <div style={tw('flex w-[45%]')}>
         <img
-          src={image('cover.png')}
+          src={coverSrc}
           style={tw('w-full h-full object-cover')}
         />
       </div>

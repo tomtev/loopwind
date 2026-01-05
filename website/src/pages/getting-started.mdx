@@ -35,13 +35,7 @@ This creates:
 
 ### Use with AI Agents
 
-If you're using Claude Code, install the loopwind sub-agent:
-
-```bash
-loopwind init-agent
-```
-
-This gives Claude expertise in loopwind. Now you can ask:
+If you're using Claude Code, running `loopwind init` will detect your `.claude` directory and offer to install the loopwind sub-agent. This gives Claude expertise in loopwind. Now you can ask:
 
 ```
 Create a social media video with animated title "Welcome to my channel"
@@ -144,21 +138,7 @@ Initialize loopwind in a project:
 loopwind init
 ```
 
-Creates `.loopwind/loopwind.json` configuration file. If Claude Code is detected (`.claude/` folder exists), it also installs the loopwind sub-agent.
-
-### `loopwind init-agent`
-
-Install the Claude Code sub-agent:
-
-```bash
-loopwind init-agent
-```
-
-This creates `.claude/agents/loopwind.md` which gives Claude Code expertise in:
-- Creating image and video templates
-- Rendering with loopwind CLI
-- Animation classes for videos
-- Template helpers (tw, qr, image, etc.)
+Creates `.loopwind/loopwind.json` configuration file. If Claude Code is detected (`.claude/` folder exists), it will ask if you want to install the loopwind sub-agent at `.claude/agents/loopwind.md`.
 
 ## Animation Classes (Video Only)
 
@@ -179,9 +159,8 @@ See [Animation](/animation) for the complete reference.
 
 ## Next Steps
 
-- [Learn about Templates](/templates)
-- [Image Rendering](/images)
-- [Video Rendering](/video)
+- [Templates](/templates)
+- [Embedding Images](/images)
 - [Animation](/animation)
 - [Helpers (QR, Template Composition)](/helpers)
 - [Styling with Tailwind & shadcn/ui](/styling)

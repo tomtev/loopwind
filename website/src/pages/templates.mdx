@@ -1,88 +1,266 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Installing Templates - loopwind
-description: Learn how to install templates from different sources
+title: Templates - loopwind
+description: Create and install image and video templates
 ---
 
-# Installing Templates
+# Templates
 
-## Overview
-loopwind supports installing templates from multiple sources:
+Templates are React components that define your images and videos. They use Tailwind CSS for styling and export metadata that loopwind uses for rendering.
 
-1. **Official templates**
-2. **Direct URLs**
+## Installing Templates
 
-## 1. Default templates
+### Official Templates
 
 ```bash
 loopwind add image-template
 loopwind add video-template
 ```
 
-## 2. Direct URLs
-Install a template from any publicly accessible URL:
+Templates are installed to `.loopwind/<template-name>/`.
+
+### Direct URLs
 
 ```bash
 loopwind add https://example.com/templates/my-template.json
-loopwind add https://cdn.example.com/templates/awesome-banner.json
 ```
 
-**Requirements:**
-- URL must return JSON in the registry template format
-- Must be publicly accessible (no authentication)
-
-**Example template JSON:**
-
-```json
-{
-  "name": "my-template",
-  "version": "1.0.0",
-  "description": "My custom template",
-  "files": [
-    {
-      "path": "template.tsx",
-      "content": "export const meta = {...};\n\nexport default function..."
-    }
-  ]
-}
-```
-
-## 3. Local Filesystem
-
-Install templates from your local filesystem:
+### Local Filesystem
 
 ```bash
-# Relative path
 loopwind add ./my-templates/banner-hero
-loopwind add ../shared-templates/product-card
-
-# Absolute path
 loopwind add /Users/you/templates/social-card
 ```
 
-**Use cases:**
-- Development and testing
-- Private templates
-- Shared team templates (monorepo)
-- Before publishing to registry
+---
 
-## Template Installation Directory
+## Image Templates
 
-Templates are installed to `.loopwind/<template-name>/`.
+### Basic Structure
 
-## Benefits of Local Installation
+```tsx
+// .loopwind/banner-hero/template.tsx
+export const meta = {
+  name: "banner-hero",
+  type: "image",
+  description: "Hero banner with gradient background",
+  size: { width: 1600, height: 900 },
+  props: { title: "string", subtitle: "string" }
+};
 
-- **Version Control**: Templates are part of your project
-- **Offline**: Works without internet once installed
-- **Team Sharing**: Everyone on the team has the same templates
-- **Customization**: Fork and modify templates per project
-- **Consistency**: Different projects can use different template versions
+export default function BannerHero({ title, subtitle, tw }) {
+  return (
+    <div style={tw('flex flex-col justify-center items-center w-full h-full bg-gradient-to-br from-purple-600 to-blue-500 p-12')}>
+      <h1 style={tw('text-7xl font-bold text-white mb-4')}>
+        {title}
+      </h1>
+      <p style={tw('text-2xl text-white/80')}>
+        {subtitle}
+      </p>
+    </div>
+  );
+}
+```
+
+### Rendering Images
+
+```bash
+# Render with inline props
+loopwind render banner-hero '{"title":"Hello World","subtitle":"Welcome"}'
+
+# Custom output name
+loopwind render banner-hero '{"title":"Hello"}' --out custom-name.png
+
+# Different format
+loopwind render banner-hero '{"title":"Hello"}' --format jpeg --quality 95
+
+# Use a props file
+loopwind render banner-hero props.json
+```
+
+### Output Formats
+
+| Format | Best For |
+|--------|----------|
+| **PNG** (default) | Transparency, sharp text, logos |
+| **JPEG** | Photographs, gradients, smaller files |
+| **SVG** | Vector graphics, scalable designs |
+
+---
+
+## Video Templates
+
+### Basic Structure
+
+```tsx
+// .loopwind/video-intro/template.tsx
+export const meta = {
+  name: "video-intro",
+  type: "video",
+  description: "Animated intro with bounce-in title",
+  size: { width: 1920, height: 1080 },
+  video: { fps: 30, duration: 3 },
+  props: { title: "string" }
+};
+
+export default function VideoIntro({ tw, title }) {
+  return (
+    <div style={tw('flex items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700')}>
+      <h1 style={tw('text-8xl font-bold text-white ease-out enter-bounce-in-up/0/600')}>
+        {title}
+      </h1>
+    </div>
+  );
+}
+```
+
+### Rendering Videos
+
+```bash
+# Render with inline props
+loopwind render video-intro '{"title":"Welcome!"}' --out intro.mp4
+
+# Faster encoding with FFmpeg
+loopwind render video-intro '{"title":"Welcome!"}' --ffmpeg
+
+# Higher quality (lower CRF = better)
+loopwind render video-intro '{"title":"Welcome!"}' --crf 18
+```
+
+### FPS and Duration
+
+```tsx
+video: { fps: 30, duration: 3 }  // 90 frames total
+```
+
+| FPS | Use Case |
+|-----|----------|
+| **24** | Cinematic look, smaller files |
+| **30** | Standard web video |
+| **60** | Smooth animations |
+
+### Video-Specific Props
+
+Templates receive these additional props:
+
+- **`frame`** - Current frame number (0 to totalFrames - 1)
+- **`progress`** - Animation progress from 0 to 1
+
+```tsx
+export default function MyVideo({ frame, progress }) {
+  // frame: 0, 1, 2, ... 89 (for 3s @ 30fps)
+  // progress: 0.0 at start, 0.5 at middle, 1.0 at end
+}
+```
+
+### Encoding Options
+
+| Encoder | Command | Use Case |
+|---------|---------|----------|
+| **WASM** (default) | `loopwind render ...` | CI/CD, no dependencies |
+| **FFmpeg** | `loopwind render ... --ffmpeg` | Faster, smaller files |
+
+Install FFmpeg: `brew install ffmpeg` (macOS)
+
+---
+
+## Animation Classes
+
+Use Tailwind-style animation classes for videos:
+
+```tsx
+// Enter animations: enter-{type}/{delay}/{duration}
+<h1 style={tw('enter-fade-in/0/500')}>Fade in at start</h1>
+<h1 style={tw('enter-bounce-in-up/300/400')}>Bounce in after 300ms</h1>
+
+// Exit animations: exit-{type}/{start}/{duration}
+<div style={tw('exit-fade-out/2500/500')}>Fade out at 2.5s</div>
+
+// Loop animations: loop-{type}/{duration}
+<div style={tw('loop-float/1000')}>Continuous floating</div>
+<div style={tw('loop-spin/1000')}>Spinning</div>
+
+// Easing
+<h1 style={tw('ease-out enter-slide-left/0/500')}>Smooth slide</h1>
+```
+
+See the full [Animation documentation](/animation) for all classes.
+
+---
+
+## Common Sizes
+
+### Social Media
+- **Twitter/X Card**: 1200x675
+- **Facebook/OG**: 1200x630
+- **Instagram Post**: 1080x1080
+- **LinkedIn Post**: 1200x627
+
+### Web Graphics
+- **Hero Banner**: 1920x1080
+- **Blog Header**: 1600x900
+- **Thumbnail**: 640x360
+
+---
+
+## Example Templates
+
+### Open Graph Image
+
+```tsx
+export const meta = {
+  name: "og-image",
+  type: "image",
+  size: { width: 1200, height: 630 },
+  props: { title: "string", description: "string" }
+};
+
+export default function OGImage({ tw, image, title, description }) {
+  return (
+    <div style={tw('flex w-full h-full bg-white')}>
+      <div style={tw('flex-1 flex flex-col justify-between p-12')}>
+        <img src={image('logo.svg')} style={tw('h-12 w-auto')} />
+        <div>
+          <h1 style={tw('text-5xl font-bold text-gray-900 mb-4')}>{title}</h1>
+          <p style={tw('text-xl text-gray-600')}>{description}</p>
+        </div>
+        <p style={tw('text-gray-400')}>yoursite.com</p>
+      </div>
+    </div>
+  );
+}
+```
+
+### Animated Intro
+
+```tsx
+export const meta = {
+  name: "animated-intro",
+  type: "video",
+  size: { width: 1920, height: 1080 },
+  video: { fps: 60, duration: 3 },
+  props: { title: "string", subtitle: "string" }
+};
+
+export default function AnimatedIntro({ tw, title, subtitle }) {
+  return (
+    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-background')}>
+      <h1 style={tw('text-8xl font-bold text-foreground ease-out enter-bounce-in-up/0/400')}>
+        {title}
+      </h1>
+      <p style={tw('text-2xl text-muted-foreground mt-4 ease-out enter-fade-in-up/300/400')}>
+        {subtitle}
+      </p>
+    </div>
+  );
+}
+```
+
+---
 
 ## Next Steps
 
-- [Learn about Helpers](/helpers)
-- [Styling with Tailwind & shadcn/ui](/styling)
-- [Custom Fonts](/fonts)
-- [Image Rendering](/images)
-- [Video Rendering](/video)
-
+- [Embedding Images](/images) - Using the `image()` helper
+- [Animation](/animation) - Full animation reference
+- [Styling](/styling) - Tailwind & shadcn/ui integration
+- [Fonts](/fonts) - Custom fonts

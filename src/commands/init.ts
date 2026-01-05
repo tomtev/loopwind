@@ -1,9 +1,25 @@
 import chalk from 'chalk';
 import ora from 'ora';
+import readline from 'readline';
 import { configExists, createSampleConfig, createConfigFromDetected, createAgentsDoc, loadConfig } from '../lib/config.js';
 import { detectAllConfigs } from '../lib/tailwind-detector.js';
 import { ensureLoopwindDir } from '../lib/utils.js';
 import { detectAndOfferAgent, installAgentSilently } from './agent.js';
+
+async function askQuestion(question: string): Promise<boolean> {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+
+  return new Promise((resolve) => {
+    rl.question(question, (answer) => {
+      rl.close();
+      const normalized = answer.toLowerCase().trim();
+      resolve(normalized === 'y' || normalized === 'yes' || normalized === '');
+    });
+  });
+}
 
 export async function initCommand(): Promise<void> {
   console.log(chalk.blue('\nInitializing loopwind config...\n'));
@@ -85,10 +101,14 @@ export async function initCommand(): Promise<void> {
     // Check for Claude Code and offer to install sub-agent
     const shouldOfferAgent = await detectAndOfferAgent();
     if (shouldOfferAgent) {
-      spinner.start('Installing Claude Code sub-agent...');
-      await installAgentSilently();
-      spinner.succeed(chalk.green('Installed .claude/agents/loopwind.md'));
-      console.log(chalk.dim('  • Claude Code will now have loopwind expertise'));
+      console.log();
+      const installAgent = await askQuestion(chalk.cyan('Claude Code detected. Install loopwind sub-agent? [Y/n] '));
+      if (installAgent) {
+        spinner.start('Installing Claude Code sub-agent...');
+        await installAgentSilently();
+        spinner.succeed(chalk.green('Installed .claude/agents/loopwind.md'));
+        console.log(chalk.dim('  • Claude Code will now have loopwind expertise'));
+      }
     }
 
     console.log();

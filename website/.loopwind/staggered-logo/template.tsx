@@ -3,12 +3,13 @@ export const meta = {
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 60, duration: 3 },
-  props: {},
+  props: {
+    text: 'string?',
+  },
 };
 
-const letters = 'loopwind'.split('');
-
-export default function StaggeredLogo({ tw }) {
+export default function StaggeredLogo({ tw, text = 'loopwind' }) {
+  const letters = text.split('');
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-background')}>
       {/* Logo icon */}

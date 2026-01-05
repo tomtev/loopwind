@@ -9,11 +9,29 @@ import ExampleTabs from '../components/ExampleTabs.astro';
 ## Example use cases
 
 <ExampleTabs
+  name="looping-logo"
+  title="Looping Logo Animation"
+  mediaSrc="/looping-logo.mp4"
+  mediaType="video"
+  props={{ text: "loopwind" }}
+/>
+
+<ExampleTabs
   name="introducing-loopwind"
   title="Product Introduction"
   mediaSrc="/introducing-loopwind.mp4"
   mediaType="video"
-  props={{}}
+  props={{
+    title: ["Generate Images", "& Videos with Code"],
+    features: [
+      { icon: "{ }", title: "React + Tailwind", subtitle: "Write code, get visuals", color: "#2dd4bf" },
+      { icon: "60", title: "WASM-Powered", subtitle: "Blazing fast rendering", color: "#a78bfa" },
+      { icon: "AI", title: "Agent Ready", subtitle: "Built for automation", color: "#f472b6" },
+      { icon: "0", title: "Zero Config", subtitle: "Works out of the box", color: "#fbbf24" }
+    ],
+    brandName: "loopwind",
+    brandUrl: "loopwind.dev"
+  }}
 />
 
 <ExampleTabs
@@ -58,7 +76,7 @@ import ExampleTabs from '../components/ExampleTabs.astro';
   title="Staggered Logo Animation"
   mediaSrc="/staggered-logo.mp4"
   mediaType="video"
-  props={{}}
+  props={{ text: "loopwind" }}
 />
 
 ---
@@ -73,15 +91,10 @@ Built on shadcn/ui design system with semantic colors (`text-primary`, `bg-card`
 
 - **WASM-powered video**: MP4 encoding that's 12x faster than traditional approaches
 - **No dependencies**: No FFmpeg required by default. Just JavaScript.
-- **Optional FFmpeg**: Use `--ffmpeg` flag for 2x faster encoding when available.
 
 ### Built for AI Agents
 
-Machine-readable metadata and simple CLI make it perfect for automation. Includes a **Claude Code sub-agent** that gives Claude expertise in loopwind:
-
-```bash
-loopwind init-agent  # Install Claude Code sub-agent
-```
+Machine-readable metadata and simple CLI make it perfect for automation. Running `loopwind init` detects Claude Code and offers to install a **sub-agent** that gives Claude expertise in loopwind.
 
 The sub-agent helps Claude create templates, use animation classes, and render images/videos.
 
@@ -96,7 +109,7 @@ Works everywhere: Node.js, Bun, Deno, Python, PHP, Go. If it can run a CLI comma
 - **Template-based workflow** - Install and customize design templates
 - **Animation classes** - `enter-fade-in/0/500`, `loop-spin/1000` - no manual calculations
 - **Built-in helpers** - QR codes, image embedding, video backgrounds, template composition
-- **Claude Code sub-agent** - `loopwind init-agent` installs AI assistant for template creation
+- **Claude Code sub-agent** - Auto-detected during `loopwind init`
 - **Smart validation** - Automatic prop and template validation with helpful errors
 - **Full Tailwind support** - Including opacity modifiers (`bg-primary/50`)
 - **Zero config** - Works out of the box, customize when you need to
@@ -134,19 +147,19 @@ Works everywhere: Node.js, Bun, Deno, Python, PHP, Go. If it can run a CLI comma
 ```bash
 npm install -g loopwind
 loopwind init
-loopwind add video-intro
-loopwind render video-intro '{"version":"v1.0","items":[{"title":"Hello World","subtitle":"My first video"}]}'
+loopwind add video
+loopwind render video '{"title":"Hello World","description":"My first video"}'
 ```
 
-[View Full Documentation](/getting-started) · [Browse Templates](/templates) · [See Examples](/images)
+[View Full Documentation](/getting-started) · [Browse Templates](/templates)
 
 ---
 
 ## Learn More
 
 - [Getting Started Guide](/getting-started) - Installation and first steps
-- [Templates](/templates) - Create and customize templates
-- [Images](/images) - Static image generation
-- [Video](/video) - Animated video rendering
+- [Templates](/templates) - Create image and video templates
+- [Embedding Images](/images) - Using the image() helper
+- [Animation](/animation) - Animation classes for videos
 - [Styling](/styling) - Tailwind & shadcn/ui integration
 - [AI Agents](/agents) - Integration guide for LLMs

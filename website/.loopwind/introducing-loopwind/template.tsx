@@ -3,25 +3,37 @@ export const meta = {
   type: 'video',
   size: { width: 1200, height: 676 },
   video: { fps: 60, duration: 5 },
-  props: {},
+  props: {
+    title: 'string[]?',
+    features: 'array?',
+    brandName: 'string?',
+    brandUrl: 'string?',
+  },
 };
 
-const features = [
+const defaultFeatures = [
   { icon: '{ }', title: 'React + Tailwind', subtitle: 'Write code, get visuals', color: '#2dd4bf' },
   { icon: '60', title: 'WASM-Powered', subtitle: 'Blazing fast rendering', color: '#a78bfa' },
   { icon: 'AI', title: 'Agent Ready', subtitle: 'Built for automation', color: '#f472b6' },
   { icon: '0', title: 'Zero Config', subtitle: 'Works out of the box', color: '#fbbf24' },
 ];
 
-export default function IntroducingLoopwind({ tw }) {
+export default function IntroducingLoopwind({
+  tw,
+  title = ['Generate Images', '& Videos with Code'],
+  features = defaultFeatures,
+  brandName = 'loopwind',
+  brandUrl = 'loopwind.dev',
+}) {
   return (
     <div style={tw('flex w-full h-full bg-background')}>
       {/* Left side - Content */}
       <div style={tw('flex flex-col flex-1 justify-center p-12 pl-20')}>
         {/* Main title */}
         <div style={tw('flex flex-col mb-12 ease-out enter-fade-in/0/800 enter-slide-left/0/600')}>
-          <span style={tw('text-6xl text-foreground font-black leading-tight')}>Generate Images</span>
-          <span style={tw('text-6xl text-foreground font-black leading-tight')}>& Videos with Code</span>
+          {title.map((line, i) => (
+            <span key={i} style={tw('text-6xl text-foreground font-black leading-tight')}>{line}</span>
+          ))}
         </div>
 
         {/* Features - 2x2 using nested flex */}
@@ -76,8 +88,8 @@ export default function IntroducingLoopwind({ tw }) {
               style={tw('ease-out enter-stroke-dash-[250]/600/1500')}
             />
           </svg>
-          <span style={tw('text-4xl font-black text-foreground tracking-tight mt-4 ease-out enter-fade-in/1800/600')}>loopwind</span>
-          <span style={tw('text-lg text-muted-foreground mt-2 ease-out enter-fade-in/2000/600')}>loopwind.dev</span>
+          <span style={tw('text-4xl font-black text-foreground tracking-tight mt-4 ease-out enter-fade-in/1800/600')}>{brandName}</span>
+          <span style={tw('text-lg text-muted-foreground mt-2 ease-out enter-fade-in/2000/600')}>{brandUrl}</span>
         </div>
       </div>
     </div>

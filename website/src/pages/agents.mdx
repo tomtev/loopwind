@@ -10,19 +10,13 @@ loopwind is designed to work with AI coding assistants. It includes a dedicated 
 
 ## Claude Code Sub-Agent
 
-Install the loopwind sub-agent to give Claude Code expertise in creating and rendering templates:
-
-```bash
-loopwind init-agent
-```
+When you run `loopwind init` in a project with Claude Code (`.claude/` folder detected), it will offer to install the loopwind sub-agent.
 
 This creates `.claude/agents/loopwind.md` which teaches Claude Code:
 - How to create image and video templates
 - Animation classes for videos (`enter-fade-in`, `loop-ping`, etc.)
 - Template helpers (`tw`, `qr`, `image`, `template`)
 - Best practices for template structure
-
-The sub-agent is automatically offered when you run `loopwind init` in a project with Claude Code (`.claude/` folder detected).
 
 ### What the Sub-Agent Enables
 
@@ -91,8 +85,7 @@ Create an intro video with:
 
 ## Next Steps
 
-- [Learn about Templates](/templates)
-- [Image Rendering](/images)
-- [Video Rendering](/video)
+- [Templates](/templates)
+- [Embedding Images](/images)
 - [Animation Classes](/animation)
 - [Built-in Helpers](/helpers)

@@ -6,10 +6,8 @@ export async function GET() {
   
   // Order of pages to combine
   const pages = [
-    'index.mdx',
     'templates.mdx',
     'images.mdx',
-    'video.mdx',
     'animation.mdx',
     'helpers.mdx',
     'styling.mdx',

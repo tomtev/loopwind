@@ -55,7 +55,7 @@ body {
 
 /* Code blocks */
 pre {
-  @apply bg-muted border border-border rounded-lg p-6 overflow-x-auto;
+  @apply bg-muted border border-border rounded-lg p-6 overflow-x-auto mb-6;
   position: relative;
 }
 
