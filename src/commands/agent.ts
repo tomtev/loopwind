@@ -19,7 +19,7 @@ async function getAgentMarkdown(): Promise<string> {
   // Add YAML frontmatter for Claude Code sub-agent
   const frontmatter = `---
 name: loopwind
-description: Use this agent when the user wants to generate images or videos using loopwind CLI. Helps create templates, render images/videos, and configure loopwind projects.
+description: MUST BE USED when working with .loopwind/ templates or loopwind CLI. Use PROACTIVELY when user mentions .loopwind/, template rendering, OG images, social cards, or animated videos.
 tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
