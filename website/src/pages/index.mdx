@@ -4,142 +4,65 @@ title: loopwind - CLI Image & Video Generator
 description: The Shadcn for design and marketing. Generate stunning images and videos from React + Tailwind templates. Perfect for developers and AI Agents.
 ---
 
-import CodeVideoDemo from '../components/CodeVideoDemo.astro';
-
-export const videoCode = `// .loopwind/video-intro/template.tsx
-export const meta = {
-  name: 'video-intro',
-  type: 'video',
-  size: { width: 1200, height: 676 },
-  video: { fps: 30, duration: 3 },
-  props: {
-    title: 'string',
-    subtitle: 'string'
-  }
-};
-
-export default function VideoIntro({ tw, title, subtitle }) {
-  return (
-    <div style={tw('flex flex-col items-center justify-center w-full h-full bg-gradient-to-br from-blue-600 to-purple-700 gap-4')}>
-      <div style={tw('relative flex flex-row items-center gap-2 ease-out')}>
-        {/* loop-ping/500: scale up + fade out every 500ms (radar effect) */}
-        <div style={tw('w-3 h-3 bg-white rounded-full loop-ping/500')} />
-        <div style={tw('text-white')}>Label</div>
-      </div>
-      {/* enter-fade-in/0/1200: fade in starting at 0ms, lasting 1200ms */}
-      <h1 style={tw('text-7xl font-bold text-white enter-fade-in/0/1200')}>
-        {title}
-      </h1>
-      {/* enter-fade-in/300/1200: fade in starting at 300ms, lasting 1200ms */}
-      <p style={tw('text-2xl text-white/80 ease-out enter-fade-in/300/1200')}>
-        {subtitle}
-      </p>
-    </div>
-  );
-}
-`;
-
-export const imageCode = `// .loopwind/og-image/template.tsx
-export const meta = {
-  name: 'og-image',
-  type: 'image',
-  size: { width: 1200, height: 630 },
-  props: { 
-    title: 'string',
-    description: 'string'
-  }
-};
-
-export default function OGImage({ tw, title, description }) {
-  return (
-    <div style={tw('flex w-full h-full bg-card p-16')}>
-      <div style={tw('flex flex-col justify-between flex-1')}>
-        <div style={tw('text-sm text-muted-foreground')}>
-          loopwind.dev
-        </div>
-        
-        <div>
-          <h1 style={tw('text-6xl font-bold text-foreground mb-6')}>
-            {title}
-          </h1>
-          <p style={tw('text-2xl text-muted-foreground')}>
-            {description}
-          </p>
-        </div>
-
-        <div style={tw('flex items-center gap-3')}>
-          <span style={tw('text-5xl')}>↫</span>
-          <span style={tw('text-3xl font-semibold bg-linear-to-r from-brand-from to-brand-to bg-clip-text text-transparent')}>
-            loopwind
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-`;
+import ExampleTabs from '../components/ExampleTabs.astro';
 
 ## Generate Images and Videos with Code
 
 Write React components, render them as images or videos. No design tools needed.
 
-<CodeVideoDemo 
-  code={videoCode}
-  videoSrc="/demo-intro.mp4"
-  title="Video Templates"
-/>
-
-**Render it in one command:**
-
-```bash
-loopwind render video-intro '{"title":"Welcome!","subtitle":"Built with loopwind"}'
-```
-
-**Perfect for:** Social media intros, animated logos, product demos, tutorial overlays.
-
 ---
 
-## Image Templates
+## Examples
 
-Generate Open Graph images, Twitter cards, and more:
+<ExampleTabs
+  name="introducing-loopwind"
+  title="Product Introduction"
+  mediaSrc="/introducing-loopwind.mp4"
+  mediaType="video"
+  props={{}}
+/>
 
-```tsx
-{imageCode}
-```
+<ExampleTabs
+  name="changelog-video"
+  title="Changelog Video"
+  mediaSrc="/changelog-video.mp4"
+  mediaType="video"
+  props={{
+    version: "v0.24.0",
+    items: [
+      { title: "Claude Code sub-agent", subtitle: "AI-powered template creation" },
+      { title: "60fps video rendering", subtitle: "Smooth, professional animations" },
+      { title: "Warm teal theme", subtitle: "Beautiful color palette" }
+    ]
+  }}
+/>
 
-**Render it:**
-
-```bash
-loopwind render og-image '{"title":"Hello World","description":"My awesome post"}'
-```
-
-**Output:** `og-image.png` (1200×630px)
+<ExampleTabs
+  name="og-image"
+  title="Open Graph Image"
+  mediaSrc="/demo-og-image.png"
+  mediaType="image"
+  props={{
+    title: "Generate Images & Videos",
+    description: "With React + Tailwind templates. Perfect for marketing automation and dynamic content."
+  }}
+/>
 
 ---
 
 ## Why loopwind?
 
-### 🎨 Beautiful by Default
+### Beautiful by Default
 
 Built on shadcn/ui design system with semantic colors (`text-primary`, `bg-card`) and Tailwind CSS utilities. Your templates look professional out of the box.
 
-### ⚡ Blazing Fast Rendering
+### Blazing Fast Rendering
 
 - **WASM-powered video**: MP4 encoding that's 12x faster than traditional approaches
 - **No dependencies**: No FFmpeg required by default. Just JavaScript.
 - **Optional FFmpeg**: Use `--ffmpeg` flag for 2x faster encoding when available.
 
-### 📦 Template Marketplace (coming soon)
-
-Install templates like UI components. Browse, add, and customize in seconds:
-
-```bash
-loopwind add banner-hero
-loopwind add video-intro
-loopwind add product-card
-```
-
-### 🤖 Built for AI Agents
+### Built for AI Agents
 
 Machine-readable metadata and simple CLI make it perfect for automation. Includes a **Claude Code sub-agent** that gives Claude expertise in loopwind:
 
@@ -149,7 +72,7 @@ loopwind init-agent  # Install Claude Code sub-agent
 
 The sub-agent helps Claude create templates, use animation classes, and render images/videos.
 
-### 🚀 Framework Agnostic
+### Framework Agnostic
 
 Works everywhere: Node.js, Bun, Deno, Python, PHP, Go. If it can run a CLI command, it can use loopwind.
 
@@ -157,15 +80,15 @@ Works everywhere: Node.js, Bun, Deno, Python, PHP, Go. If it can run a CLI comma
 
 ## Key Features
 
-- ✨ **Template-based workflow** - Install and customize design templates
-- 🎬 **Animation classes** - `enter-fade-in/0/500`, `loop-spin/1000` - no manual calculations
-- 📱 **Built-in helpers** - QR codes, image embedding, video backgrounds, template composition
-- 🤖 **Claude Code sub-agent** - `loopwind init-agent` installs AI assistant for template creation
-- ✅ **Smart validation** - Automatic prop and template validation with helpful errors
-- 🎨 **Full Tailwind support** - Including opacity modifiers (`bg-primary/50`)
-- 🔧 **Zero config** - Works out of the box, customize when you need to
-- 📝 **Type-safe** - Full TypeScript support with prop validation
-- 🌐 **Edge-ready** - Runs anywhere JavaScript runs
+- **Template-based workflow** - Install and customize design templates
+- **Animation classes** - `enter-fade-in/0/500`, `loop-spin/1000` - no manual calculations
+- **Built-in helpers** - QR codes, image embedding, video backgrounds, template composition
+- **Claude Code sub-agent** - `loopwind init-agent` installs AI assistant for template creation
+- **Smart validation** - Automatic prop and template validation with helpful errors
+- **Full Tailwind support** - Including opacity modifiers (`bg-primary/50`)
+- **Zero config** - Works out of the box, customize when you need to
+- **Type-safe** - Full TypeScript support with prop validation
+- **Edge-ready** - Runs anywhere JavaScript runs
 
 ---
 
@@ -199,7 +122,7 @@ Works everywhere: Node.js, Bun, Deno, Python, PHP, Go. If it can run a CLI comma
 npm install -g loopwind
 loopwind init
 loopwind add video-intro
-loopwind render video-intro '{"title":"Hello World"}'
+loopwind render video-intro '{"version":"v1.0","items":[{"title":"Hello World","subtitle":"My first video"}]}'
 ```
 
 [View Full Documentation](/getting-started) · [Browse Templates](/templates) · [See Examples](/images)
@@ -214,4 +137,3 @@ loopwind render video-intro '{"title":"Hello World"}'
 - [Video](/video) - Animated video rendering
 - [Styling](/styling) - Tailwind & shadcn/ui integration
 - [AI Agents](/agents) - Integration guide for LLMs
-

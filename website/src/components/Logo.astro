@@ -11,16 +11,24 @@ const sizeClasses = {
   lg: 'text-3xl'
 };
 
-const iconSizeClasses = {
-  sm: 'text-2xl',
-  md: 'text-3xl',
-  lg: 'text-4xl'
+const iconSizes = {
+  sm: 24,
+  md: 32,
+  lg: 40
 };
 ---
 
 <a href="/" class="no-underline">
   <h1 class={`${sizeClasses[size]} flex items-center gap-2 bg-linear-to-r from-brand-from to-brand-to bg-clip-text text-transparent`}>
-    <span class={iconSizeClasses[size]}>➰</span>
+    <svg width={iconSizes[size]} height={iconSizes[size]} viewBox="0 0 100 100" fill="none" class="text-primary">
+      <path
+        d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42"
+        stroke="currentColor"
+        stroke-width="8"
+        stroke-linecap="round"
+        fill="none"
+      />
+    </svg>
     <span>loopwind</span>
   </h1>
 </a>

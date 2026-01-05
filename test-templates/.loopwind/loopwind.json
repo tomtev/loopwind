@@ -1,0 +1,22 @@
+{
+  "$schema": "https://loopwind.dev/schema.json",
+  "tailwind": {
+    "theme": {
+      "colors": {
+        "background": "#1a1714",
+        "foreground": "#faf8f5",
+        "card": "#241f1a",
+        "card-foreground": "#faf8f5",
+        "primary": "#da7756",
+        "primary-foreground": "#1a1714",
+        "secondary": "#2d2722",
+        "secondary-foreground": "#faf8f5",
+        "muted": "#2d2722",
+        "muted-foreground": "#a8a29e",
+        "accent": "#352e28",
+        "accent-foreground": "#faf8f5",
+        "border": "#3d352e"
+      }
+    }
+  }
+}

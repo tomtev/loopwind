@@ -1,41 +1,41 @@
 @import "tailwindcss";
 
 @theme {
-  /* shadcn/ui inspired design tokens */
-  
-  /* Colors */
-  --color-background: #0a0a0a;
-  --color-foreground: #fafafa;
-  
-  --color-card: #141414;
-  --color-card-foreground: #fafafa;
-  
-  --color-popover: #0a0a0a;
-  --color-popover-foreground: #fafafa;
-  
-  --color-primary: #fafafa;
-  --color-primary-foreground: #18181b;
-  
-  --color-secondary: #27272a;
-  --color-secondary-foreground: #fafafa;
-  
-  --color-muted: #27272a;
-  --color-muted-foreground: #a1a1aa;
-  
-  --color-accent: #27272a;
-  --color-accent-foreground: #fafafa;
-  
+  /* Warm teal design tokens */
+
+  /* Colors - warm teal dark theme */
+  --color-background: #141a19;
+  --color-foreground: #f5faf9;
+
+  --color-card: #1a2422;
+  --color-card-foreground: #f5faf9;
+
+  --color-popover: #141a19;
+  --color-popover-foreground: #f5faf9;
+
+  --color-primary: #2dd4bf;
+  --color-primary-foreground: #141a19;
+
+  --color-secondary: #222d2b;
+  --color-secondary-foreground: #f5faf9;
+
+  --color-muted: #222d2b;
+  --color-muted-foreground: #9ea8a6;
+
+  --color-accent: #283532;
+  --color-accent-foreground: #f5faf9;
+
   --color-destructive: #ef4444;
-  --color-destructive-foreground: #fafafa;
-  
-  --color-border: #27272a;
-  --color-input: #27272a;
-  --color-ring: #d4d4d8;
-  
-  /* Brand gradient */
-  --color-brand-from: #6366f1;
-  --color-brand-to: #8b5cf6;
-  
+  --color-destructive-foreground: #f5faf9;
+
+  --color-border: #2e3d3a;
+  --color-input: #222d2b;
+  --color-ring: #2dd4bf;
+
+  /* Brand gradient - warm teal */
+  --color-brand-from: #2dd4bf;
+  --color-brand-to: #5eead4;
+
   /* Radius */
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
@@ -56,6 +56,7 @@ body {
 /* Code blocks */
 pre {
   @apply bg-muted border border-border rounded-lg p-6 overflow-x-auto;
+  position: relative;
 }
 
 code {
@@ -64,6 +65,106 @@ code {
 
 pre code {
   @apply bg-transparent p-0;
+}
+
+/* Copy button for code blocks */
+.code-copy-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  background: var(--color-accent);
+  border: 1px solid var(--color-border);
+  border-radius: 0.375rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s, background 0.2s, color 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+pre:hover .code-copy-btn {
+  opacity: 1;
+}
+
+.code-copy-btn:hover {
+  background: var(--color-border);
+  color: var(--color-foreground);
+}
+
+.code-copy-btn.copied {
+  color: var(--color-primary);
+}
+
+/* Teal syntax highlighting overrides for Shiki */
+.astro-code,
+.shiki,
+pre[class*="astro-code"] {
+  background-color: #1a2422 !important;
+}
+
+/* Token colors - teal palette */
+.astro-code .line {
+  color: #b0d4cf;
+}
+
+/* Comments */
+.astro-code [style*="color:#6a737d"],
+.astro-code [style*="color:#6A737D"],
+.astro-code [style*="color: #6a737d"] {
+  color: #687d7a !important;
+  font-style: italic;
+}
+
+/* Strings */
+.astro-code [style*="color:#9ecbff"],
+.astro-code [style*="color:#9ECBFF"],
+.astro-code [style*="color: #9ecbff"] {
+  color: #5eead4 !important;
+}
+
+/* Keywords, tags */
+.astro-code [style*="color:#f97583"],
+.astro-code [style*="color:#F97583"],
+.astro-code [style*="color: #f97583"] {
+  color: #2dd4bf !important;
+}
+
+/* Functions, methods */
+.astro-code [style*="color:#b392f0"],
+.astro-code [style*="color:#B392F0"],
+.astro-code [style*="color: #b392f0"] {
+  color: #74d4c4 !important;
+}
+
+/* Variables, properties */
+.astro-code [style*="color:#e1e4e8"],
+.astro-code [style*="color:#E1E4E8"],
+.astro-code [style*="color: #e1e4e8"] {
+  color: #b0d4cf !important;
+}
+
+/* Numbers, constants */
+.astro-code [style*="color:#79b8ff"],
+.astro-code [style*="color:#79B8FF"],
+.astro-code [style*="color: #79b8ff"] {
+  color: #7ac4b8 !important;
+}
+
+/* Attributes */
+.astro-code [style*="color:#ffab70"],
+.astro-code [style*="color:#FFAB70"],
+.astro-code [style*="color: #ffab70"] {
+  color: #5eead4 !important;
+}
+
+/* Punctuation, operators */
+.astro-code [style*="color:#e36209"],
+.astro-code [style*="color:#E36209"] {
+  color: #60b0a0 !important;
 }
 
 /* Scrollbar */
