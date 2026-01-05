@@ -125,7 +125,21 @@ Initialize loopwind in a project:
 loopwind init
 ```
 
-Creates `.loopwind/loopwind.json` configuration file.
+Creates `.loopwind/loopwind.json` configuration file. If Claude Code is detected (`.claude/` folder exists), it also installs the loopwind sub-agent.
+
+### `loopwind agent`
+
+Install the Claude Code sub-agent:
+
+```bash
+loopwind agent
+```
+
+This creates `.claude/agents/loopwind.md` which gives Claude Code expertise in:
+- Creating image and video templates
+- Rendering with loopwind CLI
+- Animation classes for videos
+- Template helpers (tw, qr, image, etc.)
 
 ## Animation Classes (Video Only)
 

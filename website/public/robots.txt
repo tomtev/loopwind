@@ -36,5 +36,5 @@ User-agent: Applebot
 Allow: /
 
 # Disallow temporary files
-Disallow: /_loopwind/
+Disallow: /.loopwind/
 Disallow: /node_modules/
