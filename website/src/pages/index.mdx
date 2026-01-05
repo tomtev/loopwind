@@ -141,12 +141,13 @@ loopwind add product-card
 
 ### 🤖 Built for AI Agents
 
-Machine-readable metadata and simple CLI make it perfect for automation:
+Machine-readable metadata and simple CLI make it perfect for automation. Includes a **Claude Code sub-agent** that gives Claude expertise in loopwind:
 
 ```bash
-# Generate social media content programmatically
-loopwind render og-image '{"title":"'$TITLE'","description":"'$DESC'"}'
+loopwind agent  # Install Claude Code sub-agent
 ```
+
+The sub-agent helps Claude create templates, use animation classes, and render images/videos.
 
 ### 🚀 Framework Agnostic
 
@@ -159,6 +160,7 @@ Works everywhere: Node.js, Bun, Deno, Python, PHP, Go. If it can run a CLI comma
 - ✨ **Template-based workflow** - Install and customize design templates
 - 🎬 **Animation classes** - `enter-fade-in/0/500`, `loop-spin/1000` - no manual calculations
 - 📱 **Built-in helpers** - QR codes, image embedding, video backgrounds, template composition
+- 🤖 **Claude Code sub-agent** - `loopwind agent` installs AI assistant for template creation
 - ✅ **Smart validation** - Automatic prop and template validation with helpful errors
 - 🎨 **Full Tailwind support** - Including opacity modifiers (`bg-primary/50`)
 - 🔧 **Zero config** - Works out of the box, customize when you need to
