@@ -78,9 +78,9 @@ program
   .description('Initialize a loopwind.json config file')
   .action(initCommand);
 
-// design agent
+// design init-agent
 program
-  .command('agent')
+  .command('init-agent')
   .description('Install loopwind sub-agent for Claude Code')
   .action(agentCommand);
 
