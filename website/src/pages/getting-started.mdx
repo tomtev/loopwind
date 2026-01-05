@@ -39,22 +39,25 @@ If you're using Claude Code, running `loopwind init` will detect your `.claude` 
 
 ### Use with Claude Code
 
-Once the loopwind sub-agent is installed at `.claude/agents/loopwind.md`, you can invoke it directly using `@loopwind`:
+Once the loopwind sub-agent is installed at `.claude/agents/loopwind.md`, Claude will automatically delegate loopwind tasks to it. You can also invoke it explicitly:
 
 ```
-@loopwind create an OG image for my blog post about TypeScript tips
+Use the loopwind subagent to create an OG image for my blog post about TypeScript tips
 ```
 
-Or ask Claude to use it:
-
 ```
-Use the loopwind agent to create an animated intro video for my YouTube channel
+Have the loopwind subagent create an animated intro video for my YouTube channel
 ```
 
-The sub-agent has deep knowledge of loopwind's template system, animation classes, and best practices. It will:
-- Create optimized templates using Tailwind CSS
-- Use proper animation timing for videos
-- Render the final output automatically
+The sub-agent operates in its own context window and has deep knowledge of:
+- Template structure and metadata
+- Animation classes and timing
+- Tailwind CSS patterns for Satori
+- Best practices for images and videos
+
+It will create optimized templates and render the final output automatically.
+
+Learn more about [Claude Code subagents](https://code.claude.com/docs/en/sub-agents).
 
 ### Install a Template
 
