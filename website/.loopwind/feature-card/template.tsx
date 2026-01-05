@@ -25,7 +25,7 @@ export default function FeatureCard({ tw, feature, description, version }) {
         </div>
 
         {/* Feature name */}
-        <h1 style={tw('text-6xl font-bold text-foreground leading-tight mb-6')}>
+        <h1 style={tw('text-6xl font-bold text-foreground leading-tight mb-6 text-balance')}>
           {feature}
         </h1>
 

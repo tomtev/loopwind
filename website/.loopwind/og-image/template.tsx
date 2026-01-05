@@ -34,7 +34,7 @@ export default function OGImage({ tw, image, title, description, cover }) {
 
         {/* Content */}
         <div style={tw('flex flex-col')}>
-          <h1 style={tw('text-5xl font-bold text-foreground leading-tight mb-4')}>
+          <h1 style={tw('text-5xl font-bold text-foreground leading-tight mb-4 text-balance')}>
             {title}
           </h1>
           <p style={tw('text-xl text-muted-foreground leading-relaxed')}>

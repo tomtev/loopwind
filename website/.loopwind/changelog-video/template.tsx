@@ -32,7 +32,7 @@ export default function ChangelogVideo({ tw, version, items }) {
                 <span style={tw('text-primary-foreground font-black text-xl')}>{i + 1}</span>
               </div>
               <div style={tw('flex flex-col')}>
-                <span style={tw('text-3xl text-foreground font-bold')}>{item.title}</span>
+                <span style={tw('text-3xl text-foreground font-bold text-balance')}>{item.title}</span>
                 <span style={tw('text-lg text-muted-foreground')}>{item.subtitle}</span>
               </div>
             </div>

@@ -21,7 +21,7 @@ export default function SocialCard({ tw, title, subtitle, tag }) {
         </div>
 
         {/* Title */}
-        <h1 style={tw('text-7xl font-bold text-foreground leading-tight mb-6')}>
+        <h1 style={tw('text-7xl font-bold text-foreground leading-tight mb-6 text-balance')}>
           {title}
         </h1>
 

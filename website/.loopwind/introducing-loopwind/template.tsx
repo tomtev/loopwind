@@ -32,7 +32,7 @@ export default function IntroducingLoopwind({
         {/* Main title */}
         <div style={tw('flex flex-col mb-12 ease-out enter-fade-in/0/800 enter-slide-left/0/600')}>
           {title.map((line, i) => (
-            <span key={i} style={tw('text-6xl text-foreground font-black leading-tight')}>{line}</span>
+            <span key={i} style={tw('text-6xl text-foreground font-black leading-tight text-balance')}>{line}</span>
           ))}
         </div>
 
