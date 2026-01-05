@@ -17,7 +17,15 @@ test-local-props.json
 loopwind.json
 tailwind.config.js
 _loopwind/
+.loopwind/
 .claude/
 PUBLISH_NOW.md
 SETUP_COMPLETE.md
 DIRECTORY_STRUCTURE.md
+website/
+test-templates/
+output/
+examples/
+test-cloudflare-worker/
+*.mjs
+*.tgz
