@@ -272,7 +272,7 @@ if (Astro.url.pathname !== '/') {
     <main class={showToc ? "ml-64 mr-64" : "ml-64"}>
       {showHero && <Hero />}
       
-      <div class={showHero ? "p-12 pt-0" : "p-12"}>
+      <div class={showHero ? "px-4 md:px-12 py-6 md:py-12 pt-0 md:pt-0" : "p-4 md:p-12"}>
         {!showHero && (
           <button 
             id="copy-to-llm-btn"
@@ -354,12 +354,11 @@ if (Astro.url.pathname !== '/') {
     .desktop-sidebar {
       display: none;
     }
-    
+
     main {
       margin-left: 0;
       margin-right: 0 !important;
-      padding: 1.5rem;
-      padding-top: 5rem;
+      padding-top: 4rem;
     }
 
     .toc-sidebar {

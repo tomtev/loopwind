@@ -1,6 +1,7 @@
 ---
 import fs from 'fs';
 import path from 'path';
+import { Code } from 'astro:components';
 
 interface Props {
   name: string;
@@ -28,27 +29,28 @@ const uniqueId = `example-${name}-${Math.random().toString(36).slice(2, 9)}`;
 const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
 ---
 
-<div class="example-tabs border border-border rounded-lg overflow-hidden mb-8">
+<div class="example-tabs border border-border rounded-none md:rounded-lg overflow-hidden mb-6 md:mb-8 -mx-4 md:mx-0">
   <!-- Tab headers -->
-  <div class="flex border-b border-border bg-card">
-    <span class="px-4 py-2 text-sm font-medium text-foreground">{title}</span>
+  <div class="flex flex-wrap border-b border-border bg-card">
+    <span class="px-3 md:px-4 py-2 text-sm font-medium text-foreground truncate max-w-[140px] md:max-w-none">{title}</span>
+    <span class="hidden md:flex items-center text-xs font-mono text-muted-foreground/50">{outputFile}</span>
     <div class="flex-1"></div>
     <button
-      class="tab-btn active px-4 py-2 text-sm font-medium text-foreground border-b-2 border-primary transition-colors"
+      class="tab-btn active px-2 md:px-4 py-2 text-xs md:text-sm font-medium text-foreground border-b-2 border-primary transition-colors"
       data-tab="preview"
       data-group={uniqueId}
     >
       Preview
     </button>
     <button
-      class="tab-btn px-4 py-2 text-sm font-medium text-muted-foreground border-b-2 border-transparent hover:text-foreground transition-colors"
+      class="tab-btn px-2 md:px-4 py-2 text-xs md:text-sm font-medium text-muted-foreground border-b-2 border-transparent hover:text-foreground transition-colors"
       data-tab="code"
       data-group={uniqueId}
     >
       Code
     </button>
     <button
-      class="tab-btn px-4 py-2 text-sm font-medium text-muted-foreground border-b-2 border-transparent hover:text-foreground transition-colors"
+      class="tab-btn px-2 md:px-4 py-2 text-xs md:text-sm font-medium text-muted-foreground border-b-2 border-transparent hover:text-foreground transition-colors"
       data-tab="install"
       data-group={uniqueId}
     >
@@ -75,8 +77,8 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
 
   <!-- Code tab -->
   <div class="tab-content hidden" data-content="code" data-group={uniqueId}>
-    <div class="relative">
-      <pre class="!m-0 !rounded-none overflow-x-auto"><code class="language-tsx text-sm">{code}</code></pre>
+    <div class="relative code-block-wrapper">
+      <Code code={code} lang="tsx" theme="github-dark" />
       <button
         class="copy-code-btn absolute top-2 right-2 px-2 py-1 bg-accent hover:bg-accent/80 text-muted-foreground hover:text-foreground rounded text-xs transition-colors"
         data-code={code}
@@ -87,14 +89,14 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
   </div>
 
   <!-- Install tab -->
-  <div class="tab-content hidden p-6" data-content="install" data-group={uniqueId}>
+  <div class="tab-content hidden p-4 md:p-6" data-content="install" data-group={uniqueId}>
     <div class="space-y-4">
       <div>
         <p class="text-sm text-muted-foreground mb-2">Install this template to your project:</p>
-        <div class="flex items-center gap-2 bg-background border border-border rounded-md overflow-hidden">
-          <code class="flex-1 px-4 py-3 text-sm font-mono text-foreground bg-transparent">{installCommand}</code>
+        <div class="flex items-center bg-background border border-border rounded-md overflow-hidden">
+          <code class="flex-1 px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm font-mono text-foreground bg-transparent overflow-x-auto">{installCommand}</code>
           <button
-            class="copy-install-btn shrink-0 px-4 py-3 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+            class="copy-install-btn shrink-0 px-3 md:px-4 py-2 md:py-3 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
             data-cmd={installCommand}
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -109,10 +111,10 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
 
       <div>
         <p class="text-sm text-muted-foreground mb-2">Then render it:</p>
-        <div class="flex items-center gap-2 bg-background border border-border rounded-md overflow-hidden">
-          <code class="flex-1 px-4 py-3 text-sm font-mono text-foreground bg-transparent overflow-x-auto">{renderCommand}</code>
+        <div class="flex items-center bg-background border border-border rounded-md overflow-hidden">
+          <code class="flex-1 px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm font-mono text-foreground bg-transparent overflow-x-auto">{renderCommand}</code>
           <button
-            class="copy-install-btn shrink-0 px-4 py-3 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+            class="copy-install-btn shrink-0 px-3 md:px-4 py-2 md:py-3 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
             data-cmd={renderCommand}
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -141,6 +143,19 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
 
   .tab-btn:not(.active) {
     border-color: transparent;
+  }
+
+  .code-block-wrapper :global(pre) {
+    margin: 0 !important;
+    border-radius: 0 !important;
+    padding: 1rem !important;
+    font-size: 0.875rem !important;
+    max-height: 500px;
+    overflow: auto;
+  }
+
+  .code-block-wrapper :global(code) {
+    font-size: 0.875rem !important;
   }
 </style>
 

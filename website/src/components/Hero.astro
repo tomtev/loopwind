@@ -3,36 +3,35 @@
 ---
 
 <div
-  class="hero relative overflow-hidden bg-linear-to-br from-background to-primary/10 border-b border-border mb-8"
+  class="hero relative overflow-hidden bg-linear-to-br from-background to-primary/10 border-b border-border mb-0 md:mb-8"
 >
-  <div class="px-8 md:px-12 py-12 md:py-16">
+  <div class="px-4 md:px-12 py-8 md:py-16">
     <div class="max-w-3xl mb-4">
       <!-- Badge -->
-
-      The shadcn/ui for design & marketing
     </div>
 
     <!-- Title -->
     <h1
       class="text-2xl md:text-4xl font-bold text-foreground mb-4 leading-tight text-balance"
     >
-      Design, marketing & storytelling automation for developers and AI Agents
+      Design & marketing automation for developers and AI code agents
     </h1>
 
     <!-- Description -->
     <p
-      class="text-base md:text-lg text-muted-foreground mb-6 leading-relaxed text-balance"
+      class="text-base md:text-lg max-w-2xl text-muted-foreground mb-6 leading-relaxed text-balance"
     >
-      Generate images and videos with React, Tailwind and Shadcn/ui utility classes.
-      Perfect for template-based marketing automation, social media, and dynamic
-      content generation. Lives alongside your codebase in a <code class="text-xs bg-muted px-1.5 py-0.5 rounded">.loopwind</code> directory.
+      A CLI-tool for dynamic image and video generation that lives alongside
+      your codebase in a <code class="text-xs bg-muted px-1.5 py-0.5 rounded"
+        >.loopwind</code
+      > directory. Perfect for Cursor and Claude Code agents.
     </p>
 
     <!-- CTA Buttons -->
-    <div class="flex flex-wrap items-center gap-3">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
       <a
         href="/getting-started"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors no-underline"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors no-underline"
       >
         <span>Get Started</span>
         <svg
@@ -50,18 +49,44 @@
       </a>
 
       <!-- Install command -->
-      <div class="flex items-center bg-card border border-border rounded-md overflow-hidden">
-        <code class="px-4 py-2 text-sm font-mono text-muted-foreground select-all bg-transparent">npm install -g loopwind</code>
+      <div
+        class="flex items-center bg-card border border-border rounded-md overflow-hidden"
+      >
+        <code
+          class="flex-1 px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent"
+          >npm install -g loopwind</code
+        >
         <button
           id="copy-install-btn"
           class="px-3 py-2 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
           aria-label="Copy install command"
         >
-          <svg id="copy-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+          <svg
+            id="copy-icon"
+            class="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+            ></path>
           </svg>
-          <svg id="check-icon" class="w-4 h-4 hidden text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+          <svg
+            id="check-icon"
+            class="w-4 h-4 hidden text-primary"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5 13l4 4L19 7"></path>
           </svg>
         </button>
       </div>
@@ -86,22 +111,22 @@
 </style>
 
 <script>
-  const copyBtn = document.getElementById('copy-install-btn');
-  const copyIcon = document.getElementById('copy-icon');
-  const checkIcon = document.getElementById('check-icon');
+  const copyBtn = document.getElementById("copy-install-btn");
+  const copyIcon = document.getElementById("copy-icon");
+  const checkIcon = document.getElementById("check-icon");
 
-  copyBtn?.addEventListener('click', async () => {
+  copyBtn?.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText('npm install -g loopwind');
-      copyIcon?.classList.add('hidden');
-      checkIcon?.classList.remove('hidden');
+      await navigator.clipboard.writeText("npm install -g loopwind");
+      copyIcon?.classList.add("hidden");
+      checkIcon?.classList.remove("hidden");
 
       setTimeout(() => {
-        copyIcon?.classList.remove('hidden');
-        checkIcon?.classList.add('hidden');
+        copyIcon?.classList.remove("hidden");
+        checkIcon?.classList.add("hidden");
       }, 2000);
     } catch (err) {
-      console.error('Failed to copy:', err);
+      console.error("Failed to copy:", err);
     }
   });
 </script>

@@ -7,10 +7,10 @@ export const meta = {
 };
 
 const features = [
-  { icon: '{ }', title: 'React + Tailwind', subtitle: 'Write code, get visuals' },
-  { icon: '60', title: 'WASM-Powered', subtitle: 'Blazing fast rendering' },
-  { icon: 'AI', title: 'Agent Ready', subtitle: 'Built for automation' },
-  { icon: '0', title: 'Zero Config', subtitle: 'Works out of the box' },
+  { icon: '{ }', title: 'React + Tailwind', subtitle: 'Write code, get visuals', color: '#2dd4bf' },
+  { icon: '60', title: 'WASM-Powered', subtitle: 'Blazing fast rendering', color: '#a78bfa' },
+  { icon: 'AI', title: 'Agent Ready', subtitle: 'Built for automation', color: '#f472b6' },
+  { icon: '0', title: 'Zero Config', subtitle: 'Works out of the box', color: '#fbbf24' },
 ];
 
 export default function IntroducingLoopwind({ tw }) {
@@ -33,8 +33,8 @@ export default function IntroducingLoopwind({ tw }) {
                 key={i}
                 style={tw(`flex items-center gap-4 bg-card rounded-2xl p-4 pr-8 ease-out enter-fade-in/${400 + i * 150}/600 enter-slide-up/${400 + i * 150}/500`)}
               >
-                <div style={tw(`flex items-center justify-center w-14 h-14 bg-primary rounded-xl ease-out enter-scale-in/${500 + i * 150}/400`)}>
-                  <span style={tw('text-primary-foreground font-black text-lg')}>{feature.icon}</span>
+                <div style={{ ...tw(`flex items-center justify-center w-14 h-14 rounded-xl ease-out enter-scale-in/${500 + i * 150}/400`), backgroundColor: feature.color }}>
+                  <span style={tw('text-background font-black text-lg')}>{feature.icon}</span>
                 </div>
                 <div style={tw('flex flex-col')}>
                   <span style={tw('text-xl text-foreground font-bold')}>{feature.title}</span>
@@ -50,8 +50,8 @@ export default function IntroducingLoopwind({ tw }) {
                 key={i + 2}
                 style={tw(`flex items-center gap-4 bg-card rounded-2xl p-4 pr-8 ease-out enter-fade-in/${700 + i * 150}/600 enter-slide-up/${700 + i * 150}/500`)}
               >
-                <div style={tw(`flex items-center justify-center w-14 h-14 bg-primary rounded-xl ease-out enter-scale-in/${800 + i * 150}/400`)}>
-                  <span style={tw('text-primary-foreground font-black text-lg')}>{feature.icon}</span>
+                <div style={{ ...tw(`flex items-center justify-center w-14 h-14 rounded-xl ease-out enter-scale-in/${800 + i * 150}/400`), backgroundColor: feature.color }}>
+                  <span style={tw('text-background font-black text-lg')}>{feature.icon}</span>
                 </div>
                 <div style={tw('flex flex-col')}>
                   <span style={tw('text-xl text-foreground font-bold')}>{feature.title}</span>

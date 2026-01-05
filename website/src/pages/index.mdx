@@ -6,13 +6,7 @@ description: The Shadcn for design and marketing. Generate stunning images and v
 
 import ExampleTabs from '../components/ExampleTabs.astro';
 
-## Generate Images and Videos with Code
-
-Write React components, render them as images or videos. No design tools needed.
-
----
-
-## Examples
+## Example use cases
 
 <ExampleTabs
   name="introducing-loopwind"
@@ -48,13 +42,32 @@ Write React components, render them as images or videos. No design tools needed.
   }}
 />
 
+<ExampleTabs
+  name="og-video"
+  title="Animated Open Graph Video"
+  mediaSrc="/og-video.mp4"
+  mediaType="video"
+  props={{
+    title: "Generate Images & Videos",
+    description: "With React + Tailwind templates. Perfect for marketing automation and dynamic content."
+  }}
+/>
+
+<ExampleTabs
+  name="staggered-logo"
+  title="Staggered Logo Animation"
+  mediaSrc="/staggered-logo.mp4"
+  mediaType="video"
+  props={{}}
+/>
+
 ---
 
 ## Why loopwind?
 
 ### Beautiful by Default
 
-Built on shadcn/ui design system with semantic colors (`text-primary`, `bg-card`) and Tailwind CSS utilities. Your templates look professional out of the box.
+Built on shadcn/ui design system with semantic colors (`text-primary`, `bg-card`) and Tailwind CSS utilities. Your templates look professional and on brand out of the box.
 
 ### Blazing Fast Rendering
 
