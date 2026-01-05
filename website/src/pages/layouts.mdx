@@ -54,8 +54,7 @@ Reference the layout using a relative path:
 export const meta = {
   name: 'blog-post',
   type: 'image',
-  size: { width: 800, height: 400 }, // Ignored - layout controls size
-  layout: '../base-layout',          // Relative path to layout
+  layout: '../base-layout', // Layout controls size
   props: {
     title: 'string',
     excerpt: 'string',
@@ -88,22 +87,9 @@ The output uses the layout's size (1200x630) with the child content inside.
 
 ## Key Concepts
 
-### Size Inheritance
+### Size
 
-The **layout's size** controls the final output dimensions. The child template's size is ignored:
-
-```tsx
-// Layout: 1200x630
-export const meta = {
-  size: { width: 1200, height: 630 },  // This is used
-};
-
-// Child: 800x400
-export const meta = {
-  size: { width: 800, height: 400 },   // This is ignored
-  layout: '../base-layout',
-};
-```
+When using a layout, the **layout's size** controls the final output dimensions. The child template doesn't need a `size` property.
 
 ### Path Resolution
 
@@ -217,7 +203,6 @@ Then create page-specific templates:
 export const meta = {
   name: 'og-blog',
   type: 'image',
-  size: { width: 800, height: 400 },
   layout: '../og-layout',
   props: {
     title: 'string',

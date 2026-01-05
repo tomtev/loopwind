@@ -176,8 +176,12 @@ export async function renderToSVG(
   }
 
   // Use layout's size if layout exists, otherwise use template's size
-  const finalWidth = layoutMeta?.size?.width ?? meta.size.width;
-  const finalHeight = layoutMeta?.size?.height ?? meta.size.height;
+  const finalWidth = layoutMeta?.size?.width ?? meta.size?.width;
+  const finalHeight = layoutMeta?.size?.height ?? meta.size?.height;
+
+  if (!finalWidth || !finalHeight) {
+    throw new Error('Invalid width or height specified. Templates using a layout must have the layout define the size.');
+  }
 
   // Get the component
   const Component = template.default;
@@ -575,8 +579,8 @@ export async function renderToPNG(
   const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
   const meta = await loadTemplateMeta(templateName);
 
-  // Get final size (use layout's size if present)
-  let finalWidth = meta.size.width;
+  // Get final size (use layout's size if present, or template's size)
+  let finalWidth = meta.size?.width;
   if (meta.layout) {
     const { templatePath } = await loadTemplate(templateName);
     const layoutMeta = await loadTemplateMeta(meta.layout, templatePath);
@@ -586,7 +590,7 @@ export async function renderToPNG(
   // Get scale for high-resolution rendering
   // For video frames, use 1x scale (faster, compression reduces quality anyway)
   // For images, use 2x scale for sharp text
-  const scale = options.scale ?? meta.size.scale ?? 2;
+  const scale = options.scale ?? meta.size?.scale ?? 2;
 
   // Convert SVG to PNG using Resvg with scale multiplier
   // This renders the SVG at a higher resolution for sharper output
@@ -617,15 +621,15 @@ export async function renderToJPEG(
   const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
   const meta = await loadTemplateMeta(templateName);
 
-  // Get final size (use layout's size if present)
-  let finalWidth = meta.size.width;
+  // Get final size (use layout's size if present, or template's size)
+  let finalWidth = meta.size?.width;
   if (meta.layout) {
     const { templatePath } = await loadTemplate(templateName);
     const layoutMeta = await loadTemplateMeta(meta.layout, templatePath);
     finalWidth = layoutMeta.size.width;
   }
 
-  const scale = options.scale ?? meta.size.scale ?? 1; // Default 1x for JPEG (video use)
+  const scale = options.scale ?? meta.size?.scale ?? 1; // Default 1x for JPEG (video use)
   const quality = options.quality ?? 85; // JPEG quality (85 is good balance)
 
   // Convert SVG to PNG using Resvg first
