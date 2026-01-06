@@ -1,0 +1,49 @@
+{
+  "colors": {
+    "primary": "#18181b",
+    "primary-foreground": "#fafafa",
+    "secondary": "#f4f4f5",
+    "secondary-foreground": "#18181b",
+    "background": "#ffffff",
+    "foreground": "#09090b",
+    "muted": "#f4f4f5",
+    "muted-foreground": "#71717a",
+    "accent": "#f4f4f5",
+    "accent-foreground": "#18181b",
+    "destructive": "#ef4444",
+    "destructive-foreground": "#fafafa",
+    "border": "#e4e4e7",
+    "input": "#e4e4e7",
+    "ring": "#18181b",
+    "card": "#ffffff",
+    "card-foreground": "#09090b",
+    "popover": "#ffffff",
+    "popover-foreground": "#09090b"
+  },
+  "fonts": {
+    "sans": [
+      "Inter",
+      "system-ui",
+      "sans-serif"
+    ],
+    "mono": [
+      "JetBrains Mono",
+      "monospace"
+    ]
+  },
+  "tokens": {
+    "borderRadius": {
+      "sm": "0.25rem",
+      "md": "0.375rem",
+      "lg": "0.5rem",
+      "xl": "0.75rem"
+    }
+  },
+  "defaults": {
+    "width": 1200,
+    "height": 630
+  },
+  "paths": {
+    "root": ".loopwind"
+  }
+}
