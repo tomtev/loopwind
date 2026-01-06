@@ -1,6 +1,6 @@
 {
   "name": "loopwind",
-  "version": "0.25.2",
+  "version": "0.25.3",
   "description": "A CLI tool for AI code agents and developers for generating images and videos.",
   "type": "module",
   "bin": {
@@ -43,7 +43,6 @@
   },
   "dependencies": {
     "@resvg/resvg-wasm": "^2.6.2",
-    "@vitejs/plugin-react": "^5.1.1",
     "boxen": "^7.1.1",
     "chalk": "^5.3.0",
     "chalk-animation": "^2.0.3",
@@ -51,12 +50,10 @@
     "clsx": "^2.1.1",
     "commander": "^12.0.0",
     "esbuild": "^0.27.0",
-    "express": "^5.1.0",
     "gifenc": "^1.0.3",
     "gradient-string": "^3.0.0",
     "h264-mp4-encoder": "^1.0.12",
     "mediabunny": "^1.25.0",
-    "open": "^11.0.0",
     "ora": "^8.0.1",
     "patch-package": "^8.0.1",
     "pngjs": "^7.0.0",
@@ -65,13 +62,10 @@
     "react-dom": "^18.3.1",
     "satori": "^0.18.3",
     "sharp": "^0.34.5",
-    "tailwind-merge": "^3.4.0",
-    "tailwindcss": "^3.4.1",
-    "vite": "^7.2.2"
+    "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
     "@types/chalk-animation": "^1.6.3",
-    "@types/express": "^5.0.5",
     "@types/gradient-string": "^1.1.6",
     "@types/node": "^20.11.0",
     "@types/qrcode": "^1.5.6",

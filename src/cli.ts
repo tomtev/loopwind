@@ -7,7 +7,6 @@ import { renderCommand } from './commands/render.js';
 import { validateCommand } from './commands/validate.js';
 import { initCommand } from './commands/init.js';
 import { defaultCommand } from './commands/default.js';
-import { previewCommand } from './commands/preview.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -76,8 +75,5 @@ program
   .command('init')
   .description('Initialize a loopwind.json config file')
   .action(initCommand);
-
-// design preview <template> [props]
-program.addCommand(previewCommand);
 
 program.parse();
