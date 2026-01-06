@@ -511,35 +511,27 @@ if (Astro.url.pathname !== '/') {
     const copyBtnText = document.getElementById('copy-btn-text');
 
     if (!copyBtn || !copyBtnText) {
-      console.log('Copy to LLM: Button not found on this page');
       return;
     }
 
-    console.log('Copy to LLM: Initialized');
-
     copyBtn.addEventListener('click', async () => {
-      const pathname = window.location.pathname;
-      // Convert pathname to local API URL
-      const cleanPath = pathname.replace(/^\//, '').replace(/\/$/, '');
-      const pathParam = cleanPath === '' ? 'index' : cleanPath;
-      const apiUrl = `/api/raw-markdown/${pathParam}`;
-      
-      console.log('Copy to LLM clicked: pathname=', pathname, 'apiUrl=', apiUrl);
-
       try {
         copyBtnText.textContent = 'Copying...';
-        const response = await fetch(apiUrl);
-        
-        console.log('Response status:', response.status);
-        
-        if (!response.ok) {
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        
-        const markdown = await response.text();
-        console.log('Got markdown, length:', markdown.length);
-        
-        await navigator.clipboard.writeText(markdown);
+
+        // Get the article content and convert to plain text
+        const article = document.querySelector('article');
+        if (!article) throw new Error('No article found');
+
+        // Clone to avoid modifying the DOM
+        const clone = article.cloneNode(true);
+
+        // Remove code copy buttons and other UI elements
+        clone.querySelectorAll('.code-copy-btn, button').forEach(el => el.remove());
+
+        // Get text content with some formatting preserved
+        const text = clone.innerText || clone.textContent || '';
+
+        await navigator.clipboard.writeText(text.trim());
         copyBtnText.textContent = 'Copied!';
         setTimeout(() => {
           copyBtnText.textContent = 'Copy to LLM';
