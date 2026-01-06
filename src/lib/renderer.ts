@@ -514,6 +514,8 @@ export async function renderToSVG(
     graphemeImages: {},
     embedFont: true,
     debug: options.debug || false,
+    // Disable pixel grid rounding for consistent rendering
+    pointScaleFactor: 0,
     // Load Twemoji for emoji support (with caching for video performance)
     loadAdditionalAsset: async (code: string, segment: string) => {
       if (code === 'emoji') {
