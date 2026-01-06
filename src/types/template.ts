@@ -48,6 +48,24 @@ export interface TemplateMeta {
   };
 }
 
+/**
+ * Image transform options for resizing, cropping, and format conversion
+ */
+export interface ImageTransformOptions {
+  /** Target width in pixels */
+  width?: number;
+  /** Target height in pixels */
+  height?: number;
+  /** How to fit the image: cover (crop to fill), contain (fit within), fill (stretch) */
+  fit?: 'cover' | 'contain' | 'fill' | 'inside' | 'outside';
+  /** Output format */
+  format?: 'png' | 'jpeg' | 'webp' | 'avif';
+  /** Quality for lossy formats (1-100) */
+  quality?: number;
+  /** Background color for contain/fill modes */
+  background?: string;
+}
+
 export interface TemplateProps {
   [key: string]: any;
   frame?: number; // Current frame number (for video)
@@ -60,6 +78,7 @@ export interface TemplateProps {
     errorCorrectionLevel?: 'L' | 'M' | 'Q' | 'H';
     color?: { dark?: string; light?: string };
   }) => string; // QR code generator (returns data URI)
+  image?: (pathOrUrl: string, transform?: ImageTransformOptions) => string; // Image loader with optional transforms (returns data URI)
   template?: (name: string, props?: Record<string, any>) => string; // Embed another template (returns data URI)
   path?: {
     followLine: (p0: { x: number; y: number }, p1: { x: number; y: number }, t: number) => { x: number; y: number; angle: number };

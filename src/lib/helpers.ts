@@ -1,6 +1,25 @@
 import QRCode from 'qrcode';
 import fs from 'fs/promises';
 import path from 'path';
+import sharp from 'sharp';
+
+/**
+ * Image transform options for resizing, cropping, and format conversion
+ */
+export interface ImageTransformOptions {
+  /** Target width in pixels */
+  width?: number;
+  /** Target height in pixels */
+  height?: number;
+  /** How to fit the image: cover (crop to fill), contain (fit within), fill (stretch) */
+  fit?: 'cover' | 'contain' | 'fill' | 'inside' | 'outside';
+  /** Output format */
+  format?: 'png' | 'jpeg' | 'webp' | 'avif';
+  /** Quality for lossy formats (1-100) */
+  quality?: number;
+  /** Background color for contain/fill modes (default: transparent for png, white for jpeg) */
+  background?: string;
+}
 
 /**
  * QR Code helper for templates
@@ -38,15 +57,33 @@ export async function qr(
 
 /**
  * Image helper for templates
- * Converts an image file or URL to a data URI
+ * Converts an image file or URL to a data URI with optional transformations
+ *
+ * @param filePathOrUrl - Local file path or HTTP(S) URL
+ * @param transform - Optional transform options for resize, crop, format conversion
+ * @returns Data URI string
+ *
+ * @example
+ * // Basic usage - no transform
+ * image("https://example.com/photo.jpg")
+ *
+ * @example
+ * // Resize and crop to cover 400x300
+ * image("https://example.com/photo.jpg", { width: 400, height: 300, fit: "cover" })
+ *
+ * @example
+ * // Convert to WebP with quality
+ * image("./photo.png", { format: "webp", quality: 80 })
  */
-export async function image(filePathOrUrl: string): Promise<string> {
+export async function image(
+  filePathOrUrl: string,
+  transform?: ImageTransformOptions
+): Promise<string> {
   try {
     // Check if it's a URL
     const isUrl = filePathOrUrl.startsWith('http://') || filePathOrUrl.startsWith('https://');
 
     let buffer: Buffer;
-    let mimeType: string;
 
     if (isUrl) {
       // Fetch the image from URL
@@ -57,19 +94,25 @@ export async function image(filePathOrUrl: string): Promise<string> {
 
       const arrayBuffer = await response.arrayBuffer();
       buffer = Buffer.from(arrayBuffer);
-
-      // Get MIME type from Content-Type header, or guess from URL
-      const contentType = response.headers.get('content-type');
-      if (contentType && contentType.startsWith('image/')) {
-        mimeType = contentType.split(';')[0]; // Remove charset etc.
-      } else {
-        // Fallback: guess from URL extension
-        const ext = path.extname(new URL(filePathOrUrl).pathname).toLowerCase();
-        mimeType = getMimeType(ext);
-      }
     } else {
       // Read local file
       buffer = await fs.readFile(filePathOrUrl);
+    }
+
+    // Apply transformations if specified
+    if (transform && (transform.width || transform.height || transform.format || transform.quality)) {
+      buffer = await transformImage(buffer, transform);
+    }
+
+    // Determine output MIME type
+    let mimeType: string;
+    if (transform?.format) {
+      mimeType = getFormatMimeType(transform.format);
+    } else if (isUrl) {
+      // Guess from URL extension
+      const ext = path.extname(new URL(filePathOrUrl).pathname).toLowerCase();
+      mimeType = getMimeType(ext);
+    } else {
       const ext = path.extname(filePathOrUrl).toLowerCase();
       mimeType = getMimeType(ext);
     }
@@ -80,6 +123,72 @@ export async function image(filePathOrUrl: string): Promise<string> {
     console.error('Image loading failed:', error);
     // Return a placeholder data URI on error (1x1 transparent pixel)
     return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  }
+}
+
+/**
+ * Transform an image buffer using sharp
+ */
+async function transformImage(
+  buffer: Buffer,
+  options: ImageTransformOptions
+): Promise<Buffer> {
+  let pipeline = sharp(buffer);
+
+  // Apply resize if dimensions specified
+  if (options.width || options.height) {
+    const resizeOptions: sharp.ResizeOptions = {
+      width: options.width,
+      height: options.height,
+      fit: options.fit || 'cover',
+      position: 'center',
+    };
+
+    // Set background for contain/fill modes
+    if (options.background) {
+      resizeOptions.background = options.background;
+    } else if (options.fit === 'contain' || options.fit === 'fill') {
+      // Default to white for jpeg, transparent for others
+      resizeOptions.background = options.format === 'jpeg'
+        ? { r: 255, g: 255, b: 255 }
+        : { r: 0, g: 0, b: 0, alpha: 0 };
+    }
+
+    pipeline = pipeline.resize(resizeOptions);
+  }
+
+  // Apply format conversion
+  const quality = options.quality || 85;
+
+  switch (options.format) {
+    case 'jpeg':
+      pipeline = pipeline.jpeg({ quality });
+      break;
+    case 'webp':
+      pipeline = pipeline.webp({ quality });
+      break;
+    case 'avif':
+      pipeline = pipeline.avif({ quality });
+      break;
+    case 'png':
+      pipeline = pipeline.png();
+      break;
+    // If no format specified, keep original
+  }
+
+  return pipeline.toBuffer();
+}
+
+/**
+ * Get MIME type from format option
+ */
+function getFormatMimeType(format: string): string {
+  switch (format) {
+    case 'jpeg': return 'image/jpeg';
+    case 'webp': return 'image/webp';
+    case 'avif': return 'image/avif';
+    case 'png': return 'image/png';
+    default: return 'image/png';
   }
 }
 
