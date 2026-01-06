@@ -1,8 +1,24 @@
-import type { APIRoute } from 'astro';
+import type { APIRoute, GetStaticPaths } from 'astro';
 import fs from 'fs';
 import path from 'path';
 
-export const prerender = false;
+// Pre-generate static JSON for all templates at build time
+export const getStaticPaths: GetStaticPaths = async () => {
+  const templatesDir = path.join(process.cwd(), '.loopwind');
+
+  if (!fs.existsSync(templatesDir)) {
+    return [];
+  }
+
+  const templates = fs.readdirSync(templatesDir).filter(name => {
+    const templatePath = path.join(templatesDir, name, 'template.tsx');
+    return fs.existsSync(templatePath);
+  });
+
+  return templates.map(name => ({
+    params: { name }
+  }));
+};
 
 export const GET: APIRoute = async ({ params }) => {
   const { name } = params;

@@ -2,7 +2,20 @@
 import '../styles/global.css';
 
 interface Props {
-  title: string;
+  frontmatter?: {
+    title?: string;
+    description?: string;
+    image?: string;
+    type?: string;
+    article?: {
+      publishedTime?: string;
+      modifiedTime?: string;
+      author?: string;
+      section?: string;
+      tags?: string[];
+    };
+  };
+  title?: string;
   description?: string;
   image?: string;
   type?: string;
@@ -15,20 +28,18 @@ interface Props {
   };
 }
 
-const { 
-  title, 
-  description = 'CLI-based Image & Video Generator for developers and AI Agents. Generate stunning visuals from React + Tailwind templates.',
-  image,
-  type = 'website',
-  article
-} = Astro.props;
+// Support both direct props and frontmatter (for MDX)
+const frontmatter = Astro.props.frontmatter || {};
+const title = frontmatter.title || Astro.props.title || 'loopwind';
+const description = frontmatter.description || Astro.props.description || 'CLI-based Image & Video Generator for developers and AI Agents. Generate stunning visuals from React + Tailwind templates.';
+const image = frontmatter.image || Astro.props.image;
+const type = frontmatter.type || Astro.props.type || 'website';
+const article = frontmatter.article || Astro.props.article;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-// Generate dynamic OG image URL from the API route
-const slug = Astro.url.pathname === '/' ? 'index' : Astro.url.pathname.replace(/^\/|\/$/g, '');
-const defaultOgImage = `/api/og/${slug}`;
-const socialImage = new URL(image || defaultOgImage, Astro.site);
+// Use static OG image (dynamic OG generation removed for static deployment)
+const socialImage = new URL(image || '/og-image.png', Astro.site);
 
 // Structured Data (JSON-LD) for SEO
 const structuredData = {

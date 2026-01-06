@@ -3,6 +3,8 @@
 
 export const meta = {
   name: "changelog-video",
+  description:
+    "Animated changelog video showing version updates, new features, bug fixes, and improvements with staggered reveal animations",
   type: "video",
   size: { width: 1920, height: 1080 },
   video: { fps: 30, duration: 6 },
@@ -13,90 +15,44 @@ export const meta = {
   },
 };
 
-// Icons for different change types
+// Simple colored dot icons for different change types
 const FeatureIcon = ({ tw }: { tw: any }) => (
   <div
     style={tw(
-      "w-8 h-8 rounded-full bg-green-500 flex items-center justify-center"
+      "w-10 h-10 rounded-full bg-green-500 flex items-center justify-center text-2xl text-white font-bold"
     )}
   >
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="white"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="20 6 9 17 4 12"></polyline>
-    </svg>
+    +
   </div>
 );
 
 const BugFixIcon = ({ tw }: { tw: any }) => (
   <div
     style={tw(
-      "w-8 h-8 rounded-full bg-red-500 flex items-center justify-center"
+      "w-10 h-10 rounded-full bg-red-500 flex items-center justify-center text-2xl text-white font-bold"
     )}
   >
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="white"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="10"></circle>
-      <line x1="12" y1="8" x2="12" y2="12"></line>
-      <line x1="12" y1="16" x2="12.01" y2="16"></line>
-    </svg>
+    !
   </div>
 );
 
 const ImprovementIcon = ({ tw }: { tw: any }) => (
   <div
     style={tw(
-      "w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center"
+      "w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-2xl text-white font-bold"
     )}
   >
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="white"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <polyline points="18 15 12 9 6 15"></polyline>
-    </svg>
+    ^
   </div>
 );
 
 const DefaultIcon = ({ tw }: { tw: any }) => (
   <div
     style={tw(
-      "w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center"
+      "w-10 h-10 rounded-full bg-purple-500 flex items-center justify-center text-2xl text-white font-bold"
     )}
   >
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="white"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="4"></circle>
-    </svg>
+    *
   </div>
 );
 
@@ -164,7 +120,7 @@ export default function ChangelogVideo({
         >
           <div
             style={tw(
-              "bg-primary-foreground/20 px-6 py-2 rounded-full border border-primary-foreground/30"
+              "flex bg-primary-foreground/20 px-6 py-2 rounded-full border border-primary-foreground/30"
             )}
           >
             <span style={tw("text-3xl font-mono text-primary-foreground")}>
@@ -174,13 +130,15 @@ export default function ChangelogVideo({
         </div>
 
         {/* Title */}
-        <h1
+        <div
           style={tw(
-            `text-7xl font-bold text-primary-foreground mt-6 ease-out-cubic enter-fade-in-up/${headerStart + 200}/600`
+            `flex mt-6 ease-out-cubic enter-fade-in-up/${headerStart + 200}/600`
           )}
         >
-          {title}
-        </h1>
+          <span style={tw("text-7xl font-bold text-primary-foreground")}>
+            {title}
+          </span>
+        </div>
       </div>
 
       {/* Changes list */}
@@ -211,7 +169,7 @@ export default function ChangelogVideo({
           `flex items-center justify-center mt-8 ease-out enter-fade-in/${itemBaseStart + changes.length * itemStagger + 300}/600`
         )}
       >
-        <div style={tw("w-24 h-1 bg-primary-foreground/30 rounded-full")} />
+        <div style={tw("flex w-24 h-1 bg-primary-foreground/30 rounded-full")} />
       </div>
     </div>
   );

@@ -4,7 +4,20 @@ import Hero from '../components/Hero.astro';
 import Logo from '../components/Logo.astro';
 
 interface Props {
-  title: string;
+  frontmatter?: {
+    title?: string;
+    description?: string;
+    image?: string;
+    type?: string;
+    article?: {
+      publishedTime?: string;
+      modifiedTime?: string;
+      author?: string;
+      section?: string;
+      tags?: string[];
+    };
+  };
+  title?: string;
   description?: string;
   image?: string;
   type?: string;
@@ -17,20 +30,18 @@ interface Props {
   };
 }
 
-const { 
-  title, 
-  description = 'CLI-based Image & Video Generator for developers and AI Agents. Generate stunning visuals from React + Tailwind templates.',
-  image,
-  type = 'website',
-  article
-} = Astro.props;
+// Support both direct props and frontmatter (for MDX)
+const frontmatter = Astro.props.frontmatter || {};
+const title = frontmatter.title || Astro.props.title || 'loopwind';
+const description = frontmatter.description || Astro.props.description || 'CLI-based Image & Video Generator for developers and AI Agents. Generate stunning visuals from React + Tailwind templates.';
+const image = frontmatter.image || Astro.props.image;
+const type = frontmatter.type || Astro.props.type || 'website';
+const article = frontmatter.article || Astro.props.article;
 
 const currentPath = Astro.url.pathname;
 
-// Generate dynamic OG image URL
-const cleanPath = currentPath.replace(/^\//, '').replace(/\/$/, '') || 'index';
-const dynamicOgImage = `/api/og/${cleanPath}`;
-const finalImage = image || dynamicOgImage;
+// Use static OG image (dynamic OG generation removed for static deployment)
+const finalImage = image || '/og-image.png';
 const showHero = currentPath === '/';
 
 const navigation = [
@@ -137,7 +148,7 @@ if (Astro.url.pathname !== '/') {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonicalURL} />
-    
+
     <!-- Primary Meta Tags -->
     <title>{title}</title>
     <meta name="title" content={title} />
@@ -154,6 +165,10 @@ if (Astro.url.pathname !== '/') {
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={title} />
+    <meta property="og:video" content={new URL('/og-video.mp4', Astro.site)} />
+    <meta property="og:video:type" content="video/mp4" />
+    <meta property="og:video:width" content="1200" />
+    <meta property="og:video:height" content="630" />
     <meta property="og:site_name" content="loopwind" />
     <meta property="og:locale" content="en_US" />
     {article && (
@@ -169,12 +184,15 @@ if (Astro.url.pathname !== '/') {
     )}
     
     <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="player" />
     <meta name="twitter:url" content={canonicalURL} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
     <meta name="twitter:image:alt" content={title} />
+    <meta name="twitter:player" content={new URL('/og-video.mp4', Astro.site)} />
+    <meta name="twitter:player:width" content="1200" />
+    <meta name="twitter:player:height" content="630" />
     <meta name="twitter:creator" content="@loopwind" />
     <meta name="twitter:site" content="@loopwind" />
     
