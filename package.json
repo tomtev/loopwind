@@ -1,6 +1,6 @@
 {
   "name": "loopwind",
-  "version": "0.25.9",
+  "version": "0.25.10",
   "description": "A CLI and SDK for generating images and videos from JSX templates using Tailwind CSS.",
   "type": "module",
   "bin": {
