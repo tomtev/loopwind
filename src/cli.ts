@@ -7,6 +7,13 @@ import { renderCommand } from './commands/render.js';
 import { validateCommand } from './commands/validate.js';
 import { initCommand } from './commands/init.js';
 import { defaultCommand } from './commands/default.js';
+// Platform commands (commented out for now)
+// import { loginCommand } from './commands/login.js';
+// import { logoutCommand } from './commands/logout.js';
+// import { whoamiCommand } from './commands/whoami.js';
+// import { publishCommand } from './commands/publish.js';
+// import { templatesCommand } from './commands/templates.js';
+// import { unpublishCommand } from './commands/unpublish.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -75,5 +82,61 @@ program
   .command('init')
   .description('Initialize a loopwind.json config file')
   .action(initCommand);
+
+// Platform commands (commented out for now)
+/*
+// loopwind login
+program
+  .command('login')
+  .description('Authenticate with Loopwind Platform')
+  .action(loginCommand);
+
+// loopwind logout
+program
+  .command('logout')
+  .description('Log out from Loopwind Platform')
+  .action(logoutCommand);
+
+// loopwind whoami
+program
+  .command('whoami')
+  .description('Show current user and organization')
+  .action(whoamiCommand);
+
+// loopwind publish [template]
+program
+  .command('publish [template]')
+  .description('Publish a template to Loopwind Platform')
+  .option('-n, --name <name>', 'Override template name')
+  .option('-o, --org <org>', 'Organization to publish to (slug or name)')
+  .addHelpText('after', `
+Examples:
+  Publish current directory:
+    $ loopwind publish
+
+  Publish a specific template:
+    $ loopwind publish banner-hero
+    $ loopwind publish ./my-template/template.tsx
+
+  Publish with custom name:
+    $ loopwind publish banner-hero --name my-banner
+
+  Publish to a specific organization:
+    $ loopwind publish banner-hero --org my-company
+`)
+  .action(publishCommand);
+
+// loopwind templates
+program
+  .command('templates')
+  .description('List published templates')
+  .action(templatesCommand);
+
+// loopwind unpublish <name>
+program
+  .command('unpublish <name>')
+  .description('Remove a template from Loopwind Platform')
+  .action(unpublishCommand);
+*/
 
 program.parse();

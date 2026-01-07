@@ -1,0 +1,220 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: Loopwind Platform - Cloud API for Images & Videos
+description: Publish templates and get instant render URLs. No SDK needed - just use the URL in img tags or fetch directly.
+---
+
+## Loopwind Platform
+
+> **Premium Service** - Loopwind Platform is a paid service for teams and businesses that need cloud-based rendering.
+
+Publish your templates to the cloud and get instant render URLs. No SDK required - just use the URL in `<img>` tags or fetch directly.
+
+```html
+<img src="https://loopwind-api.loopwind.dev/r/x7k9m2p4?title=Hello%20World" />
+```
+
+### How It Works
+
+1. **Publish** your template with `loopwind publish`
+2. **Get** a unique render URL for the template
+3. **Use** the URL anywhere - OG meta tags, img tags, API calls
+
+### Getting Started
+
+#### 1. Login to Loopwind
+
+```bash
+loopwind login
+```
+
+This opens your browser for GitHub authentication. Once authorized, your CLI is linked to your account.
+
+#### 2. Publish a Template
+
+```bash
+loopwind publish og-card
+```
+
+Output:
+```
+✓ Published og-card v1.0.0
+
+  Render URL: https://loopwind-api.loopwind.dev/r/x7k9m2p4
+
+  Usage:
+    <img src="https://loopwind-api.loopwind.dev/r/x7k9m2p4?title=Hello" />
+```
+
+#### 3. Use the Render URL
+
+Pass props as query parameters:
+
+```html
+<!-- In your HTML -->
+<meta property="og:image" content="https://loopwind-api.loopwind.dev/r/x7k9m2p4?title=My%20Blog%20Post" />
+
+<!-- Or as an img tag -->
+<img src="https://loopwind-api.loopwind.dev/r/x7k9m2p4?title=Hello&subtitle=Welcome" />
+```
+
+### CLI Commands
+
+```bash
+# Authentication
+loopwind login          # Login via GitHub
+loopwind logout         # Clear credentials
+loopwind whoami         # Show current user/org
+
+# Publishing
+loopwind publish [template]   # Publish to platform
+loopwind templates            # List published templates
+loopwind unpublish <name>     # Remove from platform
+```
+
+### Render API
+
+#### GET - URL-Based Rendering
+
+Best for OG images, `<img>` tags, anywhere you need a URL.
+
+```
+GET https://loopwind-api.loopwind.dev/r/{token}?title=Hello&subtitle=World
+```
+
+**Query Parameters:**
+- Template props: `?title=Hello&subtitle=World`
+- Format: `?format=png` (default) / `webp` / `jpg` / `svg`
+- Size override: `?width=800&height=400`
+
+#### POST - API-Based Rendering
+
+Best for complex props, arrays, nested objects.
+
+```bash
+curl -X POST https://loopwind-api.loopwind.dev/r/x7k9m2p4 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "props": {
+      "title": "Hello World",
+      "features": ["Fast", "Simple", "Beautiful"]
+    },
+    "format": "png"
+  }' \
+  --output image.png
+```
+
+### Dynamic OG Images
+
+The main use case: generate unique OG images for each page.
+
+**Next.js:**
+```tsx
+export async function generateMetadata({ params }) {
+  const post = await getPost(params.slug);
+
+  const ogUrl = new URL('https://loopwind-api.loopwind.dev/r/x7k9m2p4');
+  ogUrl.searchParams.set('title', post.title);
+  ogUrl.searchParams.set('author', post.author.name);
+
+  return {
+    openGraph: { images: [ogUrl.toString()] },
+  };
+}
+```
+
+**Astro:**
+```astro
+---
+const ogParams = new URLSearchParams({
+  title: post.title,
+  author: post.author,
+});
+const ogImage = `https://loopwind-api.loopwind.dev/r/x7k9m2p4?${ogParams}`;
+---
+
+<meta property="og:image" content={ogImage} />
+```
+
+**Hugo/Jekyll:**
+```html
+<!-- Hugo -->
+<meta property="og:image" content="https://loopwind-api.loopwind.dev/r/x7k9m2p4?title={{ .Title | urlquery }}" />
+
+<!-- Jekyll -->
+<meta property="og:image" content="https://loopwind-api.loopwind.dev/r/x7k9m2p4?title={{ page.title | url_encode }}" />
+```
+
+### What Gets Published
+
+When you run `loopwind publish`, everything is bundled:
+
+```bash
+$ loopwind publish og-card
+
+  Bundling...
+    ✓ og-card/template.tsx (entry)
+    ✓ shared/layout.tsx (imported)
+    ✓ components/card.tsx (imported)
+
+  ✓ Published og-card v1.0.0
+
+    Included:
+      - template.js (4.2 KB)
+      - config: 12 colors, 2 fonts
+      - assets: logo.png, avatar.png
+```
+
+Templates can import other templates - everything gets bundled into a single deployable unit.
+
+### Caching
+
+Rendered images are cached automatically:
+
+- **Cache hit**: ~10ms response time
+- **Cache miss**: ~200-2000ms (fresh render, then cached)
+
+Same props = same cache key = instant response.
+
+### Video Rendering
+
+Videos are processed asynchronously:
+
+```
+GET https://loopwind-api.loopwind.dev/r/x7k9m2p4?title=Launch&format=mp4
+
+→ 202 {
+  "jobId": "job_abc123",
+  "status": "queued",
+  "statusUrl": "https://loopwind-api.loopwind.dev/jobs/job_abc123"
+}
+```
+
+Poll for completion or add a webhook:
+
+```
+GET https://loopwind-api.loopwind.dev/r/x7k9m2p4?format=mp4&webhook=https://myapp.com/hooks/render
+```
+
+### Local vs Platform
+
+| Feature | Local (`loopwind render`) | Platform (`/r/{token}`) |
+|---------|--------------------------|-------------------------|
+| No setup needed | ✓ | ✓ |
+| Works offline | ✓ | ✗ |
+| URL-based rendering | ✗ | ✓ |
+| OG image meta tags | ✗ | ✓ |
+| CDN caching | ✗ | ✓ |
+| Video queue | ✗ | ✓ |
+
+Use local rendering for development and CI/CD. Use the platform for production URLs.
+
+### Dashboard
+
+Manage your templates and view analytics at [app.loopwind.dev](https://app.loopwind.dev):
+
+- View published templates
+- Get render URLs
+- See usage statistics
+- Manage API keys
+

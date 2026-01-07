@@ -1,0 +1,59 @@
+name = "loopwind-api"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# D1 Database
+[[d1_databases]]
+binding = "DB"
+database_name = "loopwind"
+database_id = "c65f8a95-80eb-4fd1-af25-eb4bc2d7e565"
+
+# R2 Storage
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "loopwind-assets"
+
+[[r2_buckets]]
+binding = "RENDERS"
+bucket_name = "loopwind-renders"
+
+# KV Namespaces
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "d8d639b6fdef451d9f775d42d49398b3"
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "41204264b9d44b85a96e89f052ad9221"
+
+# Environment variables (set via wrangler secret)
+# GITHUB_CLIENT_ID
+# GITHUB_CLIENT_SECRET
+# JWT_SECRET
+
+[vars]
+ENVIRONMENT = "production"
+API_BASE_URL = "https://loopwind-api.loopwind.dev"
+APP_BASE_URL = "https://app.loopwind.dev"
+
+# Custom domain
+[[routes]]
+pattern = "loopwind-api.loopwind.dev"
+custom_domain = true
+
+# Video rendering container
+[[containers]]
+class_name = "VideoContainer"
+image = "./container/Dockerfile"
+max_instances = 5
+
+# Container binding (Durable Object)
+[[durable_objects.bindings]]
+name = "VIDEO_CONTAINER"
+class_name = "VideoContainer"
+
+# Migration for container DO
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VideoContainer"]

@@ -116,6 +116,16 @@ export async function getTemplatePathAsync(name: string, relativeTo?: string): P
     return path.join(resolvedPath, 'template.tsx');
   }
 
+  // Check if path already starts with .loopwind/ or the configured root
+  const rootBasename = path.basename(paths.root);
+  if (name.startsWith('.loopwind/') || name.startsWith(`${rootBasename}/`)) {
+    const resolvedPath = path.resolve(CWD, name);
+    if (name.endsWith('/template.tsx') || name.includes('/template.tsx')) {
+      return resolvedPath;
+    }
+    return path.join(resolvedPath, 'template.tsx');
+  }
+
   // Default: resolve from .loopwind/{name}/template.tsx
   return path.join(paths.root, name, 'template.tsx');
 }
