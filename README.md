@@ -8,8 +8,7 @@
 - **Tailwind CSS & shadcn/ui styling**: Style templates with Tailwind & shadcn/ui utility classes (`text-foreground bg-primary/50`)
 - **Animate with classes**: Tailwind-style animation classes for video templates. (enter-fade-in/0/500, exit-fade-out/2500/500, loop-ping/500)
 - **Built-in Helpers**: QR codes, image embedding, video backgrounds, template composition
-- **Agent-friendly**: Machine-readable metadata for LLMs
-- **Easy installation**: `npx loopwind add image-template`
+- **Agent-friendly**: File-based editing perfect for code agents
 
 ## Quick Start
 
