@@ -47,11 +47,9 @@ export async function defaultCommand(): Promise<void> {
   console.log(chalk.cyan('  loopwind render <template>') + chalk.dim('    Render an image or video'));
   console.log(chalk.cyan('  loopwind list') + chalk.dim('                List installed templates'));
   console.log(chalk.cyan('  loopwind validate') + chalk.dim('             Validate template metadata'));
-  console.log(chalk.cyan('  loopwind preview <template>') + chalk.dim('   Preview with live reload'));
   console.log();
   console.log(chalk.dim('Examples:'));
   console.log(chalk.dim('  loopwind add banner-hero'));
-  console.log(chalk.dim('  loopwind preview banner-hero --props \'{"title":"Hello"}\''));
   console.log(chalk.dim('  loopwind render banner-hero --props \'{"title":"Hello World"}\''));
   console.log();
   console.log(chalk.dim('Learn more: https://github.com/tomtev/loopwind'));
