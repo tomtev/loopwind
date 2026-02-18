@@ -3,6 +3,9 @@ import path from 'path';
 
 export async function GET() {
   const pagesDir = path.join(process.cwd(), 'src/pages');
+  const pkgPath = path.join(process.cwd(), '..', 'package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
+  const version = pkg.version;
 
   const pages = [
     'getting-started.mdx',
@@ -19,6 +22,8 @@ export async function GET() {
   let content = `---
 name: loopwind
 description: Generate images and videos from React + Tailwind CSS templates using the loopwind CLI.
+metadata:
+  version: "${version}"
 ---
 
 # loopwind

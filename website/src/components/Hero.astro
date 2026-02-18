@@ -70,47 +70,128 @@
       </a>
     </div>
 
-    <!-- Install command -->
-    <div
-      class="inline-flex items-center bg-card border border-border rounded-md overflow-hidden max-w-full"
-    >
-      <code
-        class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent whitespace-nowrap"
-        >curl -fsSL https://loopwind.dev/install.sh | bash</code
+    <!-- Install commands -->
+    <div class="flex flex-col items-start gap-2">
+      <div
+        class="inline-flex items-center bg-card border border-border rounded-md overflow-hidden max-w-full"
       >
-      <button
-        id="copy-install-btn"
-        class="shrink-0 px-3 py-2 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-        aria-label="Copy install command"
+        <span class="shrink-0 px-3 py-2 text-xs font-semibold text-muted-foreground/70 border-r border-border bg-muted/30">CLI</span>
+        <code
+          class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent whitespace-nowrap"
+          >curl -fsSL https://loopwind.dev/install.sh | bash</code
+        >
+        <button
+          class="copy-btn shrink-0 px-3 py-2 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+          data-cmd="curl -fsSL https://loopwind.dev/install.sh | bash"
+          aria-label="Copy install command"
+        >
+          <svg
+            class="copy-icon w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+            ></path>
+          </svg>
+          <svg
+            class="check-icon w-4 h-4 hidden text-primary"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5 13l4 4L19 7"></path>
+          </svg>
+        </button>
+      </div>
+      <div
+        class="inline-flex items-center bg-card border border-border rounded-md overflow-hidden max-w-full"
       >
-        <svg
-          id="copy-icon"
-          class="w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
+        <span class="shrink-0 px-3 py-2 text-xs font-semibold text-muted-foreground/70 border-r border-border bg-muted/30">Agent Skill</span>
+        <code
+          class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent whitespace-nowrap"
+          >npx skills add https://loopwind.dev/skill.md</code
         >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-          ></path>
-        </svg>
-        <svg
-          id="check-icon"
-          class="w-4 h-4 hidden text-primary"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
+        <button
+          class="copy-btn shrink-0 px-3 py-2 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+          data-cmd="npx skills add https://loopwind.dev/skill.md"
+          aria-label="Copy skill command"
         >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M5 13l4 4L19 7"></path>
-        </svg>
-      </button>
+          <svg
+            class="copy-icon w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+            ></path>
+          </svg>
+          <svg
+            class="check-icon w-4 h-4 hidden text-primary"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5 13l4 4L19 7"></path>
+          </svg>
+        </button>
+      </div>
+      <div
+        class="inline-flex items-center bg-card border border-border rounded-md overflow-hidden max-w-full"
+      >
+        <span class="shrink-0 px-3 py-2 text-xs font-semibold text-muted-foreground/70 border-r border-border bg-muted/30">🦞 OpenClaw</span>
+        <code
+          class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent whitespace-nowrap"
+          >npx clawhub@latest install loopwind</code
+        >
+        <button
+          class="copy-btn shrink-0 px-3 py-2 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+          data-cmd="npx clawhub@latest install loopwind"
+          aria-label="Copy OpenClaw install command"
+        >
+          <svg
+            class="copy-icon w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+            ></path>
+          </svg>
+          <svg
+            class="check-icon w-4 h-4 hidden text-primary"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5 13l4 4L19 7"></path>
+          </svg>
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -132,22 +213,24 @@
 </style>
 
 <script>
-  const copyBtn = document.getElementById("copy-install-btn");
-  const copyIcon = document.getElementById("copy-icon");
-  const checkIcon = document.getElementById("check-icon");
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const cmd = btn.getAttribute("data-cmd");
+      if (!cmd) return;
+      const copyIcon = btn.querySelector(".copy-icon");
+      const checkIcon = btn.querySelector(".check-icon");
+      try {
+        await navigator.clipboard.writeText(cmd);
+        copyIcon?.classList.add("hidden");
+        checkIcon?.classList.remove("hidden");
 
-  copyBtn?.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText("curl -fsSL https://loopwind.dev/install.sh | bash");
-      copyIcon?.classList.add("hidden");
-      checkIcon?.classList.remove("hidden");
-
-      setTimeout(() => {
-        copyIcon?.classList.remove("hidden");
-        checkIcon?.classList.add("hidden");
-      }, 2000);
-    } catch (err) {
-      console.error("Failed to copy:", err);
-    }
+        setTimeout(() => {
+          copyIcon?.classList.remove("hidden");
+          checkIcon?.classList.add("hidden");
+        }, 2000);
+      } catch (err) {
+        console.error("Failed to copy:", err);
+      }
+    });
   });
 </script>
