@@ -72,15 +72,15 @@
 
     <!-- Install command -->
     <div
-      class="inline-flex items-center bg-card border border-border rounded-md overflow-hidden"
+      class="flex items-center bg-card border border-border rounded-md overflow-hidden max-w-full"
     >
       <code
-        class="flex-1 px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent"
+        class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent whitespace-nowrap"
         >curl -fsSL https://raw.githubusercontent.com/tomtev/loopwind/main/install.sh | bash</code
       >
       <button
         id="copy-install-btn"
-        class="px-3 py-2 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+        class="shrink-0 px-3 py-2 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
         aria-label="Copy install command"
       >
         <svg
