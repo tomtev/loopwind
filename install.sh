@@ -84,28 +84,26 @@ fi
 WRAPPER='#!/bin/bash
 exec node "$HOME/.loopwind/dist/cli.js" "$@"'
 
-SYSTEM_BIN="/usr/local/bin"
-USER_BIN="$HOME/.loopwind/bin"
+BIN_DIR="$HOME/.loopwind/bin"
+mkdir -p "$BIN_DIR"
+echo "$WRAPPER" > "$BIN_DIR/loopwind"
+chmod +x "$BIN_DIR/loopwind"
+WRAPPER_PATH="$BIN_DIR/loopwind"
 
-if [ -w "$SYSTEM_BIN" ] || [ -w "$(dirname "$SYSTEM_BIN")" ]; then
-  echo "$WRAPPER" > "$SYSTEM_BIN/loopwind"
-  chmod +x "$SYSTEM_BIN/loopwind"
-  WRAPPER_PATH="$SYSTEM_BIN/loopwind"
-elif command -v sudo &>/dev/null; then
-  info "Writing to ${SYSTEM_BIN} requires sudo..."
-  echo "$WRAPPER" | sudo tee "$SYSTEM_BIN/loopwind" >/dev/null
-  sudo chmod +x "$SYSTEM_BIN/loopwind"
-  WRAPPER_PATH="$SYSTEM_BIN/loopwind"
-else
-  mkdir -p "$USER_BIN"
-  echo "$WRAPPER" > "$USER_BIN/loopwind"
-  chmod +x "$USER_BIN/loopwind"
-  WRAPPER_PATH="$USER_BIN/loopwind"
-  warn "Could not write to ${SYSTEM_BIN}. Installed to ${USER_BIN}/loopwind"
-  warn "Add this to your shell profile:"
-  echo ""
-  echo "  export PATH=\"\$HOME/.loopwind/bin:\$PATH\""
-  echo ""
+# Add to PATH if not already there
+if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
+  SHELL_NAME="$(basename "$SHELL")"
+  case "$SHELL_NAME" in
+    zsh)  PROFILE="$HOME/.zshrc" ;;
+    bash) PROFILE="$HOME/.bashrc" ;;
+    *)    PROFILE="$HOME/.profile" ;;
+  esac
+
+  if ! grep -q '.loopwind/bin' "$PROFILE" 2>/dev/null; then
+    echo 'export PATH="$HOME/.loopwind/bin:$PATH"' >> "$PROFILE"
+    info "Added ~/.loopwind/bin to PATH in ${PROFILE}"
+    info "Run: source ${PROFILE}  (or open a new terminal)"
+  fi
 fi
 
 echo ""
