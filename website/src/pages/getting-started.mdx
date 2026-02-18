@@ -11,14 +11,10 @@ Loopwind is a CLI tool for generating images and videos with React and Tailwind 
 ### Installation
 
 ```bash
-npm install -g loopwind
+curl -fsSL https://raw.githubusercontent.com/tomtev/loopwind/main/install.sh | bash
 ```
 
-Or use with npx:
-
-```bash
-npx loopwind --help
-```
+This installs loopwind to `~/.loopwind/` and adds the `loopwind` command to your PATH. Requires Node.js 18+.
 
 ### Initialize in Your Project
 
@@ -28,36 +24,31 @@ Navigate to any project folder and run:
 loopwind init
 ```
 
-This creates:
-- `.loopwind/loopwind.json` - Configuration file with theme colors
-- `.loopwind/AGENTS.md` - Documentation for AI agents about loopwind
-- `.claude/agents/loopwind.md` - Claude Code sub-agent (if Claude Code is detected)
+This creates `.loopwind/loopwind.json` — a configuration file with your project's theme colors.
 
-### Use with AI Agents
+### Install AI Skill
 
-If you're using Claude Code, running `loopwind init` will detect your `.claude` directory and offer to install the loopwind sub-agent. This gives Claude expertise in loopwind.
+Give your AI agent expertise in loopwind:
+
+```bash
+npx skills add tomtev/loopwind
+```
+
+This installs a skill that teaches Claude Code (or other AI agents) how to create templates, use animation classes, and render images/videos.
 
 ### Use with Claude Code
 
-Once the loopwind sub-agent is installed at `.claude/agents/loopwind.md`, Claude will automatically delegate loopwind tasks to it. You can also invoke it explicitly:
+With the loopwind skill installed, Claude has deep knowledge of template structure, animation classes, and Tailwind CSS patterns for Satori. Just ask:
 
 ```
-Use the loopwind subagent to create an OG image for my blog post about TypeScript tips
+Create an OG image for my blog post about TypeScript tips
 ```
 
 ```
-Have the loopwind subagent create an animated intro video for my YouTube channel
+Create an animated intro video for my YouTube channel
 ```
 
-The sub-agent operates in its own context window and has deep knowledge of:
-- Template structure and metadata
-- Animation classes and timing
-- Tailwind CSS patterns for Satori
-- Best practices for images and videos
-
-It will create optimized templates and render the final output automatically.
-
-Learn more about [Claude Code subagents](https://code.claude.com/docs/en/sub-agents).
+Claude will create optimized templates and render the final output automatically.
 
 ### Install a Template
 
@@ -154,7 +145,7 @@ Initialize loopwind in a project:
 loopwind init
 ```
 
-Creates `.loopwind/loopwind.json` configuration file. If Claude Code is detected (`.claude/` folder exists), it will ask if you want to install the loopwind sub-agent at `.claude/agents/loopwind.md`.
+Creates `.loopwind/loopwind.json` configuration file with your project's design tokens.
 
 ## Animation Classes (Video Only)
 

@@ -26,7 +26,7 @@ export async function ensureResvgWasm(): Promise<void> {
   wasmInitPromise = (async () => {
     try {
       // Load WASM from the package
-      const wasmPath = path.join(__dirname, '..', 'node_modules', '@resvg', 'resvg-wasm', 'index_bg.wasm');
+      const wasmPath = path.join(__dirname, '..', '..', 'node_modules', '@resvg', 'resvg-wasm', 'index_bg.wasm');
       let wasmModule: WebAssembly.Module;
 
       try {

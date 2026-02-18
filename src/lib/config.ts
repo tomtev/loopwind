@@ -1,7 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { CWD, LOOPWIND_DIR, DEFAULT_LOOPWIND_DIR_NAME } from './constants.js';
+import { CWD, DEFAULT_LOOPWIND_DIR_NAME } from './constants.js';
 import type { DesignConfig } from '../types/config.js';
 import { DEFAULT_CONFIG } from '../types/config.js';
 
@@ -283,18 +282,4 @@ export async function createConfigFromDetected(detected: any): Promise<void> {
   );
 }
 
-/**
- * Copy AGENTS.md file from default-templates to project
- */
-export async function createAgentsDoc(): Promise<void> {
-  const paths = await getResolvedPaths();
-  const agentsPath = path.join(paths.root, 'AGENTS.md');
-
-  // Get path to source AGENTS.md in the package
-  const packageRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-  const sourceAgentsPath = path.join(packageRoot, 'default-templates', 'AGENTS.md');
-
-  // Copy the file
-  await fs.copyFile(sourceAgentsPath, agentsPath);
-}
 

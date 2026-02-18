@@ -1,25 +1,7 @@
 import chalk from 'chalk';
 import ora from 'ora';
-import readline from 'readline';
-import { configExists, createSampleConfig, createConfigFromDetected, createAgentsDoc, loadConfig } from '../lib/config.js';
+import { configExists, createSampleConfig, createConfigFromDetected } from '../lib/config.js';
 import { detectAllConfigs } from '../lib/tailwind-detector.js';
-import { ensureLoopwindDir } from '../lib/utils.js';
-import { detectAndOfferAgent, installAgentSilently } from './agent.js';
-
-async function askQuestion(question: string): Promise<boolean> {
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
-
-  return new Promise((resolve) => {
-    rl.question(question, (answer) => {
-      rl.close();
-      const normalized = answer.toLowerCase().trim();
-      resolve(normalized === 'y' || normalized === 'yes' || normalized === '');
-    });
-  });
-}
 
 export async function initCommand(): Promise<void> {
   console.log(chalk.blue('\nInitializing loopwind config...\n'));
@@ -87,31 +69,6 @@ export async function initCommand(): Promise<void> {
     console.log(chalk.dim('  • Templates will use colors from your existing config'));
     console.log(chalk.dim('  • Customize design tokens in .loopwind/loopwind.json'));
     console.log(chalk.dim('  • Run: loopwind render <template> to generate images\n'));
-
-    // Copy AGENTS.md file
-    spinner.start('Creating agent documentation...');
-    await ensureLoopwindDir();
-    await createAgentsDoc();
-    const config = await loadConfig();
-    const rootDir = config.paths?.root || '.loopwind';
-    spinner.succeed(chalk.green(`Created ${rootDir}/AGENTS.md`));
-
-    console.log(chalk.dim(`\n  • Agent documentation available at ${rootDir}/AGENTS.md`));
-
-    // Check for Claude Code and offer to install sub-agent
-    const shouldOfferAgent = await detectAndOfferAgent();
-    if (shouldOfferAgent) {
-      console.log();
-      const installAgent = await askQuestion(chalk.cyan('Claude Code detected. Install loopwind sub-agent? [Y/n] '));
-      if (installAgent) {
-        spinner.start('Installing Claude Code sub-agent...');
-        await installAgentSilently();
-        spinner.succeed(chalk.green('Installed .claude/agents/loopwind.md'));
-        console.log(chalk.dim('  • Claude Code will now have loopwind expertise'));
-      }
-    }
-
-    console.log();
 
   } catch (error) {
     spinner.fail(chalk.red('Failed to create config'));

@@ -1,26 +1,28 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: AI Agents - loopwind
-description: Using loopwind with Cursor and Claude Code
+title: AI Skill - loopwind
+description: Using loopwind with Claude Code and other AI agents
 ---
 
-# AI Agents
+# AI Skill
 
-loopwind is designed to work with AI coding assistants. It includes a dedicated Claude Code sub-agent for the best experience.
+loopwind is designed to work with AI coding assistants. Install the loopwind skill to give your AI agent expertise in creating and rendering templates.
 
-## Claude Code Sub-Agent
+## Install the Skill
 
-When you run `loopwind init` in a project with Claude Code (`.claude/` folder detected), it will offer to install the loopwind sub-agent.
+```bash
+npx skills add tomtev/loopwind
+```
 
-This creates `.claude/agents/loopwind.md` which teaches Claude Code:
+This installs a `SKILL.md` that teaches your AI agent:
 - How to create image and video templates
 - Animation classes for videos (`enter-fade-in`, `loop-ping`, etc.)
 - Template helpers (`tw`, `qr`, `image`, `template`)
 - Best practices for template structure
 
-### What the Sub-Agent Enables
+### What the Skill Enables
 
-With the sub-agent installed, you can ask Claude Code:
+With the skill installed, you can ask Claude Code:
 
 ```
 Create a video intro template with animated title and subtitle
@@ -36,17 +38,7 @@ For Cursor or other AI assistants, add the `.loopwind` folder to context:
 @.loopwind Generate an Open Graph image for my blog post about React hooks
 ```
 
-The AI will read the templates and AGENTS.md file to generate the appropriate command.
-
-## The AGENTS.md File
-
-When you run `loopwind init`, a `.loopwind/AGENTS.md` file is created with:
-- Essential commands reference
-- Template helpers documentation
-- Animation classes reference
-- Common workflows
-
-This gives any AI agent everything it needs to use loopwind effectively.
+The AI will read the templates and config to generate the appropriate command.
 
 ## Example Workflows
 

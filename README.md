@@ -15,14 +15,10 @@
 ### Installation
 
 ```bash
-npm install -g loopwind
+curl -fsSL https://raw.githubusercontent.com/tomtev/loopwind/main/install.sh | bash
 ```
 
-Or use with npx:
-
-```bash
-npx loopwind --help
-```
+This installs loopwind to `~/.loopwind/` and adds the `loopwind` command to your PATH. Requires Node.js 18+.
 
 ### Install a Template
 
