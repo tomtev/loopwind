@@ -8,33 +8,27 @@ description: Using loopwind with Claude Code, Codex, and other AI agents
 
 loopwind is designed to work with AI coding assistants. Install the loopwind skill to give your AI agent expertise in creating and rendering templates.
 
-## Claude Code
+## Install the Skill
 
 ```bash
-npx skills add tomtev/loopwind
+npx skills add https://loopwind.dev/skill.md
 ```
 
-This installs a `SKILL.md` that teaches Claude Code:
+This installs a dynamically generated `SKILL.md` that teaches your AI agent:
 - How to create image and video templates
 - Animation classes for videos (`enter-fade-in`, `loop-ping`, etc.)
 - Template helpers (`tw`, `qr`, `image`, `template`)
 - Best practices for template structure
 
-With the skill installed, you can ask Claude Code:
+Works with Claude Code, OpenAI Codex, and any agent that supports skills.
+
+With the skill installed, just ask:
 
 ```
 Create a video intro template with animated title and subtitle
 ```
 
-Claude will create a proper template with correct meta exports, animation classes, and render it for you.
-
-## OpenAI Codex
-
-```bash
-npx skills add tomtev/loopwind
-```
-
-Codex picks up the installed `SKILL.md` automatically. Ask it to create templates, render images, or generate videos just like Claude Code.
+The agent will create a proper template with correct meta exports, animation classes, and render it for you.
 
 ## Example Workflows
 
