@@ -54,7 +54,7 @@
       >
         <code
           class="flex-1 px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent"
-          >npm install -g loopwind</code
+          >curl -fsSL https://raw.githubusercontent.com/tomtev/loopwind/main/install.sh | bash</code
         >
         <button
           id="copy-install-btn"
@@ -138,7 +138,7 @@
 
   copyBtn?.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText("npm install -g loopwind");
+      await navigator.clipboard.writeText("curl -fsSL https://raw.githubusercontent.com/tomtev/loopwind/main/install.sh | bash");
       copyIcon?.classList.add("hidden");
       checkIcon?.classList.remove("hidden");
 
