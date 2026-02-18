@@ -1,42 +1,21 @@
 {
   "name": "loopwind",
   "version": "0.25.11",
-  "description": "A CLI and SDK for generating images and videos from JSX templates using Tailwind CSS.",
+  "description": "A CLI tool for generating images and videos from JSX templates using Tailwind CSS.",
   "type": "module",
   "bin": {
     "loopwind": "./dist/cli.js",
     "lw": "./dist/cli.js"
   },
-  "main": "./dist/sdk/index.js",
-  "types": "./dist/sdk/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/sdk/index.d.ts",
-      "import": "./dist/sdk/index.js",
-      "default": "./dist/sdk/index.js"
-    },
-    "./cli": {
-      "types": "./dist/cli.d.ts",
-      "default": "./dist/cli.js"
-    },
-    "./edge": {
-      "types": "./dist/sdk/edge.d.ts",
-      "import": "./dist/sdk/edge.js",
-      "default": "./dist/sdk/edge.js"
-    }
-  },
   "scripts": {
     "build": "tsc && npm run copy-assets",
     "copy-assets": "cp -r src/default-templates dist/ && cp -r src/assets dist/",
     "dev": "tsc --watch",
-    "test": "node --import tsx --test tests-sdk/*.test.ts",
-    "test:sdk": "node --import tsx --test tests-sdk/*.test.ts",
-    "prepublishOnly": "npm run build && npm test"
+    "prepublishOnly": "npm run build"
   },
   "keywords": [
     "design",
     "cli",
-    "sdk",
     "templates",
     "satori",
     "tailwind",
@@ -47,8 +26,7 @@
     "jsx",
     "react",
     "video-generation",
-    "cloudflare-workers",
-    "edge"
+    "cloudflare-workers"
   ],
   "author": "Tommy Vedvik",
   "license": "MIT",
@@ -72,11 +50,11 @@
     "loopwind": "^0.25.7",
     "open": "^10.0.0",
     "ora": "^8.0.1",
+    "pptxgenjs": "^4.0.1",
     "qrcode": "^1.5.4",
     "react": "^18.2.0",
     "satori": "^0.18.3",
-    "sharp": "^0.34.5",
-    "workers-og": "^0.0.27"
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "@types/gradient-string": "^1.1.6",
