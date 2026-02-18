@@ -56,7 +56,7 @@ This runs `astro build && wrangler deploy` to Cloudflare Workers. Always deploy 
 Users install with:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tomtev/loopwind/main/install.sh | bash
+curl -fsSL https://loopwind.dev/install.sh | bash
 ```
 
 This:

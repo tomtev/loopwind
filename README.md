@@ -15,7 +15,7 @@
 ### Installation
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tomtev/loopwind/main/install.sh | bash
+curl -fsSL https://loopwind.dev/install.sh | bash
 ```
 
 This installs loopwind to `~/.loopwind/` and adds the `loopwind` command to your PATH. Requires Node.js 18+.
