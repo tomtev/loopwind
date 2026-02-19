@@ -20,6 +20,20 @@ curl -fsSL https://loopwind.dev/install.sh | bash
 
 This installs loopwind to `~/.loopwind/` and adds the `loopwind` command to your PATH. Requires Node.js 18+.
 
+### Install Agent Skill
+
+Give your AI coding agent expertise in loopwind:
+
+```bash
+npx skills add https://github.com/tomtev/loopwind
+```
+
+Or install via OpenClaw:
+
+```bash
+npx clawhub@latest install loopwind
+```
+
 ### Install a Template
 
 #### 1. Officials
