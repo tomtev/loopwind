@@ -2,6 +2,8 @@
 name: loopwind
 description: Use when working with .loopwind/ templates, loopwind CLI, OG images, social cards, or animated videos. Helps create, edit, and render image/video templates using Tailwind CSS + Satori.
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
+metadata:
+  version: "0.25.11"
 ---
 
 # loopwind - Template-based image & video generation
