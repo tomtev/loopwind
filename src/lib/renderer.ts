@@ -160,7 +160,7 @@ export async function loadTemplate(
 export async function renderToSVG(
   templateName: string,
   props: TemplateProps = {},
-  options: { debug?: boolean; config?: any; sharedCache?: { qr: Map<string, string>; image: Map<string, string> } } = {}
+  options: { debug?: boolean; config?: any; sharedCache?: { qr: Map<string, string>; image: Map<string, string> }; embedFont?: boolean } = {}
 ): Promise<string> {
   // Load template and config
   const { module: template, templatePath: currentTemplatePath } = await loadTemplate(templateName);
@@ -512,7 +512,7 @@ export async function renderToSVG(
     height: finalHeight,
     fonts,
     graphemeImages: {},
-    embedFont: true,
+    embedFont: options.embedFont ?? true,
     debug: options.debug || false,
     // Disable pixel grid rounding for consistent rendering
     pointScaleFactor: 0,
@@ -868,7 +868,7 @@ export interface RenderOptions {
   templateName: string;
   props?: TemplateProps;
   outputPath?: string;
-  format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg';
+  format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg' | 'pptx' | 'pdf';
   debug?: boolean;
 }
 

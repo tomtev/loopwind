@@ -48,6 +48,34 @@ export async function validateTemplateForRendering(
       return { valid: false, errors };
     }
 
+    // Validate presentation settings
+    if (meta.type === 'presentation') {
+      if (!meta.presentation) {
+        errors.push({
+          field: 'presentation',
+          message: 'Presentation templates must define meta.presentation',
+          suggestion: 'Add: presentation: { slides: [{ name: "slide-name" }] }',
+        });
+      } else if (!meta.presentation.slides || meta.presentation.slides.length === 0) {
+        errors.push({
+          field: 'presentation.slides',
+          message: 'Presentation must have at least one slide',
+          suggestion: 'Add slides: presentation: { slides: [{ name: "title" }, { name: "content" }] }',
+        });
+      } else {
+        for (let i = 0; i < meta.presentation.slides.length; i++) {
+          const slide = meta.presentation.slides[i];
+          if (!slide.name || typeof slide.name !== 'string') {
+            errors.push({
+              field: `presentation.slides[${i}]`,
+              message: 'Each slide must have a "name" string',
+              suggestion: 'Example: { name: "title" } — resolves to ./title.tsx next to the manifest',
+            });
+          }
+        }
+      }
+    }
+
     // Validate video settings
     if (meta.video) {
       if (meta.video.fps > 60) {

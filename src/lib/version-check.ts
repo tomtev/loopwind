@@ -13,7 +13,7 @@ interface VersionCheckResult {
 }
 
 /**
- * Check if there's a newer version available on npm
+ * Check if there's a newer version available on GitHub
  * This is done asynchronously and won't block the CLI
  */
 export async function checkForUpdates(): Promise<VersionCheckResult | null> {
@@ -23,21 +23,22 @@ export async function checkForUpdates(): Promise<VersionCheckResult | null> {
     const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf-8'));
     const currentVersion = packageJson.version;
 
-    // Fetch latest version from npm registry (with timeout)
+    // Fetch latest version from GitHub releases (with timeout)
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3000); // 3 second timeout
 
-    const response = await fetch('https://registry.npmjs.org/loopwind/latest', {
+    const response = await fetch('https://api.github.com/repos/tomtev/loopwind/releases/latest', {
       signal: controller.signal,
+      headers: { 'Accept': 'application/vnd.github.v3+json' },
     });
     clearTimeout(timeout);
 
     if (!response.ok) {
-      return null; // Silently fail if npm registry is down
+      return null; // Silently fail if GitHub API is down
     }
 
-    const data = await response.json() as { version: string };
-    const latestVersion = data.version;
+    const data = await response.json() as { tag_name: string };
+    const latestVersion = data.tag_name.replace(/^v/, '');
 
     // Compare versions (simple semver comparison)
     const isOutdated = compareVersions(currentVersion, latestVersion) < 0;
@@ -61,9 +62,14 @@ export function displayUpdateNotification(result: VersionCheckResult): void {
     return;
   }
 
+  const updateCmd = 'curl -fsSL https://loopwind.dev/install.sh | bash';
+  const versionLine = `  Update available! ${result.currentVersion} → ${result.latestVersion}`;
+  const cmdLine = `  Run: ${updateCmd}`;
+  const width = Math.max(versionLine.length, cmdLine.length) + 2;
+
   console.log();
-  console.log(chalk.yellow('┌' + '─'.repeat(60) + '┐'));
-  console.log(chalk.yellow('│') + ' '.repeat(60) + chalk.yellow('│'));
+  console.log(chalk.yellow('┌' + '─'.repeat(width) + '┐'));
+  console.log(chalk.yellow('│') + ' '.repeat(width) + chalk.yellow('│'));
   console.log(
     chalk.yellow('│') +
     '  ' +
@@ -71,20 +77,19 @@ export function displayUpdateNotification(result: VersionCheckResult): void {
     chalk.dim(`${result.currentVersion}`) +
     ' → ' +
     chalk.green.bold(`${result.latestVersion}`) +
-    ' '.repeat(60 - 20 - result.currentVersion.length - result.latestVersion.length - 5) +
+    ' '.repeat(width - versionLine.length) +
     chalk.yellow('│')
   );
-  console.log(chalk.yellow('│') + ' '.repeat(60) + chalk.yellow('│'));
+  console.log(chalk.yellow('│') + ' '.repeat(width) + chalk.yellow('│'));
   console.log(
     chalk.yellow('│') +
-    '  Run ' +
-    chalk.cyan.bold('npm install -g loopwind@latest') +
-    ' to update' +
-    ' '.repeat(60 - 45) +
+    '  Run: ' +
+    chalk.cyan.bold(updateCmd) +
+    ' '.repeat(width - cmdLine.length) +
     chalk.yellow('│')
   );
-  console.log(chalk.yellow('│') + ' '.repeat(60) + chalk.yellow('│'));
-  console.log(chalk.yellow('└' + '─'.repeat(60) + '┘'));
+  console.log(chalk.yellow('│') + ' '.repeat(width) + chalk.yellow('│'));
+  console.log(chalk.yellow('└' + '─'.repeat(width) + '┘'));
   console.log();
 }
 

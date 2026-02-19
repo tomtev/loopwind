@@ -34,6 +34,7 @@ export interface TemplateMeta {
     slides: Array<{
       name: string;
       size?: { width: number; height: number };
+      notes?: string;
     }>;
     transition?: "fade" | "slide" | "none";
   };
