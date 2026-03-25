@@ -3,6 +3,10 @@
   "version": "0.26.0",
   "description": "A CLI tool for generating images and videos from JSX templates using Tailwind CSS.",
   "type": "module",
+  "exports": {
+    ".": "./dist/cli.js",
+    "./sdk": "./dist/sdk/index.js"
+  },
   "bin": {
     "loopwind": "./dist/cli.js",
     "lw": "./dist/cli.js"
@@ -11,7 +15,9 @@
     "build": "tsc && npm run copy-assets",
     "copy-assets": "cp -r src/default-templates dist/ && cp -r src/assets dist/",
     "dev": "tsc --watch",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev"
   },
   "keywords": [
     "design",
@@ -55,7 +61,8 @@
     "qrcode": "^1.5.4",
     "react": "^18.2.0",
     "satori": "^0.18.3",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "yoga-wasm-web": "^0.3.3"
   },
   "devDependencies": {
     "@types/gradient-string": "^1.1.6",
@@ -63,7 +70,8 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^18.2.48",
     "tsx": "^4.21.0",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "wrangler": "^4.77.0"
   },
   "engines": {
     "node": ">=18.0.0"
