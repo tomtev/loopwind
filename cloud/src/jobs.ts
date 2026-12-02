@@ -15,6 +15,7 @@ export interface JobRow {
   template: string;
   props: string;
   format: string | null;
+  optimize: number;
   source: string;
   status: JobStatus;
   cancel_requested: number;
@@ -74,6 +75,7 @@ export function jobJson(origin: string, j: JobRow) {
     template: j.template,
     project: j.project_slug,
     format: j.format,
+    optimize: !!j.optimize,
     props: JSON.parse(j.props || '{}'),
     url: j.render_key ? `${origin}/platform/v/${j.render_key}` : null,
     renderKey: j.render_key,
@@ -132,7 +134,7 @@ async function finish(env: Env, id: string, f: { status: JobStatus; error?: stri
  */
 export async function createJob(
   env: Env, team: Team, project: Project, origin: string,
-  input: Pick<RenderInput, 'template' | 'props' | 'format' | 'source'>, userId?: string,
+  input: Pick<RenderInput, 'template' | 'props' | 'format' | 'source' | 'optimize'>, userId?: string,
 ): Promise<JobRow> {
   const id = `job_${randomHex(12)}`;
   const t = now();
@@ -143,9 +145,9 @@ export async function createJob(
     if (!(e instanceof NotCached)) throw e;
   }
   await env.DB.prepare(
-    `INSERT INTO jobs (id, team_id, project_id, template, props, format, source, created_by, status, created_at, updated_at, started_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(id, team.id, project.id, input.template, JSON.stringify(input.props ?? {}), input.format ?? null, input.source ?? 'api', userId ?? null,
+    `INSERT INTO jobs (id, team_id, project_id, template, props, format, optimize, source, created_by, status, created_at, updated_at, started_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, team.id, project.id, input.template, JSON.stringify(input.props ?? {}), input.format ?? null, input.optimize ? 1 : 0, input.source ?? 'api', userId ?? null,
     cached ? 'done' : 'queued', t, t, cached ? t : null).run();
   if (cached) await finish(env, id, { status: 'done', result: cached });
   else await env.RENDER_JOBS.send({ jobId: id } satisfies JobMessage);
@@ -192,6 +194,7 @@ export async function runJob(env: Env, jobId: string, origin: string, attempt = 
       template: claimed.template,
       props: JSON.parse(claimed.props),
       format: claimed.format ?? undefined,
+      optimize: !!claimed.optimize,
       source: claimed.source as RenderInput['source'],
       job: {
         id: jobId,
@@ -228,7 +231,7 @@ export async function runJob(env: Env, jobId: string, origin: string, attempt = 
  */
 export async function renderAndWait(
   env: Env, team: Team, project: Project, origin: string,
-  input: Pick<RenderInput, 'template' | 'props' | 'format' | 'source'>, waitMs: number,
+  input: Pick<RenderInput, 'template' | 'props' | 'format' | 'source' | 'optimize'>, waitMs: number,
 ) {
   const created = await createJob(env, team, project, origin, input);
   const job = waitMs > 0 ? await waitForJob(env, team.id, created.id, waitMs) : created;

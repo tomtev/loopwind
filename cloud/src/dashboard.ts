@@ -301,7 +301,7 @@ function jobCard(c: Ctx, j: JobRow): Raw {
 </script>`;
 }
 
-async function templatePage(c: Ctx, project: Project, name: string, opts: { values?: Record<string, unknown>; result?: RenderResult; error?: string; log?: string; format?: string; shownKey?: string; projects?: Project[]; job?: JobRow } = {}): Promise<Response> {
+async function templatePage(c: Ctx, project: Project, name: string, opts: { values?: Record<string, unknown>; result?: RenderResult; error?: string; log?: string; format?: string; shownKey?: string; projects?: Project[]; job?: JobRow; optimize?: boolean } = {}): Promise<Response> {
   const [{ files }, projects] = await Promise.all([loadBundle(c.env, project.id), listProjects(c.env, c.team.id)]);
   opts.projects = projects;
   const source = files[`templates/${name}/template.tsx`];
@@ -323,6 +323,7 @@ ${opts.log ? html`<pre style="margin-bottom:18px;max-height:220px">${opts.log}</
     <div class="spread"><h2 style="margin:0">Props</h2><span class="dim small">from meta.props and defaults</span></div>
     ${propsForm(info.props, opts.values ?? {})}
     <div class="row" style="justify-content:flex-end">
+${info.type !== 'video' ? html`<label class="check small muted" title="Re-compress the image with Cloudflare Images: smaller file, same size"><input type="checkbox" name="optimize" value="1" ${opts.optimize ? 'checked' : ''}> Optimize</label>` : ''}
       <select name="format" style="width:auto">${formats.map((f) => html`<option ${f === opts.format ? 'selected' : ''}>${f}</option>`)}</select>
       <button class="btn warm" onclick="this.textContent='Rendering…'">Render</button>
     </div>
@@ -722,7 +723,7 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
         if (jobId) {
           const job = await getJob(env, c.team.id, jobId);
           if (job.status === 'done' && job.render_key) return redirect(`${base}/p/${project.slug}/t/${name}?r=${encodeURIComponent(job.render_key)}`);
-          return templatePage(c, project, name, { values: parseProps(job.props), format: job.format ?? undefined, job });
+          return templatePage(c, project, name, { values: parseProps(job.props), format: job.format ?? undefined, optimize: !!job.optimize, job });
         }
         // ?r=<render> loads that render's props and format into the form.
         const key = c.url.searchParams.get('r');
@@ -749,7 +750,7 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
         if (errors.length) return templatePage(c, project, name, { values: props, error: errors.join(' · '), format });
         try {
           // Rendering runs as a job: show its progress (the page can be left; the job keeps going).
-          const job = await createJob(env, c.team, project, c.url.origin, { template: name, props, format, source: 'dashboard' }, c.user.id);
+          const job = await createJob(env, c.team, project, c.url.origin, { template: name, props, format, optimize: field('optimize') === '1', source: 'dashboard' }, c.user.id);
           return redirect(`${base}/p/${project.slug}/t/${name}?${job.status === 'done' && job.render_key ? `r=${encodeURIComponent(job.render_key)}` : `job=${job.id}`}`);
         } catch (e) {
           if (e instanceof HttpError) return templatePage(c, project, name, { values: props, error: e.message, log: e.details?.log as string, format });

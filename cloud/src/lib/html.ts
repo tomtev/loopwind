@@ -111,6 +111,8 @@ p{margin:0 0 12px}
 .nav a.sub::before{content:'';position:absolute;left:14px;top:4px;bottom:4px;width:1px;background:var(--border)}
 .nav-team{margin-top:auto}
 .nav-team + .user{margin-top:0}
+.check{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.check input{width:auto;margin:0}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--fg);background:var(--card2);border:1px solid var(--border);border-radius:999px;padding:1px 8px 1px 6px}
 .badge[hidden]{display:none}
 .spinner{width:10px;height:10px;border-radius:50%;border:2px solid rgb(245 158 11/.25);border-top-color:#f59e0b;animation:lw-spin .8s linear infinite}

@@ -5,6 +5,8 @@ export interface Env {
   RENDERER: DurableObjectNamespace<Renderer>;
   RENDERS: R2Bucket;
   DB: D1Database;
+  /** Cloudflare Images, for the optimize option (optional when self-hosting). */
+  IMAGES?: ImagesBinding;
   /** Render jobs (see src/jobs.ts). */
   RENDER_JOBS: Queue<{ jobId: string }>;
   OAUTH_KV: KVNamespace;

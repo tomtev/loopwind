@@ -20,6 +20,8 @@ export interface RenderInput {
   files?: Files;
   source?: 'api' | 'mcp' | 'dashboard';
   /** Set when running as a job: progress is streamed from the container, and the job can be cancelled. */
+  /** Re-compress image output with Cloudflare Images (png, jpg, webp). Part of the cache key. */
+  optimize?: boolean;
   /** Return the cached render if there is one, else throw NotCached (after validating and checking credit). */
   cacheOnly?: boolean;
   job?: { id: string; onProgress: (p: RenderProgress) => Promise<boolean | void> | boolean | void };
@@ -67,7 +69,8 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
   if (!EXT_TYPES[format]) throw new HttpError(400, `Unsupported format: ${format}`);
 
   // Same files + template + props + format => same output. Render once, serve forever.
-  const renderKey = await sha256(`${filesText}\n${JSON.stringify({ template, props, format })}`);
+  const optimize = !!input.optimize && OPTIMIZABLE.has(format);
+  const renderKey = await sha256(`${filesText}\n${JSON.stringify({ template, props, format, ...(optimize ? { optimize } : {}) })}`);
   const id = `${renderKey}.${format}`;
   const key = `renders/${id}`;
   const url = `${origin}/platform/v/${id}`;
@@ -89,7 +92,7 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
   // from each other (the container runs customer code and holds no credentials).
   const container = getContainer(env.RENDERER, `team:${team.id}`);
   const started = Date.now();
-  if (input.job) return finishStreamed(env, team, project, container, input.job, { files, template, props, format, url, key, id, log, started });
+  if (input.job) return finishStreamed(env, team, project, container, input.job, { files, template, props, format, url, key, id, log, started, optimize });
 
   const res = await container.fetch(new Request('http://container/render', {
     method: 'POST',
@@ -101,8 +104,7 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
     throw new HttpError(res.status === 422 ? 422 : 502, body.error ?? `Render failed (${res.status})`, body.log ? { log: body.log } : undefined);
   }
 
-  const bytes = await res.arrayBuffer();
-  await env.RENDERS.put(key, bytes, { httpMetadata: { contentType: EXT_TYPES[format] } });
+  const bytes = await storeOutput(env, key, await res.arrayBuffer(), format, optimize);
   const renderMs = Number(res.headers.get('x-render-ms')) || null;
   // Billed by render time: the container's own measurement, falling back to the round trip.
   const costMicros = await chargeRender(env, team.id, renderMs ?? Date.now() - started);
@@ -115,10 +117,32 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
 
 type Stub = ReturnType<typeof getContainer>;
 
+const OPTIMIZABLE = new Set(['png', 'jpg', 'webp']);
+
+/**
+ * Save a render to R2, optionally re-compressed by Cloudflare Images first (smaller PNG/JPEG/WebP
+ * at the same size). Keeps the original if the optimized file isn't smaller.
+ */
+async function storeOutput(env: Env, key: string, bytes: ArrayBuffer, format: string, optimize: boolean): Promise<ArrayBuffer> {
+  let out = bytes;
+  if (optimize && env.IMAGES) {
+    try {
+      const result = await env.IMAGES.input(new Blob([bytes]).stream())
+        .output({ format: EXT_TYPES[format] as 'image/png' | 'image/jpeg' | 'image/webp', quality: format === 'png' ? undefined : 82 });
+      const optimized = await result.response().arrayBuffer();
+      if (optimized.byteLength > 0 && optimized.byteLength < bytes.byteLength) out = optimized;
+    } catch (e) {
+      console.warn('Image optimization failed, keeping the original:', (e as Error).message);
+    }
+  }
+  await env.RENDERS.put(key, out, { httpMetadata: { contentType: EXT_TYPES[format] } });
+  return out;
+}
+
 /** Render in the container with an NDJSON progress stream; onProgress returning true cancels. */
 async function finishStreamed(
   env: Env, team: Team, project: Project, container: Stub, job: NonNullable<RenderInput['job']>,
-  r: { files: Files; template: string; props: Record<string, unknown>; format: string; url: string; key: string; id: string; started: number;
+  r: { files: Files; template: string; props: Record<string, unknown>; format: string; url: string; key: string; id: string; started: number; optimize: boolean;
     log: (bytes: number | null, renderMs: number | null, cached: boolean, cost?: number | null) => Promise<unknown> },
 ): Promise<RenderResult> {
   const res = await container.fetch(new Request('http://container/render', {
@@ -132,8 +156,7 @@ async function finishStreamed(
   }
   if (!(res.headers.get('content-type') ?? '').includes('ndjson')) {
     // A container from before progress streaming (during a deploy rollout): it answered with the file.
-    const bytes = await res.arrayBuffer();
-    await env.RENDERS.put(r.key, bytes, { httpMetadata: { contentType: EXT_TYPES[r.format] } });
+    const bytes = await storeOutput(env, r.key, await res.arrayBuffer(), r.format, r.optimize);
     const renderMs = Number(res.headers.get('x-render-ms')) || null;
     const costMicros = await chargeRender(env, team.id, renderMs ?? Date.now() - r.started);
     await r.log(bytes.byteLength, renderMs, false, costMicros || null);
@@ -167,8 +190,7 @@ async function finishStreamed(
 
   const out = await container.fetch(new Request(`http://container/result/${job.id}`));
   if (!out.ok) throw new HttpError(502, 'Render finished but the output was lost');
-  const bytes = await out.arrayBuffer();
-  await env.RENDERS.put(r.key, bytes, { httpMetadata: { contentType: EXT_TYPES[r.format] } });
+  const bytes = await storeOutput(env, r.key, await out.arrayBuffer(), r.format, r.optimize);
   const renderMs = final.renderMs ?? null;
   const costMicros = await chargeRender(env, team.id, renderMs ?? Date.now() - r.started);
   await r.log(bytes.byteLength, renderMs, false, costMicros || null);

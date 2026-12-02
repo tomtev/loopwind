@@ -20,6 +20,8 @@
   // Served on the website at /platform/* (website/worker/index.js forwards it over a service binding).
   "vars": { "PUBLIC_URL": "https://loopwind.dev" },
   "r2_buckets": [{ "binding": "RENDERS", "bucket_name": "loopwind-cloud-renders" }],
+  // Cloudflare Images: re-compresses image renders when "optimize" is set.
+  "images": { "binding": "IMAGES" },
   // Render jobs: the dashboard, API and MCP queue renders; this Worker consumes them (src/jobs.ts).
   "queues": {
     "producers": [{ "binding": "RENDER_JOBS", "queue": "loopwind-render-jobs" }],

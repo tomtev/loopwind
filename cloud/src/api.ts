@@ -128,7 +128,7 @@ export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, o
     // "wait": false it answers 202 with the job right away: poll GET /jobs/<id>, or cancel it.
     const body = await readJson<RenderInput & { wait?: boolean }>(req);
     if (body.files !== undefined) return json(await renderTemplate(env, team, project, origin, { ...body, source: 'api', job: undefined, cacheOnly: false }));
-    const r = await renderAndWait(env, team, project, origin, { template: body.template, props: body.props, format: body.format, source: 'api' }, body.wait === false ? 0 : 10 * 60 * 1000);
+    const r = await renderAndWait(env, team, project, origin, { template: body.template, props: body.props, format: body.format, optimize: body.optimize, source: 'api' }, body.wait === false ? 0 : 10 * 60 * 1000);
     return r.done ? json(r.result) : json({ job: r.job }, 202);
   }
   if (rest === '/renders' && method === 'GET') {

@@ -135,6 +135,7 @@ const TOOLS = [
         template: { type: 'string' },
         props: { type: 'object', description: 'Template props; omitted props use the template defaults' },
         format: { type: 'string', enum: ['mp4', 'gif', 'png', 'jpg', 'webp', 'svg'] },
+        optimize: { type: 'boolean', description: 'Images only (png, jpg, webp): re-compress with Cloudflare Images for a smaller file at the same size' },
         project,
       },
       required: ['template'],
@@ -247,7 +248,7 @@ async function callTool(env: Env, team: Team, origin: string, name: string, a: A
     case 'render': {
       const p = await proj();
       // Wait up to ~50s (MCP clients time out); longer renders return the job to check with get_render_job.
-      const r = await renderAndWait(env, team, p, origin, { template: a.template, props: a.props ?? {}, format: a.format, source: 'mcp' }, 50_000);
+      const r = await renderAndWait(env, team, p, origin, { template: a.template, props: a.props ?? {}, format: a.format, optimize: !!a.optimize, source: 'mcp' }, 50_000);
       if (!r.done) return { status: 'running', job: r.job.id, progress: r.job.progress, stage: r.job.stage, next: 'Call get_render_job with this job id until it is done.' };
       return { ...r.result, costMicros: undefined, cost: formatUsd(r.result.costMicros) };
     }
