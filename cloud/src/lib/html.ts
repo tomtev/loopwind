@@ -115,7 +115,10 @@ p{margin:0 0 12px}
 .badge[hidden]{display:none}
 .spinner{width:10px;height:10px;border-radius:50%;border:2px solid rgb(245 158 11/.25);border-top-color:#f59e0b;animation:lw-spin .8s linear infinite}
 @keyframes lw-spin{to{transform:rotate(360deg)}}
-.job-card{padding:10px 14px}
+.job-card{padding:10px;display:flex;gap:14px;align-items:center}
+.job-thumb{flex:0 0 128px;aspect-ratio:16/10;border-radius:8px;overflow:hidden;background:var(--card2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;text-decoration:none}
+.job-thumb img,.job-thumb video{width:100%;height:100%;object-fit:contain;display:block}
+.job-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .job-card .job{flex:1;padding:0}
 .job-card .job:hover{background:none}
 .jobs{display:flex;flex-direction:column;gap:4px}

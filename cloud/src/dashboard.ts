@@ -173,10 +173,18 @@ function jobsList(c: Ctx, jobs: JobRow[]): Raw {
   if (!jobs.length) return html`<p class="muted">No renders in the last 24 hours.</p>`;
   return html`${jobs.map((j) => {
     const live = j.status === 'queued' || j.status === 'running';
+    const media = j.status === 'done' && j.render_key ? `/platform/v/${j.render_key}` : null;
+    const isVideo = /\.(mp4|webm)$/.test(j.render_key ?? '');
     return html`<div class="card job-card job-${j.status}">
-      <div class="spread">${jobRow(base, j)}
-        ${live && !j.cancel_requested ? html`<form method="post" action="${base}/jobs/${j.id}/cancel"><button class="btn sm">Cancel</button></form>` : html`<span class="dim small">${timeAgo(j.finished_at ?? j.created_at)}</span>`}</div>
-      ${j.status === 'failed' && j.error ? html`<div class="small" style="color:#f87171">${j.error}</div>` : ''}
+      <a class="job-thumb" href="${media ?? `${base}/p/${j.project_slug ?? 'default'}/t/${j.template}?job=${j.id}`}" ${media ? 'target="_blank"' : ''}>
+        ${media ? (isVideo ? html`<video src="${media}" autoplay loop muted playsinline preload="metadata"></video>` : html`<img src="${media}" alt="${j.template}" loading="lazy">`)
+          : html`<span class="dim small">${j.status === 'failed' ? 'Failed' : j.status === 'cancelled' ? 'Cancelled' : live ? html`<span class="spinner"></span>` : ''}</span>`}
+      </a>
+      <div class="job-body">
+        <div class="spread">${jobRow(base, j)}
+          ${live && !j.cancel_requested ? html`<form method="post" action="${base}/jobs/${j.id}/cancel"><button class="btn sm">Cancel</button></form>` : html`<span class="dim small">${timeAgo(j.finished_at ?? j.created_at)}</span>`}</div>
+        ${j.status === 'failed' && j.error ? html`<div class="small" style="color:#f87171">${j.error}</div>` : ''}
+      </div>
     </div>`;
   })}`;
 }
