@@ -104,14 +104,12 @@ function Task({ title, meta, t, accent }) {
             borderRadius: 9,
             backgroundColor: accent,
             opacity: t,
-            transform: `scale(${0.6 + 0.4 * t})`,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
-            <path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          {/* Check drawn with borders: SVGs drop out inside translated parents */}
+          <div style={{ display: 'flex', width: 5, height: 9, marginTop: -2, borderRight: '2px solid #fff', borderBottom: '2px solid #fff', transform: 'rotate(45deg)' }} />
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
