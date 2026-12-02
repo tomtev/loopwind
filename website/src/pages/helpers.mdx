@@ -30,7 +30,7 @@ For image embedding, see the [Images](/images) page.
 </figure>
 
 - Every digit sits in a fixed-width slot, so centered numbers don't wobble as digits change.
-- Each digit slides up and crossfades into the next one, and fast-moving digits get a motion blur.
+- Each digit slides up and crossfades into the next one. Digits spinning too fast to read get a vertical motion streak instead; slow digits stay crisp.
 - New leading digits and separators grow in smoothly: going from 99 to 100 widens gradually instead of snapping.
 
 ```tsx
@@ -55,7 +55,7 @@ The number inherits the font, size and color of its parent.
 | `prefix` / `suffix` | `''` | Text around the number, such as `'$'` or `'%'` |
 | `separator` | `','` | Thousands separator (`''` for none) |
 | `point` | `'.'` | Decimal point |
-| `blur` | `6` | Maximum motion blur in px (`0` turns it off) |
+| `blur` | `6` | Strength of the vertical motion streak on fast-spinning digits (`0` turns it off) |
 | `roll` | `true` | Slide digits; `false` only crossfades them |
 | `digitWidth` | `0.62` | Width of a digit slot in em |
 

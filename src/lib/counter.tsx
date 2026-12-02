@@ -23,7 +23,7 @@ export interface CounterOptions {
   point?: string;
   /** Width of one digit cell in em (default 0.62) */
   digitWidth?: number;
-  /** Max motion blur in px while digits move fast (default 6; 0 to disable) */
+  /** Vertical motion-blur strength while digits spin fast (default 6; 0 to disable). Slow digits stay crisp */
   blur?: number;
   /** Roll digits like an odometer (default true). false = crossfade in place */
   roll?: boolean;
@@ -92,30 +92,43 @@ function digitCell(
   // Ease each step so digits settle softly
   const fe = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
   const travel = opts.roll ? TRAVEL : 0;
-  // Motion blur grows with speed (digits per frame)
-  const blurPx = opts.blur > 0 ? Math.min(opts.blur, speed * opts.blur * 0.7) : 0;
+  // Vertical motion blur: faint copies streaked along the direction of travel.
+  // Places that move slowly stay crisp; only fast-spinning places smear.
+  const smear = opts.blur > 0 ? clamp01((speed - 0.2) / 0.9) : 0;
+  const streak = (opts.blur / 6) * 0.11 * smear; // em
   const offset = (-width * (1 - opts.widthFactor)) / 2;
 
-  const glyph = (d: number, top: number, opacity: number) =>
-    opacity <= 0.01 ? null : (
-      <span
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          left: `${offset}em`,
-          top: `${top}em`,
-          width: `${width}em`,
-          height: `${CELL_H}em`,
-          alignItems: 'center',
-          justifyContent: 'center',
-          lineHeight: 1,
-          opacity,
-          ...(blurPx > 0.3 ? { filter: `blur(${blurPx.toFixed(2)}px)` } : {}),
-        }}
-      >
-        {String(d)}
-      </span>
-    );
+  const copy = (d: number, top: number, opacity: number, key: string) => (
+    <span
+      key={key}
+      style={{
+        display: 'flex',
+        position: 'absolute',
+        left: `${offset}em`,
+        top: `${top.toFixed(4)}em`,
+        width: `${width}em`,
+        height: `${CELL_H}em`,
+        alignItems: 'center',
+        justifyContent: 'center',
+        lineHeight: 1,
+        opacity: Number(opacity.toFixed(3)),
+      }}
+    >
+      {String(d)}
+    </span>
+  );
+  const glyph = (d: number, top: number, opacity: number) => {
+    if (opacity <= 0.01) return null;
+    if (streak < 0.004) return copy(d, top, opacity, `g${d}`);
+    // Main glyph dims a little while the streak copies carry the rest
+    return [
+      copy(d, top - streak, opacity * 0.14, `g${d}a`),
+      copy(d, top - streak * 0.5, opacity * 0.22, `g${d}b`),
+      copy(d, top, opacity * (1 - 0.3 * smear), `g${d}c`),
+      copy(d, top + streak * 0.5, opacity * 0.22, `g${d}d`),
+      copy(d, top + streak, opacity * 0.14, `g${d}e`),
+    ];
+  };
 
   // A leading place has no digit before its first roll (no "0" shown)
   const hideD0 = opts.leading && base === 0;
@@ -130,8 +143,15 @@ function digitCell(
         height: `${CELL_H}em`,
       }}
     >
-      {glyph(d0, -fe * travel, hideD0 ? 0 : 1 - fe)}
-      {f > 0.001 ? glyph(d1, (1 - fe) * travel, fe) : null}
+      {smear > 0.5 ? (
+        // Spinning faster than the eye can follow: one streaked digit, no crossfade ghosts
+        glyph(fe < 0.5 ? d0 : d1, 0, hideD0 && fe < 0.5 ? 0 : 1)
+      ) : (
+        <>
+          {glyph(d0, -fe * travel, hideD0 ? 0 : 1 - fe)}
+          {f > 0.001 ? glyph(d1, (1 - fe) * travel, fe) : null}
+        </>
+      )}
     </div>
   );
 }
