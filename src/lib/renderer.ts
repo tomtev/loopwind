@@ -868,7 +868,7 @@ export interface RenderOptions {
   templateName: string;
   props?: TemplateProps;
   outputPath?: string;
-  format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg' | 'pptx' | 'pdf';
+  format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg';
   debug?: boolean;
 }
 

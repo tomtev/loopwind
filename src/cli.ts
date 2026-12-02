@@ -47,7 +47,7 @@ program
   .description('Render a template file to an image or video')
   .option('-p, --props <file>', 'Props file (JSON) - deprecated, use positional argument instead')
   .option('-o, --out <file>', 'Output file path (default: loopwind/out/<template>.<ext>)')
-  .option('--format <format>', 'Output format (png, svg, webp, jpg, jpeg, pptx, pdf)', 'png')
+  .option('--format <format>', 'Output format: png, svg, webp, jpg (images) or mp4, gif (videos)', 'png')
   .option('--frames-only', 'Render video frames only (no encoding)')
   .option('--crf <number>', 'Video quality (0-51, lower = better quality)', '23')
   .option('--ffmpeg', 'Use FFmpeg for faster encoding (requires FFmpeg installed)')

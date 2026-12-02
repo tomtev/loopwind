@@ -558,7 +558,6 @@ loopwind render composite-card '{
 - Multi-panel infographics
 - Email templates with consistent branding elements
 - Product cards with embedded badges or labels
-- Presentations with reusable slide components
 
 ## Template Structure
 

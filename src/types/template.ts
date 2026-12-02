@@ -1,6 +1,6 @@
 import type { DesignConfig } from './config.js';
 
-export type TemplateType = "image" | "video" | "presentation" | "website";
+export type TemplateType = "image" | "video" | "website";
 
 export interface TemplateMeta {
   name: string;
@@ -27,16 +27,6 @@ export interface TemplateMeta {
   video?: {
     fps: number;
     duration: number; // in seconds
-  };
-
-  // Future: Presentation metadata
-  presentation?: {
-    slides: Array<{
-      name: string;
-      size?: { width: number; height: number };
-      notes?: string;
-    }>;
-    transition?: "fade" | "slide" | "none";
   };
 
   // Future: Website metadata

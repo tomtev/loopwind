@@ -26,7 +26,7 @@ function validateMeta(meta: any, templateName: string): string[] {
   }
 
   // Check type (optional, defaults to "image")
-  const validTypes = ['image', 'video', 'presentation', 'website'];
+  const validTypes = ['image', 'video', 'website'];
   if (meta.type && !validTypes.includes(meta.type)) {
     errors.push(`type must be one of: ${validTypes.join(', ')}`);
   }
@@ -34,10 +34,6 @@ function validateMeta(meta: any, templateName: string): string[] {
   // Check type-specific settings
   if (meta.type === 'video' && !meta.video) {
     errors.push('video settings required when type is "video"');
-  }
-
-  if (meta.type === 'presentation' && !meta.presentation) {
-    errors.push('presentation settings required when type is "presentation"');
   }
 
   if (meta.type === 'website' && !meta.website) {

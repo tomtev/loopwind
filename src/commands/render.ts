@@ -13,7 +13,7 @@ import { checkForUpdates } from '../lib/version-check.js';
 interface RenderOptions {
   props?: string;
   out?: string;
-  format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg' | 'mp4' | 'gif' | 'pptx' | 'pdf';
+  format?: 'png' | 'svg' | 'webp' | 'jpg' | 'jpeg' | 'mp4' | 'gif';
   framesOnly?: boolean;
   crf?: number;
   ffmpeg?: boolean;
@@ -27,6 +27,12 @@ export async function renderCommand(
 ): Promise<void> {
   // Start version check early (non-blocking)
   const updateCheck = checkForUpdates();
+
+  const validFormats = ['png', 'svg', 'webp', 'jpg', 'jpeg', 'mp4', 'gif'];
+  if (options.format && !validFormats.includes(options.format)) {
+    console.error(chalk.red(`\nUnsupported format "${options.format}". Use one of: ${validFormats.join(', ')}\n`));
+    process.exit(1);
+  }
 
   // Without --out, renders go to <loopwind>/out/<file>
   const defaultOut = async (fileName: string): Promise<string> => {
@@ -73,66 +79,6 @@ export async function renderCommand(
     spinner.text = 'Loading template...';
     const meta = await loadTemplateMeta(templateName);
     const templateType = meta.type || 'image';
-
-    // Guard: --format pptx on non-presentation template
-    if (options.format === 'pptx' && templateType !== 'presentation') {
-      spinner.fail(chalk.red(`--format pptx is only supported for presentation templates`));
-      console.log(chalk.dim(`\nTemplate "${templateName}" is type "${templateType}".`));
-      console.log(chalk.dim(`To create a presentation, set meta.type = "presentation" and define meta.presentation.slides.\n`));
-      process.exit(1);
-    }
-
-    // Handle presentation templates
-    if (templateType === 'presentation') {
-      const { renderPptx } = await import('../lib/pptx-renderer.js');
-
-      // Parse props
-      spinner.text = 'Loading props...';
-      const propsInput = propsArg || options.props;
-      const props = await parseProps(propsInput);
-
-      // Validate template and props
-      spinner.text = 'Validating template...';
-      const validation = await validateTemplateForRendering(templateName, props);
-
-      if (!validation.valid) {
-        spinner.fail(chalk.red('Template validation failed'));
-        console.log();
-        for (const error of validation.errors) {
-          console.log(chalk.red(`  ✗ ${error.field}: ${error.message}`));
-          if (error.suggestion) {
-            console.log(chalk.dim(`    → ${error.suggestion}`));
-          }
-          console.log();
-        }
-        console.log(chalk.yellow('Fix the errors above and try again.\n'));
-        process.exit(1);
-      }
-
-      const baseName = path.basename(templateName, '.tsx');
-      const outputPath = options.out || await defaultOut(`${baseName}.pptx`);
-
-      spinner.text = 'Rendering presentation slides...';
-      const slideCount = meta.presentation?.slides?.length ?? 0;
-
-      await renderPptx(templateName, props, outputPath, {
-        onProgress: (slide, total, phase) => {
-          if (phase === 'render') {
-            spinner.text = `Rendering slide ${slide}/${total}...`;
-          } else {
-            spinner.text = `Assembling PPTX (${total} slides)...`;
-          }
-        },
-      });
-
-      spinner.succeed(chalk.green(`Successfully rendered PPTX to ${chalk.bold(outputPath)}`));
-      console.log(chalk.dim(`\nTemplate: ${templateName}`));
-      console.log(chalk.dim(`Slides: ${slideCount}`));
-      console.log(chalk.dim(`Output: ${path.resolve(outputPath)}\n`));
-
-      await showUpdateNotification();
-      return;
-    }
 
     if (templateType === 'website') {
       spinner.fail(chalk.yellow('Website rendering is not yet implemented'));
@@ -268,27 +214,9 @@ export async function renderCommand(
       return;
     }
 
-    // Handle PDF format for image templates
-    if (options.format === 'pdf') {
-      const { renderPdf } = await import('../lib/pdf-renderer.js');
-
-      const outputPath = options.out || await defaultOut(`${baseName}.pdf`);
-
-      spinner.text = 'Rendering to PDF...';
-      await renderPdf(templateName, props, outputPath);
-
-      spinner.succeed(chalk.green(`Successfully rendered PDF to ${chalk.bold(outputPath)}`));
-      console.log(chalk.dim(`\nTemplate: ${templateName}`));
-      console.log(chalk.dim(`Format: PDF`));
-      console.log(chalk.dim(`Output: ${path.resolve(outputPath)}\n`));
-
-      await showUpdateNotification();
-      return;
-    }
-
     // Handle image templates
     // Filter out video formats for image templates
-    const imageFormat = (options.format === 'mp4' || options.format === 'gif' || options.format === 'pptx')
+    const imageFormat = (options.format === 'mp4' || options.format === 'gif')
       ? 'png'
       : (options.format || 'png');
     const defaultFileName = `${baseName}.${imageFormat}`;
