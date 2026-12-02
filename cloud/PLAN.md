@@ -109,6 +109,9 @@ for the same 10k videos + 1M plays. Prefer MP4 over GIF (GIF was 13× larger).
 ### 5. CLI and MCP
 - [ ] CLI: `loopwind login` (device flow), `loopwind push`, `loopwind render --cloud`.
 - [x] Remote MCP server with OAuth (see above).
+- [x] Agent Skill over MCP (io.modelcontextprotocol/skills, SEP-2640): `skills/list`, `skills/get`, and
+      `skill://loopwind/SKILL.md` + `skill://loopwind/references/gallery.md` as resources (sha256 digests). Built from
+      the repo's SKILL.md template guide; `get_template_guide` stays as the fallback for clients without skills.
 - [ ] Return image renders as MCP image content so agents can look at what they made.
 
 ### 6. Faster renders (in the CLI, benefits local too — owned by the CLI work)

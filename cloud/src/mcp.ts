@@ -3,13 +3,13 @@
  * Auth: an OAuth token from our own authorization server (the user picked a team on the consent
  * page), or a team API key for headless clients. ctx.props carries { teamId, userId? }.
  */
-import skill from '../../SKILL.md';
 import { type Env, type Team, HttpError, TEAM_SELECT } from './lib/env';
 import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
 import { loadBundle } from './lib/project';
 import { balance, billingEnabled, formatBalance, formatUsd, planFor, usage } from './lib/billing';
 import { createProject, getProject, listProjects, membershipById } from './lib/teams';
 import { templateInfo } from './lib/template-meta';
+import { InvalidParams, SKILLS_EXTENSION, TEMPLATE_GUIDE, handleSkillsMethod } from './skills';
 import {
   deleteTemplate, describeTemplates, getTemplate, recentRenders, renderJson, renderTemplate, saveTemplate, useLibraryTemplate,
 } from './render';
@@ -21,8 +21,6 @@ export interface McpProps {
 
 const VERSIONS = ['2025-03-26', '2025-06-18', '2025-11-25', '2026-07-28'];
 
-// The template-writing half of the Agent Skill (skip the CLI-only intro).
-const GUIDE = skill.slice(skill.indexOf('## Image template'));
 
 const INSTRUCTIONS = `loopwind renders images and videos from React + Tailwind templates (Satori), in the cloud.
 
@@ -33,7 +31,15 @@ Typical flow:
 3. use_template to copy a gallery template into a project, or save_template to write/edit one.
 4. render with props. You get a permanent URL (mp4/gif for video, png/jpg/webp/svg for images). Rendering the
    same template + props again is free and instant.
-Most tools take an optional "project" (default: "default").`;
+Most tools take an optional "project" (default: "default").
+The full guide is the loopwind skill (skill://loopwind/SKILL.md), or the get_template_guide tool.`;
+
+// Tools, plus the Agent Skill as resources (io.modelcontextprotocol/skills).
+const CAPABILITIES = {
+  tools: { listChanged: false },
+  resources: {},
+  extensions: { [SKILLS_EXTENSION]: {} },
+};
 
 const project = { type: 'string', description: 'Project slug (default: "default")' };
 
@@ -64,7 +70,7 @@ const TOOLS = [
   },
   {
     name: 'get_template_guide',
-    description: 'How to write loopwind templates: meta, image/video templates, helpers (tw, image, qr, template, split, counter, pointer), animation classes, scenes and Satori limitations. Read before writing a template.',
+    description: 'How to write loopwind templates: meta, image/video templates, helpers (tw, image, qr, template, split, counter, pointer), animation classes, scenes and Satori limitations. Read before writing a template. (The same guide as the loopwind skill, for clients without MCP skills support.)',
     inputSchema: { type: 'object', properties: {} },
     annotations: { readOnlyHint: true },
   },
@@ -191,7 +197,7 @@ async function callTool(env: Env, team: Team, origin: string, name: string, a: A
     }
 
     case 'get_template_guide':
-      return GUIDE;
+      return TEMPLATE_GUIDE;
 
     case 'list_projects': {
       const use = await usage(env, team.id);
@@ -273,11 +279,30 @@ async function handleRpc(env: Env, props: McpProps, origin: string, msg: RpcRequ
         const requested = msg.params?.protocolVersion;
         return rpcResult(id, {
           protocolVersion: VERSIONS.includes(requested) ? requested : VERSIONS[VERSIONS.length - 1],
-          capabilities: { tools: { listChanged: false } },
+          capabilities: CAPABILITIES,
           serverInfo: { name: 'loopwind', title: 'loopwind', version: '0.1.0' },
           instructions: INSTRUCTIONS,
         });
       }
+      case 'server/discover':
+        return rpcResult(id, {
+          resultType: 'complete',
+          supportedVersions: VERSIONS,
+          capabilities: CAPABILITIES,
+          serverInfo: { name: 'loopwind', title: 'loopwind', version: '0.1.0' },
+          instructions: INSTRUCTIONS,
+        });
+      case 'skills/list':
+      case 'skills/get':
+      case 'resources/list':
+      case 'resources/templates/list':
+      case 'resources/read':
+        try {
+          return rpcResult(id, await handleSkillsMethod(env, msg.method, msg.params));
+        } catch (e) {
+          if (e instanceof InvalidParams) return rpcError(id, -32602, e.message);
+          throw e;
+        }
       case 'ping':
         return rpcResult(id, {});
       case 'tools/list':

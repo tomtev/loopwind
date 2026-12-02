@@ -305,6 +305,7 @@ function connectPage(c: Ctx): Response {
     <div><div class="muted small" style="margin-bottom:6px">Cursor (.cursor/mcp.json)</div><pre>${JSON.stringify({ mcpServers: { loopwind: { url: mcp } } }, null, 2)}</pre></div>
     <div><div class="muted small" style="margin-bottom:6px">Headless agents: use an <a href="/platform/${c.team.slug}/keys">API key</a> instead of OAuth</div><pre>claude mcp add --transport http loopwind ${mcp} --header "Authorization: Bearer lw_…"</pre></div>
     <div class="muted small">Tools: search_templates · get_template · get_template_guide · use_template · save_template · delete_template · render · list_renders · list_projects · create_project</div>
+    <div class="muted small">Skill: <span class="mono">loopwind</span> (<span class="mono">skill://loopwind/SKILL.md</span>) via the MCP Skills extension: how to write templates, plus the gallery catalog. Clients without skills support get the same guide from <span class="mono">get_template_guide</span>.</div>
   </div>
   <div class="card stack"><h2 style="margin:0">HTTP API</h2>
     <pre>curl -X POST ${c.url.origin}/platform/api/projects/default/render \\
