@@ -69,3 +69,33 @@ export async function ensureResvgWasm(): Promise<void> {
 export function isResvgWasmInitialized(): boolean {
   return wasmInitialized;
 }
+
+type NativeResvg = new (svg: string, opts: object) => { render(): { asPng(): Uint8Array } };
+let nativeResvg: NativeResvg | null | undefined;
+
+/**
+ * resvg's native build (@resvg/resvg-js) is 3-4× faster than the WASM build. It's optional: the cloud
+ * container installs it; elsewhere we fall back to WASM, which works everywhere.
+ */
+async function loadNativeResvg(): Promise<NativeResvg | null> {
+  if (nativeResvg !== undefined) return nativeResvg;
+  try {
+    const name = '@resvg/resvg-js'; // a variable, so tsc doesn't require the optional package
+    const mod = await import(name);
+    nativeResvg = (mod.Resvg ?? mod.default?.Resvg) as NativeResvg;
+  } catch {
+    nativeResvg = null;
+  }
+  if (process.env.LOOPWIND_DEBUG_RESVG) console.error(`resvg: ${nativeResvg ? 'native' : 'wasm'}`);
+  return nativeResvg;
+}
+
+/** Rasterize an SVG to PNG at the given width (native resvg when available, else WASM). */
+export async function svgToPng(svg: string, width: number): Promise<Buffer> {
+  const opts = { fitTo: { mode: 'width', value: Math.round(width) } };
+  const Native = await loadNativeResvg();
+  if (Native) return Buffer.from(new Native(svg, opts).render().asPng());
+  await ensureResvgWasm();
+  const { Resvg } = await import('@resvg/resvg-wasm');
+  return Buffer.from(new Resvg(svg, opts as ConstructorParameters<typeof Resvg>[1]).render().asPng());
+}

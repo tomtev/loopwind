@@ -1,5 +1,4 @@
 import satori from 'satori';
-import { Resvg } from '@resvg/resvg-wasm';
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
@@ -20,7 +19,7 @@ import { count as countHelper, counter as counterHelper } from './counter.js';
 import { pointer as pointerHelper } from './pointer.js';
 import { split as splitHelper } from './split.js';
 import { decodeVideo, frameAt, getDecodedVideo, videoCacheKey, type VideoOptions } from './video-frames.js';
-import { ensureResvgWasm } from './resvg-init.js';
+import { svgToPng } from './resvg-init.js';
 import type { TemplateProps } from '../types/template.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -699,8 +698,6 @@ export async function renderToPNG(
   props: TemplateProps = {},
   options: { scale?: number; debug?: boolean; config?: any } = {}
 ): Promise<Buffer> {
-  // Ensure WASM is initialized for resvg
-  await ensureResvgWasm();
 
   const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
   const meta = await loadTemplateMeta(templateName);
@@ -720,15 +717,7 @@ export async function renderToPNG(
 
   // Convert SVG to PNG using Resvg with scale multiplier
   // This renders the SVG at a higher resolution for sharper output
-  const resvg = new Resvg(svg, {
-    fitTo: {
-      mode: 'width',
-      value: Math.round(finalWidth * scale),
-    },
-  });
-
-  const pngData = resvg.render();
-  const pngBuffer = Buffer.from(pngData.asPng());
+  const pngBuffer = await svgToPng(svg, Math.round(finalWidth * scale));
 
   return pngBuffer;
 }
@@ -741,8 +730,6 @@ export async function renderToJPEG(
   props: TemplateProps = {},
   options: { scale?: number; quality?: number; debug?: boolean; config?: any } = {}
 ): Promise<Buffer> {
-  // Ensure WASM is initialized for resvg
-  await ensureResvgWasm();
 
   const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
   const meta = await loadTemplateMeta(templateName);
@@ -759,15 +746,7 @@ export async function renderToJPEG(
   const quality = options.quality ?? 85; // JPEG quality (85 is good balance)
 
   // Convert SVG to PNG using Resvg first
-  const resvg = new Resvg(svg, {
-    fitTo: {
-      mode: 'width',
-      value: Math.round(finalWidth * scale),
-    },
-  });
-
-  const pngData = resvg.render();
-  const pngBuffer = Buffer.from(pngData.asPng());
+  const pngBuffer = await svgToPng(svg, Math.round(finalWidth * scale));
 
   // Convert PNG to JPEG using Sharp (faster encoding, smaller files)
   const jpegBuffer = await sharp(pngBuffer)
