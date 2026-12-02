@@ -14,6 +14,7 @@ Beyond the basics, loopwind provides:
 - `template()` - Compose templates together
 - `qr()` - Generate QR codes on the fly
 - `count()` - Smooth animated number counters (video)
+- `pointer()` - Animated mouse pointer with click ripples (video)
 - `config` - Access user configuration
 
 For image embedding, see the [Images](/images) page.
@@ -63,6 +64,42 @@ scenes([
 ```
 
 If you calculate the value yourself, pass it to `counter(value, options)` instead. It takes the same display options, plus `previous` (the value one frame earlier, used for motion blur).
+
+## Pointer
+
+`pointer()` draws a mouse pointer that glides between positions, presses when it clicks and leaves a ripple. Use it for product demos and UI walkthroughs.
+
+```tsx
+export default function Demo({ tw, pointer }) {
+  return (
+    <div style={tw('flex w-full h-full relative bg-white')}>
+      {/* ...your UI... */}
+      {pointer([
+        { x: 1100, y: 560 },                         // starting position
+        { x: 640, y: 320, at: 1200, click: true },   // arrive at 1.2s and click
+        { x: 900, y: 420, at: 2600 },                // move on
+        { x: 1100, y: 560, at: 3800 },               // back to the start for a seamless loop
+      ])}
+    </div>
+  );
+}
+```
+
+Put it inside a `relative` container, last, so it is drawn on top. `x` and `y` are in that container's pixels and mark the tip of the pointer. Each stop's `at` is when the pointer arrives there.
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `type` | `'arrow'` | `'arrow'` (mouse) or `'touch'` (finger dot for mobile demos) |
+| `size` | `28` | Pointer size in px |
+| `color` / `outline` | `'#0a0a0a'` / `'#ffffff'` | Fill and outline |
+| `move` | `700` | How long each move takes (ms); moves end at the stop's `at` |
+| `curve` | `0.12` | Arc of the path (`0` = straight line) |
+| `ripple` | `true` | Ripple on click |
+| `rippleColor` | outline colour | Ripple colour |
+| `rippleSize` | `34` | Ripple radius in px |
+| `fade` | `false` | Fade in at the start and out after the last stop |
+
+Inside [scenes](/scenes), use the `pointer` from the scene's render context so its timing starts with the scene.
 
 ## Template Composition
 
@@ -398,7 +435,7 @@ For animated text paths, see [Text Path Animations](/animation#text-path-animati
 
 The following prop names are **reserved** and cannot be used in your template's `meta.props`:
 
-- `tw`, `qr`, `image`, `template`, `count`, `counter` - Core helpers
+- `tw`, `qr`, `image`, `video`, `template`, `count`, `counter`, `pointer` - Core helpers
 - `path`, `textPath` - Path and text helpers
 - `config`, `frame`, `progress` - System props
 
@@ -430,7 +467,7 @@ Template uses reserved prop names: image
 
 Try renaming: "image" → "imageUrl" or "imageSrc"
 
-Reserved names: tw, qr, image, template, count, counter, path, textPath, config, frame, progress
+Reserved names: tw, qr, image, video, template, count, counter, pointer, path, textPath, config, frame, progress
 ```
 
 ## All Props Reference
@@ -447,6 +484,8 @@ export default function MyTemplate({
   textPath,  // Text on path helpers (this page)
   count,     // Smooth number counter (this page)
   counter,   // Counter for a value you calculate (this page)
+  pointer,   // Animated pointer (this page)
+  video,     // Video embedder → see /images
 
   // Media helpers (RESERVED)
   image,     // Image embedder → see /images

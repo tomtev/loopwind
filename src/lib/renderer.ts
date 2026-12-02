@@ -17,6 +17,8 @@ import { qr, image } from './helpers.js';
 import { followLine, followQuadratic, followCubic, followCircle, followEllipse, followArc } from './path-helpers.js';
 import * as textHelpers from './text-helpers.js';
 import { count as countHelper, counter as counterHelper } from './counter.js';
+import { pointer as pointerHelper } from './pointer.js';
+import { decodeVideo, frameAt, getDecodedVideo, videoCacheKey, type VideoOptions } from './video-frames.js';
 import { ensureResvgWasm } from './resvg-init.js';
 import type { TemplateProps } from '../types/template.js';
 
@@ -273,6 +275,38 @@ export async function renderToSVG(
     }
   };
 
+  // Video helper - embeds the frame of a video file that matches the current time (needs ffmpeg)
+  const requestedVideos = new Map<string, { source: string; width: number }>();
+  const videoFps = meta.video?.fps || 30;
+  const resolveVideo = (keyOrPath: string, opts: VideoOptions = {}) => {
+    const isUrl = /^https?:\/\//i.test(keyOrPath);
+    const isFile = /\.(mp4|mov|webm|m4v|mkv|gif|avi)$/i.test(keyOrPath);
+    let source: string | undefined;
+    if (isUrl) source = keyOrPath;
+    else if (isFile) source = path.isAbsolute(keyOrPath) ? keyOrPath : path.resolve(templateDir, keyOrPath);
+    else {
+      const value = props[keyOrPath];
+      if (typeof value === 'string' && value) source = /^https?:\/\//i.test(value) || path.isAbsolute(value) ? value : path.resolve(value);
+    }
+    if (!source) return undefined;
+    const width = Math.round(opts.width ?? finalWidth);
+    return { source, width, key: videoCacheKey(source, videoFps, width) };
+  };
+  const BLANK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const requestVideo = (keyOrPath: string, opts: VideoOptions = {}) => {
+    const resolved = resolveVideo(keyOrPath, opts);
+    if (resolved && !getDecodedVideo(resolved.key)) requestedVideos.set(resolved.key, resolved);
+    return BLANK;
+  };
+  const makeVideoHelper = (currentFrame: number) => (keyOrPath: string, opts: VideoOptions = {}) => {
+    const resolved = resolveVideo(keyOrPath, opts);
+    if (!resolved) return BLANK;
+    const decodedVideo = getDecodedVideo(resolved.key);
+    if (!decodedVideo) return BLANK;
+    const ms = opts.at ?? ((opts.frame ?? currentFrame) / videoFps) * 1000;
+    return frameAt(decodedVideo, ms, opts);
+  };
+
   // Template composition helper - loads templates on-demand with two-pass rendering
   const templateComponentCache = new Map<string, { Component: any; meta: any; templatePath: string }>();
   // Map of template name -> parent template path (for relative resolution)
@@ -366,10 +400,12 @@ export async function renderToSVG(
     scenes: (list: any[]) =>
       Array.isArray(list)
         ? list.map((scene, index) =>
-            scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index, count: () => null })
+            scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index, count: () => null, video: requestVideo, pointer: () => null })
           )
         : null,
     qr: () => '',
+    video: requestVideo,
+    pointer: () => null,
     count: () => null,
     counter: () => null,
     image: imageHelper,
@@ -427,6 +463,11 @@ export async function renderToSVG(
   }
 
   await Promise.all(imageLoadPromises);
+
+  // Decode requested videos (once per process; frames are shared across all video frames)
+  if (requestedVideos.size > 0) {
+    await Promise.all(Array.from(requestedVideos.values()).map((v) => decodeVideo(v.source, videoFps, v.width)));
+  }
 
   // Load all requested templates in parallel
   if (requestedTemplates.size > 0) {
@@ -496,6 +537,8 @@ export async function renderToSVG(
     height: finalHeight,
     makeTw: (ctx) => (classes: string) => tw(classes, null, loopwindConfig, ctx),
     count: (to: number, opts: any = {}) => countHelper(to, fps, frame, opts),
+    video: (keyOrPath: string, opts: any = {}) => makeVideoHelper(frame)(keyOrPath, opts),
+    pointer: (stops: any[], opts: any = {}) => pointerHelper(stops, ((opts.frame ?? frame) / fps) * 1000, opts),
   });
 
   const fullProps = {
@@ -508,6 +551,9 @@ export async function renderToSVG(
     qr: qrHelper, // QR code generator (cached)
     image: imageHelper, // Image loader (cached)
     template: templateHelper, // Template embedder (cached)
+    video: makeVideoHelper(frame), // Video embedder: frame of a video at the current time (needs ffmpeg)
+    // Animated pointer: moves between stops, presses and ripples on click
+    pointer: (stops: any[], opts: any = {}) => pointerHelper(stops, (((opts.frame ?? frame) as number) / (meta.video?.fps || 30)) * 1000, opts),
     // Smooth number counters (odometer roll, crossfade, motion blur, smooth width)
     count: (to: number, opts: any = {}) => countHelper(to, fps, frame, opts),
     counter: counterHelper,

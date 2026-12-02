@@ -3,56 +3,140 @@ export const meta = {
   type: 'image',
   size: { width: 1200, height: 630 },
   props: {
-    title: 'string',
-    description: 'string',
+    title: 'string?',
+    description: 'string?',
     cover: 'string?',
+    brand: 'string?',
+    section: 'string?',
+    url: 'string?',
+    updated: 'string?',
+    accent: 'string?',
   },
 };
 
-export default function OGImage({ tw, image, title, description, cover }) {
-  const coverSrc = cover
-    ? image('cover')
-    : 'http://localhost:4321/og-cover.png';
+const INK = '#0a0a0a';
+const MUTED = '#57534e';
+const SOFT = '#78716c';
+const LINE = '#e2e1de';
 
+// Default right-hand panel when no cover image is passed: a small delivery log
+function DeliveryLog({ accent }) {
+  const rows = [
+    { n: '1', code: '503', note: 'Service unavailable', at: '0 s', ok: false },
+    { n: '2', code: '503', note: 'Service unavailable', at: '+30 s', ok: false },
+    { n: '3', code: '504', note: 'Gateway timeout', at: '+2 m', ok: false },
+    { n: '4', code: '200', note: 'Delivered', at: '+8 m', ok: true },
+  ];
   return (
-    <div style={tw('flex w-full h-full bg-background')}>
-      {/* Left side - Content */}
-      <div style={tw('flex flex-col justify-between flex-1 p-12')}>
-        {/* Logo */}
-        <div style={tw('flex items-center gap-3')}>
-          <svg width="40" height="40" viewBox="0 0 100 100" fill="none">
-            <path
-              d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42"
-              stroke="#fafafa"
-              strokeWidth="8"
-              strokeLinecap="round"
-              fill="none"
-            />
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        width: 400,
+        borderRadius: 14,
+        backgroundColor: '#ffffff',
+        border: `1px solid ${LINE}`,
+        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+      }}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', padding: '22px 24px 18px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: 13, color: SOFT, letterSpacing: 0.8 }}>EVENT</span>
+          <span style={{ fontSize: 13, color: '#a8a29e' }}>evt_8Kq2mT</span>
+        </div>
+        <span style={{ fontSize: 20, fontWeight: 700, color: INK, marginTop: 8, letterSpacing: -0.3 }}>invoice.paid</span>
+      </div>
+      {rows.map((r) => (
+        <div key={r.n} style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', height: 1, backgroundColor: LINE }} />
+          <div style={{ display: 'flex', alignItems: 'center', padding: '15px 24px' }}>
+            <span style={{ fontSize: 14, color: '#a8a29e', width: 26 }}>{r.n}</span>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                width: 46,
+                padding: '3px 0',
+                borderRadius: 5,
+                backgroundColor: r.ok ? accent : '#f5f5f4',
+                border: r.ok ? `1px solid ${accent}` : `1px solid ${LINE}`,
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 700, color: r.ok ? '#ffffff' : MUTED }}>{r.code}</span>
+            </div>
+            <span style={{ fontSize: 15, color: r.ok ? INK : MUTED, marginLeft: 12, flex: 1 }}>{r.note}</span>
+            <span style={{ fontSize: 14, color: SOFT }}>{r.at}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Light documentation-style OG image: left text column, right visual panel.
+export default function OGImage({
+  tw,
+  image,
+  title = 'Webhooks that retry themselves',
+  description = 'Failed deliveries back off and try again for up to 72 hours, with every attempt logged.',
+  cover,
+  brand = 'Tessel',
+  section = 'Docs / Guides',
+  url = 'tessel.dev/docs/webhooks',
+  updated = 'Updated Nov 2026',
+  accent = '#15803d',
+}) {
+  return (
+    <div style={{ ...tw('flex w-full h-full'), backgroundColor: '#f5f5f4' }}>
+      {/* Left column */}
+      <div style={{ display: 'flex', flexDirection: 'column', width: 640, padding: '56px 0 52px 64px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <svg width="28" height="28" viewBox="0 0 28 28">
+            <rect x="0" y="0" width="28" height="28" rx="7" fill={INK} />
+            <rect x="7" y="7" width="6" height="6" rx="1" fill="#f5f5f4" />
+            <rect x="15" y="7" width="6" height="6" rx="1" fill="#f5f5f4" opacity="0.5" />
+            <rect x="7" y="15" width="6" height="6" rx="1" fill="#f5f5f4" opacity="0.5" />
+            <rect x="15" y="15" width="6" height="6" rx="1" fill="#f5f5f4" />
           </svg>
-          <span style={tw('text-2xl font-black text-foreground tracking-tight')}>loopwind</span>
+          <span style={{ fontSize: 24, fontWeight: 700, color: INK, letterSpacing: -0.5 }}>{brand}</span>
+          <div style={{ display: 'flex', width: 1, height: 18, backgroundColor: '#c7c5c0', marginLeft: 6, marginRight: 4 }} />
+          <span style={{ fontSize: 20, color: MUTED }}>{section}</span>
         </div>
 
-        {/* Content */}
-        <div style={tw('flex flex-col')}>
-          <h1 style={tw('text-5xl font-bold text-foreground leading-tight mb-4 text-balance')}>
-            {title}
-          </h1>
-          <p style={tw('text-xl text-muted-foreground leading-relaxed')}>
-            {description}
-          </p>
+        <div style={{ display: 'flex', flex: 1 }} />
+
+        <span style={{ fontSize: 64, fontWeight: 700, color: INK, lineHeight: 1.02, letterSpacing: -2.6, width: 540 }}>{title}</span>
+        <span style={{ fontSize: 23, color: MUTED, lineHeight: 1.4, marginTop: 22, width: 500 }}>{description}</span>
+
+        <div style={{ display: 'flex', flex: 1 }} />
+
+        <div style={{ display: 'flex', width: 512, height: 1, backgroundColor: LINE }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', width: 512, marginTop: 18 }}>
+          <span style={{ fontSize: 18, color: INK }}>{url}</span>
+          <span style={{ fontSize: 18, color: SOFT }}>{updated}</span>
         </div>
-
-        {/* Domain */}
-        <span style={tw('text-lg text-muted-foreground')}>loopwind.dev</span>
       </div>
 
-      {/* Right side - Cover image */}
-      <div style={tw('flex w-[45%]')}>
-        <img
-          src={coverSrc}
-          style={tw('w-full h-full object-cover')}
-        />
-      </div>
+      {/* Right panel */}
+      {cover ? (
+        <div style={{ display: 'flex', flex: 1 }}>
+          <img src={image('cover')} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        </div>
+      ) : (
+        <div
+          style={{
+            display: 'flex',
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: '#ebeae7',
+            position: 'relative',
+          }}
+        >
+          <div style={{ display: 'flex', position: 'absolute', left: 0, top: 0, width: 1, height: 630, backgroundColor: '#dcdad6' }} />
+          <DeliveryLog accent={accent} />
+        </div>
+      )}
     </div>
   );
 }

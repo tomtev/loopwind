@@ -40,6 +40,10 @@ export interface SceneContext {
   index: number;
   /** Smooth counter timed from the scene start: count(12400, { duration: 1500, suffix: '+' }) */
   count: (to: number, opts?: any) => any;
+  /** Embedded video frame timed from the scene start: <img src={video('clip')} /> */
+  video: (keyOrPath: string, opts?: any) => string;
+  /** Animated pointer timed from the scene start: pointer([{ x, y }, { x, y, at: 1200, click: true }]) */
+  pointer: (stops: any[], opts?: any) => any;
 }
 
 export interface Scene {
@@ -228,6 +232,10 @@ interface ScenesRuntime {
   makeTw: (ctx: { frame: number; totalFrames: number; durationMs: number; progress: number }) => (classes: string) => CSSProperties;
   /** Smooth counter helper, evaluated at a given frame */
   count?: (to: number, opts?: any) => any;
+  /** Video frame helper, evaluated at a given frame */
+  video?: (keyOrPath: string, opts?: any) => string;
+  /** Pointer helper, evaluated at a given frame */
+  pointer?: (stops: any[], opts?: any) => any;
 }
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -346,7 +354,7 @@ export function createScenes(runtime: ScenesRuntime) {
         }
         return style;
       };
-      const content = expand(scene.render({ tw: sceneTw, frame: Math.floor(frame), progress, durationMs, index: i, count: (to: number, opts: any = {}) => runtime.count?.(to, { frame, ...opts }) }));
+      const content = expand(scene.render({ tw: sceneTw, frame: Math.floor(frame), progress, durationMs, index: i, count: (to: number, opts: any = {}) => runtime.count?.(to, { frame, ...opts }), video: (keyOrPath: string, opts: any = {}) => runtime.video?.(keyOrPath, { frame, ...opts }) ?? '', pointer: (stops: any[], opts: any = {}) => runtime.pointer?.(stops, { frame, ...opts }) ?? null }));
       return { content, tracker, morphNames };
     };
 

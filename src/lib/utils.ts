@@ -143,6 +143,8 @@ const RESERVED_PROPS = [
   'textPath',  // Text on path helpers
   'count',     // Smooth number counter
   'counter',   // Smooth number counter (manual value)
+  'video',     // Video embedder
+  'pointer',   // Animated pointer
   'config',    // User configuration
   'frame',     // Video frame number
   'progress',  // Video progress (0-1)

@@ -39,9 +39,9 @@ function StatCard({ tw, stat, s, value, plain = false, morph, className = '' }) 
         backgroundColor: plain ? 'transparent' : '#111111',
       }}
     >
-      <span style={{ fontSize: 64 * s, fontWeight: 900, color: '#ededed', letterSpacing: -1.5 * s, lineHeight: 1 }}>
+      <div style={{ display: 'flex', fontSize: 64 * s, fontWeight: 900, color: '#ededed', letterSpacing: -1.5 * s, lineHeight: 1 }}>
         {value ?? `${format(stat.value, stat.decimals || 0)}${stat.suffix || ''}`}
-      </span>
+      </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 * s, marginTop: 14 * s }}>
         <div style={{ display: 'flex', width: 12 * s, height: 12 * s, borderRadius: 6 * s, backgroundColor: stat.color }} />
         <span style={{ fontSize: 24 * s, color: '#a1a1a1' }}>{stat.label}</span>
@@ -52,12 +52,11 @@ function StatCard({ tw, stat, s, value, plain = false, morph, className = '' }) 
 
 const CHIP = 0.6;
 
-function StatScene({ tw, frame, stats, index }) {
+function StatScene({ tw, count, stats, index }) {
   const stat = stats[index];
   const isLast = index === stats.length - 1;
-  const ms = (frame / 30) * 1000;
-  const t = easeOutCubic(Math.min(1, Math.max(0, (ms - 150) / 1300)));
-  const value = `${format(stat.value * t, stat.decimals || 0)}${stat.suffix || ''}`;
+  // Built-in smooth counter: odometer roll, crossfade and motion blur, no width jitter
+  const value = count(stat.value, { start: 150, duration: 1300, decimals: stat.decimals || 0, suffix: stat.suffix || '' });
   return (
     <div style={tw('flex flex-col w-full h-full items-center justify-between pt-6 pb-10')}>
       {/* The big stat morphs into its chip in the next scene (or its card, from the last stat) */}
@@ -83,7 +82,7 @@ export default function StatsReveal({ scenes, title = 'Trusted by teams everywhe
   const statScenes = stats.map((_, index) => ({
     duration: 2200,
     transition: 'push-up',
-    render: ({ tw, frame }) => <StatScene tw={tw} frame={frame} stats={stats} index={index} />,
+    render: ({ tw, count }) => <StatScene tw={tw} count={count} stats={stats} index={index} />,
   }));
 
   return scenes(

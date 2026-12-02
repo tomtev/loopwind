@@ -1,10 +1,10 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Embedding Images - loopwind
-description: Using the image() helper to embed images in templates
+title: Embedding Images & Videos - loopwind
+description: Using the image() and video() helpers to embed images and video clips in templates
 ---
 
-# Embedding Images
+# Embedding Images & Videos
 
 Use the `image()` helper to embed images in your templates. It supports loading from props, template directories, and URLs.
 
@@ -153,8 +153,57 @@ convert large-image.jpg -resize 1600x900 optimized.jpg
 
 ---
 
+## Embedding Videos
+
+Video templates can embed video clips with `video()`. It works like `image()`, but returns the clip's frame for the current moment, so the clip plays inside your template. Sound is ignored.
+
+```tsx
+export const meta = {
+  name: 'clip-card',
+  type: 'video',
+  size: { width: 1200, height: 630 },
+  video: { fps: 30, duration: 5 },
+  props: { clip: 'string' },
+};
+
+export default function ClipCard({ tw, video }) {
+  return (
+    <div style={tw('flex w-full h-full relative')}>
+      <img src={video('clip')} style={{ ...tw('absolute inset-0 w-full h-full'), objectFit: 'cover' }} />
+      <span style={tw('flex absolute bottom-10 left-10 text-6xl font-bold text-white')}>Now playing</span>
+    </div>
+  );
+}
+```
+
+```bash
+loopwind render clip-card '{"clip":"./demo.mp4"}'
+```
+
+Like `image()`, `video()` takes a prop name (`video('clip')`), a file next to the template (`video('./intro.mp4')`) or a URL.
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `start` | `0` | Start this many ms into the clip |
+| `speed` | `1` | Playback speed (`2` = twice as fast) |
+| `loop` | `true` | Loop clips shorter than the template; `false` holds the last frame |
+| `width` | template width | Width to decode the clip at, in px. Use a smaller value for small embeds to save memory |
+| `at` | — | Show the frame at this time (ms) instead of the current one |
+
+```tsx
+// A screen recording in a card, starting 2 seconds in, at 1.5x speed
+<img src={video('recording', { start: 2000, speed: 1.5, width: 640 })} style={{ ...tw('w-[640px] h-[360px] rounded-2xl'), objectFit: 'cover' }} />
+```
+
+Inside [scenes](/scenes), use the `video` from the scene's render context, so the clip starts when the scene starts.
+
+`video()` needs [ffmpeg](https://ffmpeg.org) installed (`brew install ffmpeg` or `apt install ffmpeg`). Each clip is decoded once per render and shared by all frames.
+
+---
+
 ## Next Steps
 
 - [Templates](/templates) - Creating image and video templates
+- [Helpers](/helpers) - Counters, pointers, QR codes and more
 - [Animation](/animation) - Animation classes for videos
 - [Styling](/styling) - Tailwind & shadcn/ui integration

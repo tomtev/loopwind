@@ -96,7 +96,8 @@ All templates receive these props:
 | `tw(classes)` | Convert Tailwind classes to inline styles |
 | `qr(text)` | Generate QR code as data URI |
 | `image(propKey)` | Load image prop as data URI |
-| `video(propKey)` | Load video frame synced to animation (video only) |
+| `video(propKey, opts)` | Embed a video clip: returns the frame for the current time (video only, needs ffmpeg). Options: start, speed, loop, width |
+| `pointer(stops, opts)` | Animated mouse pointer: glides between `{x, y, at, click}` stops, presses and ripples on click (video only) |
 | `template(name, props)` | Embed another template |
 | `count(to, opts)` | Smooth number counter: odometer roll, crossfade, motion blur, no width jitter (video only) |
 | `config` | Access loopwind.json config |
@@ -115,11 +116,14 @@ All templates receive these props:
 // image() - Embed images (prop value: "./bg.jpg")
 <img src={image('background')} style={tw('w-full h-full')} />
 
-// video() - Embed video frames (prop value: "./video.mp4")
-<img src={video('background')} style={tw('absolute inset-0')} />
+// video() - Embed a video clip (prop value: "./video.mp4"), no sound
+<img src={video('background')} style={{ ...tw('absolute inset-0 w-full h-full'), objectFit: 'cover' }} />
 
 // count() - Smooth counter (use the scene ctx's count inside scenes())
 <div style={tw('flex text-8xl font-bold')}>{count(12400, { start: 300, duration: 1800, suffix: '+' })}</div>
+
+// pointer() - Animated cursor (inside a relative container, last child)
+{pointer([{ x: 1100, y: 560 }, { x: 640, y: 320, at: 1200, click: true }, { x: 1100, y: 560, at: 3000 }])}
 
 // template() - Compose templates
 {template('banner-hero', { title: 'Nested', subtitle: 'Template' })}

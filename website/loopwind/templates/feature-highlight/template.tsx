@@ -58,6 +58,7 @@ function Pill({ label, fg, bg, dot, border, opacity }) {
 
 export default function FeatureHighlight({
   frame = 0,
+  pointer,
   eyebrow = 'Invoicing',
   headline = 'Send an invoice in one click.',
   description = 'Tessel fills in the details, emails your client and follows up until it’s paid.',
@@ -67,23 +68,16 @@ export default function FeatureHighlight({
 }) {
   const ms = (frame / 30) * 1000;
 
-  // Cursor: rest → button → back to rest (rest position matches the first frame for a clean loop)
+  // Pointer: rest → button (click) → back to rest, so the loop is seamless
   const rest = { x: 1150, y: 592 };
-  const target = { x: BTN.x + BTN.w / 2 - 6, y: BTN.y + BTN.h / 2 - 4 };
-  const go = easeInOut(clamp((ms - 350) / 1000));
-  const back = easeInOut(clamp((ms - 2500) / 900));
-  const arc = Math.sin(Math.PI * go) * -26 + Math.sin(Math.PI * back) * 18;
-  let cx = lerp(rest.x, target.x, go);
-  let cy = lerp(rest.y, target.y, go) + arc;
-  cx = lerp(cx, rest.x, back);
-  cy = lerp(cy, rest.y, back);
+  const target = { x: BTN.x + BTN.w / 2, y: BTN.y + BTN.h / 2 };
+  const stops = [rest, { ...target, at: 1450, click: true }, { ...rest, at: 3400 }];
 
   // Button: press (1450–1600), sending (1600–2150), sent (2150–4900), reset (4900–5400)
   const press = ms > 1450 && ms < 1620 ? 1 : 0;
   const sending = ms >= 1600 && ms < 2150;
   const sent = clamp((ms - 2150) / 200) * (1 - clamp((ms - 4900) / 500));
   const idle = 1 - sent;
-  const cursorScale = press ? 0.86 : 1;
 
   // Toast
   const toastIn = easeOut(clamp((ms - 2250) / 380));
@@ -232,12 +226,8 @@ export default function FeatureHighlight({
         <span style={{ fontSize: 14, fontWeight: 700, color: '#a8a29e' }}>Undo</span>
       </div>
 
-      {/* Cursor */}
-      <div style={{ display: 'flex', position: 'absolute', left: cx, top: cy, width: 24, height: 24 }}>
-        <svg width={24 * cursorScale} height={24 * cursorScale} viewBox="0 0 24 24" fill="none">
-          <path d="M4 2.5 L4 19.5 L8.6 15.2 L11.6 21.8 L14.6 20.5 L11.7 14 L18 14 Z" fill="#0c0a09" stroke="#ffffff" strokeWidth="1.6" strokeLinejoin="round" />
-        </svg>
-      </div>
+      {/* Pointer with click ripple (built-in helper) */}
+      {pointer(stops, { move: 1000, size: 26, rippleColor: accent })}
     </div>
   );
 }
