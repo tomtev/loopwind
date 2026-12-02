@@ -3,3 +3,4 @@ node_modules/
 container/loopwind.tgz
 .dev.vars
 .dev.vars.prod
+.library

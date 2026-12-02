@@ -1,5 +1,5 @@
 /**
- * A team's loopwind folder (loopwind.json + templates/<name>/...) is stored in R2 as one JSON
+ * A project's loopwind folder (loopwind.json + templates/<name>/...) is stored in R2 as one JSON
  * bundle: { files: { "<path>": "<text>" | "base64:<data>" } }. One object means one read per
  * render, atomic updates, and a single hash that covers every template (so imports via
  * template('other') always render against the current version).
@@ -11,7 +11,7 @@ export type Files = Record<string, string>;
 const MAX_BUNDLE_BYTES = 15 * 1024 * 1024; // the container accepts 20 MB per render request
 const NAME = /^[a-z0-9][a-z0-9._-]{0,63}$/i;
 
-const bundleKey = (teamId: string) => `teams/${teamId}/project.json`;
+const bundleKey = (projectId: string) => `projects/${projectId}/project.json`;
 
 export function assertTemplateName(name: string): void {
   if (!NAME.test(name)) throw new HttpError(400, `Invalid template name: ${name}`);
@@ -35,18 +35,18 @@ export interface Bundle {
   etag: string | null;
 }
 
-export async function loadBundle(env: Env, teamId: string): Promise<Bundle> {
-  const object = await env.RENDERS.get(bundleKey(teamId));
+export async function loadBundle(env: Env, projectId: string): Promise<Bundle> {
+  const object = await env.RENDERS.get(bundleKey(projectId));
   if (!object) return { files: {}, text: '{"files":{}}', etag: null };
   const text = await object.text();
   return { files: (JSON.parse(text) as { files: Files }).files, text, etag: object.etag };
 }
 
-async function saveBundle(env: Env, teamId: string, files: Files, etag: string | null): Promise<boolean> {
+async function saveBundle(env: Env, projectId: string, files: Files, etag: string | null): Promise<boolean> {
   const text = JSON.stringify({ files });
   if (text.length > MAX_BUNDLE_BYTES) throw new HttpError(413, `Project too large (max ${MAX_BUNDLE_BYTES / 1024 / 1024} MB)`);
   // Conditional write: fails if someone else changed the bundle since we read it.
-  const result = await env.RENDERS.put(bundleKey(teamId), text, {
+  const result = await env.RENDERS.put(bundleKey(projectId), text, {
     httpMetadata: { contentType: 'application/json' },
     onlyIf: etag ? { etagMatches: etag } : undefined,
   });
@@ -54,11 +54,11 @@ async function saveBundle(env: Env, teamId: string, files: Files, etag: string |
 }
 
 /** Read-modify-write with optimistic concurrency; retries if another write won the race. */
-export async function updateBundle(env: Env, teamId: string, change: (files: Files) => Files): Promise<Files> {
+export async function updateBundle(env: Env, projectId: string, change: (files: Files) => Files): Promise<Files> {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const { files, etag } = await loadBundle(env, teamId);
+    const { files, etag } = await loadBundle(env, projectId);
     const next = change({ ...files });
-    if (await saveBundle(env, teamId, next, etag)) return next;
+    if (await saveBundle(env, projectId, next, etag)) return next;
   }
   throw new HttpError(409, 'Project was changed concurrently, try again');
 }

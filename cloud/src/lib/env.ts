@@ -1,24 +1,63 @@
+import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 import type { Renderer } from '../index';
 
 export interface Env {
   RENDERER: DurableObjectNamespace<Renderer>;
   RENDERS: R2Bucket;
   DB: D1Database;
+  OAUTH_KV: KVNamespace;
+  /** Set by OAuthProvider for every non-API request. */
+  OAUTH_PROVIDER: OAuthHelpers;
+  /** The platform's public address, e.g. https://loopwind.dev (dashboard, API, MCP and video links live under /platform/). */
+  PUBLIC_URL?: string;
   ADMIN_TOKEN?: string;
+  /** GitHub OAuth app for signing in to the dashboard. */
+  GITHUB_CLIENT_ID?: string;
+  GITHUB_CLIENT_SECRET?: string;
+  /** "1" shows an email-only sign-in form. Local development only. */
+  DEV_LOGIN?: string;
+  /** Billing. Without STRIPE_SECRET_KEY every team is unlimited (self-hosting). */
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  STRIPE_PRICE_PRO?: string;
 }
+
+export type PlanId = 'free' | 'pro';
+export type Role = 'owner' | 'admin' | 'member';
 
 export interface Team {
   id: string;
   name: string;
+  slug: string;
+  plan: PlanId;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  subscription_status: string | null;
+  current_period_end: number | null;
+}
+
+export interface Project {
+  id: string;
+  team_id: string;
+  slug: string;
+  name: string;
+  created_at: number;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  name: string | null;
+  avatar_url: string | null;
 }
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public details?: Record<string, unknown>) {
     super(message);
   }
 }
 
-export const json = (body: unknown, status = 200) => Response.json(body, { status });
+export const json = (body: unknown, status = 200, headers?: HeadersInit) => Response.json(body, { status, headers });
 
 export async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -36,3 +75,11 @@ export async function readJson<T>(req: Request): Promise<T> {
     throw new HttpError(400, 'Invalid JSON body');
   }
 }
+
+/** "Acme Inc." → "acme-inc" */
+export function slugify(text: string): string {
+  return text.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-').slice(0, 40) || 'team';
+}
+
+export const TEAM_SELECT =
+  'SELECT id, name, slug, plan, stripe_customer_id, stripe_subscription_id, subscription_status, current_period_end FROM teams';

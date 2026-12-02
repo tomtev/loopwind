@@ -3,7 +3,9 @@
   "account_id": "374f89a2f5f0683bb6fca2812de2ff25",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // SKILL.md (the Agent Skill) is bundled as the MCP template guide.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
   "observability": { "enabled": true },
   "containers": [
     {
@@ -13,12 +15,19 @@
       "max_instances": 10
     }
   ],
+  // Served on the website at /platform/* (website/worker/index.js forwards it over a service binding).
+  "vars": { "PUBLIC_URL": "https://loopwind.dev" },
   "r2_buckets": [{ "binding": "RENDERS", "bucket_name": "loopwind-cloud-renders" }],
   "d1_databases": [{ "binding": "DB", "database_name": "loopwind-cloud", "database_id": "6fa9500e-1995-4c80-9ba3-1b3f38fcf2e1" }],
+  // OAuth clients, grants and tokens for the MCP server (@cloudflare/workers-oauth-provider).
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "5b56f621065649fca8b29828a369a260" }],
   "durable_objects": {
     "bindings": [{ "name": "RENDERER", "class_name": "Renderer" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Renderer"] }]
-  // Secret: ADMIN_TOKEN (wrangler secret put ADMIN_TOKEN) for /admin/* (creating teams and keys).
-  // Everything else uses per-team API keys: `Authorization: Bearer lw_...`.
+  // Secrets (wrangler secret put …):
+  //   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET   dashboard sign-in (callback: <origin>/auth/github/callback)
+  //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_PRO   billing (webhook: <origin>/stripe/webhook); omit to self-host unlimited
+  //   ADMIN_TOKEN   optional, for /admin/* scripts
+  // Local: DEV_LOGIN=1 in .dev.vars enables email-only sign-in.
 }

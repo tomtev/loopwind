@@ -1,0 +1,330 @@
+/**
+ * Remote MCP server (Streamable HTTP, stateless JSON responses) at /platform/mcp.
+ * Auth: an OAuth token from our own authorization server (the user picked a team on the consent
+ * page), or a team API key for headless clients. ctx.props carries { teamId, userId? }.
+ */
+import skill from '../../SKILL.md';
+import { type Env, type Team, HttpError, TEAM_SELECT } from './lib/env';
+import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
+import { loadBundle } from './lib/project';
+import { planFor, usage } from './lib/billing';
+import { createProject, getProject, listProjects, membershipById } from './lib/teams';
+import { templateInfo } from './lib/template-meta';
+import {
+  deleteTemplate, describeTemplates, getTemplate, recentRenders, renderJson, renderTemplate, saveTemplate, useLibraryTemplate,
+} from './render';
+
+export interface McpProps {
+  teamId: string;
+  userId?: string;
+}
+
+const VERSIONS = ['2025-03-26', '2025-06-18', '2025-11-25', '2026-07-28'];
+
+// The template-writing half of the Agent Skill (skip the CLI-only intro).
+const GUIDE = skill.slice(skill.indexOf('## Image template'));
+
+const INSTRUCTIONS = `loopwind renders images and videos from React + Tailwind templates (Satori), in the cloud.
+
+A team has projects; each project is a folder of templates that can embed each other with template('name', props).
+Typical flow:
+1. search_templates to find a starting point (the public gallery plus the team's own templates). Look at previews.
+2. get_template to read its source and props. Call get_template_guide before writing a template from scratch.
+3. use_template to copy a gallery template into a project, or save_template to write/edit one.
+4. render with props. You get a permanent URL (mp4/gif for video, png/jpg/webp/svg for images). Rendering the
+   same template + props again is free and instant.
+Most tools take an optional "project" (default: "default").`;
+
+const project = { type: 'string', description: 'Project slug (default: "default")' };
+
+const TOOLS = [
+  {
+    name: 'search_templates',
+    description: 'Search templates for inspiration: the public loopwind gallery (~100 templates: social cards, OG images, ads, app store screenshots, logo loops, text animations, scenes…) and the team\'s own templates. Matches names, descriptions and source code (e.g. "counter", "morph", "vertical ad"). Empty query lists everything.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string' },
+        scope: { type: 'string', enum: ['all', 'library', 'team'], description: 'Default: all' },
+        type: { type: 'string', enum: ['image', 'video'] },
+        limit: { type: 'number', description: 'Default 10, max 50' },
+      },
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'get_template',
+    description: 'Read a template: source code, props (name, type, default), size, duration and preview. Looks in the project first, then the public library. Use source: "library" to force the gallery version.',
+    inputSchema: {
+      type: 'object',
+      properties: { name: { type: 'string' }, project, source: { type: 'string', enum: ['project', 'library'] } },
+      required: ['name'],
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'get_template_guide',
+    description: 'How to write loopwind templates: meta, image/video templates, helpers (tw, image, qr, template, split, counter, pointer), animation classes, scenes and Satori limitations. Read before writing a template.',
+    inputSchema: { type: 'object', properties: {} },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'list_projects',
+    description: 'The team\'s projects, plan and usage this month.',
+    inputSchema: { type: 'object', properties: {} },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'create_project',
+    description: 'Create a project (a separate folder of templates).',
+    inputSchema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
+  },
+  {
+    name: 'list_templates',
+    description: 'Templates in a project, with their props.',
+    inputSchema: { type: 'object', properties: { project } },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'use_template',
+    description: 'Copy a public gallery template into a project (with any templates it embeds), so it can be edited and rendered. Existing templates are kept unless overwrite is true.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Library template name' },
+        as: { type: 'string', description: 'Name in the project (default: same name)' },
+        overwrite: { type: 'boolean' },
+        project,
+      },
+      required: ['name'],
+    },
+  },
+  {
+    name: 'save_template',
+    description: 'Create or replace a template in a project. Pass "source" (template.tsx) and/or "files" (path → content, relative to the template folder; binary files as "base64:<data>").',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Lowercase, digits, dashes' },
+        source: { type: 'string', description: 'Contents of template.tsx' },
+        files: { type: 'object', additionalProperties: { type: 'string' } },
+        project,
+      },
+      required: ['name'],
+    },
+  },
+  {
+    name: 'delete_template',
+    description: 'Delete a template from a project.',
+    inputSchema: { type: 'object', properties: { name: { type: 'string' }, project }, required: ['name'] },
+    annotations: { destructiveHint: true },
+  },
+  {
+    name: 'render',
+    description: 'Render a project template to a hosted file and return its URL. Video: mp4 (default) or gif; image: png (default), jpg, webp or svg. Takes ~5–30s for a new video; identical requests return the existing URL instantly.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        template: { type: 'string' },
+        props: { type: 'object', description: 'Template props; omitted props use the template defaults' },
+        format: { type: 'string', enum: ['mp4', 'gif', 'png', 'jpg', 'webp', 'svg'] },
+        project,
+      },
+      required: ['template'],
+    },
+  },
+  {
+    name: 'list_renders',
+    description: 'Recent renders with their URLs.',
+    inputSchema: {
+      type: 'object',
+      properties: { project, template: { type: 'string' }, limit: { type: 'number' } },
+    },
+    annotations: { readOnlyHint: true },
+  },
+];
+
+type Args = Record<string, any>;
+
+async function callTool(env: Env, team: Team, origin: string, name: string, a: Args): Promise<unknown> {
+  const proj = () => getProject(env, team.id, typeof a.project === 'string' && a.project ? a.project : 'default');
+
+  switch (name) {
+    case 'search_templates': {
+      const scope = a.scope ?? 'all';
+      const limit = Math.min(Number(a.limit) || 10, 50);
+      const results: Record<string, unknown>[] = [];
+      if (scope !== 'library') {
+        for (const p of await listProjects(env, team.id)) {
+          const { files } = await loadBundle(env, p.id);
+          const docs = describeTemplates(files)
+            .filter((t) => !a.type || t.type === a.type)
+            .map((t) => ({ ...t, source: files[`templates/${t.name}/template.tsx`] ?? '', title: t.name, project: p.slug }));
+          for (const t of search(docs, a.query ?? '', limit)) {
+            results.push({ from: 'team', project: t.project, name: t.name, type: t.type, props: t.props.map((x) => x.name), score: t.score + 2 });
+          }
+        }
+      }
+      if (scope !== 'team') {
+        const lib = (await loadLibrary(env)).filter((t) => !a.type || t.type === a.type);
+        for (const t of search(lib, a.query ?? '', limit)) results.push({ from: 'library', ...summarize(t), score: t.score });
+      }
+      results.sort((x, y) => (y.score as number) - (x.score as number));
+      return { results: results.slice(0, limit).map(({ score: _, ...r }) => r) };
+    }
+
+    case 'get_template': {
+      if (a.source !== 'library') {
+        try {
+          const t = await getTemplate(env, await proj(), a.name);
+          return { from: 'project', ...t };
+        } catch (e) {
+          if (!(e instanceof HttpError && e.status === 404) || a.source === 'project') throw e;
+        }
+      }
+      const t = await libraryTemplate(env, a.name);
+      return {
+        from: 'library', ...summarize(t), info: templateInfo(t.source), exampleProps: t.exampleProps, uses: t.uses,
+        files: t.files, source: t.source,
+        next: `use_template { "name": "${t.name}" } copies it into a project so you can edit and render it.`,
+      };
+    }
+
+    case 'get_template_guide':
+      return GUIDE;
+
+    case 'list_projects': {
+      const plan = planFor(env, team);
+      return {
+        team: team.name,
+        plan: plan.name,
+        usage: { ...(await usage(env, team.id)), limit: Number.isFinite(plan.renders) ? plan.renders : null },
+        projects: (await listProjects(env, team.id)).map((p) => ({ slug: p.slug, name: p.name })),
+      };
+    }
+
+    case 'create_project': {
+      const p = await createProject(env, team, String(a.name ?? ''));
+      return { slug: p.slug, name: p.name };
+    }
+
+    case 'list_templates': {
+      const p = await proj();
+      return { project: p.slug, templates: describeTemplates((await loadBundle(env, p.id)).files).map(({ files: _, ...t }) => t) };
+    }
+
+    case 'use_template':
+      return useLibraryTemplate(env, await proj(), String(a.name), { as: a.as, overwrite: !!a.overwrite });
+
+    case 'save_template': {
+      const files: Record<string, string> = { ...(a.files ?? {}) };
+      if (typeof a.source === 'string') files['template.tsx'] = a.source;
+      return saveTemplate(env, await proj(), String(a.name), files);
+    }
+
+    case 'delete_template':
+      return deleteTemplate(env, await proj(), String(a.name));
+
+    case 'render': {
+      const p = await proj();
+      const r = await renderTemplate(env, team, p, origin, { template: a.template, props: a.props ?? {}, format: a.format, source: 'mcp' });
+      return { ...r, log: undefined };
+    }
+
+    case 'list_renders': {
+      const p = await proj();
+      const rows = await recentRenders(env, { projectId: p.id, template: a.template }, Number(a.limit) || 20);
+      return { renders: rows.map((r) => renderJson(origin, r)) };
+    }
+  }
+  throw new HttpError(400, `Unknown tool: ${name}`);
+}
+
+interface RpcRequest {
+  jsonrpc: '2.0';
+  id?: string | number | null;
+  method: string;
+  params?: Args;
+}
+
+const rpcResult = (id: RpcRequest['id'], result: unknown) => ({ jsonrpc: '2.0', id, result });
+const rpcError = (id: RpcRequest['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
+
+async function teamFor(env: Env, props: McpProps): Promise<Team> {
+  if (props.userId) {
+    // Membership is checked on every call, so removing someone from a team cuts off their agents too.
+    const m = await membershipById(env, props.userId, props.teamId);
+    if (!m) throw new HttpError(403, 'You are no longer a member of this team');
+    return m.team;
+  }
+  const team = await env.DB.prepare(`${TEAM_SELECT} WHERE id = ?`).bind(props.teamId).first<Team>();
+  if (!team) throw new HttpError(403, 'Team not found');
+  return team;
+}
+
+async function handleRpc(env: Env, props: McpProps, origin: string, msg: RpcRequest): Promise<object | null> {
+  const id = msg.id;
+  const isNotification = id === undefined;
+  try {
+    switch (msg.method) {
+      case 'initialize': {
+        const requested = msg.params?.protocolVersion;
+        return rpcResult(id, {
+          protocolVersion: VERSIONS.includes(requested) ? requested : VERSIONS[VERSIONS.length - 1],
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: 'loopwind', title: 'loopwind', version: '0.1.0' },
+          instructions: INSTRUCTIONS,
+        });
+      }
+      case 'ping':
+        return rpcResult(id, {});
+      case 'tools/list':
+        return rpcResult(id, { tools: TOOLS });
+      case 'tools/call': {
+        const name = String(msg.params?.name ?? '');
+        if (!TOOLS.some((t) => t.name === name)) return rpcError(id, -32602, `Unknown tool: ${name}`);
+        const team = await teamFor(env, props);
+        try {
+          const out = await callTool(env, team, origin, name, msg.params?.arguments ?? {});
+          const text = typeof out === 'string' ? out : JSON.stringify(out, null, 2);
+          return rpcResult(id, {
+            content: [{ type: 'text', text }],
+            ...(typeof out === 'object' && out !== null && !Array.isArray(out) ? { structuredContent: out } : {}),
+          });
+        } catch (e) {
+          // Tool errors go back to the model as results, so it can fix its input and retry.
+          if (e instanceof HttpError) {
+            const text = e.details?.log ? `${e.message}\n\n${String(e.details.log).slice(-4000)}` : e.message;
+            return rpcResult(id, { content: [{ type: 'text', text }], isError: true });
+          }
+          throw e;
+        }
+      }
+      default:
+        if (isNotification) return null;
+        return rpcError(id, -32601, `Method not found: ${msg.method}`);
+    }
+  } catch (e) {
+    if (isNotification) return null;
+    if (e instanceof HttpError) return rpcError(id, -32000, e.message);
+    console.error(e);
+    return rpcError(id, -32603, 'Internal error');
+  }
+}
+
+export async function handleMcp(req: Request, env: Env, props: McpProps): Promise<Response> {
+  if (req.method !== 'POST') {
+    return new Response(null, { status: 405, headers: { allow: 'POST' } });
+  }
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json(rpcError(null, -32700, 'Parse error'), { status: 400 });
+  }
+  const origin = env.PUBLIC_URL?.replace(/\/$/, '') ?? new URL(req.url).origin;
+  const messages = (Array.isArray(body) ? body : [body]) as RpcRequest[];
+  const replies = (await Promise.all(messages.map((m) => handleRpc(env, props, origin, m)))).filter((r) => r !== null);
+  if (!replies.length) return new Response(null, { status: 202 });
+  return Response.json(Array.isArray(body) ? replies : replies[0]);
+}

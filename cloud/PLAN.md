@@ -6,7 +6,51 @@ No second renderer, no SDK.
 
 Goal: customers host many videos cheaply and render cheaply.
 
-## Done (prototype, live at loopwind-render.tommyvedvik.workers.dev)
+## Live at https://loopwind.dev/platform/
+
+The website Worker (website/worker/index.js) forwards `/platform/*` (not the `/platform` page itself) and
+`/.well-known/oauth-*` to this Worker over a service binding. `PUBLIC_URL` (https://loopwind.dev) is the one
+canonical origin for OAuth, MCP and video links; the workers.dev URL redirects browsers there and keeps the old
+unprefixed API paths working.
+
+| | |
+|---|---|
+| Dashboard | `/platform/app` → `/platform/<team>` (projects, templates, gallery, connect, keys, members, billing, settings) |
+| API | `/platform/api/…` (team API key) |
+| MCP | `/platform/mcp` (OAuth with team picker, or `Authorization: Bearer lw_…`) |
+| Media | `/platform/v/<sha>.<ext>` |
+| OAuth | `/platform/authorize`, `/platform/oauth/token`, `/platform/oauth/register`, `/.well-known/oauth-*` |
+| Stripe | `/platform/stripe/webhook` |
+
+## Accounts, teams, projects, billing (done)
+
+- Sign in with GitHub (`DEV_LOGIN=1` locally: email-only form). Cookie sessions in D1.
+- Teams with roles (owner: billing; admin: projects, keys, invites; member: templates and renders). Invite links
+  (optionally bound to an email, 7 days, single use).
+- Projects: each is one loopwind folder (`projects/{id}/project.json` in R2). Every team has `default`.
+- Props are read from `meta.props` + the component's destructured defaults without running the template
+  (src/lib/template-meta.ts; all 97 gallery templates parse, constants like `items = defaultItems` resolve).
+  The dashboard builds a render form from them (text, long text, color, number, checkbox, one-per-line lists,
+  JSON); values equal to the default are dropped so the request stays canonical and cached.
+- Public gallery published to R2 by `node scripts/build-library.mjs` (`library/index.json` + `library/files.json`).
+  Search ranks name/title > description/category > source code. `use_template` copies a template and the
+  templates it embeds.
+- MCP tools: search_templates, get_template, get_template_guide (SKILL.md), list_projects, create_project,
+  list_templates, use_template, save_template, delete_template, render, list_renders. Stateless JSON responses.
+- Billing (Stripe Checkout + Customer Portal + webhook, no SDK). Plans in src/lib/billing.ts: Free 100 renders/mo,
+  2 projects, 3 members; Pro $19, 3,000 renders, 50 projects, 25 members. Only renders that start a container
+  count; cached renders and plays are free. Without `STRIPE_SECRET_KEY` every team is unlimited (self-hosting).
+
+### To switch on in production
+- [ ] GitHub OAuth app → `wrangler secret put GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`
+      (callback `https://loopwind.dev/platform/auth/github/callback`).
+- [ ] Stripe: product + monthly price → `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PRO`; webhook to
+      `https://loopwind.dev/platform/stripe/webhook` (checkout.session.completed, customer.subscription.*) →
+      `STRIPE_WEBHOOK_SECRET`. Enable the Customer Portal.
+- [ ] Add yourself as owner of the existing `loopwind` team after first sign-in (it was created by script).
+- [ ] Point the /platform page's buttons at `/platform/app` once sign-in works.
+
+## Prototype (first version)
 
 - Container: node:20-slim + loopwind CLI (npm pack) + ffmpeg. `POST /render {files, template, props, format}`
   writes the project to a temp dir, runs `loopwind render`, returns the file. Stateless.
@@ -58,8 +102,8 @@ for the same 10k videos + 1M plays. Prefer MP4 over GIF (GIF was 13× larger).
 
 ### 5. CLI and MCP
 - [ ] CLI: `loopwind login` (device flow), `loopwind push`, `loopwind render --cloud`.
-- [ ] Remote MCP server in the Worker: `list_templates`, `get_template`, `save_template`, `render`, `list_renders`.
-      Reuse the Agent Skill text as the MCP instructions.
+- [x] Remote MCP server with OAuth (see above).
+- [ ] Return image renders as MCP image content so agents can look at what they made.
 
 ### 6. Faster renders (in the CLI, benefits local too — owned by the CLI work)
 - [ ] ffmpeg auto-detect when installed (cloud already passes `--ffmpeg`).
@@ -72,10 +116,11 @@ for the same 10k videos + 1M plays. Prefer MP4 over GIF (GIF was 13× larger).
 Decision (2026-12-02): cloud/ stays in the loopwind repo, and the project is open source with a paid hosted
 version (the model OpenSEO, Plausible and Cal.com use). Anyone can deploy cloud/ to their own Cloudflare account.
 
-- [ ] License: CLI stays MIT; decide on cloud/ (MIT, or AGPL-3.0 so hosted forks must share changes).
+- [x] License: CLI stays MIT; cloud/ is AGPL-3.0.
 - [ ] Scan full git history for secrets before making the GitHub repo public (old platform code included).
 - [ ] Read the Cloudflare account from `CLOUDFLARE_ACCOUNT_ID` instead of pinning it in wrangler.jsonc.
-- [ ] Self-hosting section in the README: create the R2 bucket, `wrangler secret put RENDER_TOKEN`, `npm run deploy`.
+- [ ] Self-hosting section in the README: R2 bucket, D1 (`wrangler d1 migrations apply`), KV for OAuth,
+      `PUBLIC_URL`, GitHub secrets, `npm run deploy`, `node scripts/build-library.mjs`.
 
 ## Gotchas
 
@@ -83,3 +128,6 @@ version (the model OpenSEO, Plausible and Cal.com use). Anyone can deploy cloud/
 - The first request after a deploy can fail: it may hit an old container that is being replaced.
 - Image is ~840 MB with ffmpeg; watch cold starts (~4s before ffmpeg).
 - Two Cloudflare accounts are visible to wrangler; `account_id` is pinned to the personal account (same as the website).
+- One OAuthProvider per isolate: two providers (one per origin) broke consent with `invalid_target`. Hence PUBLIC_URL.
+- Local: run the website with the same wrangler as cloud/, or the service binding between the two dev servers fails.
+  Set `PUBLIC_URL=http://localhost:8788` in cloud/.dev.vars and open the dashboard through the website (8788).

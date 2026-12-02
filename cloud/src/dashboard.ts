@@ -1,0 +1,707 @@
+/** The dashboard (server-rendered HTML): sign-in, teams, projects, templates, keys, members, billing, MCP consent. */
+import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-provider';
+import { PLANS, billingEnabled, checkoutUrl, planFor, portalUrl, usage } from './lib/billing';
+import { type Env, type Project, type Role, type Team, type User, HttpError } from './lib/env';
+import { type Raw, esc, formatBytes, html, logo, page, raw, redirect, siteTabs, timeAgo } from './lib/html';
+import { loadLibrary, search } from './lib/library';
+import { loadBundle } from './lib/project';
+import {
+  acceptInvite, atLeast, createApiKey, createInvite, createProject, createTeam, deleteProject, findInvite, getProject, listApiKeys,
+  listInvites, listMembers, listProjects, membership, removeMember, renameTeam, requireRole, revokeApiKey, revokeInvite, setRole,
+  teamsForUser,
+} from './lib/teams';
+import { type PropInfo, templateInfo } from './lib/template-meta';
+import { currentUser, endSession, githubCallback, githubEnabled, githubRedirect, safeNext, startSession, upsertUser } from './lib/users';
+import { type RenderResult, deleteTemplate, describeTemplates, recentRenders, renderTemplate, useLibraryTemplate, type RenderRow } from './render';
+
+interface Ctx {
+  req: Request;
+  env: Env;
+  url: URL;
+  user: User;
+  teams: (Team & { role: Role })[];
+  team: Team;
+  role: Role;
+}
+
+// ── Layout ───────────────────────────────────────────────────────────────────
+
+const NAV = [
+  { id: 'projects', label: 'Projects', href: '' },
+  { id: 'library', label: 'Template gallery', href: '/library' },
+  { id: 'connect', label: 'Connect (MCP & API)', href: '/connect' },
+  { id: 'keys', label: 'API keys', href: '/keys' },
+  { id: 'members', label: 'Members', href: '/members' },
+  { id: 'billing', label: 'Usage & billing', href: '/billing' },
+  { id: 'settings', label: 'Settings', href: '/settings' },
+];
+
+function shell(c: Ctx, active: string, title: string, body: Raw, status = 200): Response {
+  const base = `/platform/${c.team.slug}`;
+  return page(html`
+<div class="shell">
+  <aside class="side">
+    ${logo}
+    ${siteTabs}
+    <div class="team-switch">
+      ${c.teams.map((t) => html`<a href="/platform/${t.slug}" class="${t.id === c.team.id ? 'on' : ''}"><span>${t.name}</span><span class="dim small">${t.plan === 'pro' ? 'Pro' : ''}</span></a>`)}
+      <a href="/platform/new" class="dim">+ New team</a>
+    </div>
+    <nav class="nav">
+      ${NAV.map((n) => html`<a href="${base}${n.href}" class="${n.id === active ? 'on' : ''}">${n.label}</a>`)}
+    </nav>
+    <div class="user">
+      ${c.user.avatar_url ? html`<img src="${c.user.avatar_url}" alt="">` : ''}
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis">${c.user.name ?? c.user.email}</span>
+      <form method="post" action="/platform/logout"><button class="btn ghost sm">Sign out</button></form>
+    </div>
+  </aside>
+  <main class="main">${body}</main>
+</div>`, { title, status });
+}
+
+function bare(title: string, body: Raw, status = 200, headers?: HeadersInit): Response {
+  return page(html`<div class="center"><div class="auth">${logo}${body}</div></div>`, { title, status, headers });
+}
+
+const errorBox = (msg: string | null | undefined) => (msg ? html`<div class="notice err">${msg}</div>` : '');
+const okBox = (msg: string | null | undefined) => (msg ? html`<div class="notice">${msg}</div>` : '');
+
+function mediaTag(url: string, format: string, controls = true): Raw {
+  return ['mp4'].includes(format)
+    ? html`<video src="${url}" autoplay loop muted playsinline ${controls ? 'controls' : ''}></video>`
+    : html`<img src="${url}" alt="">`;
+}
+
+// ── Props form (generated from the template's meta.props and defaults) ──────
+
+type FieldKind = 'text' | 'longtext' | 'color' | 'number' | 'boolean' | 'lines' | 'json';
+
+function fieldKind(p: PropInfo): FieldKind {
+  const d = p.default;
+  if (p.type === 'boolean') return 'boolean';
+  if (p.type === 'number') return 'number';
+  if (p.type === 'string') {
+    if (typeof d === 'string' && /^#[0-9a-f]{6}$/i.test(d)) return 'color';
+    if ((typeof d === 'string' && d.length > 60) || /description|body|quote|text|message|subtitle/i.test(p.name)) return 'longtext';
+    return 'text';
+  }
+  if (p.type === 'array' && (d === undefined || (Array.isArray(d) && d.every((x) => typeof x === 'string')))) {
+    if (!/object/i.test(p.declared ?? '')) return 'lines';
+  }
+  return 'json';
+}
+
+const asText = (p: PropInfo, v: unknown): string => {
+  const k = fieldKind(p);
+  if (v === undefined) return '';
+  if (k === 'lines') return Array.isArray(v) ? v.join('\n') : '';
+  if (k === 'json') return JSON.stringify(v, null, 2);
+  return String(v);
+};
+
+/** Form values → props. Values equal to the default are left out, so the request stays canonical (and cached). */
+function propsFromForm(info: PropInfo[], form: FormData): { props: Record<string, unknown>; errors: string[] } {
+  const props: Record<string, unknown> = {};
+  const errors: string[] = [];
+  for (const p of info) {
+    const k = fieldKind(p);
+    const raw = form.get(`prop:${p.name}`);
+    let value: unknown;
+    if (k === 'boolean') value = raw === 'on';
+    else {
+      const text = typeof raw === 'string' ? raw.replace(/\r\n/g, '\n') : '';
+      if (!text.trim()) {
+        if (p.required) errors.push(`${p.name} is required`);
+        continue;
+      }
+      if (k === 'number') {
+        value = Number(text);
+        if (!Number.isFinite(value as number)) errors.push(`${p.name} must be a number`);
+      } else if (k === 'lines') value = text.split('\n').map((s) => s.trim()).filter(Boolean);
+      else if (k === 'json') {
+        try {
+          value = JSON.parse(text);
+        } catch {
+          errors.push(`${p.name} is not valid JSON`);
+          continue;
+        }
+      } else value = text;
+    }
+    if (p.default !== undefined && JSON.stringify(value) === JSON.stringify(p.default)) continue;
+    props[p.name] = value;
+  }
+  return { props, errors };
+}
+
+function propsForm(info: PropInfo[], values: Record<string, unknown>): Raw {
+  if (!info.length) return html`<p class="muted small">This template has no props.</p>`;
+  return html`<div class="props-form">${info.map((p) => {
+    const k = fieldKind(p);
+    const v = p.name in values ? values[p.name] : p.default;
+    const name = `prop:${p.name}`;
+    const hint = html`<span class="hint">${p.declared ?? p.type}${p.required ? ' · required' : ''}</span>`;
+    const label = html`<span>${p.name} ${hint}</span>`;
+    if (k === 'boolean') {
+      return html`<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="${name}" ${v ? 'checked' : ''}> ${p.name} ${hint}</label>`;
+    }
+    if (k === 'color') {
+      return html`<label>${label}<div class="row" style="flex-wrap:nowrap"><input type="color" value="${String(v ?? '#000000')}" oninput="this.nextElementSibling.value=this.value"><input name="${name}" value="${String(v ?? '')}" oninput="if(/^#[0-9a-f]{6}$/i.test(this.value))this.previousElementSibling.value=this.value"></div></label>`;
+    }
+    if (k === 'number') return html`<label>${label}<input type="number" step="any" name="${name}" value="${asText(p, v)}"></label>`;
+    if (k === 'text') {
+      return html`<label>${label}<input name="${name}" value="${asText(p, v)}" ${p.required ? 'required' : ''} placeholder="${p.defaultSource ?? ''}"></label>`;
+    }
+    const rows = Math.min(12, Math.max(3, asText(p, v).split('\n').length + 1));
+    const style = k === 'longtext' ? 'font-family:inherit;font-size:14px' : '';
+    return html`<label class="wide">${label}${k === 'lines' ? html`<span class="hint">one per line</span>` : ''}<textarea name="${name}" rows="${rows}" style="${style}">${asText(p, v)}</textarea></label>`;
+  })}</div>`;
+}
+
+// ── Pages ────────────────────────────────────────────────────────────────────
+
+async function projectsPage(c: Ctx, error?: string): Promise<Response> {
+  const [projects, use] = await Promise.all([listProjects(c.env, c.team.id), usage(c.env, c.team.id)]);
+  const plan = planFor(c.env, c.team);
+  const counts = await Promise.all(projects.map(async (p) => describeTemplates((await loadBundle(c.env, p.id)).files).length));
+  const renders = await recentRenders(c.env, { teamId: c.team.id }, 6);
+  return shell(c, 'projects', 'Projects', html`
+<div class="head"><div><h1>${c.team.name}</h1><p class="muted">Each project is a folder of templates that can use each other.</p></div></div>
+${errorBox(error)}
+<div class="grid" style="margin-bottom:28px">
+  <div class="card"><div class="muted small">Renders this month</div><div class="stat">${use.renders}${Number.isFinite(plan.renders) ? html`<span class="dim" style="font-size:15px"> / ${plan.renders}</span>` : ''}</div>
+    ${Number.isFinite(plan.renders) ? html`<div class="meter"><i style="width:${Math.min(100, (use.renders / plan.renders) * 100)}%"></i></div>` : ''}
+    <div class="dim small">${use.cached} served from cache (free)</div></div>
+  <div class="card"><div class="muted small">Render time</div><div class="stat">${use.renderSeconds}s</div><div class="dim small">${formatBytes(use.bytes)} of new files</div></div>
+  <div class="card"><div class="muted small">Plan</div><div class="stat">${plan.name}</div><a class="small muted" href="/platform/${c.team.slug}/billing">Usage & billing →</a></div>
+</div>
+<div class="spread" style="margin-bottom:12px"><h2 style="margin:0">Projects</h2>
+  ${atLeast(c.role, 'admin') ? html`<form method="post" action="/platform/${c.team.slug}/projects" class="inline"><input name="name" placeholder="New project name" required style="width:220px"><button class="btn">Create</button></form>` : ''}
+</div>
+<div class="grid" style="margin-bottom:32px">
+  ${projects.map((p, i) => html`<a class="card tpl" href="/platform/${c.team.slug}/p/${p.slug}"><div class="spread"><strong>${p.name}</strong><span class="pill">${counts[i]} templates</span></div><span class="dim mono">${p.slug}</span></a>`)}
+</div>
+<h2>Recent renders</h2>
+${rendersTable(c, renders)}
+`);
+}
+
+function rendersTable(c: Ctx, rows: RenderRow[]): Raw {
+  if (!rows.length) return html`<p class="muted">No renders yet. Render from a template page, the API or an agent over MCP.</p>`;
+  return html`<table><tr><th>Template</th><th>Project</th><th>Format</th><th>Time</th><th>Size</th><th>Via</th><th>When</th><th></th></tr>
+  ${rows.map((r) => html`<tr>
+    <td><a href="/platform/${c.team.slug}/p/${r.project_slug ?? 'default'}/t/${r.template}">${r.template}</a></td>
+    <td class="dim">${r.project_slug ?? '—'}</td><td class="mono">${r.format}</td>
+    <td>${r.cached ? html`<span class="pill ok">cached</span>` : r.render_ms ? `${(r.render_ms / 1000).toFixed(1)}s` : '—'}</td>
+    <td class="dim">${formatBytes(r.bytes)}</td><td class="dim">${r.source ?? 'api'}</td><td class="dim">${timeAgo(r.created_at)}</td>
+    <td><a class="btn sm" href="/platform/v/${r.render_key}" target="_blank">Open</a></td></tr>`)}
+  </table>`;
+}
+
+async function projectPage(c: Ctx, project: Project, notice?: string): Promise<Response> {
+  const { files } = await loadBundle(c.env, project.id);
+  const templates = describeTemplates(files);
+  const renders = await recentRenders(c.env, { projectId: project.id }, 50);
+  const latest = new Map<string, RenderRow>();
+  for (const r of renders) if (!latest.has(r.template)) latest.set(r.template, r);
+  const base = `/platform/${c.team.slug}/p/${project.slug}`;
+  return shell(c, 'projects', project.name, html`
+<div class="head"><div><div class="dim small"><a href="/platform/${c.team.slug}">Projects</a> /</div><h1>${project.name}</h1></div>
+  <div class="row"><a class="btn warm" href="/platform/${c.team.slug}/library?project=${project.slug}">Add from gallery</a></div></div>
+${okBox(notice)}
+${templates.length ? html`<div class="grid" style="margin-bottom:32px">${templates.map((t) => {
+    const r = latest.get(t.name);
+    return html`<a class="card tpl" href="${base}/t/${t.name}">
+      <div class="media">${r ? mediaTag(`/platform/v/${r.render_key}`, r.format, false) : html`<span class="dim small">Not rendered yet</span>`}</div>
+      <div class="spread"><strong>${t.name}</strong><span class="pill">${t.type ?? 'image'}</span></div>
+      <span class="dim small">${t.width && t.height ? `${t.width}×${t.height}` : ''}${t.duration ? ` · ${t.duration}s` : ''} · ${t.props.length} props</span>
+    </a>`;
+  })}</div>` : html`<div class="card" style="margin-bottom:28px"><h2>No templates yet</h2>
+    <p class="muted">Start from the <a href="/platform/${c.team.slug}/library?project=${project.slug}">gallery</a>, ask an agent over MCP, or push a local folder:</p>
+    <pre>LOOPWIND_PROJECT=${project.slug} node cloud/scripts/cloud.mjs push ./loopwind</pre></div>`}
+<h2>Renders</h2>
+${rendersTable(c, renders.slice(0, 15))}
+${atLeast(c.role, 'admin') && project.slug !== 'default' ? html`<form method="post" action="${base}/delete" style="margin-top:40px" onsubmit="return confirm('Delete this project and its templates? Rendered files stay online.')"><button class="btn danger sm">Delete project</button></form>` : ''}
+`);
+}
+
+async function templatePage(c: Ctx, project: Project, name: string, opts: { values?: Record<string, unknown>; result?: RenderResult; error?: string; log?: string; format?: string } = {}): Promise<Response> {
+  const { files } = await loadBundle(c.env, project.id);
+  const source = files[`templates/${name}/template.tsx`];
+  if (!source) throw new HttpError(404, `Template not found: ${name}`);
+  const info = templateInfo(source);
+  const renders = await recentRenders(c.env, { projectId: project.id, template: name }, 12);
+  const formats = info.type === 'video' ? ['mp4', 'gif'] : ['png', 'jpg', 'webp', 'svg'];
+  const shown = opts.result ? { url: opts.result.url, format: opts.result.format } : renders[0] ? { url: `/platform/v/${renders[0].render_key}`, format: renders[0].format } : null;
+  const base = `/platform/${c.team.slug}/p/${project.slug}`;
+  const others = Object.keys(files).filter((p) => p.startsWith(`templates/${name}/`) && !p.endsWith('/template.tsx')).map((p) => p.slice(`templates/${name}/`.length));
+
+  return shell(c, 'projects', name, html`
+<div class="head"><div><div class="dim small"><a href="/platform/${c.team.slug}">Projects</a> / <a href="${base}">${project.name}</a> /</div><h1>${name}</h1>
+  <p class="muted small">${info.type ?? 'image'}${info.width ? ` · ${info.width}×${info.height}` : ''}${info.duration ? ` · ${info.duration}s at ${info.fps}fps` : ''}</p></div></div>
+${errorBox(opts.error)}
+${opts.log ? html`<pre style="margin-bottom:18px;max-height:220px">${opts.log}</pre>` : ''}
+<div class="split">
+  <form method="post" action="${base}/t/${name}/render" class="card stack">
+    <div class="spread"><h2 style="margin:0">Props</h2><span class="dim small">from meta.props and defaults</span></div>
+    ${propsForm(info.props, opts.values ?? {})}
+    <div class="row" style="justify-content:flex-end">
+      <select name="format" style="width:auto">${formats.map((f) => html`<option ${f === opts.format ? 'selected' : ''}>${f}</option>`)}</select>
+      <button class="btn warm" onclick="this.textContent='Rendering…'">Render</button>
+    </div>
+  </form>
+  <div class="stack">
+    <div class="media">${shown ? mediaTag(shown.url, shown.format) : html`<span class="dim small">Render to see a preview</span>`}</div>
+    ${opts.result ? html`<div class="card small"><div class="spread"><span>${opts.result.cached ? html`<span class="pill ok">cached</span> Already rendered, no container used.` : `Rendered in ${((opts.result.renderMs ?? 0) / 1000).toFixed(1)}s`}</span><span class="dim">${formatBytes(opts.result.bytes)}</span></div>
+      <div class="secret" style="margin-top:10px"><code>${opts.result.url}</code><button type="button" class="btn sm" onclick="navigator.clipboard.writeText('${esc(opts.result.url)}')">Copy</button></div></div>` : ''}
+    ${renders.length ? html`<div class="card small"><h2>History</h2>${renders.map((r) => html`<div class="spread" style="padding:4px 0"><a class="mono" href="/platform/v/${r.render_key}" target="_blank">${r.render_key.slice(0, 10)}….${r.format}</a><span class="dim">${r.cached ? 'cached' : ''} ${timeAgo(r.created_at)}</span></div>`)}</div>` : ''}
+  </div>
+</div>
+<details style="margin-top:28px"><summary class="muted" style="cursor:pointer">Source${others.length ? ` (+ ${others.join(', ')})` : ''}</summary><pre style="margin-top:10px;max-height:520px">${source}</pre></details>
+<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Render from the API</summary><pre style="margin-top:10px">curl -X POST ${c.url.origin}/platform/api/projects/${project.slug}/render \\
+  -H "Authorization: Bearer $LOOPWIND_API_KEY" \\
+  -d '${JSON.stringify({ template: name, props: opts.values ?? {}, format: opts.format ?? formats[0] })}'</pre></details>
+${atLeast(c.role, 'admin') ? html`<form method="post" action="${base}/t/${name}/delete" style="margin-top:32px" onsubmit="return confirm('Delete ${esc(name)}?')"><button class="btn danger sm">Delete template</button></form>` : ''}
+`);
+}
+
+async function libraryPage(c: Ctx, notice?: string, error?: string): Promise<Response> {
+  const q = c.url.searchParams.get('q') ?? '';
+  const type = c.url.searchParams.get('type') ?? '';
+  const projects = await listProjects(c.env, c.team.id);
+  const target = c.url.searchParams.get('project') ?? projects[0]?.slug ?? 'default';
+  const all = (await loadLibrary(c.env)).filter((t) => !type || t.type === type);
+  const results = q ? search(all, q, 60) : all;
+  return shell(c, 'library', 'Template gallery', html`
+<div class="head"><div><h1>Template gallery</h1><p class="muted">${all.length} templates to start from. Agents search the same gallery over MCP.</p></div></div>
+${okBox(notice)}${errorBox(error)}
+<form class="row" style="margin-bottom:20px">
+  <input name="q" value="${q}" placeholder="Search: countdown, vertical ad, morph, app store…" style="flex:1;min-width:240px">
+  <select name="type" style="width:auto"><option value="">All</option><option ${type === 'video' ? 'selected' : ''}>video</option><option ${type === 'image' ? 'selected' : ''}>image</option></select>
+  <input type="hidden" name="project" value="${target}"><button class="btn">Search</button>
+</form>
+${all.length === 0 ? html`<div class="notice">The gallery isn't published to this server yet: run <code>node scripts/build-library.mjs</code>.</div>` : ''}
+<div class="grid">
+${results.map((t) => html`<div class="card tpl">
+  <div class="media">${t.preview ? (t.type === 'video' ? html`<video src="${t.preview}" muted loop playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause()"></video>` : html`<img src="${t.preview}" loading="lazy" alt="">`) : ''}</div>
+  <div class="spread"><strong>${t.title}</strong><span class="pill">${t.type}</span></div>
+  <span class="muted small">${t.description}</span>
+  ${atLeast(c.role, 'member') ? html`<form method="post" action="/platform/${c.team.slug}/library/use" class="row" style="margin-top:auto">
+    <input type="hidden" name="name" value="${t.name}">
+    <select name="project" style="flex:1">${projects.map((p) => html`<option value="${p.slug}" ${p.slug === target ? 'selected' : ''}>${p.name}</option>`)}</select>
+    <button class="btn sm">Add</button></form>` : ''}
+</div>`)}
+</div>`);
+}
+
+function connectPage(c: Ctx): Response {
+  const mcp = `${c.url.origin}/platform/mcp`;
+  return shell(c, 'connect', 'Connect', html`
+<div class="head"><div><h1>Connect agents and apps</h1><p class="muted">Agents use the MCP server to find templates, edit them and render videos for ${c.team.name}.</p></div></div>
+<div class="stack">
+  <div class="card stack"><h2 style="margin:0">MCP server</h2>
+    <div class="secret"><code>${mcp}</code><button class="btn sm" onclick="navigator.clipboard.writeText('${esc(mcp)}')">Copy</button></div>
+    <p class="muted small" style="margin:0">Add it as a remote MCP server. You'll sign in here and pick a team; no key to paste.</p>
+    <div><div class="muted small" style="margin-bottom:6px">Claude Code</div><pre>claude mcp add --transport http loopwind ${mcp}</pre></div>
+    <div><div class="muted small" style="margin-bottom:6px">Claude.ai / Claude Desktop</div><p class="small" style="margin:0">Settings → Connectors → Add custom connector → paste the URL above.</p></div>
+    <div><div class="muted small" style="margin-bottom:6px">Cursor (.cursor/mcp.json)</div><pre>${JSON.stringify({ mcpServers: { loopwind: { url: mcp } } }, null, 2)}</pre></div>
+    <div><div class="muted small" style="margin-bottom:6px">Headless agents: use an <a href="/platform/${c.team.slug}/keys">API key</a> instead of OAuth</div><pre>claude mcp add --transport http loopwind ${mcp} --header "Authorization: Bearer lw_…"</pre></div>
+    <div class="muted small">Tools: search_templates · get_template · get_template_guide · use_template · save_template · delete_template · render · list_renders · list_projects · create_project</div>
+  </div>
+  <div class="card stack"><h2 style="margin:0">HTTP API</h2>
+    <pre>curl -X POST ${c.url.origin}/platform/api/projects/default/render \\
+  -H "Authorization: Bearer $LOOPWIND_API_KEY" \\
+  -d '{"template": "countdown", "props": {"from": 5}}'
+
+# → { "url": "${c.url.origin}/platform/v/3f9a…e72b.mp4", "cached": false }</pre>
+    <p class="muted small" style="margin:0">Also: GET /projects · GET /projects/:p/templates · GET|PUT|DELETE /projects/:p/templates/:name · POST /projects/:p/templates {"from": "…"} · GET /library?q=… · GET /me</p>
+  </div>
+</div>`);
+}
+
+async function keysPage(c: Ctx, newKey?: string): Promise<Response> {
+  const keys = await listApiKeys(c.env, c.team.id);
+  const admin = atLeast(c.role, 'admin');
+  return shell(c, 'keys', 'API keys', html`
+<div class="head"><div><h1>API keys</h1><p class="muted">For the HTTP API, CI, and agents that can't sign in with OAuth. Keys act for the whole team.</p></div></div>
+${newKey ? html`<div class="notice"><strong>Copy your key now.</strong> It won't be shown again.<div class="secret" style="margin-top:10px"><code>${newKey}</code><button class="btn sm" onclick="navigator.clipboard.writeText('${newKey}')">Copy</button></div></div>` : ''}
+${admin ? html`<form method="post" action="/platform/${c.team.slug}/keys" class="inline" style="margin-bottom:20px"><input name="name" placeholder="Key name, e.g. GitHub Actions" style="width:280px"><button class="btn primary">Create key</button></form>` : html`<p class="muted">Ask a team admin to create a key.</p>`}
+${keys.length ? html`<table><tr><th>Name</th><th>Key</th><th>Created</th><th>Last used</th><th></th></tr>
+${keys.map((k) => html`<tr><td>${k.name ?? '—'}</td><td class="mono">${k.prefix}…</td><td class="dim">${timeAgo(k.created_at)}${k.created_by_email ? ` by ${k.created_by_email}` : ''}</td><td class="dim">${timeAgo(k.last_used_at)}</td>
+<td>${admin ? html`<form method="post" action="/platform/${c.team.slug}/keys/${k.id}/revoke" onsubmit="return confirm('Revoke this key? Anything using it stops working.')"><button class="btn danger sm">Revoke</button></form>` : ''}</td></tr>`)}</table>` : html`<p class="muted">No keys yet.</p>`}
+`);
+}
+
+async function membersPage(c: Ctx, opts: { inviteLink?: string; error?: string } = {}): Promise<Response> {
+  const [members, invites] = await Promise.all([listMembers(c.env, c.team.id), listInvites(c.env, c.team.id)]);
+  const admin = atLeast(c.role, 'admin');
+  const owner = c.role === 'owner';
+  const plan = planFor(c.env, c.team);
+  return shell(c, 'members', 'Members', html`
+<div class="head"><div><h1>Members</h1><p class="muted">${members.length}${Number.isFinite(plan.members) ? ` of ${plan.members}` : ''} members. Members render and edit templates; admins also manage projects, keys and invites; owners manage billing.</p></div></div>
+${errorBox(opts.error)}
+${opts.inviteLink ? html`<div class="notice"><strong>Invite link created.</strong> Send it to your teammate; it works once and expires in 7 days.<div class="secret" style="margin-top:10px"><code>${opts.inviteLink}</code><button class="btn sm" onclick="navigator.clipboard.writeText('${opts.inviteLink}')">Copy</button></div></div>` : ''}
+<table style="margin-bottom:28px"><tr><th>Member</th><th>Role</th><th>Joined</th><th></th></tr>
+${members.map((m) => html`<tr><td><div class="row">${m.avatar_url ? html`<img src="${m.avatar_url}" style="width:24px;height:24px;border-radius:50%">` : ''}<div><div>${m.name ?? m.email}</div><div class="dim small">${m.email}</div></div></div></td>
+<td>${owner && m.user_id !== c.user.id ? html`<form method="post" action="/platform/${c.team.slug}/members/${m.user_id}/role" class="row"><select name="role" style="width:auto" onchange="this.form.submit()">${(['member', 'admin', 'owner'] as const).map((r) => html`<option ${r === m.role ? 'selected' : ''}>${r}</option>`)}</select></form>` : html`<span class="pill">${m.role}</span>`}</td>
+<td class="dim">${timeAgo(m.created_at)}</td>
+<td>${(admin && m.role !== 'owner') || owner || m.user_id === c.user.id ? html`<form method="post" action="/platform/${c.team.slug}/members/${m.user_id}/remove" onsubmit="return confirm('Remove from team?')"><button class="btn danger sm">${m.user_id === c.user.id ? 'Leave' : 'Remove'}</button></form>` : ''}</td></tr>`)}
+</table>
+${admin ? html`<div class="card stack"><h2 style="margin:0">Invite</h2>
+<form method="post" action="/platform/${c.team.slug}/invites" class="inline"><label style="flex:1">Email (optional: only this person can accept)<input name="email" type="email" placeholder="teammate@company.com"></label>
+<label>Role<select name="role" style="width:auto"><option>member</option><option>admin</option></select></label><button class="btn primary">Create invite link</button></form>
+${invites.length ? html`<table><tr><th>Pending</th><th>Role</th><th>Expires</th><th></th></tr>${invites.map((i) => html`<tr><td>${i.email ?? 'Anyone with the link'}</td><td>${i.role}</td><td class="dim">${new Date(i.expires_at).toISOString().slice(0, 10)}</td><td><form method="post" action="/platform/${c.team.slug}/invites/${i.id}/revoke"><button class="btn sm">Revoke</button></form></td></tr>`)}</table>` : ''}
+</div>` : ''}
+`);
+}
+
+async function billingPage(c: Ctx, notice?: string): Promise<Response> {
+  const use = await usage(c.env, c.team.id);
+  const plan = planFor(c.env, c.team);
+  const owner = c.role === 'owner';
+  const enabled = billingEnabled(c.env);
+  return shell(c, 'billing', 'Usage & billing', html`
+<div class="head"><div><h1>Usage & billing</h1><p class="muted">Renders that start a container count toward your plan. Serving or re-requesting an existing render is free.</p></div></div>
+${okBox(notice)}
+<div class="card" style="margin-bottom:20px"><div class="spread"><div><div class="muted small">This month</div><div class="stat">${use.renders} renders</div></div>
+  <div class="dim small" style="text-align:right">${use.cached} cached · ${use.renderSeconds}s render time · ${formatBytes(use.bytes)}</div></div>
+  ${Number.isFinite(plan.renders) ? html`<div class="meter"><i style="width:${Math.min(100, (use.renders / plan.renders) * 100)}%"></i></div><div class="dim small">${plan.renders - use.renders > 0 ? `${plan.renders - use.renders} left` : 'Limit reached'} · resets on the 1st (UTC)</div>` : ''}
+</div>
+${!enabled ? html`<div class="card"><h2>Self-hosted</h2><p class="muted" style="margin:0">Billing is off on this server (no STRIPE_SECRET_KEY), so every team is unlimited.</p></div>` : html`
+<div class="grid">
+  ${Object.values(PLANS).map((p) => html`<div class="card stack" style="${p.id === c.team.plan ? 'border-color:#5a4512' : ''}">
+    <div class="spread"><h2 style="margin:0">${p.name}</h2>${p.id === c.team.plan ? html`<span class="pill warm">Current</span>` : ''}</div>
+    <div class="stat">${p.priceMonthly ? `$${p.priceMonthly}` : '$0'}<span class="dim" style="font-size:14px"> / month</span></div>
+    <div class="muted small">${p.renders.toLocaleString('en-US')} renders / month<br>${p.projects} projects · ${p.members} members<br>Unlimited hosting and plays</div>
+    ${p.id === 'pro' && c.team.plan !== 'pro' ? (owner ? html`<form method="post" action="/platform/${c.team.slug}/billing/checkout"><button class="btn warm" style="width:100%">Upgrade to Pro</button></form>` : html`<span class="dim small">Ask a team owner to upgrade.</span>`) : ''}
+  </div>`)}
+</div>
+${c.team.stripe_customer_id && owner ? html`<div class="card spread" style="margin-top:20px"><div><strong>Subscription</strong><div class="muted small">${c.team.subscription_status ?? '—'}${c.team.current_period_end ? ` · renews ${new Date(c.team.current_period_end).toISOString().slice(0, 10)}` : ''}</div></div>
+<form method="post" action="/platform/${c.team.slug}/billing/portal"><button class="btn">Manage billing</button></form></div>` : ''}
+`}`);
+}
+
+function settingsPage(c: Ctx): Response {
+  return shell(c, 'settings', 'Settings', html`
+<div class="head"><div><h1>Settings</h1></div></div>
+<div class="card stack" style="max-width:520px"><h2 style="margin:0">Team name</h2>
+${atLeast(c.role, 'admin') ? html`<form method="post" action="/platform/${c.team.slug}/settings" class="inline"><input name="name" value="${c.team.name}" required><button class="btn">Save</button></form>` : html`<p>${c.team.name}</p>`}
+<p class="dim small" style="margin:0">URL: /platform/${c.team.slug} · Team ID: <span class="mono">${c.team.id}</span></p></div>`);
+}
+
+// ── Sign-in, onboarding, invites ─────────────────────────────────────────────
+
+function loginPage(env: Env, url: URL, error?: string): Response {
+  const next = safeNext(url.searchParams.get('next'));
+  const isConsent = next.startsWith('/platform/authorize');
+  return bare('Sign in', html`
+<div><h1>${isConsent ? 'Sign in to connect your agent' : 'Sign in'}</h1><p class="muted">Render loopwind templates in the cloud, for your whole team.</p></div>
+${errorBox(error)}
+${githubEnabled(env) ? html`<a class="btn primary" style="height:40px" href="/platform/auth/github?next=${encodeURIComponent(next)}">Continue with GitHub</a>` : ''}
+${env.DEV_LOGIN === '1' ? html`<form method="post" action="/platform/auth/dev" class="stack card"><span class="pill warm" style="width:fit-content">Dev login</span>
+  <input type="hidden" name="next" value="${next}"><label>Email<input name="email" type="email" required placeholder="you@example.com"></label><button class="btn">Continue</button></form>` : ''}
+${!githubEnabled(env) && env.DEV_LOGIN !== '1' ? html`<div class="notice err">No sign-in method is configured. Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET.</div>` : ''}
+`);
+}
+
+function newTeamPage(url: URL, first: boolean, error?: string): Response {
+  const next = url.searchParams.get('next') ?? '';
+  return bare('New team', html`
+<div><h1>${first ? 'Create your team' : 'New team'}</h1><p class="muted">Teams share templates, projects, API keys and billing.</p></div>
+${errorBox(error)}
+<form method="post" action="/platform/new" class="stack"><input type="hidden" name="next" value="${next}">
+<label>Team name<input name="name" required autofocus placeholder="Acme"></label><button class="btn primary">Create team</button></form>`);
+}
+
+// ── OAuth consent for MCP clients ────────────────────────────────────────────
+
+async function authorize(req: Request, env: Env, url: URL): Promise<Response> {
+  const oauth = env.OAUTH_PROVIDER;
+  const user = await currentUser(req, env);
+  if (!user) return redirect(`/platform/login?next=${encodeURIComponent(url.pathname + url.search)}`);
+  try {
+    if (req.method === 'GET') {
+      const authReq = await oauth.parseAuthRequest(req);
+      const teams = await teamsForUser(env, user.id);
+      if (!teams.length) return redirect(`/platform/new?next=${encodeURIComponent(url.pathname + url.search)}`);
+      const d = await oauth.describeConsent(authReq);
+      const consent = await oauth.beginConsent(authReq);
+      return bare('Connect', html`
+<div><h1>Connect ${d.clientName}?</h1>
+<p class="muted">${d.clientDomain ? html`Published by <strong>${d.clientDomain}</strong>.` : 'This app registered itself; its name is not verified.'}
+Access will be sent to <strong>${d.redirectHost}</strong>.</p></div>
+${d.redirectIsLoopback ? html`<div class="notice">This sends access to an app on your computer. Continue only if you just started connecting from it.</div>` : ''}
+<form method="post" class="stack">
+  <input type="hidden" name="handle" value="${consent.handle}">
+  <div class="card stack"><span class="muted small">It will be able to search, edit and render templates for this team:</span>
+  ${teams.map((t, i) => html`<label style="flex-direction:row;align-items:center;gap:8px;color:var(--fg)"><input type="radio" name="team" value="${t.id}" ${i === 0 ? 'checked' : ''}> ${t.name} <span class="dim small">${t.role}</span></label>`)}</div>
+  <div class="row"><button class="btn warm" name="decision" value="approve" style="flex:1">Allow</button><button class="btn" name="decision" value="deny">Deny</button></div>
+  <p class="dim small" style="margin:0">Signed in as ${user.email}</p>
+</form>`, 200, consent.headers);
+    }
+
+    const form = await req.formData().catch(() => new FormData());
+    const handle = String(form.get('handle') ?? '');
+    if (form.get('decision') !== 'approve') {
+      const denied = await oauth.denyConsent(req, handle);
+      return new Response(null, { status: 302, headers: denied.headers });
+    }
+    const teamId = String(form.get('team') ?? '');
+    const member = (await teamsForUser(env, user.id)).find((t) => t.id === teamId);
+    if (!member) throw new HttpError(403, 'Pick one of your teams');
+    const approved = await oauth.approveConsent(req, handle);
+    const { redirectTo } = await oauth.completeAuthorization({
+      request: approved.request,
+      userId: user.id,
+      metadata: { teamId, teamName: member.name },
+      scope: approved.request.scope,
+      props: { teamId, userId: user.id },
+    });
+    approved.headers.set('location', redirectTo);
+    return new Response(null, { status: 302, headers: approved.headers });
+  } catch (e) {
+    if (e instanceof AuthorizationError && e.redirectTo) return Response.redirect(e.redirectTo, 302);
+    if (e instanceof AuthorizationError || e instanceof CimdFetchError) {
+      const message = e instanceof AuthorizationError ? e.description : 'This app could not be verified.';
+      return bare('Connect', html`<h1>Can't connect</h1>${errorBox(message ?? 'Invalid request')}<p class="muted">Start connecting again from your app.</p>`, 400);
+    }
+    throw e;
+  }
+}
+
+// Paths under /platform/ that can't be team slugs (teams.ts refuses them as slugs too).
+export const RESERVED = new Set(['app', 'api', 'auth', 'authorize', 'invite', 'login', 'logout', 'mcp', 'new', 'oauth', 'stripe', 'v', 'docs', 'dashboard']);
+
+// ── Router ───────────────────────────────────────────────────────────────────
+
+/** Forms post from our own pages only (SameSite cookies plus an Origin check). */
+function assertSameOrigin(req: Request, url: URL): void {
+  const origin = req.headers.get('origin');
+  const site = req.headers.get('sec-fetch-site');
+  if (origin ? origin !== url.origin : site && site !== 'same-origin' && site !== 'none') {
+    throw new HttpError(403, 'Cross-site form submission refused');
+  }
+}
+
+/** Everything under /platform/ except the API, media, MCP, OAuth and webhook paths. (/platform itself is the website's page.) */
+export const isDashboardPath = (path: string) =>
+  path.startsWith('/platform/') && !/^\/platform\/(api|v|mcp|oauth|stripe)(\/|$)/.test(path);
+
+export async function handleDashboard(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const url = new URL(req.url);
+  const path = url.pathname;
+  const post = req.method === 'POST';
+  if (post && path !== '/platform/authorize') assertSameOrigin(req, url);
+
+  try {
+    if (path === '/platform/authorize') return await authorize(req, env, url);
+
+    if (path === '/platform/login') {
+      if (await currentUser(req, env)) return redirect(safeNext(url.searchParams.get('next')));
+      return loginPage(env, url);
+    }
+    if (path === '/platform/auth/github') return githubRedirect(req, env, url.searchParams.get('next') ?? '/platform/app');
+    if (path === '/platform/auth/github/callback') {
+      const { userId, next, clearState } = await githubCallback(req, env);
+      const headers = new Headers();
+      headers.append('set-cookie', await startSession(req, env, userId));
+      headers.append('set-cookie', clearState);
+      return redirect(next, headers);
+    }
+    if (path === '/platform/auth/dev' && post) {
+      if (env.DEV_LOGIN !== '1') throw new HttpError(404, 'Not found');
+      const form = await req.formData().catch(() => new FormData());
+      const email = String(form.get('email') ?? '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+$/.test(email)) return loginPage(env, url, 'Enter an email address');
+      const userId = await upsertUser(env, { email, name: email.split('@')[0], avatarUrl: null, githubId: null });
+      return redirect(safeNext(String(form.get('next') ?? '')), { 'set-cookie': await startSession(req, env, userId) });
+    }
+    if (path === '/platform/logout' && post) return redirect('/platform/login', { 'set-cookie': await endSession(req, env) });
+
+    const user = await currentUser(req, env);
+    if (!user) return redirect(`/platform/login?next=${encodeURIComponent(path + url.search)}`);
+
+    const invite = path.match(/^\/platform\/invite\/([a-f0-9]+)$/);
+    if (invite) {
+      if (post) return redirect(`/platform/${await acceptInvite(env, invite[1], user.id, user.email)}`);
+      const inv = await findInvite(env, invite[1]);
+      if (!inv) return bare('Invite', html`<h1>Invite not found</h1><p class="muted">This link is invalid, was already used, or has expired.</p><a class="btn" href="/platform/app">Go to dashboard</a>`, 404);
+      return bare('Invite', html`<div><h1>Join ${inv.team_name}</h1><p class="muted">You've been invited as ${inv.role === 'admin' ? 'an admin' : 'a member'}.</p></div>
+${inv.email && inv.email !== user.email ? errorBox(`This invite is for ${inv.email}, but you're signed in as ${user.email}.`) : ''}
+<form method="post"><button class="btn primary" style="width:100%">Join team</button></form>`);
+    }
+
+    const teams = await teamsForUser(env, user.id);
+    if (path === '/platform/app') return redirect(teams.length ? `/platform/${teams[0].slug}` : '/platform/new');
+    if (path === '/platform/new') {
+      if (!post) return newTeamPage(url, !teams.length);
+      const form = await req.formData().catch(() => new FormData());
+      try {
+        const team = await createTeam(env, String(form.get('name') ?? ''), user.id);
+        const next = String(form.get('next') ?? '');
+        return redirect(next.startsWith('/platform/authorize') ? next : `/platform/${team.slug}`);
+      } catch (e) {
+        if (e instanceof HttpError) return newTeamPage(url, !teams.length, e.message);
+        throw e;
+      }
+    }
+
+    const m = path.match(/^\/platform\/([\w-]+)(\/.*)?$/);
+    if (!m || RESERVED.has(m[1])) throw new HttpError(404, 'Not found');
+    const mem = await membership(env, user.id, m[1]);
+    if (!mem) throw new HttpError(404, 'Team not found');
+    const c: Ctx = { req, env, url, user, teams, team: mem.team, role: mem.role };
+    const rest = m[2] ?? '';
+    const base = `/platform/${c.team.slug}`;
+
+    try {
+      return await teamRoute(c, rest, base, post, ctx);
+    } catch (e) {
+      if (e instanceof HttpError && e.status < 500) {
+        return shell(c, '', 'Error', html`<h1>${e.status === 404 ? 'Not found' : 'Something went wrong'}</h1>${errorBox(e.message)}<a class="btn" href="${base}">Back</a>`, e.status);
+      }
+      throw e;
+    }
+  } catch (e) {
+    if (e instanceof HttpError) return bare('Error', html`<h1>Something went wrong</h1>${errorBox(e.message)}<a class="btn" href="/platform/app">Back</a>`, e.status);
+    throw e;
+  }
+}
+
+async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx: ExecutionContext): Promise<Response> {
+  const { env } = c;
+  const form = post ? await c.req.formData().catch(() => new FormData()) : null;
+  const field = (k: string) => String(form?.get(k) ?? '');
+
+  if (rest === '' || rest === '/') return projectsPage(c);
+  if (rest === '/projects' && post) {
+    requireRole(c.role, 'admin');
+    try {
+      const p = await createProject(env, c.team, field('name'));
+      return redirect(`${base}/p/${p.slug}`);
+    } catch (e) {
+      if (e instanceof HttpError) return projectsPage(c, e.message);
+      throw e;
+    }
+  }
+
+  const pm = rest.match(/^\/p\/([\w-]+)(\/.*)?$/);
+  if (pm) {
+    const project = await getProject(env, c.team.id, pm[1]);
+    const sub = pm[2] ?? '';
+    if (sub === '' && !post) return projectPage(c, project, c.url.searchParams.get('added') ? `Added ${c.url.searchParams.get('added')}` : undefined);
+    if (sub === '/delete' && post) {
+      requireRole(c.role, 'admin');
+      await deleteProject(env, project);
+      return redirect(base);
+    }
+    const tm = sub.match(/^\/t\/([\w.-]+)(\/render|\/delete)?$/);
+    if (tm) {
+      const name = tm[1];
+      if (!tm[2] && !post) return templatePage(c, project, name);
+      if (tm[2] === '/delete' && post) {
+        requireRole(c.role, 'admin');
+        await deleteTemplate(env, project, name);
+        return redirect(`${base}/p/${project.slug}`);
+      }
+      if (tm[2] === '/render' && post) {
+        const { files } = await loadBundle(env, project.id);
+        const src = files[`templates/${name}/template.tsx`];
+        if (!src) throw new HttpError(404, `Template not found: ${name}`);
+        const info = templateInfo(src);
+        const { props, errors } = propsFromForm(info.props, form!);
+        const format = field('format') || undefined;
+        if (errors.length) return templatePage(c, project, name, { values: props, error: errors.join(' · '), format });
+        try {
+          const result = await renderTemplate(env, c.team, project, c.url.origin, { template: name, props, format, source: 'dashboard' });
+          return templatePage(c, project, name, { values: props, result, format });
+        } catch (e) {
+          if (e instanceof HttpError) return templatePage(c, project, name, { values: props, error: e.message, log: e.details?.log as string, format });
+          throw e;
+        }
+      }
+    }
+  }
+
+  if (rest === '/library' && !post) return libraryPage(c);
+  if (rest === '/library/use' && post) {
+    const project = await getProject(env, c.team.id, field('project') || 'default');
+    const name = field('name');
+    const { added, skipped } = await useLibraryTemplate(env, project, name);
+    if (!added.length) return libraryPage(c, undefined, `${skipped.join(', ')} already exists in ${project.name}.`);
+    return redirect(`${base}/p/${project.slug}/t/${added[0]}`);
+  }
+
+  if (rest === '/connect') return connectPage(c);
+
+  if (rest === '/keys' && !post) return keysPage(c);
+  if (rest === '/keys' && post) {
+    requireRole(c.role, 'admin');
+    const { key } = await createApiKey(env, c.team.id, field('name'), c.user.id);
+    return keysPage(c, key);
+  }
+  const revoke = rest.match(/^\/keys\/([\w-]+)\/revoke$/);
+  if (revoke && post) {
+    requireRole(c.role, 'admin');
+    await revokeApiKey(env, c.team.id, revoke[1]);
+    return redirect(`${base}/keys`);
+  }
+
+  if (rest === '/members' && !post) return membersPage(c);
+  if (rest === '/invites' && post) {
+    requireRole(c.role, 'admin');
+    try {
+      const token = await createInvite(env, c.team, field('role') as Role, field('email') || null, c.user.id);
+      return membersPage(c, { inviteLink: `${c.url.origin}/platform/invite/${token}` });
+    } catch (e) {
+      if (e instanceof HttpError) return membersPage(c, { error: e.message });
+      throw e;
+    }
+  }
+  const inviteRevoke = rest.match(/^\/invites\/([\w-]+)\/revoke$/);
+  if (inviteRevoke && post) {
+    requireRole(c.role, 'admin');
+    await revokeInvite(env, c.team.id, inviteRevoke[1]);
+    return redirect(`${base}/members`);
+  }
+  const memberAction = rest.match(/^\/members\/([\w-]+)\/(remove|role)$/);
+  if (memberAction && post) {
+    const [, userId, action] = memberAction;
+    try {
+      if (action === 'role') {
+        requireRole(c.role, 'owner');
+        await setRole(env, c.team.id, userId, field('role') as Role);
+      } else {
+        if (userId !== c.user.id) {
+          const target = (await listMembers(env, c.team.id)).find((x) => x.user_id === userId);
+          requireRole(c.role, target?.role === 'owner' || target?.role === 'admin' ? 'owner' : 'admin');
+        }
+        await removeMember(env, c.team.id, userId);
+        if (userId === c.user.id) return redirect('/platform/app');
+      }
+    } catch (e) {
+      if (e instanceof HttpError) return membersPage(c, { error: e.message });
+      throw e;
+    }
+    return redirect(`${base}/members`);
+  }
+
+  if (rest === '/billing' && !post) return billingPage(c, c.url.searchParams.get('upgraded') ? 'Thanks! Your team is on Pro (it can take a few seconds to show).' : undefined);
+  if (rest === '/billing/checkout' && post) {
+    requireRole(c.role, 'owner');
+    return redirect(await checkoutUrl(env, c.team, c.url.origin, c.user.email));
+  }
+  if (rest === '/billing/portal' && post) {
+    requireRole(c.role, 'owner');
+    return redirect(await portalUrl(env, c.team, c.url.origin));
+  }
+
+  if (rest === '/settings' && !post) return settingsPage(c);
+  if (rest === '/settings' && post) {
+    requireRole(c.role, 'admin');
+    await renameTeam(env, c.team.id, field('name'));
+    return redirect(`${base}/settings`);
+  }
+
+  throw new HttpError(404, 'Not found');
+}

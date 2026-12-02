@@ -7,11 +7,13 @@
 //   node scripts/cloud.mjs renders                           recent renders
 //   node scripts/cloud.mjs create-team <name>                admin: create a team, prints its API key
 //
-// Env: LOOPWIND_CLOUD_URL (default http://localhost:8799), LOOPWIND_API_KEY, LOOPWIND_ADMIN_TOKEN
+// Env: LOOPWIND_CLOUD_URL (default http://localhost:8799/platform/api; production: https://loopwind.dev/platform/api),
+//      LOOPWIND_API_KEY (create one in the dashboard), LOOPWIND_PROJECT (default "default"), LOOPWIND_ADMIN_TOKEN
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-const base = process.env.LOOPWIND_CLOUD_URL || 'http://localhost:8799';
+const base = process.env.LOOPWIND_CLOUD_URL || 'http://localhost:8799/platform/api';
+const project = `/projects/${encodeURIComponent(process.env.LOOPWIND_PROJECT || 'default')}`;
 const TEXT = new Set(['.tsx', '.ts', '.jsx', '.js', '.json', '.css', '.svg', '.md', '.txt']);
 const SKIP = new Set(['node_modules', 'out', '.git']);
 
@@ -47,19 +49,19 @@ const [cmd, ...args] = process.argv.slice(2);
 switch (cmd) {
   case 'push': {
     const files = await collect(path.resolve(args[0] ?? 'loopwind'));
-    const { templates } = await api('PUT', '/project', { files });
+    const { templates } = await api('PUT', `${project}/project`, { files });
     console.log(`Pushed ${Object.keys(files).length} files: ${templates.map((t) => t.name).join(', ') || '(no templates)'}`);
     break;
   }
   case 'templates': {
-    const { templates } = await api('GET', '/templates');
+    const { templates } = await api('GET', `${project}/templates`);
     for (const t of templates) console.log(`${t.name}  (${t.files.join(', ')})`);
     break;
   }
   case 'render': {
     const [template, props = '{}', format = 'mp4', out] = args;
     const started = Date.now();
-    const r = await api('POST', '/render', { template, props: JSON.parse(props), format });
+    const r = await api('POST', `${project}/render`, { template, props: JSON.parse(props), format });
     console.log(r.cached ? 'Already rendered (no container used):' : `Rendered in ${r.renderMs}ms:`, r.url);
     if (r.log) console.log(`  ${r.log}`);
     if (out) {
@@ -69,7 +71,7 @@ switch (cmd) {
     break;
   }
   case 'renders': {
-    const { renders } = await api('GET', '/renders');
+    const { renders } = await api('GET', `${project}/renders`);
     for (const r of renders) console.log(`${r.createdAt}  ${r.template}.${r.format}  ${r.cached ? 'cached' : `${r.renderMs}ms`}  ${r.url}`);
     break;
   }

@@ -1,19 +1,17 @@
-import { Container, getContainer } from '@cloudflare/containers';
-import { authenticateTeam, createApiKey, createTeam, requireAdmin } from './lib/auth';
-import { type Env, type Team, HttpError, json, readJson, sha256 } from './lib/env';
-import {
-  type Files, assertTemplateName, listTemplates, loadBundle, templateFiles, updateBundle, validateFiles, withoutTemplate,
-} from './lib/project';
+import { Container } from '@cloudflare/containers';
+import { OAuthProvider } from '@cloudflare/workers-oauth-provider';
+import { handleApi, isApiPath } from './api';
+import { handleDashboard, isDashboardPath } from './dashboard';
+import { stripeWebhook } from './lib/billing';
+import { type Env, HttpError, json } from './lib/env';
+import { teamForApiKey } from './lib/teams';
+import { type McpProps, handleMcp } from './mcp';
 
 export class Renderer extends Container {
   defaultPort = 8080;
   // Memory/disk are billed while the container is awake, so don't idle long.
   sleepAfter = '60s';
 }
-
-const EXT_TYPES: Record<string, string> = {
-  mp4: 'video/mp4', gif: 'image/gif', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml',
-};
 
 // Serve a stored render, with Range support so <video> can seek.
 async function serveRender(req: Request, env: Env, key: string): Promise<Response> {
@@ -24,6 +22,7 @@ async function serveRender(req: Request, env: Env, key: string): Promise<Respons
   object.writeHttpMetadata(headers);
   headers.set('etag', object.httpEtag);
   headers.set('accept-ranges', 'bytes');
+  headers.set('access-control-allow-origin', '*');
   // Keys are content hashes: the bytes behind a URL never change.
   headers.set('cache-control', 'public, max-age=31536000, immutable');
 
@@ -41,187 +40,88 @@ async function serveRender(req: Request, env: Env, key: string): Promise<Respons
   return new Response(object.body, { headers });
 }
 
-interface RenderBody {
-  template?: string;
-  props?: Record<string, unknown>;
-  format?: string;
-  /** Optional: render these files instead of the team's stored templates (one-off renders). */
-  files?: Files;
-}
+const errorResponse = (e: unknown) => {
+  if (e instanceof HttpError) return json({ error: e.message, ...e.details }, e.status);
+  console.error(e);
+  return json({ error: 'Internal error' }, 500);
+};
 
-async function render(req: Request, env: Env, team: Team, origin: string): Promise<Response> {
-  const { template, props = {}, format = 'mp4', files: inlineFiles } = await readJson<RenderBody>(req);
-  if (typeof template !== 'string') throw new HttpError(400, '`template` is required');
-  assertTemplateName(template);
-  if (!EXT_TYPES[format]) throw new HttpError(400, `Unsupported format: ${format}`);
-  if (typeof props !== 'object' || props === null || Array.isArray(props)) throw new HttpError(400, '`props` must be an object');
+// Everything except /platform/mcp: media, the JSON API (API keys), the dashboard (cookies), Stripe webhooks.
+const defaultHandler = {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    try {
+      // Media: /platform/v/<sha>.<ext> (and /v/… for links from before the move to /platform).
+      const media = path.match(/^(?:\/platform)?\/v\/([a-f0-9]{64}\.(mp4|gif|png|jpg|webp|svg))$/);
+      if (media && (req.method === 'GET' || req.method === 'HEAD')) return await serveRender(req, env, `renders/${media[1]}`);
+      if (path === '/platform/stripe/webhook' && req.method === 'POST') return await stripeWebhook(req, env);
+      if (isDashboardPath(path)) return await handleDashboard(req, env, ctx);
+      // JSON API: /platform/api/… (the unprefixed paths still work on the workers.dev URL).
+      if (path.startsWith('/platform/api/')) {
+        const inner = new URL(req.url);
+        inner.pathname = path.slice('/platform/api'.length);
+        return await handleApi(new Request(inner, req), env, ctx, publicOrigin(env, req));
+      }
+      if (isApiPath(path)) return await handleApi(req, env, ctx, publicOrigin(env, req));
+      if (path === '/' || path === '/platform') {
+        if (req.headers.get('accept')?.includes('text/html')) return Response.redirect(`${publicOrigin(env, req)}/platform/app`, 302);
+        const o = publicOrigin(env, req);
+        return json({ service: 'loopwind cloud', dashboard: `${o}/platform/app`, api: `${o}/platform/api`, mcp: `${o}/platform/mcp` });
+      }
+      throw new HttpError(404, 'Not found');
+    } catch (e) {
+      return errorResponse(e);
+    }
+  },
+};
 
-  // The whole team folder goes along so template('other') imports resolve.
-  let filesText: string;
-  let files: Files;
-  if (inlineFiles !== undefined) {
-    files = validateFiles(inlineFiles);
-    filesText = JSON.stringify({ files });
-  } else {
-    const bundle = await loadBundle(env, team.id);
-    if (!bundle.files[`templates/${template}/template.tsx`]) throw new HttpError(404, `Template not found: ${template}`);
-    files = bundle.files;
-    filesText = bundle.text;
-  }
+const mcpHandler = {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext & { props: McpProps }): Promise<Response> {
+    try {
+      return await handleMcp(req, env, ctx.props);
+    } catch (e) {
+      return errorResponse(e);
+    }
+  },
+};
 
-  // Same files + template + props + format => same output. Render once, serve forever.
-  const renderKey = await sha256(`${filesText}\n${JSON.stringify({ template, props, format })}`);
-  const id = `${renderKey}.${format}`;
-  const key = `renders/${id}`;
-  const url = `${origin}/v/${id}`;
-  const log = (bytes: number | null, renderMs: number | null, cached: boolean) =>
-    env.DB.prepare('INSERT INTO renders (team_id, render_key, template, format, bytes, render_ms, cached, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(team.id, id, template, format, bytes, renderMs, cached ? 1 : 0, Date.now()).run();
+// One provider for the server's public address (PUBLIC_URL, e.g. https://loopwind.dev): OAuth
+// resources and issuers are absolute URLs, so the platform has exactly one canonical origin.
+let provider: OAuthProvider<Env> | null = null;
 
-  const existing = await env.RENDERS.head(key);
-  if (existing) {
-    await log(existing.size, null, true);
-    return json({ url, cached: true, bytes: existing.size });
-  }
-
-  // One container per team: a team's templates sit side by side, and teams are isolated
-  // from each other (the container runs customer code and holds no credentials).
-  const container = getContainer(env.RENDERER, `team:${team.id}`);
-  const started = Date.now();
-  const res = await container.fetch(new Request('http://container/render', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ files, template, props, format }),
-  }));
-  if (!res.ok) {
-    return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json' } });
-  }
-
-  const bytes = await res.arrayBuffer();
-  await env.RENDERS.put(key, bytes, { httpMetadata: { contentType: EXT_TYPES[format] } });
-  const renderMs = Number(res.headers.get('x-render-ms')) || null;
-  await log(bytes.byteLength, renderMs, false);
-  return json({
-    url,
-    cached: false,
-    bytes: bytes.byteLength,
-    renderMs,
-    totalMs: Date.now() - started,
-    log: decodeURIComponent(res.headers.get('x-render-log') ?? '') || undefined,
+function providerFor(origin: string): OAuthProvider<Env> {
+  if (provider) return provider;
+  const resource = `${origin}/platform/mcp`;
+  provider = new OAuthProvider<Env>({
+    apiRoute: '/platform/mcp',
+    apiHandler: mcpHandler as any,
+    defaultHandler: defaultHandler as any,
+    authorizeEndpoint: '/platform/authorize',
+    tokenEndpoint: '/platform/oauth/token',
+    clientRegistrationEndpoint: '/platform/oauth/register',
+    clientIdMetadataDocumentEnabled: true,
+    resourceMetadata: { resource, authorization_servers: [origin], resource_name: 'loopwind' },
+    // Headless agents can send a team API key instead of going through OAuth.
+    resolveExternalToken: async ({ token, env }) => {
+      const team = await teamForApiKey(env, token);
+      if (!team) return null;
+      return { props: { teamId: team.id } satisfies McpProps, audience: resource };
+    },
   });
+  return provider;
 }
 
-async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const url = new URL(req.url);
-  const { pathname: path } = url;
-  const method = req.method;
-
-  if (path === '/') {
-    return json({
-      service: 'loopwind cloud',
-      endpoints: [
-        'GET /me', 'PUT /project', 'GET /templates', 'GET|PUT|DELETE /templates/:name',
-        'POST /render', 'GET /renders', 'GET /v/:id', 'POST /admin/teams', 'POST /admin/teams/:id/keys',
-      ],
-    });
-  }
-
-  // Public: rendered files.
-  const media = path.match(/^\/v\/([a-f0-9]{64}\.(mp4|gif|png|jpg|webp|svg))$/);
-  if (media && (method === 'GET' || method === 'HEAD')) return serveRender(req, env, `renders/${media[1]}`);
-
-  // Admin: create teams and keys (no signup yet).
-  if (path === '/admin/teams' && method === 'POST') {
-    requireAdmin(req, env);
-    const { name } = await readJson<{ name?: string }>(req);
-    if (!name || typeof name !== 'string') throw new HttpError(400, '`name` is required');
-    return json(await createTeam(env, name), 201);
-  }
-  const adminKey = path.match(/^\/admin\/teams\/([\w-]+)\/keys$/);
-  if (adminKey && method === 'POST') {
-    requireAdmin(req, env);
-    const team = await env.DB.prepare('SELECT id FROM teams WHERE id = ?').bind(adminKey[1]).first();
-    if (!team) throw new HttpError(404, 'Team not found');
-    const { name } = await readJson<{ name?: string }>(req).catch(() => ({ name: undefined }));
-    return json(await createApiKey(env, adminKey[1], name), 201);
-  }
-
-  // Everything else belongs to a team.
-  const team = await authenticateTeam(req, env, ctx);
-
-  if (path === '/me' && method === 'GET') return json({ team });
-
-  if (path === '/project' && method === 'PUT') {
-    // Replace the team's whole loopwind folder (what `loopwind push` does).
-    const files = validateFiles((await readJson<{ files?: unknown }>(req)).files);
-    const saved = await updateBundle(env, team.id, () => files);
-    return json({ templates: listTemplates(saved) });
-  }
-
-  if (path === '/templates' && method === 'GET') {
-    const { files } = await loadBundle(env, team.id);
-    return json({ templates: listTemplates(files), config: files['loopwind.json'] ?? null });
-  }
-
-  const tpl = path.match(/^\/templates\/([^/]+)$/);
-  if (tpl) {
-    const name = decodeURIComponent(tpl[1]);
-    assertTemplateName(name);
-
-    if (method === 'GET') {
-      const files = templateFiles((await loadBundle(env, team.id)).files, name);
-      if (!files['template.tsx']) throw new HttpError(404, `Template not found: ${name}`);
-      return json({ name, files });
-    }
-    if (method === 'PUT') {
-      // Replace one template folder (what an MCP save_template does). Paths are relative to it.
-      const files = validateFiles((await readJson<{ files?: unknown }>(req)).files);
-      if (!files['template.tsx']) throw new HttpError(400, '`files` must include template.tsx');
-      const saved = await updateBundle(env, team.id, (all) => {
-        const next = withoutTemplate(all, name);
-        for (const [p, c] of Object.entries(files)) next[`templates/${name}/${p}`] = c;
-        return next;
-      });
-      return json({ name, files: Object.keys(templateFiles(saved, name)) });
-    }
-    if (method === 'DELETE') {
-      let found = false;
-      await updateBundle(env, team.id, (all) => {
-        const next = withoutTemplate(all, name);
-        found = Object.keys(next).length !== Object.keys(all).length;
-        return next;
-      });
-      if (!found) throw new HttpError(404, `Template not found: ${name}`);
-      return json({ deleted: name });
-    }
-  }
-
-  if (path === '/render' && method === 'POST') return render(req, env, team, url.origin);
-
-  if (path === '/renders' && method === 'GET') {
-    const limit = Math.min(Number(url.searchParams.get('limit')) || 20, 100);
-    const { results } = await env.DB.prepare(
-      'SELECT render_key, template, format, bytes, render_ms, cached, created_at FROM renders WHERE team_id = ? ORDER BY created_at DESC LIMIT ?',
-    ).bind(team.id, limit).all<{ render_key: string; template: string; format: string; bytes: number | null; render_ms: number | null; cached: number; created_at: number }>();
-    return json({
-      renders: results.map((r) => ({
-        url: `${url.origin}/v/${r.render_key}`, template: r.template, format: r.format, bytes: r.bytes,
-        renderMs: r.render_ms, cached: !!r.cached, createdAt: new Date(r.created_at).toISOString(),
-      })),
-    });
-  }
-
-  throw new HttpError(404, 'Not found');
-}
+export const publicOrigin = (env: Env, req: Request) => env.PUBLIC_URL?.replace(/\/$/, '') ?? new URL(req.url).origin;
 
 export default {
-  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    try {
-      return await handle(req, env, ctx);
-    } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message }, e.status);
-      console.error(e);
-      return json({ error: 'Internal error' }, 500);
+  fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const origin = publicOrigin(env, req);
+    const url = new URL(req.url);
+    // The dashboard, MCP and OAuth only live at the public address; send browsers there.
+    if (url.origin !== origin && (req.method === 'GET' || req.method === 'HEAD') && isDashboardPath(url.pathname)) {
+      return Promise.resolve(Response.redirect(origin + url.pathname + url.search, 302));
     }
+    return providerFor(origin).fetch(req, env, ctx);
   },
 };
