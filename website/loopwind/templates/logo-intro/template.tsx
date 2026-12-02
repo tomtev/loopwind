@@ -88,7 +88,7 @@ function Chip({ tw, label, at }) {
 export default function LogoIntro({
   scenes,
   name = 'loopwind',
-  tagline = 'Dynamic images & video loops from code',
+  tagline = 'Dynamic graphics & video loops from code',
   url = 'loopwind.dev',
 }) {
   const letters = name.split('');
