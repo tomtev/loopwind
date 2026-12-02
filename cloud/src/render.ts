@@ -62,8 +62,8 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
   const url = `${origin}/platform/v/${id}`;
   const log = (bytes: number | null, renderMs: number | null, cached: boolean, cost: number | null = null) =>
     env.DB.prepare(
-      'INSERT INTO renders (team_id, project_id, render_key, template, format, bytes, render_ms, cached, source, cost_micros, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    ).bind(team.id, project.id, id, template, format, bytes, renderMs, cached ? 1 : 0, source, cost, Date.now()).run();
+      'INSERT INTO renders (team_id, project_id, render_key, template, format, bytes, render_ms, cached, source, cost_micros, props, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).bind(team.id, project.id, id, template, format, bytes, renderMs, cached ? 1 : 0, source, cost, JSON.stringify(props), Date.now()).run();
 
   const existing = await env.RENDERS.head(key);
   if (existing) {
@@ -108,6 +108,7 @@ export interface RenderRow {
   cached: number;
   source: string | null;
   cost_micros: number | null;
+  props: string | null;
   created_at: number;
   project_slug?: string;
 }
@@ -119,16 +120,20 @@ export async function recentRenders(env: Env, where: { projectId?: string; teamI
   if (where.teamId) conds.push('r.team_id = ?'), binds.push(where.teamId);
   if (where.template) conds.push('r.template = ?'), binds.push(where.template);
   const { results } = await env.DB.prepare(
-    `SELECT r.render_key, r.template, r.format, r.bytes, r.render_ms, r.cached, r.source, r.cost_micros, r.created_at, p.slug AS project_slug
+    `SELECT r.render_key, r.template, r.format, r.bytes, r.render_ms, r.cached, r.source, r.cost_micros, r.props, r.created_at, p.slug AS project_slug
      FROM renders r LEFT JOIN projects p ON p.id = r.project_id
      WHERE ${conds.join(' AND ') || '1'} ORDER BY r.created_at DESC LIMIT ?`,
   ).bind(...binds, Math.min(limit, 100)).all<RenderRow>();
   return results;
 }
 
+export const parseProps = (text: string | null): Record<string, unknown> => {
+  try { return text ? JSON.parse(text) : {}; } catch { return {}; }
+};
+
 export const renderJson = (origin: string, r: RenderRow) => ({
   url: `${origin}/platform/v/${r.render_key}`, template: r.template, format: r.format, bytes: r.bytes, renderMs: r.render_ms,
-  cached: !!r.cached, costUsd: (r.cost_micros ?? 0) / 1e6, source: r.source, project: r.project_slug, createdAt: new Date(r.created_at).toISOString(),
+  cached: !!r.cached, costUsd: (r.cost_micros ?? 0) / 1e6, source: r.source, project: r.project_slug, props: parseProps(r.props), createdAt: new Date(r.created_at).toISOString(),
 });
 
 // ── Templates in a project ──────────────────────────────────────────────────
@@ -200,4 +205,46 @@ export async function useLibraryTemplate(env: Env, project: Project, name: strin
     return next;
   });
   return { added, skipped };
+}
+
+/** Copy a template (and the project templates it embeds with template('…')) into another project. */
+export async function copyProjectTemplate(env: Env, from: Project, to: Project, name: string, opts: { as?: string; overwrite?: boolean } = {}) {
+  const target = opts.as ?? name;
+  assertTemplateName(target);
+  const { files: source } = await loadBundle(env, from.id);
+  if (!source[`templates/${name}/template.tsx`]) throw new HttpError(404, `Template not found: ${name}`);
+  const names: string[] = [];
+  const visit = (n: string) => {
+    const src = source[`templates/${n}/template.tsx`];
+    if (names.includes(n) || !src) return;
+    names.push(n);
+    for (const m of src.matchAll(/\btemplate\(\s*['"`]([\w.-]+)['"`]/g)) visit(m[1]);
+  };
+  visit(name);
+  const added: string[] = [];
+  const skipped: string[] = [];
+  await updateBundle(env, to.id, (all) => {
+    added.length = skipped.length = 0;
+    let next = all;
+    for (const n of names) {
+      const dest = n === name ? target : n;
+      if (from.id === to.id && dest === n) { skipped.push(dest); continue; }
+      if (all[`templates/${dest}/template.tsx`] && !(opts.overwrite && n === name)) { skipped.push(dest); continue; }
+      next = withoutTemplate(next, dest);
+      for (const [p, c] of Object.entries(templateFiles(source, n))) next[`templates/${dest}/${p}`] = c;
+      added.push(dest);
+    }
+    return next;
+  });
+  return { added, skipped };
+}
+
+/** loopwind.json of a project (theme colors, fonts…); validated as a JSON object. */
+export async function saveProjectConfig(env: Env, project: Project, text: string) {
+  let parsed: unknown;
+  try { parsed = JSON.parse(text); } catch (e) { throw new HttpError(400, `loopwind.json is not valid JSON: ${(e as Error).message}`); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new HttpError(400, 'loopwind.json must be a JSON object');
+  const pretty = JSON.stringify(parsed, null, 2) + '\n';
+  await updateBundle(env, project.id, (all) => ({ ...all, 'loopwind.json': pretty }));
+  return parsed;
 }

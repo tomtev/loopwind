@@ -13,7 +13,7 @@ import {
 } from './lib/teams';
 import { type PropInfo, templateInfo } from './lib/template-meta';
 import { currentUser, endSession, githubCallback, githubEnabled, githubRedirect, safeNext, startSession, upsertUser } from './lib/users';
-import { type RenderResult, deleteTemplate, describeTemplates, recentRenders, renderTemplate, useLibraryTemplate, type RenderRow } from './render';
+import { type RenderResult, copyProjectTemplate, saveProjectConfig, deleteTemplate, describeTemplates, parseProps, recentRenders, renderTemplate, useLibraryTemplate, type RenderRow } from './render';
 
 interface Ctx {
   req: Request;
@@ -167,7 +167,22 @@ function propsForm(info: PropInfo[], values: Record<string, unknown>): Raw {
 
 async function projectsPage(c: Ctx, error?: string): Promise<Response> {
   const [projects, use] = await Promise.all([listProjects(c.env, c.team.id), usage(c.env, c.team.id)]);
-  const counts = await Promise.all(projects.map(async (p) => describeTemplates((await loadBundle(c.env, p.id)).files).length));
+  const [bundles, latest, library] = await Promise.all([
+    Promise.all(projects.map(async (p) => describeTemplates((await loadBundle(c.env, p.id)).files).map((t) => t.name))),
+    // The newest render of every template, for the tiles' thumbnails.
+    c.env.DB.prepare(`SELECT project_id, template, render_key, format FROM (
+        SELECT project_id, template, render_key, format, ROW_NUMBER() OVER (PARTITION BY project_id, template ORDER BY created_at DESC) AS n
+        FROM renders WHERE team_id = ?) WHERE n = 1`).bind(c.team.id).all<{ project_id: string; template: string; render_key: string; format: string }>(),
+    loadLibrary(c.env).catch(() => []),
+  ]);
+  const rendered = new Map(latest.results.map((r) => [`${r.project_id}/${r.template}`, r]));
+  const previews = new Map(library.filter((t) => t.preview).map((t) => [t.name, t.preview!]));
+  const thumbs = projects.map((p, i) => bundles[i].slice(0, 6).map((name) => {
+    const r = rendered.get(`${p.id}/${name}`);
+    if (r) return { name, url: `/platform/v/${r.render_key}`, video: r.format === 'mp4' };
+    const preview = previews.get(name);
+    return { name, url: preview ?? null, video: !!preview && /\.(mp4|webm)$/.test(preview) };
+  }));
   const renders = await recentRenders(c.env, { teamId: c.team.id }, 6);
   return shell(c, 'projects', 'Projects', html`
 <div class="head"><div><h1>${c.team.name}</h1><p class="muted">Each project is a folder of templates that can use each other.</p></div></div>
@@ -182,7 +197,9 @@ ${errorBox(error)}
   ${atLeast(c.role, 'admin') ? html`<form method="post" action="/platform/${c.team.slug}/projects" class="inline"><input name="name" placeholder="New project name" required style="width:220px"><button class="btn">Create</button></form>` : ''}
 </div>
 <div class="grid" style="margin-bottom:32px">
-  ${projects.map((p, i) => html`<a class="card tpl" href="/platform/${c.team.slug}/p/${p.slug}"><div class="spread"><strong>${p.name}</strong><span class="pill">${counts[i]} templates</span></div><span class="dim mono">${p.slug}</span></a>`)}
+  ${projects.map((p, i) => html`<a class="card tpl" href="/platform/${c.team.slug}/p/${p.slug}">
+    <div class="thumbs">${thumbs[i].length ? thumbs[i].map((t) => html`<div class="thumb" title="${t.name}">${t.url ? (t.video ? html`<video src="${t.url}" autoplay loop muted playsinline preload="metadata"></video>` : html`<img src="${t.url}" alt="${t.name}" loading="lazy">`) : html`<span class="dim small">${t.name}</span>`}</div>`) : html`<div class="thumb empty"><span class="dim small">No templates yet</span></div>`}</div>
+    <div class="spread"><strong>${p.name}</strong><span class="pill">${bundles[i].length} template${bundles[i].length === 1 ? '' : 's'}</span></div><span class="dim mono">${p.slug}</span></a>`)}
 </div>
 <h2>Recent renders</h2>
 ${rendersTable(c, renders)}
@@ -201,7 +218,7 @@ function rendersTable(c: Ctx, rows: RenderRow[]): Raw {
   </table>`;
 }
 
-async function projectPage(c: Ctx, project: Project, notice?: string): Promise<Response> {
+async function projectPage(c: Ctx, project: Project, notice?: string, configError?: string, configDraft?: string): Promise<Response> {
   const { files } = await loadBundle(c.env, project.id);
   const templates = describeTemplates(files);
   const renders = await recentRenders(c.env, { projectId: project.id }, 50);
@@ -222,20 +239,29 @@ ${templates.length ? html`<div class="grid" style="margin-bottom:32px">${templat
   })}</div>` : html`<div class="card" style="margin-bottom:28px"><h2>No templates yet</h2>
     <p class="muted">Start from the <a href="/platform/${c.team.slug}/library?project=${project.slug}">gallery</a>, ask an agent over MCP, or push a local folder:</p>
     <pre>LOOPWIND_PROJECT=${project.slug} node cloud/scripts/cloud.mjs push ./loopwind</pre></div>`}
+<details class="card" style="margin-bottom:28px" ${configError ? 'open' : ''}>
+  <summary class="spread" style="cursor:pointer;list-style:none"><strong>loopwind.json</strong><span class="dim small">Theme colors, fonts and defaults for every template in this project</span></summary>
+  ${errorBox(configError)}
+  <form method="post" action="${base}/config" class="stack" style="margin-top:14px">
+    <textarea name="config" rows="14" class="mono" spellcheck="false" style="font-size:12.5px">${configDraft ?? files['loopwind.json'] ?? '{\n  "theme": {\n    "colors": {}\n  }\n}\n'}</textarea>
+    <div class="row" style="justify-content:flex-end"><button class="btn">Save loopwind.json</button></div>
+  </form>
+</details>
 <h2>Renders</h2>
 ${rendersTable(c, renders.slice(0, 15))}
 ${atLeast(c.role, 'admin') && project.slug !== 'default' ? html`<form method="post" action="${base}/delete" style="margin-top:40px" onsubmit="return confirm('Delete this project and its templates? Rendered files stay online.')"><button class="btn danger sm">Delete project</button></form>` : ''}
 `);
 }
 
-async function templatePage(c: Ctx, project: Project, name: string, opts: { values?: Record<string, unknown>; result?: RenderResult; error?: string; log?: string; format?: string } = {}): Promise<Response> {
-  const { files } = await loadBundle(c.env, project.id);
+async function templatePage(c: Ctx, project: Project, name: string, opts: { values?: Record<string, unknown>; result?: RenderResult; error?: string; log?: string; format?: string; shownKey?: string; projects?: Project[] } = {}): Promise<Response> {
+  const [{ files }, projects] = await Promise.all([loadBundle(c.env, project.id), listProjects(c.env, c.team.id)]);
+  opts.projects = projects;
   const source = files[`templates/${name}/template.tsx`];
   if (!source) throw new HttpError(404, `Template not found: ${name}`);
   const info = templateInfo(source);
   const renders = await recentRenders(c.env, { projectId: project.id, template: name }, 12);
   const formats = info.type === 'video' ? ['mp4', 'gif'] : ['png', 'jpg', 'webp', 'svg'];
-  const shown = opts.result ? { url: opts.result.url, format: opts.result.format } : renders[0] ? { url: `/platform/v/${renders[0].render_key}`, format: renders[0].format } : null;
+  const shown = opts.result ? { url: opts.result.url, format: opts.result.format } : opts.shownKey ? { url: `/platform/v/${opts.shownKey}`, format: opts.format ?? '' } : renders[0] ? { url: `/platform/v/${renders[0].render_key}`, format: renders[0].format } : null;
   const base = `/platform/${c.team.slug}/p/${project.slug}`;
   const others = Object.keys(files).filter((p) => p.startsWith(`templates/${name}/`) && !p.endsWith('/template.tsx')).map((p) => p.slice(`templates/${name}/`.length));
 
@@ -257,13 +283,23 @@ ${opts.log ? html`<pre style="margin-bottom:18px;max-height:220px">${opts.log}</
     <div class="media">${shown ? mediaTag(shown.url, shown.format) : html`<span class="dim small">Render to see a preview</span>`}</div>
     ${opts.result ? html`<div class="card small"><div class="spread"><span>${opts.result.cached ? html`<span class="pill ok">cached</span> Already rendered, no container used.` : `Rendered in ${((opts.result.renderMs ?? 0) / 1000).toFixed(1)}s${opts.result.costMicros ? ` · ${formatUsd(opts.result.costMicros)}` : ''}`}</span><span class="dim">${formatBytes(opts.result.bytes)}</span></div>
       <div class="secret" style="margin-top:10px"><code>${opts.result.url}</code><button type="button" class="btn sm" onclick="navigator.clipboard.writeText('${esc(opts.result.url)}')">Copy</button></div></div>` : ''}
-    ${renders.length ? html`<div class="card small"><h2>History</h2>${renders.map((r) => html`<div class="spread" style="padding:4px 0"><a class="mono" href="/platform/v/${r.render_key}" target="_blank">${r.render_key.slice(0, 10)}….${r.format}</a><span class="dim">${r.cached ? 'cached' : ''} ${timeAgo(r.created_at)}</span></div>`)}</div>` : ''}
+    ${renders.length ? html`<div class="card small"><h2>History</h2>${renders.map((r) => {
+      const props = Object.entries(parseProps(r.props));
+      return html`<div class="history-row${r.render_key === opts.shownKey ? ' on' : ''}">
+        <div class="spread"><a class="mono" href="/platform/v/${r.render_key}" target="_blank">${r.render_key.slice(0, 10)}….${r.format}</a><span class="dim">${r.cached ? 'cached' : ''} ${timeAgo(r.created_at)}</span></div>
+        <div class="spread"><span class="dim mono props-line" title="${JSON.stringify(Object.fromEntries(props), null, 1)}">${props.length ? props.map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' · ') : r.props === null ? '' : 'defaults'}</span>${r.props !== null ? html`<a class="small" href="${base}/t/${name}?r=${encodeURIComponent(r.render_key)}">Use these props</a>` : ''}</div>
+      </div>`;
+    })}</div>` : ''}
   </div>
 </div>
 <details style="margin-top:28px"><summary class="muted" style="cursor:pointer">Source${others.length ? ` (+ ${others.join(', ')})` : ''}</summary><pre style="margin-top:10px;max-height:520px">${source}</pre></details>
 <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Render from the API</summary><pre style="margin-top:10px">curl -X POST ${c.url.origin}/platform/api/projects/${project.slug}/render \\
   -H "Authorization: Bearer $LOOPWIND_API_KEY" \\
   -d '${JSON.stringify({ template: name, props: opts.values ?? {}, format: opts.format ?? formats[0] })}'</pre></details>
+${opts.projects && opts.projects.length > 1 ? html`<form method="post" action="${base}/t/${name}/copy" class="inline" style="margin-top:28px">
+  <span class="muted small">Copy to</span>
+  <select name="to" style="width:auto">${opts.projects.filter((p) => p.id !== project.id).map((p) => html`<option value="${p.slug}">${p.name}</option>`)}</select>
+  <input name="as" placeholder="${name}" style="width:180px"><button class="btn">Copy</button></form>` : ''}
 ${atLeast(c.role, 'admin') ? html`<form method="post" action="${base}/t/${name}/delete" style="margin-top:32px" onsubmit="return confirm('Delete ${esc(name)}?')"><button class="btn danger sm">Delete template</button></form>` : ''}
 `);
 }
@@ -610,20 +646,39 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
   if (pm) {
     const project = await getProject(env, c.team.id, pm[1]);
     const sub = pm[2] ?? '';
+    if (sub === '/config' && post) {
+      try {
+        await saveProjectConfig(env, project, field('config'));
+        return redirect(`${base}/p/${project.slug}?saved=config`);
+      } catch (e) {
+        if (e instanceof HttpError) return projectPage(c, project, undefined, e.message, field('config'));
+        throw e;
+      }
+    }
     if (sub === '/download' && !post) {
       const { files } = await loadBundle(env, project.id);
       return projectZipResponse(files, `${c.team.slug}-${project.slug}`);
     }
-    if (sub === '' && !post) return projectPage(c, project, c.url.searchParams.get('added') ? `Added ${c.url.searchParams.get('added')}` : undefined);
+    if (sub === '' && !post) return projectPage(c, project, c.url.searchParams.get('added') ? `Added ${c.url.searchParams.get('added')}` : c.url.searchParams.get('saved') ? 'Saved loopwind.json' : undefined);
     if (sub === '/delete' && post) {
       requireRole(c.role, 'admin');
       await deleteProject(env, project);
       return redirect(base);
     }
-    const tm = sub.match(/^\/t\/([\w.-]+)(\/render|\/delete)?$/);
+    const tm = sub.match(/^\/t\/([\w.-]+)(\/render|\/delete|\/copy)?$/);
     if (tm) {
       const name = tm[1];
-      if (!tm[2] && !post) return templatePage(c, project, name);
+      if (!tm[2] && !post) {
+        // ?r=<render> loads that render's props and format into the form.
+        const key = c.url.searchParams.get('r');
+        const row = key ? await env.DB.prepare('SELECT format, props FROM renders WHERE project_id = ? AND template = ? AND render_key = ? LIMIT 1').bind(project.id, name, key).first<{ format: string; props: string | null }>() : null;
+        return templatePage(c, project, name, row ? { values: parseProps(row.props), format: row.format, shownKey: key! } : {});
+      }
+      if (tm[2] === '/copy' && post) {
+        const to = await getProject(env, c.team.id, field('to'));
+        const { added, skipped } = await copyProjectTemplate(env, project, to, name, { as: field('as') || undefined });
+        return redirect(`${base}/p/${to.slug}?added=${encodeURIComponent(added.join(', ') || 'nothing')}${skipped.length ? encodeURIComponent(` (already there: ${skipped.join(', ')})`) : ''}`);
+      }
       if (tm[2] === '/delete' && post) {
         requireRole(c.role, 'admin');
         await deleteTemplate(env, project, name);
