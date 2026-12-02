@@ -24,7 +24,8 @@ export default function TitleCard({
   return scenes(
     [
       {
-        // Scene 1: centered title card
+        // Scene 1: centered title card. The title has no enter animation: with
+        // loop: true it morphs back in from scene 2, so it must be visible at frame 0.
         duration: 2800,
         render: ({ tw }) => (
           <div style={tw('flex flex-col w-full h-full items-center justify-center px-20')}>
@@ -32,7 +33,7 @@ export default function TitleCard({
               <div style={tw('flex w-2.5 h-2.5 rounded-full bg-amber-400')} />
               <span style={tw('text-xl font-medium text-muted-foreground tracking-wide')}>{eyebrow}</span>
             </div>
-            <span style={tw('text-8xl font-bold text-foreground tracking-tight mt-8 morph-[title] ease-spring enter-fade-in/300/500 enter-scale-in/300/800')}>
+            <span style={tw('text-8xl font-bold text-foreground tracking-tight mt-8 morph-[title]')}>
               {title}
             </span>
             <span style={tw('text-3xl text-muted-foreground mt-6 ease-out enter-fade-in/750/600 enter-slide-up/750/600')}>
@@ -54,10 +55,12 @@ export default function TitleCard({
               <span style={tw('text-xl text-muted-foreground ease-out enter-fade-in/900/500')}>{eyebrow}</span>
             </div>
             <div style={{ ...tw('flex mt-8 bg-amber-400 ease-out enter-fade-in/900/300 enter-slide-left/900/600'), height: 3, width: 96 }} />
-            <span style={tw('text-4xl text-foreground leading-snug mt-12 ease-out enter-fade-in/1100/600 enter-slide-up/1100/600')}>
-              {paragraph}
-            </span>
-            <div style={tw('flex items-center gap-4 mt-auto ease-out enter-fade-in/1500/600')}>
+            <div style={tw('flex flex-1 items-center')}>
+              <span style={tw('text-4xl text-foreground leading-snug ease-out enter-fade-in/1100/600 enter-slide-up/1100/600')}>
+                {paragraph}
+              </span>
+            </div>
+            <div style={tw('flex items-center gap-4 ease-out enter-fade-in/1500/600')}>
               <div style={tw('flex w-10 h-10 rounded-full bg-card border border-border items-center justify-center')}>
                 <svg width="16" height="16" viewBox="0 0 16 16">
                   <path d="M4 2.5 L13 8 L4 13.5 Z" fill="#fbbf24" />

@@ -5,200 +5,179 @@ export const meta = {
   props: {
     productName: 'string?',
     tagline: 'string?',
+    subhead: 'string?',
     url: 'string?',
     accent: 'string?',
-    accent2: 'string?',
   },
 };
 
-function Logo({ size, from, to }) {
+const C = {
+  page: '#fafaf9',
+  ink: '#0c0a09',
+  text: '#1c1917',
+  muted: '#78716c',
+  faint: '#a8a29e',
+  line: '#e7e5e4',
+  hair: '#f2f1ef',
+};
+
+function Mark({ size, color }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        width: size,
-        height: size,
-        borderRadius: size * 0.26,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundImage: `linear-gradient(145deg, ${from}, ${to})`,
-      }}
-    >
+    <div style={{ display: 'flex', width: size, height: size, borderRadius: size * 0.28, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
       <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none">
-        <path d="M4 7h10M4 12h16M4 17h7" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
-        <circle cx="18" cy="7" r="2.4" fill="#fff" />
+        <rect x="4" y="4" width="7" height="7" rx="1.5" fill="#fff" />
+        <rect x="13" y="13" width="7" height="7" rx="1.5" fill="#fff" />
+        <rect x="13" y="4" width="7" height="7" rx="1.5" fill="#fff" opacity="0.45" />
+        <rect x="4" y="13" width="7" height="7" rx="1.5" fill="#fff" opacity="0.45" />
       </svg>
     </div>
   );
 }
 
-function Card({ title, tag, tagColor, avatars, progress }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 14, borderRadius: 12, backgroundColor: '#1a1a1d', border: '1px solid #27272a' }}>
-      <div style={{ display: 'flex' }}>
-        <div style={{ display: 'flex', padding: '3px 9px', borderRadius: 999, backgroundColor: `${tagColor}22`, color: tagColor, fontSize: 11, fontWeight: 600 }}>{tag}</div>
-      </div>
-      <span style={{ fontSize: 14, fontWeight: 600, color: '#f4f4f5', lineHeight: 1.3 }}>{title}</span>
-      {progress != null ? (
-        <div style={{ display: 'flex', height: 4, borderRadius: 2, backgroundColor: '#2a2a2e' }}>
-          <div style={{ display: 'flex', width: `${progress}%`, height: 4, borderRadius: 2, backgroundColor: tagColor }} />
-        </div>
-      ) : null}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex' }}>
-          {avatars.map((c, i) => (
-            <div key={i} style={{ display: 'flex', width: 20, height: 20, borderRadius: 10, backgroundColor: c, border: '2px solid #1a1a1d', marginLeft: i ? -6 : 0 }} />
-          ))}
-        </div>
-        <span style={{ fontSize: 11, color: '#71717a' }}>Mar 12</span>
-      </div>
-    </div>
-  );
-}
+const STATUS = {
+  Paid: { fg: '#15803d', bg: '#f0fdf4', dot: '#16a34a' },
+  Sent: { fg: '#44403c', bg: '#f5f5f4', dot: '#a8a29e' },
+  Overdue: { fg: '#b45309', bg: '#fffbeb', dot: '#d97706' },
+  Draft: { fg: '#78716c', bg: '#ffffff', dot: '#d6d3d1' },
+};
 
-function Column({ name, count, dot, children }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 10 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-        <div style={{ display: 'flex', width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
-        <span style={{ fontSize: 13, fontWeight: 600, color: '#d4d4d8' }}>{name}</span>
-        <span style={{ fontSize: 12, color: '#71717a' }}>{count}</span>
-      </div>
-      {children}
-    </div>
-  );
-}
+const COLS = [250, 130, 130, 130, 150];
 
-function NavItem({ label, active, accent }) {
+function Row({ client, email, number, issued, due, amount, status, last }) {
+  const s = STATUS[status];
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
-        padding: '8px 10px',
-        borderRadius: 8,
-        backgroundColor: active ? '#1f1f23' : 'transparent',
-      }}
-    >
-      <div style={{ display: 'flex', width: 14, height: 14, borderRadius: 4, backgroundColor: active ? accent : '#3f3f46' }} />
-      <span style={{ fontSize: 13, fontWeight: active ? 600 : 500, color: active ? '#fafafa' : '#a1a1aa' }}>{label}</span>
+    <div style={{ display: 'flex', alignItems: 'center', padding: '13px 28px', borderBottom: last ? 'none' : `1px solid ${C.hair}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: COLS[0] }}>
+        <div style={{ display: 'flex', width: 30, height: 30, borderRadius: 15, backgroundColor: '#f0efed', alignItems: 'center', justifyContent: 'center' }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: C.muted }}>{client[0]}</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: 14, color: C.text }}>{client}</span>
+          <span style={{ fontSize: 12, color: C.faint }}>{email}</span>
+        </div>
+      </div>
+      <span style={{ fontSize: 14, color: C.muted, width: COLS[1] }}>{number}</span>
+      <span style={{ fontSize: 14, color: C.muted, width: COLS[2] }}>{issued}</span>
+      <span style={{ fontSize: 14, color: C.muted, width: COLS[3] }}>{due}</span>
+      <span style={{ fontSize: 14, fontWeight: 700, color: C.text, width: COLS[4] }}>{amount}</span>
+      <div style={{ display: 'flex', flex: 1, justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, backgroundColor: s.bg, border: `1px solid ${status === 'Draft' ? C.line : s.bg}` }}>
+          <div style={{ display: 'flex', width: 6, height: 6, borderRadius: 3, backgroundColor: s.dot }} />
+          <span style={{ fontSize: 12, color: s.fg }}>{status}</span>
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function ProductLaunchGallery({
   tw,
-  productName = 'Trackline',
-  tagline = 'The project board your whole team will actually use',
-  url = 'app.trackline.io',
-  accent = '#f97316',
-  accent2 = '#ef4444',
+  productName = 'Tessel',
+  tagline = 'Invoices that get paid on time.',
+  subhead = 'Send, track and reconcile in one quiet place.',
+  url = 'app.tessel.so/invoices',
+  accent = '#0c0a09',
 }) {
+  const rows = [
+    { client: 'Northwind Studio', email: 'ap@northwind.studio', number: 'INV-0142', issued: 'Mar 02', due: 'Mar 16', amount: '$4,200.00', status: 'Paid' },
+    { client: 'Brightline Labs', email: 'finance@brightline.io', number: 'INV-0141', issued: 'Feb 28', due: 'Mar 14', amount: '$1,850.00', status: 'Sent' },
+    { client: 'Oakridge & Co.', email: 'hello@oakridge.co', number: 'INV-0140', issued: 'Feb 20', due: 'Mar 06', amount: '$960.00', status: 'Overdue' },
+    { client: 'Fieldnote Press', email: 'books@fieldnote.press', number: 'INV-0139', issued: 'Feb 18', due: 'Mar 04', amount: '$3,125.00', status: 'Paid' },
+    { client: 'Marlow Coffee', email: 'ops@marlow.coffee', number: 'INV-0138', issued: '—', due: '—', amount: '$640.00', status: 'Draft' },
+  ];
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%', position: 'relative', overflow: 'hidden', backgroundColor: '#0a0a0a' }}>
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          top: 100,
-          left: -100,
-          width: 1500,
-          height: 1300,
-          backgroundImage: `radial-gradient(circle, ${accent}38 0%, ${accent}00 60%)`,
-        }}
-      />
-
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', height: '100%', backgroundColor: C.page, overflow: 'hidden' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 22, padding: '52px 64px 0 64px' }}>
-        <Logo size={72} from={accent} to={accent2} />
-        <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-          <span style={{ fontSize: 40, fontWeight: 800, color: '#fafafa', letterSpacing: -1 }}>{productName}</span>
-          <span style={{ fontSize: 22, color: '#a1a1a1', marginTop: 2 }}>{tagline}</span>
-        </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 52 }}>
+        <Mark size={28} color={accent} />
+        <span style={{ fontSize: 19, fontWeight: 700, color: C.ink, letterSpacing: -0.3 }}>{productName}</span>
       </div>
+      <span style={{ fontSize: 56, fontWeight: 700, color: C.ink, marginTop: 26, letterSpacing: -2.4 }}>{tagline}</span>
+      <span style={{ fontSize: 21, color: C.muted, marginTop: 22, letterSpacing: -0.2 }}>{subhead}</span>
 
-      {/* Browser */}
+      {/* Browser window, cropped by the bottom edge */}
       <div
         style={{
           display: 'flex',
           flexDirection: 'column',
-          position: 'absolute',
-          top: 190,
-          left: 64,
-          width: 1142,
-          height: 640,
-          borderRadius: 16,
+          width: 1060,
+          height: 560,
+          marginTop: 44,
+          borderRadius: 14,
+          backgroundColor: '#ffffff',
+          border: `1px solid ${C.line}`,
+          boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)',
           overflow: 'hidden',
-          backgroundColor: '#111113',
-          border: '1px solid #2e2e33',
         }}
       >
         {/* Chrome */}
-        <div style={{ display: 'flex', alignItems: 'center', height: 44, padding: '0 16px', backgroundColor: '#18181b', borderBottom: '1px solid #27272a' }}>
-          <div style={{ display: 'flex', gap: 8, width: 120 }}>
-            <div style={{ display: 'flex', width: 12, height: 12, borderRadius: 6, backgroundColor: '#ff5f57' }} />
-            <div style={{ display: 'flex', width: 12, height: 12, borderRadius: 6, backgroundColor: '#febc2e' }} />
-            <div style={{ display: 'flex', width: 12, height: 12, borderRadius: 6, backgroundColor: '#28c840' }} />
+        <div style={{ display: 'flex', alignItems: 'center', height: 42, padding: '0 16px', backgroundColor: '#fafaf9', borderBottom: `1px solid ${C.line}` }}>
+          <div style={{ display: 'flex', gap: 7, width: 200 }}>
+            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: '#e2e0dd' }} />
+            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: '#e2e0dd' }} />
+            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: '#e2e0dd' }} />
           </div>
           <div style={{ display: 'flex', flex: 1, justifyContent: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 80px', borderRadius: 8, backgroundColor: '#0f0f11' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 340, height: 26, borderRadius: 7, backgroundColor: '#f0efed', justifyContent: 'center' }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
-                <rect x="5" y="11" width="14" height="10" rx="2" fill="#71717a" />
-                <path d="M8 11V8a4 4 0 018 0v3" stroke="#71717a" strokeWidth="2.5" />
+                <rect x="5" y="11" width="14" height="10" rx="2" stroke={C.faint} strokeWidth="2.4" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke={C.faint} strokeWidth="2.4" />
               </svg>
-              <span style={{ fontSize: 13, color: '#a1a1aa' }}>{url}</span>
+              <span style={{ fontSize: 12, color: C.muted }}>{url}</span>
             </div>
           </div>
-          <div style={{ display: 'flex', width: 120 }} />
+          <div style={{ display: 'flex', width: 200 }} />
         </div>
 
-        {/* App */}
-        <div style={{ display: 'flex', flex: 1 }}>
-          {/* Sidebar */}
-          <div style={{ display: 'flex', flexDirection: 'column', width: 200, padding: 14, gap: 4, borderRight: '1px solid #222225' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', marginBottom: 12 }}>
-              <Logo size={24} from={accent} to={accent2} />
-              <span style={{ fontSize: 14, fontWeight: 700, color: '#fafafa' }}>{productName}</span>
-            </div>
-            <NavItem label="Inbox" accent={accent} />
-            <NavItem label="My issues" accent={accent} />
-            <NavItem label="Roadmap" accent={accent} active />
-            <NavItem label="Cycles" accent={accent} />
-            <NavItem label="Reports" accent={accent} />
-            <span style={{ fontSize: 11, fontWeight: 600, color: '#52525b', marginTop: 18, marginBottom: 4, paddingLeft: 10, letterSpacing: 1 }}>TEAMS</span>
-            <NavItem label="Design" accent={accent} />
-            <NavItem label="Engineering" accent={accent} />
+        {/* Page header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px 28px 0' }}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: 22, fontWeight: 700, color: C.ink, letterSpacing: -0.5 }}>Invoices</span>
+            <span style={{ fontSize: 13, color: C.muted, marginTop: 3 }}>$10,775.00 outstanding · 3 due this week</span>
           </div>
-
-          {/* Board */}
-          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: '18px 22px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-              <span style={{ fontSize: 20, fontWeight: 700, color: '#fafafa' }}>Q2 Roadmap</span>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <div style={{ display: 'flex', padding: '6px 12px', borderRadius: 8, border: '1px solid #2e2e33', fontSize: 12, color: '#d4d4d8' }}>Filter</div>
-                <div style={{ display: 'flex', padding: '6px 12px', borderRadius: 8, backgroundColor: accent, fontSize: 12, fontWeight: 600, color: '#fff' }}>New issue</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.line}` }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                <circle cx="11" cy="11" r="7" stroke={C.muted} strokeWidth="2.2" />
+                <path d="M20 20l-4-4" stroke={C.muted} strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+              <span style={{ fontSize: 13, color: C.faint }}>Search</span>
+              <div style={{ display: 'flex', marginLeft: 26, padding: '1px 6px', borderRadius: 4, border: `1px solid ${C.line}` }}>
+                <span style={{ fontSize: 11, color: C.faint }}>/</span>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 14 }}>
-              <Column name="Backlog" count="8" dot="#71717a">
-                <Card title="Onboarding checklist for new workspaces" tag="Growth" tagColor="#a78bfa" avatars={['#f472b6', '#60a5fa']} />
-                <Card title="Dark mode for email digests" tag="Design" tagColor="#f472b6" avatars={['#34d399']} />
-                <Card title="Public changelog page" tag="Growth" tagColor="#a78bfa" avatars={['#fbbf24', '#f472b6']} />
-              </Column>
-              <Column name="In progress" count="3" dot="#fbbf24">
-                <Card title="Realtime cursors on boards" tag="Core" tagColor={accent} avatars={['#fbbf24', '#a78bfa', '#60a5fa']} progress={64} />
-                <Card title="Bulk edit for issues" tag="Core" tagColor={accent} avatars={['#60a5fa']} progress={30} />
-                <Card title="Faster search across projects" tag="Perf" tagColor="#38bdf8" avatars={['#34d399', '#a78bfa']} progress={82} />
-              </Column>
-              <Column name="Done" count="12" dot="#34d399">
-                <Card title="Keyboard shortcuts everywhere" tag="UX" tagColor="#34d399" avatars={['#f472b6', '#fbbf24']} progress={100} />
-                <Card title="Chat notifications" tag="Integrations" tagColor="#38bdf8" avatars={['#a78bfa']} />
-                <Card title="CSV import and export" tag="Core" tagColor={accent} avatars={['#60a5fa', '#34d399']} progress={100} />
-              </Column>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 8, backgroundColor: accent }}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                <path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+              </svg>
+              <span style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>New invoice</span>
             </div>
           </div>
         </div>
+
+        {/* Tabs */}
+        <div style={{ display: 'flex', gap: 24, padding: '20px 28px 0', borderBottom: `1px solid ${C.line}` }}>
+          {[['All', 24, true], ['Draft', 3], ['Sent', 8], ['Overdue', 1], ['Paid', 12]].map(([label, n, on]) => (
+            <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 6, paddingBottom: 10, borderBottom: on ? `2px solid ${C.ink}` : '2px solid transparent' }}>
+              <span style={{ fontSize: 13, color: on ? C.ink : C.muted, fontWeight: on ? 700 : 400 }}>{label}</span>
+              <span style={{ fontSize: 12, color: C.faint }}>{n}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Table */}
+        <div style={{ display: 'flex', padding: '10px 28px', backgroundColor: '#fcfcfb', borderBottom: `1px solid ${C.hair}` }}>
+          {['Client', 'Number', 'Issued', 'Due', 'Amount'].map((h, i) => (
+            <span key={h} style={{ fontSize: 12, color: C.faint, width: COLS[i] }}>{h}</span>
+          ))}
+          <div style={{ display: 'flex', flex: 1, justifyContent: 'flex-end' }}>
+            <span style={{ fontSize: 12, color: C.faint }}>Status</span>
+          </div>
+        </div>
+        {rows.map((r, i) => (
+          <Row key={r.number} {...r} last={i === rows.length - 1} />
+        ))}
       </div>
     </div>
   );

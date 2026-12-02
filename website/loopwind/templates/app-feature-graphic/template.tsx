@@ -6,11 +6,11 @@ export const meta = {
     appName: 'string?',
     tagline: 'string?',
     accent: 'string?',
-    accent2: 'string?',
+    rating: 'string?',
   },
 };
 
-function AppMark({ size, from, to }) {
+function AppMark({ size, accent }) {
   return (
     <div
       style={{
@@ -20,152 +20,156 @@ function AppMark({ size, from, to }) {
         borderRadius: size * 0.225,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundImage: `linear-gradient(145deg, ${from}, ${to})`,
+        backgroundColor: accent,
       }}
     >
-      <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 100 100" fill="none">
-        <path d="M50 8c3 22 12 31 34 34-22 3-31 12-34 34-3-22-12-31-34-34 22-3 31-12 34-34z" fill="#fff" transform="translate(0 8)" />
-        <path d="M80 10c1.2 7 4 9.8 11 11-7 1.2-9.8 4-11 11-1.2-7-4-9.8-11-11 7-1.2 9.8-4 11-11z" fill="#fff" opacity="0.7" />
+      {/* Runner's route: a single bold stroke with a start dot */}
+      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 100 100" fill="none">
+        <path d="M22 74 C22 52, 46 60, 50 42 C53 28, 70 24, 78 30" stroke="#fff" strokeWidth="11" strokeLinecap="round" />
+        <circle cx="22" cy="74" r="9" fill="#fff" />
       </svg>
     </div>
   );
 }
 
-function Row({ title, time, color, done }) {
+function Stat({ label, value, unit }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', borderRadius: 14, backgroundColor: '#18181d' }}>
-      <div
-        style={{
-          display: 'flex',
-          width: 16,
-          height: 16,
-          borderRadius: 8,
-          backgroundColor: done ? color : 'transparent',
-          border: done ? 'none' : '2px solid #3a3a44',
-        }}
-      />
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: done ? '#71717a' : '#f4f4f5' }}>{title}</span>
-        <span style={{ fontSize: 10, color: '#71717a' }}>{time}</span>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 2 }}>
+      <span style={{ fontSize: 9, color: '#8a8a8a', letterSpacing: 0.3 }}>{label}</span>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 2 }}>
+        <span style={{ fontSize: 17, fontWeight: 700, color: '#f5f5f5', letterSpacing: -0.4 }}>{value}</span>
+        <span style={{ fontSize: 9, color: '#8a8a8a' }}>{unit}</span>
       </div>
-      <div style={{ display: 'flex', width: 6, height: 22, borderRadius: 3, backgroundColor: color }} />
     </div>
   );
 }
 
-function Phone({ accent, accent2, rotate, top, left, title, children }) {
+function RunRow({ day, dist, pace, last }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        position: 'absolute',
-        top,
-        left,
-        width: 250,
-        height: 520,
-        borderRadius: 40,
-        padding: 8,
-        backgroundColor: '#2a2a30',
-        border: '2px solid #3f3f46',
-        transform: `rotate(${rotate}deg)`,
-      }}
-    >
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, borderRadius: 33, backgroundColor: '#0c0c0f', padding: '14px 14px', overflow: 'hidden' }}>
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <div style={{ display: 'flex', width: 70, height: 20, borderRadius: 10, backgroundColor: '#000' }} />
-        </div>
-        <span style={{ fontSize: 24, fontWeight: 800, color: '#fafafa', marginTop: 14, marginBottom: 12 }}>{title}</span>
-        {children}
+    <div style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: last ? 'none' : '1px solid #1f1f1f' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 1 }}>
+        <span style={{ fontSize: 11, color: '#f5f5f5' }}>{day}</span>
+        <span style={{ fontSize: 9, color: '#737373' }}>{pace}</span>
       </div>
+      <span style={{ fontSize: 12, fontWeight: 700, color: '#f5f5f5' }}>{dist}</span>
     </div>
   );
 }
 
 export default function AppFeatureGraphic({
   tw,
-  appName = 'Nimbo',
-  tagline = 'Your day, beautifully planned.',
-  accent = '#8b5cf6',
-  accent2 = '#ec4899',
+  appName = 'Stride',
+  tagline = 'Every run, measured simply.',
+  accent = '#ea580c',
+  rating = '4.8',
 }) {
-  return (
-    <div style={{ display: 'flex', width: '100%', height: '100%', position: 'relative', overflow: 'hidden', backgroundColor: '#0a0a0c' }}>
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          top: -350,
-          left: 380,
-          width: 1000,
-          height: 1000,
-          backgroundImage: `radial-gradient(circle, ${accent}55 0%, ${accent}00 60%)`,
-        }}
-      />
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          top: 100,
-          left: 650,
-          width: 700,
-          height: 700,
-          backgroundImage: `radial-gradient(circle, ${accent2}44 0%, ${accent2}00 60%)`,
-        }}
-      />
+  const bars = [38, 0, 62, 44, 0, 100, 30];
+  const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
+  return (
+    <div style={{ display: 'flex', width: '100%', height: '100%', position: 'relative', overflow: 'hidden', backgroundColor: '#0a0a0a' }}>
       {/* Copy */}
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 72, width: 520 }}>
-        <AppMark size={96} from={accent} to={accent2} />
-        <span style={{ fontSize: 64, fontWeight: 800, color: '#fafafa', marginTop: 28, letterSpacing: -2 }}>{appName}</span>
-        <span style={{ fontSize: 28, color: '#a1a1aa', marginTop: 8, lineHeight: 1.3 }}>{tagline}</span>
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 80, width: 560 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <AppMark size={60} accent={accent} />
+          <span style={{ fontSize: 30, fontWeight: 700, color: '#fafafa', letterSpacing: -0.8 }}>{appName}</span>
+        </div>
+        <span style={{ fontSize: 54, fontWeight: 700, color: '#fafafa', marginTop: 34, letterSpacing: -2.2, lineHeight: 1.05, maxWidth: 440 }}>
+          {tagline}
+        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 26 }}>
+          <span style={{ fontSize: 17, color: '#a3a3a3' }}>{rating} rating</span>
+          <div style={{ display: 'flex', width: 3, height: 3, borderRadius: 2, backgroundColor: '#525252' }} />
+          <span style={{ fontSize: 17, color: '#a3a3a3' }}>Free on Android</span>
+        </div>
       </div>
 
-      {/* Phones */}
-      <Phone accent={accent} accent2={accent2} rotate={-8} top={70} left={560} title="Week">
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 110, padding: 12, borderRadius: 16, backgroundColor: '#18181d' }}>
-          {[40, 65, 52, 80, 70, 95, 60].map((h, i) => (
-            <div
-              key={i}
-              style={{
-                display: 'flex',
-                flex: 1,
-                height: `${h}%`,
-                borderRadius: 5,
-                backgroundImage: i === 5 ? `linear-gradient(180deg, ${accent2}, ${accent})` : 'linear-gradient(180deg, #3f3f46, #27272a)',
-              }}
-            />
-          ))}
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-          <Row title="Plan sprint" time="Mon · 9:00" color="#a78bfa" done />
-          <Row title="Team review" time="Wed · 14:00" color="#38bdf8" />
-          <Row title="Ship v2.0" time="Fri · 10:00" color="#f472b6" />
-        </div>
-      </Phone>
+      {/* Phone, cropped by the bottom edge */}
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          top: 52,
+          left: 640,
+          width: 270,
+          height: 560,
+          borderRadius: 42,
+          padding: 7,
+          backgroundColor: '#262626',
+          border: '1px solid #333',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, borderRadius: 36, backgroundColor: '#111111', padding: '0 18px', overflow: 'hidden' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 34, padding: '0 6px' }}>
+            <span style={{ fontSize: 10, fontWeight: 700, color: '#f5f5f5' }}>9:41</span>
+            <div style={{ display: 'flex', width: 8, height: 8, borderRadius: 4, backgroundColor: '#000', border: '1px solid #262626' }} />
+            <div style={{ display: 'flex', width: 16, height: 7, borderRadius: 2, border: '1px solid #8a8a8a' }} />
+          </div>
 
-      <Phone accent={accent} accent2={accent2} rotate={6} top={40} left={770} title="Today">
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            padding: 14,
-            borderRadius: 16,
-            backgroundImage: `linear-gradient(135deg, ${accent}, ${accent2})`,
-          }}
-        >
-          <span style={{ fontSize: 26, fontWeight: 800, color: '#fff' }}>68%</span>
-          <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.85)' }}>5 of 8 tasks done</span>
-          <div style={{ display: 'flex', height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)', marginTop: 10 }}>
-            <div style={{ display: 'flex', width: '68%', height: 6, borderRadius: 3, backgroundColor: '#fff' }} />
+          <span style={{ fontSize: 9, fontWeight: 700, color: accent, marginTop: 10, letterSpacing: 0.4 }}>THIS WEEK</span>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 2 }}>
+            <span style={{ fontSize: 34, fontWeight: 700, color: '#fafafa', letterSpacing: -1.4 }}>32.4</span>
+            <span style={{ fontSize: 13, color: '#8a8a8a' }}>km</span>
+          </div>
+
+          {/* Weekly bars */}
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 86, marginTop: 14 }}>
+            {bars.map((h, i) => (
+              <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, gap: 6 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    width: '100%',
+                    height: Math.max(h * 0.66, 3),
+                    borderRadius: 3,
+                    backgroundColor: i === 5 ? accent : h === 0 ? '#262626' : '#404040',
+                  }}
+                />
+                <span style={{ fontSize: 8, color: i === 5 ? '#f5f5f5' : '#737373' }}>{days[i]}</span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', marginTop: 16, padding: '12px 14px', borderRadius: 12, backgroundColor: '#1a1a1a' }}>
+            <Stat label="RUNS" value="5" unit="" />
+            <Stat label="AVG PACE" value="5:12" unit="/km" />
+            <Stat label="TIME" value="2:48" unit="h" />
+          </div>
+
+          <span style={{ fontSize: 9, fontWeight: 700, color: '#737373', marginTop: 16, letterSpacing: 0.4 }}>RECENT</span>
+          <div style={{ display: 'flex', flexDirection: 'column', marginTop: 2 }}>
+            <RunRow day="Saturday · Long run" pace="5:31 /km · 1:07:42" dist="12.3 km" />
+            <RunRow day="Thursday · Tempo" pace="4:48 /km · 35:02" dist="7.3 km" />
+            <RunRow day="Wednesday · Easy" pace="5:40 /km · 57:48" dist="10.2 km" last />
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-          <Row title="Review board" time="9:30 AM" color="#a78bfa" done />
-          <Row title="Design sync" time="11:00 AM" color="#38bdf8" />
-          <Row title="Launch notes" time="2:00 PM" color="#f472b6" />
-          <Row title="Evening run" time="6:30 PM" color="#34d399" />
+      </div>
+
+      {/* Floating achievement card */}
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          top: 270,
+          left: 556,
+          alignItems: 'center',
+          gap: 12,
+          padding: '12px 18px 12px 12px',
+          borderRadius: 16,
+          backgroundColor: '#fafafa',
+          boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+        }}
+      >
+        <div style={{ display: 'flex', width: 36, height: 36, borderRadius: 10, backgroundColor: accent, alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M5 18 L10 12 L13.5 15 L19 7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </div>
-      </Phone>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <span style={{ fontSize: 13, fontWeight: 700, color: '#0a0a0a' }}>New 10K best</span>
+          <span style={{ fontSize: 11, color: '#737373' }}>48:12 · 41s faster</span>
+        </div>
+      </div>
     </div>
   );
 }
