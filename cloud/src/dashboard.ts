@@ -4,6 +4,7 @@ import { PLANS, PRICING, balance, formatBalance, billingEnabled, checkoutUrl, fo
 import { type Env, type Project, type Role, type Team, type User, HttpError } from './lib/env';
 import { type Raw, esc, formatBytes, html, logo, page, raw, redirect, siteTabs, timeAgo } from './lib/html';
 import { loadLibrary, search } from './lib/library';
+import { projectZipResponse } from './lib/zip';
 import { loadBundle } from './lib/project';
 import {
   acceptInvite, atLeast, createApiKey, createInvite, createProject, createTeam, deleteProject, findInvite, getProject, listApiKeys,
@@ -209,7 +210,7 @@ async function projectPage(c: Ctx, project: Project, notice?: string): Promise<R
   const base = `/platform/${c.team.slug}/p/${project.slug}`;
   return shell(c, 'projects', project.name, html`
 <div class="head"><div><div class="dim small"><a href="/platform/${c.team.slug}">Projects</a> /</div><h1>${project.name}</h1></div>
-  <div class="row"><a class="btn warm" href="/platform/${c.team.slug}/library?project=${project.slug}">Add from gallery</a></div></div>
+  <div class="row">${templates.length ? html`<a class="btn" href="${base}/download" download>Download .zip</a>` : ''}<a class="btn warm" href="/platform/${c.team.slug}/library?project=${project.slug}">Add from gallery</a></div></div>
 ${okBox(notice)}
 ${templates.length ? html`<div class="grid" style="margin-bottom:32px">${templates.map((t) => {
     const r = latest.get(t.name);
@@ -609,6 +610,10 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
   if (pm) {
     const project = await getProject(env, c.team.id, pm[1]);
     const sub = pm[2] ?? '';
+    if (sub === '/download' && !post) {
+      const { files } = await loadBundle(env, project.id);
+      return projectZipResponse(files, `${c.team.slug}-${project.slug}`);
+    }
     if (sub === '' && !post) return projectPage(c, project, c.url.searchParams.get('added') ? `Added ${c.url.searchParams.get('added')}` : undefined);
     if (sub === '/delete' && post) {
       requireRole(c.role, 'admin');

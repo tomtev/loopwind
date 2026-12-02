@@ -3,6 +3,7 @@
  * Project routes live under /projects/<slug>/...; the unprefixed ones (/templates, /render, ...)
  * use the team's "default" project, so older clients keep working.
  */
+import { projectZipResponse } from './lib/zip';
 import { createProject, getProject, listProjects, authenticateApiKey, createTeam, createApiKey, requireAdmin } from './lib/teams';
 import { type Env, HttpError, json, readJson } from './lib/env';
 import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
@@ -89,6 +90,11 @@ export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, o
     const files = validateFiles((await readJson<{ files?: unknown }>(req)).files);
     const saved = await updateBundle(env, project.id, () => files);
     return json({ templates: listTemplates(saved) });
+  }
+  if (rest === '/download' && method === 'GET') {
+    // The project as a zip of loopwind/… (unzip in a repo, then render locally with the CLI).
+    const { files } = await loadBundle(env, project.id);
+    return projectZipResponse(files, `${team.slug}-${project.slug}`);
   }
   if (rest === '/templates' && method === 'GET') {
     const { files } = await loadBundle(env, project.id);
