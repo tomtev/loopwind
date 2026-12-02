@@ -82,7 +82,7 @@ loopwind uses **shadcn/ui's design system** by default, providing semantic color
 
 ### Default Color Palette
 
-All templates automatically have access to these semantic colors defined in `.loopwind/loopwind.json`:
+All templates automatically have access to these semantic colors defined in `loopwind/loopwind.json`:
 
 ```typescript
 colors: {
@@ -317,9 +317,9 @@ export default function GradientCard({ title, tw }) {
 
 ## Custom Theme Colors
 
-You can override the default shadcn colors or add your own custom colors in `.loopwind/loopwind.json`:
+You can override the default shadcn colors or add your own custom colors in `loopwind/loopwind.json`:
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "theme": {
     "colors": {
@@ -347,7 +347,7 @@ loopwind automatically detects and loads your project's Tailwind configuration:
 ```
 your-project/
 ├── tailwind.config.js  ← Automatically detected
-└── .loopwind/
+└── loopwind/
     ├── loopwind.json
     └── templates/
 ```

@@ -34,7 +34,7 @@ export async function addCommand(
       spinner.succeed(chalk.green(`Successfully installed ${chalk.bold(templateSource)}`));
 
       const paths = await getResolvedPaths();
-      const rootPath = paths.root.replace(process.cwd() + '/', '');
+      const rootPath = paths.templates.replace(process.cwd() + '/', '');
 
       console.log(chalk.dim(`\nTemplate installed to: ${chalk.cyan(`${rootPath}/${templateSource}/`)}`));
       console.log(chalk.dim(`Customize the template files to fit your needs!`));
@@ -88,7 +88,7 @@ export async function addCommand(
     spinner.succeed(chalk.green(`Successfully installed ${chalk.bold(templateName)}`));
 
     const paths = await getResolvedPaths();
-    const rootPath = paths.root.replace(process.cwd() + '/', '');
+    const rootPath = paths.templates.replace(process.cwd() + '/', '');
 
     console.log(chalk.dim(`\nTemplate installed to: ${chalk.cyan(`${rootPath}/${templateName}/`)}`));
     console.log(chalk.dim(`\nTo render: ${chalk.cyan(`loopwind render ${templateName}`)}\n`));

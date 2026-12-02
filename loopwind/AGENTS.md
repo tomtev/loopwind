@@ -47,13 +47,15 @@ loopwind validate [template]  # Validate one or all templates
 
 ```
 project/
-└── .loopwind/
+└── loopwind/
     ├── AGENTS.md           # This file
-    ├── loopwind.json       # Config (colors, fonts, paths)
-    ├── my-template/        # Template folder
-    │   └── template.tsx
-    └── my-video/           # Another template
-        └── template.tsx
+    ├── loopwind.json       # Config (colors, fonts)
+    ├── templates/
+    │   ├── my-template/    # Template folder
+    │   │   └── template.tsx
+    │   └── my-video/       # Another template
+    │       └── template.tsx
+    └── out/                # Rendered files (default output)
 ```
 
 ## Template Types
@@ -411,7 +413,7 @@ loopwind render og-image '{"title":"My Page"}'
 5. Video props are extracted at template FPS and cached
 6. Use `tw()` for all styling - it uses project's Tailwind config
 7. Templates use React/JSX but render to static images/videos
-8. Default output: current directory (e.g., `my-template.png` or `my-video.mp4`)
+8. Default output: `loopwind/out/` (e.g., `loopwind/out/my-template.png` or `loopwind/out/my-video.mp4`); use `--out` to write elsewhere
 
 ## Need Help?
 

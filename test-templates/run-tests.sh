@@ -16,7 +16,7 @@ echo ""
 mkdir -p $OUT
 
 # Template base path
-TPL="test-templates/.loopwind"
+TPL="test-templates/loopwind/templates"
 
 # Static image test
 echo "📷 Testing static-image..."

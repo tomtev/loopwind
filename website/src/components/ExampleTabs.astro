@@ -16,8 +16,8 @@ const propsJson = JSON.stringify(exampleProps);
 const renderCommand = `loopwind render ${name} '${propsJson}'`;
 const installCommand = `loopwind add https://loopwind.dev/api/templates/${name}.json`;
 
-// Read the template code from .loopwind folder
-const templatePath = path.join(process.cwd(), '.loopwind', name, 'template.tsx');
+// Read the template code from loopwind folder
+const templatePath = path.join(process.cwd(), 'loopwind', 'templates', name, 'template.tsx');
 let code = '';
 try {
   code = fs.readFileSync(templatePath, 'utf-8');
@@ -105,7 +105,7 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
           </button>
         </div>
         <p class="text-xs text-muted-foreground mt-2">
-          Template will be installed to <code class="bg-muted px-1 rounded">.loopwind/{name}/</code>
+          Template will be installed to <code class="bg-muted px-1 rounded">loopwind/templates/{name}/</code>
         </p>
       </div>
 

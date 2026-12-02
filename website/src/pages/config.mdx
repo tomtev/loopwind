@@ -6,20 +6,31 @@ description: Configuration reference for loopwind.json
 
 # loopwind.json
 
-Configure colors and fonts for all your templates in `.loopwind/loopwind.json`.
+Configure colors and fonts for all your templates in `loopwind/loopwind.json`.
 
 ## File Location
 
 ```
 your-project/
-├── .loopwind/
-│   ├── loopwind.json     ← Configuration file
-│   └── templates/
+└── loopwind/
+    ├── loopwind.json        ← Configuration file
+    ├── templates/
+    │   └── my-template/
+    │       └── template.tsx
+    └── out/                 ← Rendered files (default output)
 ```
+
+Renders go to `loopwind/out/` unless you pass `--out`. `loopwind/` is the default folder name; use a different one by passing its name:
+
+```bash
+loopwind init brand-assets   # creates brand-assets/loopwind.json
+```
+
+loopwind finds the folder automatically: it uses `loopwind/` if it exists, otherwise any top-level folder that contains a `loopwind.json`. To point at a nested folder, pass `--dir` (or set `LOOPWIND_DIR`) on any command, e.g. `loopwind --dir assets/loopwind list`.
 
 ## Minimal Example
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "theme": {
     "colors": {
@@ -34,7 +45,7 @@ your-project/
 
 ### Default shadcn/ui Palette
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "theme": {
     "colors": {
@@ -69,7 +80,7 @@ your-project/
 
 ### Custom Colors
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "theme": {
     "colors": {
@@ -94,7 +105,7 @@ tw('border-warning')  // #f59e0b
 
 ### Simple (System Fonts)
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "fonts": {
     "sans": ["Inter", "system-ui", "sans-serif"],
@@ -106,7 +117,7 @@ tw('border-warning')  // #f59e0b
 
 ### With Font Files
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
@@ -130,7 +141,7 @@ Paths are relative to `loopwind.json`.
 
 ### External URLs
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
@@ -148,7 +159,7 @@ Paths are relative to `loopwind.json`.
 
 ## Complete Example
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "theme": {
     "colors": {
@@ -209,12 +220,12 @@ If no `loopwind.json` exists, loopwind auto-detects `tailwind.config.js`:
 ```
 your-project/
 ├── tailwind.config.js  ← Auto-detected
-└── .loopwind/
+└── loopwind/
     └── templates/
 ```
 
 **Priority:**
-1. `.loopwind/loopwind.json`
+1. `loopwind/loopwind.json`
 2. `tailwind.config.js`
 3. Built-in defaults
 

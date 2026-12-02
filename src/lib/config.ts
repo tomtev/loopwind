@@ -1,40 +1,33 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { CWD, DEFAULT_LOOPWIND_DIR_NAME } from './constants.js';
+import { CONFIG_FILE_NAME, getLoopwindDir, getTemplatesDir, getOutputDir } from './constants.js';
 import type { DesignConfig } from '../types/config.js';
 import { DEFAULT_CONFIG } from '../types/config.js';
 
-const CONFIG_FILE = 'loopwind.json';
-
 /**
- * Get the config file path (inside .loopwind directory)
+ * Get the config file path (inside the templates directory)
  */
-function getConfigPath(): string {
-  return path.join(CWD, DEFAULT_LOOPWIND_DIR_NAME, CONFIG_FILE);
+export function getConfigPath(): string {
+  return path.join(getLoopwindDir(), CONFIG_FILE_NAME);
 }
 
 /**
- * Resolved paths for loopwind directory
+ * Resolved paths for the loopwind directory
  */
 export interface ResolvedPaths {
-  root: string;
+  root: string;       // <dir>
+  templates: string;  // <dir>/templates
+  out: string;        // <dir>/out
 }
 
 /**
- * Get resolved paths from config or use defaults
- * Templates are stored directly in .loopwind/{name}/template.tsx
+ * Get resolved loopwind paths (see getLoopwindDir for how <dir> is found)
  */
-export async function getResolvedPaths(config?: DesignConfig): Promise<ResolvedPaths> {
-  // If no config provided, try to load it
-  if (!config) {
-    config = await loadConfig();
-  }
-
-  const rootDir = config.paths?.root || DEFAULT_LOOPWIND_DIR_NAME;
-  const resolvedRoot = path.isAbsolute(rootDir) ? rootDir : path.join(CWD, rootDir);
-
+export async function getResolvedPaths(): Promise<ResolvedPaths> {
   return {
-    root: resolvedRoot,
+    root: getLoopwindDir(),
+    templates: getTemplatesDir(),
+    out: getOutputDir(),
   };
 }
 
@@ -78,7 +71,6 @@ function mergeConfig(base: DesignConfig, override: Partial<DesignConfig>): Desig
     fonts: { ...base.fonts, ...override.fonts },
     tokens: { ...base.tokens, ...override.tokens },
     defaults: { ...base.defaults, ...override.defaults },
-    paths: { ...base.paths, ...override.paths },
   };
 }
 
@@ -96,13 +88,20 @@ export async function configExists(): Promise<boolean> {
 }
 
 /**
+ * Create <dir>/, <dir>/templates/ and <dir>/out/
+ */
+async function ensureLoopwindLayout(): Promise<void> {
+  await fs.mkdir(getTemplatesDir(), { recursive: true });
+  await fs.mkdir(getOutputDir(), { recursive: true });
+}
+
+/**
  * Create a sample config file
  */
 export async function createSampleConfig(): Promise<void> {
   const configPath = getConfigPath();
 
-  // Ensure .loopwind directory exists
-  await fs.mkdir(path.dirname(configPath), { recursive: true });
+  await ensureLoopwindLayout();
 
   // shadcn/ui design system (zinc theme)
   const sampleConfig: DesignConfig = {
@@ -160,9 +159,6 @@ export async function createSampleConfig(): Promise<void> {
       width: 1200,
       height: 630,
     },
-    paths: {
-      root: DEFAULT_LOOPWIND_DIR_NAME,
-    },
   };
 
   await fs.writeFile(
@@ -178,8 +174,7 @@ export async function createSampleConfig(): Promise<void> {
 export async function createConfigFromDetected(detected: any): Promise<void> {
   const configPath = getConfigPath();
 
-  // Ensure .loopwind directory exists
-  await fs.mkdir(path.dirname(configPath), { recursive: true });
+  await ensureLoopwindLayout();
 
   // Start with shadcn defaults
   const config: DesignConfig = {
@@ -199,9 +194,6 @@ export async function createConfigFromDetected(detected: any): Promise<void> {
     defaults: {
       width: 1200,
       height: 630,
-    },
-    paths: {
-      root: DEFAULT_LOOPWIND_DIR_NAME,
     },
   };
 

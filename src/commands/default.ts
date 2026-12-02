@@ -42,7 +42,7 @@ export async function defaultCommand(): Promise<void> {
 
   // Always show available commands
   console.log(chalk.dim('Commands:'));
-  console.log(chalk.cyan('  loopwind init') + chalk.dim('                Initialize loopwind.json config'));
+  console.log(chalk.cyan('  loopwind init') + chalk.dim('                Create loopwind/ (config, templates/, out/)'));
   console.log(chalk.cyan('  loopwind add <template>') + chalk.dim('      Install a template'));
   console.log(chalk.cyan('  loopwind render <template>') + chalk.dim('    Render an image or video'));
   console.log(chalk.cyan('  loopwind list') + chalk.dim('                List installed templates'));

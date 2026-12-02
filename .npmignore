@@ -17,7 +17,7 @@ test-local-props.json
 loopwind.json
 tailwind.config.js
 _loopwind/
-.loopwind/
+loopwind/
 .claude/
 PUBLISH_NOW.md
 SETUP_COMPLETE.md

@@ -10,13 +10,13 @@ The recommended way to use fonts is through `loopwind.json` - configure fonts on
 
 ## Using Fonts from loopwind.json (Recommended)
 
-Configure fonts in your `.loopwind/loopwind.json` and use Tailwind classes in templates.
+Configure fonts in your `loopwind/loopwind.json` and use Tailwind classes in templates.
 
 ### Simple Setup
 
-Define font families in `.loopwind/loopwind.json` without loading custom fonts (uses system fonts):
+Define font families in `loopwind/loopwind.json` without loading custom fonts (uses system fonts):
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "fonts": {
     "sans": ["Inter", "system-ui", "-apple-system", "sans-serif"],
@@ -49,9 +49,9 @@ export default function({ title, tw }) {
 
 ### Complete Setup (With Font Files)
 
-Load custom font files for brand-specific typography in `.loopwind/loopwind.json`:
+Load custom font files for brand-specific typography in `loopwind/loopwind.json`:
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
@@ -74,7 +74,7 @@ Load custom font files for brand-specific typography in `.loopwind/loopwind.json
 **Project structure:**
 ```
 your-project/
-├── .loopwind/
+├── loopwind/
 │   ├── loopwind.json
 │   └── templates/
 └── fonts/
@@ -126,7 +126,7 @@ If no fonts are configured, loopwind uses **Inter** (Regular 400, Bold 700) whic
 ## Examples
 
 ### Minimal Setup (System Fonts)
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "fonts": {
     "sans": ["Inter", "-apple-system", "sans-serif"]
@@ -136,7 +136,7 @@ If no fonts are configured, loopwind uses **Inter** (Regular 400, Bold 700) whic
 Uses system Inter if available, falls back to Noto Sans for rendering.
 
 ### Brand Fonts Setup
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
@@ -152,7 +152,7 @@ Uses system Inter if available, falls back to Noto Sans for rendering.
 Loads and uses Montserrat for all templates.
 
 ### Multi-Font Setup
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
@@ -182,7 +182,7 @@ Loads different fonts for each style class.
 ### External Font URLs
 Load fonts directly from CDNs without downloading files:
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {
@@ -204,7 +204,7 @@ Load fonts directly from CDNs without downloading files:
 
 You can also mix local and external fonts:
 
-```json title=".loopwind/loopwind.json"
+```json title="loopwind/loopwind.json"
 {
   "fonts": {
     "sans": {

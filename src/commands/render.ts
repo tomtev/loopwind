@@ -2,10 +2,11 @@ import chalk from 'chalk';
 import ora from 'ora';
 import gradient from 'gradient-string';
 import path from 'path';
+import fs from 'fs/promises';
 import { isTemplateInstalled, parseProps, loadTemplateMeta } from '../lib/utils.js';
 import { render } from '../lib/renderer.js';
 import { renderVideo, renderVideoFrames, renderVideoToGif } from '../lib/video-renderer.js';
-import { CWD } from '../lib/constants.js';
+import { CWD, getOutputDir } from '../lib/constants.js';
 import { validateTemplateForRendering, enhanceSatoriError } from '../lib/template-validator.js';
 import { checkForUpdates } from '../lib/version-check.js';
 
@@ -26,6 +27,13 @@ export async function renderCommand(
 ): Promise<void> {
   // Start version check early (non-blocking)
   const updateCheck = checkForUpdates();
+
+  // Without --out, renders go to <loopwind>/out/<file>
+  const defaultOut = async (fileName: string): Promise<string> => {
+    const outDir = getOutputDir();
+    await fs.mkdir(outDir, { recursive: true });
+    return path.relative(CWD, path.join(outDir, fileName)) || fileName;
+  };
 
   // Helper to show update notification at the end
   const showUpdateNotification = async () => {
@@ -56,7 +64,7 @@ export async function renderCommand(
       } else {
         console.log(chalk.dim(`\nEither provide a .tsx file path or install from registry:`));
         console.log(chalk.dim(`  ${chalk.cyan(`loopwind render ./template.tsx '{...}'`)} (file path)`));
-        console.log(chalk.dim(`  ${chalk.cyan(`loopwind add ${templateName}`)} (install to .loopwind/)\n`));
+        console.log(chalk.dim(`  ${chalk.cyan(`loopwind add ${templateName}`)} (install to your templates dir)\n`));
       }
       process.exit(1);
     }
@@ -101,10 +109,8 @@ export async function renderCommand(
         process.exit(1);
       }
 
-      const baseName = templateName.endsWith('.tsx')
-        ? path.basename(templateName, '.tsx')
-        : templateName;
-      const outputPath = options.out || `${baseName}.pptx`;
+      const baseName = path.basename(templateName, '.tsx');
+      const outputPath = options.out || await defaultOut(`${baseName}.pptx`);
 
       spinner.text = 'Rendering presentation slides...';
       const slideCount = meta.presentation?.slides?.length ?? 0;
@@ -161,16 +167,14 @@ export async function renderCommand(
     }
 
     // Get base name for output file (strip path and .tsx extension if present)
-    const baseName = templateName.endsWith('.tsx')
-      ? path.basename(templateName, '.tsx')
-      : templateName;
+    const baseName = path.basename(templateName, '.tsx');
 
     // Handle video templates
     if (templateType === 'video') {
       // Determine video format (mp4 or gif)
       const videoFormat = options.format === 'gif' ? 'gif' : 'mp4';
       const defaultFileName = `${baseName}.${videoFormat}`;
-      let outputPath = options.out || defaultFileName;
+      let outputPath = options.out || await defaultOut(defaultFileName);
 
       // Auto-correct extension if user provided wrong format
       const validVideoExts = ['.mp4', '.gif'];
@@ -186,7 +190,7 @@ export async function renderCommand(
 
       // Frames-only mode
       if (options.framesOnly) {
-        const framesDir = options.out || `${baseName}-frames`;
+        const framesDir = options.out || await defaultOut(`${baseName}-frames`);
         spinner.text = 'Rendering video frames...';
 
         let lastUpdate = Date.now();
@@ -268,7 +272,7 @@ export async function renderCommand(
     if (options.format === 'pdf') {
       const { renderPdf } = await import('../lib/pdf-renderer.js');
 
-      const outputPath = options.out || `${baseName}.pdf`;
+      const outputPath = options.out || await defaultOut(`${baseName}.pdf`);
 
       spinner.text = 'Rendering to PDF...';
       await renderPdf(templateName, props, outputPath);
@@ -288,7 +292,7 @@ export async function renderCommand(
       ? 'png'
       : (options.format || 'png');
     const defaultFileName = `${baseName}.${imageFormat}`;
-    const outputPath = options.out || defaultFileName;
+    const outputPath = options.out || await defaultOut(defaultFileName);
 
     // Render
     spinner.text = `Rendering to ${imageFormat.toUpperCase()}...`;

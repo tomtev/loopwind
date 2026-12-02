@@ -35,10 +35,6 @@ export interface DesignConfig {
     [key: string]: any;
   };
 
-  // Custom paths for loopwind directory
-  paths?: {
-    root?: string;          // Root loopwind directory (default: ".loopwind")
-  };
 }
 
 // shadcn/ui design system defaults (zinc theme)

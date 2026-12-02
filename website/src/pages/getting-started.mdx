@@ -24,7 +24,27 @@ Navigate to any project folder and run:
 loopwind init
 ```
 
-This creates `.loopwind/loopwind.json` — a configuration file with your project's theme colors.
+This creates a `loopwind/` folder:
+
+```
+your-project/
+└── loopwind/
+    ├── loopwind.json        ← Configuration file
+    ├── templates/
+    │   └── my-template/
+    │       └── template.tsx
+    └── out/                 ← Rendered files (default output)
+```
+
+`loopwind.json` holds your project's theme colors, templates live in `loopwind/templates/<name>/template.tsx`, and renders are written to `loopwind/out/` unless you pass `--out`.
+
+Use a different folder by passing its name:
+
+```bash
+loopwind init brand-assets   # creates brand-assets/loopwind.json
+```
+
+loopwind finds the folder automatically: it uses `loopwind/` if it exists, otherwise any top-level folder that contains a `loopwind.json`. To point at a nested folder, pass `--dir` (or set `LOOPWIND_DIR`) on any command, e.g. `loopwind --dir assets/loopwind list`.
 
 ### Install AI Skill
 
@@ -59,7 +79,7 @@ loopwind add image-template
 loopwind add video-template
 ```
 
-Templates are installed to: `.loopwind/<template>/`
+Templates are installed to: `loopwind/templates/<template>/`
 
 **Benefits:**
 - Templates are local to your project
@@ -87,7 +107,7 @@ Install a template from various sources:
 loopwind add image-template
 loopwind add video-template
 ```
-These will be downloaded to `.loopwind/<template>/`
+These will be downloaded to `loopwind/templates/<template>/`
 
 ### `loopwind list`
 
@@ -119,7 +139,7 @@ loopwind render banner-hero '{"title":"Hello"}' --format jpeg
 ```
 
 Options:
-- `--out, -o` - Output filename (default: `<template>.<ext>` in current directory)
+- `--out, -o` - Output filename (default: `loopwind/out/<template>.<ext>`)
 - `--format` - Output format: `png`, `jpeg`, `svg` (images only)
 - `--quality` - JPEG quality 1-100 (default: 92)
 
@@ -142,10 +162,11 @@ Checks:
 Initialize loopwind in a project:
 
 ```bash
-loopwind init
+loopwind init              # creates loopwind/ (loopwind.json, templates/, out/)
+loopwind init my-templates # or pick your own folder
 ```
 
-Creates `.loopwind/loopwind.json` configuration file with your project's design tokens.
+Creates the loopwind folder (default `loopwind/`) with `loopwind.json` (your project's design tokens), `templates/` and `out/`.
 
 ## Animation Classes (Video Only)
 

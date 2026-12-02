@@ -28,7 +28,7 @@ metadata:
 
 # loopwind
 
-A CLI tool for generating images and videos from JSX templates using Tailwind CSS and Satori. Templates live in a \`.loopwind/\` directory alongside your codebase.
+A CLI tool for generating images and videos from JSX templates using Tailwind CSS and Satori. Templates live in \`loopwind/templates/\` alongside your codebase, and renders go to \`loopwind/out/\`.
 
 `;
 

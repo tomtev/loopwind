@@ -1,9 +1,15 @@
 import chalk from 'chalk';
 import ora from 'ora';
-import { configExists, createSampleConfig, createConfigFromDetected } from '../lib/config.js';
+import path from 'path';
+import { configExists, createSampleConfig, createConfigFromDetected, getConfigPath } from '../lib/config.js';
+import { CWD, LOOPWIND_DIR_ENV } from '../lib/constants.js';
 import { detectAllConfigs } from '../lib/tailwind-detector.js';
 
-export async function initCommand(): Promise<void> {
+export async function initCommand(dir?: string): Promise<void> {
+  // `loopwind init <dir>` picks the loopwind directory (same as --dir)
+  if (dir) process.env[LOOPWIND_DIR_ENV] = dir;
+  const configLabel = path.relative(CWD, getConfigPath()) || getConfigPath();
+
   console.log(chalk.blue('\nInitializing loopwind config...\n'));
 
   const spinner = ora('Checking for existing config...').start();
@@ -12,7 +18,7 @@ export async function initCommand(): Promise<void> {
     const exists = await configExists();
 
     if (exists) {
-      spinner.warn(chalk.yellow('.loopwind/loopwind.json already exists'));
+      spinner.warn(chalk.yellow(`${configLabel} already exists`));
       console.log(chalk.dim('\nTo recreate, delete the file and run this command again.\n'));
       return;
     }
@@ -52,22 +58,24 @@ export async function initCommand(): Promise<void> {
     console.log();
 
     // Create config
-    spinner.start('Creating .loopwind/loopwind.json...');
+    spinner.start(`Creating ${configLabel}...`);
 
     if (detected.jsColors || detected.shadcn.hasShadcn) {
       // Create config based on detected settings
       await createConfigFromDetected(detected);
-      spinner.succeed(chalk.green('Created .loopwind/loopwind.json from existing Tailwind config'));
+      spinner.succeed(chalk.green(`Created ${configLabel} from existing Tailwind config`));
     } else {
       // Use default shadcn config
       await createSampleConfig();
-      spinner.succeed(chalk.green('Created .loopwind/loopwind.json with shadcn defaults'));
+      spinner.succeed(chalk.green(`Created ${configLabel} with shadcn defaults`));
     }
 
     console.log();
     console.log(chalk.dim('Configuration summary:'));
     console.log(chalk.dim('  • Templates will use colors from your existing config'));
-    console.log(chalk.dim('  • Customize design tokens in .loopwind/loopwind.json'));
+    console.log(chalk.dim(`  • Customize design tokens in ${configLabel}`));
+    console.log(chalk.dim(`  • Add templates as ${path.dirname(configLabel)}/templates/<name>/template.tsx`));
+    console.log(chalk.dim(`  • Renders go to ${path.dirname(configLabel)}/out/ (override with --out)`));
     console.log(chalk.dim('  • Run: loopwind render <template> to generate images\n'));
 
   } catch (error) {

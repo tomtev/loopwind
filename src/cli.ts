@@ -21,6 +21,11 @@ program
   .name('loopwind')
   .description('A template-based CLI tool for generating images and videos using Tailwind CSS + Satori')
   .version(packageJson.version)
+  .option('-d, --dir <path>', 'loopwind directory (default: ./loopwind)')
+  .hook('preAction', (thisCommand) => {
+    const dir = thisCommand.opts().dir;
+    if (dir) process.env.LOOPWIND_DIR = dir;
+  })
   .action(defaultCommand);
 
 // design add <template>
@@ -41,7 +46,7 @@ program
   .command('render <template> [props]')
   .description('Render a template file to an image or video')
   .option('-p, --props <file>', 'Props file (JSON) - deprecated, use positional argument instead')
-  .option('-o, --out <file>', 'Output file path')
+  .option('-o, --out <file>', 'Output file path (default: loopwind/out/<template>.<ext>)')
   .option('--format <format>', 'Output format (png, svg, webp, jpg, jpeg, pptx, pdf)', 'png')
   .option('--frames-only', 'Render video frames only (no encoding)')
   .option('--crf <number>', 'Video quality (0-51, lower = better quality)', '23')
@@ -53,7 +58,7 @@ Examples:
     $ loopwind render banner.tsx '{"title":"Hello World"}'
     $ loopwind render ./my-video/video.tsx props.json --out video.mp4
 
-  Render from .loopwind/:
+  Render from loopwind/templates/ (output goes to loopwind/out/):
     $ loopwind render banner-hero '{"title":"Hello World"}'
     $ loopwind render banner-hero props.json --format webp --out banner.webp
 
@@ -72,8 +77,8 @@ program
 
 // design init
 program
-  .command('init')
-  .description('Initialize a loopwind.json config file')
+  .command('init [dir]')
+  .description('Create loopwind/ with loopwind.json, templates/ and out/ (or <dir>)')
   .action(initCommand);
 
 program.parse();

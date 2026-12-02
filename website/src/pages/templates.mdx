@@ -17,7 +17,7 @@ loopwind add image-template
 loopwind add video-template
 ```
 
-Templates are installed to `.loopwind/<template-name>/`.
+Templates are installed to `loopwind/templates/<template-name>/`.
 
 ### Direct URLs
 
@@ -39,7 +39,7 @@ loopwind add /Users/you/templates/social-card
 ### Basic Structure
 
 ```tsx
-// .loopwind/banner-hero/template.tsx
+// loopwind/templates/banner-hero/template.tsx
 export const meta = {
   name: "banner-hero",
   type: "image",
@@ -93,7 +93,7 @@ loopwind render banner-hero props.json
 ### Basic Structure
 
 ```tsx
-// .loopwind/video-intro/template.tsx
+// loopwind/templates/video-intro/template.tsx
 export const meta = {
   name: "video-intro",
   type: "video",

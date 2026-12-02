@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import { accessSync } from 'fs';
 import path from 'path';
-import { LOOPWIND_DIR, CWD } from './constants.js';
+import { CWD, getTemplatesDir } from './constants.js';
 import { getResolvedPaths } from './config.js';
 
 /**
@@ -9,17 +9,17 @@ import { getResolvedPaths } from './config.js';
  */
 export async function ensureLoopwindDir(): Promise<void> {
   const paths = await getResolvedPaths();
-  await fs.mkdir(paths.root, { recursive: true });
+  await fs.mkdir(paths.templates, { recursive: true });
 }
 
 /**
- * Get all installed template names from .loopwind/
- * Templates are stored as .loopwind/{name}/template.tsx
+ * Get all installed template names from the templates dir
+ * Templates are stored as <loopwind>/templates/{name}/template.tsx
  */
 export async function getInstalledTemplates(): Promise<string[]> {
   try {
     const paths = await getResolvedPaths();
-    const entries = await fs.readdir(paths.root, { withFileTypes: true });
+    const entries = await fs.readdir(paths.templates, { withFileTypes: true });
 
     const templates: string[] = [];
 
@@ -28,7 +28,7 @@ export async function getInstalledTemplates(): Promise<string[]> {
       if (!entry.isDirectory()) continue;
 
       // Check if this directory contains a template.tsx file
-      const templatePath = path.join(paths.root, entry.name, 'template.tsx');
+      const templatePath = path.join(paths.templates, entry.name, 'template.tsx');
       try {
         await fs.access(templatePath);
         templates.push(entry.name);
@@ -47,7 +47,7 @@ export async function getInstalledTemplates(): Promise<string[]> {
  * Check if a template exists
  * Supports:
  * - Direct file paths: template.tsx, ./path/to/template.tsx
- * - Template names: looks in .loopwind/{name}/template.tsx
+ * - Template names: looks in <loopwind>/templates/{name}/template.tsx
  */
 export async function isTemplateInstalled(name: string): Promise<boolean> {
   // Check if this is a direct file path (contains .tsx)
@@ -61,9 +61,9 @@ export async function isTemplateInstalled(name: string): Promise<boolean> {
     }
   }
 
-  // Check for template in .loopwind/{name}/template.tsx
-  const paths = await getResolvedPaths();
-  const templatePath = path.join(paths.root, name, 'template.tsx');
+  // Check for template in <loopwind>/templates/{name}/template.tsx
+  // Resolve the same way render does (supports "<loopwind>/templates/name" too)
+  const templatePath = await getTemplatePathAsync(name);
   try {
     await fs.access(templatePath);
     return true;
@@ -74,10 +74,10 @@ export async function isTemplateInstalled(name: string): Promise<boolean> {
 
 /**
  * Get the path to a template's main file (sync version)
- * Looks in .loopwind/{name}/template.tsx
+ * Looks in <loopwind>/templates/{name}/template.tsx
  */
 export function getTemplatePath(name: string): string {
-  return path.join(LOOPWIND_DIR, name, 'template.tsx');
+  return path.join(getTemplatesDir(), name, 'template.tsx');
 }
 
 /**
@@ -85,7 +85,7 @@ export function getTemplatePath(name: string): string {
  * Supports:
  * - Direct file paths: template.tsx, ./path/to/template.tsx
  * - Relative paths with relativeTo: ./child, ../sibling
- * - Template names: resolves to .loopwind/{name}/template.tsx
+ * - Template names: resolves to <loopwind>/templates/{name}/template.tsx
  */
 export async function getTemplatePathAsync(name: string, relativeTo?: string): Promise<string> {
   const paths = await getResolvedPaths();
@@ -116,18 +116,17 @@ export async function getTemplatePathAsync(name: string, relativeTo?: string): P
     return path.join(resolvedPath, 'template.tsx');
   }
 
-  // Check if path already starts with .loopwind/ or the configured root
-  const rootBasename = path.basename(paths.root);
-  if (name.startsWith('.loopwind/') || name.startsWith(`${rootBasename}/`)) {
-    const resolvedPath = path.resolve(CWD, name);
-    if (name.endsWith('/template.tsx') || name.includes('/template.tsx')) {
-      return resolvedPath;
-    }
-    return path.join(resolvedPath, 'template.tsx');
+  // Check if the name is already a path into the loopwind dir,
+  // e.g. "loopwind/templates/foo" or "loopwind/foo"
+  const rootRel = path.relative(CWD, paths.root);
+  if (rootRel && name.startsWith(`${rootRel}/`)) {
+    const rest = name.slice(rootRel.length + 1).replace(/\/template\.tsx$/, '');
+    const restInTemplates = rest.startsWith('templates/') ? rest.slice('templates/'.length) : rest;
+    return path.join(paths.templates, restInTemplates, 'template.tsx');
   }
 
-  // Default: resolve from .loopwind/{name}/template.tsx
-  return path.join(paths.root, name, 'template.tsx');
+  // Default: resolve from <loopwind>/templates/{name}/template.tsx
+  return path.join(paths.templates, name, 'template.tsx');
 }
 
 /**

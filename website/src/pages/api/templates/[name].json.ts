@@ -4,7 +4,7 @@ import path from 'path';
 
 // Pre-generate static JSON for all templates at build time
 export const getStaticPaths: GetStaticPaths = async () => {
-  const templatesDir = path.join(process.cwd(), '.loopwind');
+  const templatesDir = path.join(process.cwd(), 'loopwind', 'templates');
 
   if (!fs.existsSync(templatesDir)) {
     return [];
@@ -30,7 +30,7 @@ export const GET: APIRoute = async ({ params }) => {
     });
   }
 
-  const templatePath = path.join(process.cwd(), '.loopwind', name, 'template.tsx');
+  const templatePath = path.join(process.cwd(), 'loopwind', 'templates', name, 'template.tsx');
 
   try {
     const content = fs.readFileSync(templatePath, 'utf-8');

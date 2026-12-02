@@ -37,7 +37,7 @@ loopwind add image-template
 loopwind add video-template
 ```
 
-Templates are installed to: `.loopwind/<template>/`.
+Templates are installed to: `loopwind/templates/<template>/`.
 
 **Benefits:**
 - Templates are local to your project (like npm packages)
@@ -52,9 +52,9 @@ Templates are installed to: `.loopwind/<template>/`.
 loopwind render my-video '{"title":"Hello World"}'
 ```
 
-Videos are rendered to MP4 by default and saved to the current directory.
+Videos are rendered to MP4 by default and saved to `loopwind/out/`.
 
-**Example video template** (`.loopwind/my-video/template.tsx`):
+**Example video template** (`loopwind/templates/my-video/template.tsx`):
 
 ```tsx
 export const meta = {
@@ -84,7 +84,7 @@ loopwind render banner-hero \
   --props '{"title":"Hello World","subtitle":"Welcome to loopwind"}'
 ```
 
-By default, images are saved to the current directory.
+By default, images are saved to `loopwind/out/`.
 
 You can specify a custom output path:
 
@@ -162,7 +162,7 @@ See `SHADCN_INTEGRATION.md` for complete documentation.
 
 ## Configuration (loopwind.json)
 
-Templates automatically use your project's design tokens defined in `.loopwind/loopwind.json`. This allows generated images to match your brand colors and design system.
+Templates automatically use your project's design tokens defined in `loopwind/loopwind.json`. This allows generated images to match your brand colors and design system.
 
 ### Initialize Config
 
@@ -170,7 +170,7 @@ Templates automatically use your project's design tokens defined in `.loopwind/l
 loopwind init
 ```
 
-This creates a `.loopwind/loopwind.json` file in your project:
+This creates a `loopwind/loopwind.json` file in your project (or run `loopwind init <dir>` to use another folder):
 
 ```json
 {
@@ -790,9 +790,21 @@ See the [Animation Documentation](https://loopwind.dev/animation) for complete r
 
 ## Commands
 
-### `loopwind init`
+### `loopwind init [dir]`
 
-Initialize a `.loopwind/loopwind.json` config file with default design tokens.
+Create the loopwind folder with a `loopwind.json` config file (default design tokens), a `templates/` folder and an `out/` folder for renders. The folder defaults to `loopwind/`; pass a name to use another one, e.g. `loopwind init brand-assets`.
+
+```
+your-project/
+└── loopwind/
+    ├── loopwind.json        ← Configuration file
+    ├── templates/
+    │   └── my-template/
+    │       └── template.tsx
+    └── out/                 ← Rendered files (default output)
+```
+
+loopwind finds the folder automatically (`loopwind/`, or any top-level folder containing `loopwind.json`). Renders go to `<folder>/out/` unless you pass `--out`. Use the global `--dir <path>` flag or the `LOOPWIND_DIR` env var to point at a nested folder.
 
 ### `loopwind add <template>`
 
@@ -859,12 +871,12 @@ See `VALIDATION.md` for complete validation documentation and troubleshooting.
 
 ## Creating Custom Templates
 
-Templates are stored in your project's `.loopwind/` directory. Each template has its own folder with a `template.tsx` file.
+Templates are stored in your project's `loopwind/templates/` directory. Each template has its own folder with a `template.tsx` file.
 
 1. Create a folder:
 
 ```bash
-mkdir -p .loopwind/my-template
+mkdir -p loopwind/templates/my-template
 ```
 
 2. Create `template.tsx` with exported meta:

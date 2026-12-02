@@ -15,7 +15,7 @@ Layouts let you wrap templates with consistent headers, footers, and styling. A 
 Create a layout template that receives `children`:
 
 ```tsx
-// .loopwind/base-layout/template.tsx
+// loopwind/templates/base-layout/template.tsx
 export const meta = {
   name: 'base-layout',
   type: 'image',
@@ -50,7 +50,7 @@ export default function BaseLayout({ tw, children }) {
 Reference the layout using a relative path:
 
 ```tsx
-// .loopwind/blog-post/template.tsx
+// loopwind/templates/blog-post/template.tsx
 export const meta = {
   name: 'blog-post',
   type: 'image',
@@ -126,7 +126,7 @@ export default function Layout({ tw, children, frame, progress }) {
 Layouts work with video templates. Both the layout and child can use animations:
 
 ```tsx
-// .loopwind/video-layout/template.tsx
+// loopwind/templates/video-layout/template.tsx
 export const meta = {
   name: 'video-layout',
   type: 'video',
@@ -164,7 +164,7 @@ export default function VideoLayout({ tw, children }) {
 Create a layout for all your OG images:
 
 ```tsx
-// .loopwind/og-layout/template.tsx
+// loopwind/templates/og-layout/template.tsx
 export const meta = {
   name: 'og-layout',
   type: 'image',
@@ -199,7 +199,7 @@ export default function OGLayout({ tw, image, children }) {
 Then create page-specific templates:
 
 ```tsx
-// .loopwind/og-blog/template.tsx
+// loopwind/templates/og-blog/template.tsx
 export const meta = {
   name: 'og-blog',
   type: 'image',

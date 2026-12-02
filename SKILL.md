@@ -1,6 +1,6 @@
 ---
 name: loopwind
-description: Use when working with .loopwind/ templates, loopwind CLI, OG images, social cards, or animated videos. Helps create, edit, and render image/video templates using Tailwind CSS + Satori.
+description: Use when working with loopwind/ templates (loopwind/templates/), loopwind CLI, OG images, social cards, or animated videos. Helps create, edit, and render image/video templates using Tailwind CSS + Satori.
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 metadata:
   version: "0.25.11"
@@ -17,7 +17,7 @@ Generate images (PNG, WebP, JPEG, SVG) and videos (MP4, GIF) from JSX templates 
 ## Commands
 
 ```bash
-loopwind init                                    # Create loopwind.json config
+loopwind init [dir]                              # Create loopwind/ (or <dir>): loopwind.json, templates/, out/
 loopwind add <template>                          # Install template from registry
 loopwind list                                    # List installed templates
 loopwind render <name> '{"prop":"value"}'        # Render image
@@ -25,15 +25,19 @@ loopwind render <name> '{"prop":"value"}' --format gif  # Render as GIF
 loopwind validate [template]                     # Validate template metadata
 ```
 
+Templates live in `loopwind/templates/` and renders go to `loopwind/out/` (unless `--out` is given). The loopwind folder is `loopwind/` by default, or whichever top-level folder contains `loopwind.json`. Use `--dir <path>` on any command to point somewhere else.
+
 ## Project structure
 
 ```
-.loopwind/
+loopwind/
 ├── loopwind.json          # Config (colors, fonts, tokens)
-├── my-template/
-│   └── template.tsx       # Image template
-└── my-video/
-    └── template.tsx       # Video template
+├── templates/
+│   ├── my-template/
+│   │   └── template.tsx   # Image template
+│   └── my-video/
+│       └── template.tsx   # Video template
+└── out/                   # Rendered files (default output)
 ```
 
 ## Image template
@@ -194,5 +198,5 @@ Spring: `ease-spring` (default), `ease-spring/mass/stiffness/damping`
 2. Every `<div>` with 2+ children MUST have `display: flex` (use `tw('flex ...')`)
 3. Use `tw()` for all styling - it uses the project's Tailwind config
 4. Image props auto-detected by file extension (.jpg, .png, etc.)
-5. Default output: current directory (`my-template.png` or `my-video.mp4`)
+5. Default output: `loopwind/out/` (`loopwind/out/my-template.png` or `loopwind/out/my-video.mp4`); use `--out` to write elsewhere
 6. Templates use React/JSX but render to static images/videos via Satori
