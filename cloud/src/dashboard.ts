@@ -1,4 +1,5 @@
 /** The dashboard (server-rendered HTML): sign-in, teams, projects, templates, keys, members, billing, MCP consent. */
+import agentLogos from '../../website/src/data/agent-logos.json';
 import { type JobRow, cancelJob, createJob, getJob, jobJson, jobProgress, stageLabel, teamJobs } from './jobs';
 import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-provider';
 import { PLANS, PRICING, balance, formatBalance, billingEnabled, checkoutUrl, formatUsd, planFor, portalUrl, recentGrants, topupUrl, usage } from './lib/billing';
@@ -383,11 +384,39 @@ ${results.map((t) => html`<div class="card tpl">
 </div>`);
 }
 
+// Agents shown on the Connect page (the same logo set as the website's "Works well with" row).
+const AGENT_LOGOS = agentLogos.filter((l) => l.id !== 'claude');
+
+/** A prompt for any agent: connect the MCP server (or explain how), then use it. */
+function agentPrompt(c: Ctx, mcp: string): string {
+  return `Connect the loopwind MCP server so you can make images and videos for our team "${c.team.name}".
+
+MCP server (remote, Streamable HTTP, OAuth sign-in): ${mcp}
+
+1. Add it as a remote MCP server named "loopwind". If you can't add MCP servers yourself, tell me the exact steps for this app (for example: Claude Code: "claude mcp add --transport http loopwind ${mcp}"; Claude.ai, ChatGPT and other chat apps: add a custom connector with the URL above).
+2. Sign in when the browser opens and pick the team "${c.team.name}".
+3. Load the "loopwind" skill (skill://loopwind/SKILL.md), or call get_template_guide, to learn how templates work.
+4. Then ask me what to make. Start from a gallery template with search_templates, adapt it with save_template, and render it with render. Share the link you get back.`;
+}
+
 function connectPage(c: Ctx): Response {
   const mcp = `${c.url.origin}/platform/mcp`;
   return shell(c, 'connect', 'Connect', html`
 <div class="head"><div><h1>Connect agents and apps</h1><p class="muted">Agents use the MCP server to find templates, edit them and render videos for ${c.team.name}.</p></div></div>
 <div class="stack">
+  <div class="card stack prompt-card">
+    <div class="spread"><div><h2 style="margin:0">Give your agent this prompt</h2>
+      <p class="muted small" style="margin:4px 0 0">It connects the loopwind MCP server for ${c.team.name} and gets started.</p></div>
+      <button class="btn warm" id="copy-prompt" type="button">Copy prompt</button></div>
+    <pre id="agent-prompt" style="margin:0;white-space:pre-wrap">${agentPrompt(c, mcp)}</pre>
+    <div class="agent-row">${AGENT_LOGOS.map((l) => html`<span class="agent-chip" title="${l.name}">${raw(l.svg)}<span>${l.name}</span></span>`)}</div>
+  </div>
+  <script>
+    document.getElementById('copy-prompt').addEventListener('click', async (e) => {
+      await navigator.clipboard.writeText(document.getElementById('agent-prompt').textContent);
+      e.target.textContent = 'Copied'; setTimeout(() => (e.target.textContent = 'Copy prompt'), 1500);
+    });
+  </script>
   <div class="card stack"><h2 style="margin:0">MCP server</h2>
     <div class="secret"><code>${mcp}</code><button class="btn sm" onclick="navigator.clipboard.writeText('${esc(mcp)}')">Copy</button></div>
     <p class="muted small" style="margin:0">Add it as a remote MCP server. You'll sign in here and pick a team; no key to paste.</p>
@@ -395,7 +424,7 @@ function connectPage(c: Ctx): Response {
     <div><div class="muted small" style="margin-bottom:6px">Claude.ai / Claude Desktop</div><p class="small" style="margin:0">Settings → Connectors → Add custom connector → paste the URL above.</p></div>
     <div><div class="muted small" style="margin-bottom:6px">Cursor (.cursor/mcp.json)</div><pre>${JSON.stringify({ mcpServers: { loopwind: { url: mcp } } }, null, 2)}</pre></div>
     <div><div class="muted small" style="margin-bottom:6px">Headless agents: use an <a href="/platform/${c.team.slug}/keys">API key</a> instead of OAuth</div><pre>claude mcp add --transport http loopwind ${mcp} --header "Authorization: Bearer lw_…"</pre></div>
-    <div class="muted small">Tools: search_templates · get_template · get_template_guide · use_template · save_template · delete_template · render · list_renders · list_projects · create_project</div>
+    <div class="muted small">Tools: search_templates · get_template · get_template_guide · list_projects · create_project · list_templates · use_template · save_template · delete_template · render · get_render_job · cancel_render_job · list_renders</div>
     <div class="muted small">Skill: <span class="mono">loopwind</span> (<span class="mono">skill://loopwind/SKILL.md</span>) via the MCP Skills extension: how to write templates, plus the gallery catalog. Clients without skills support get the same guide from <span class="mono">get_template_guide</span>.</div>
   </div>
   <div class="card stack"><h2 style="margin:0">HTTP API</h2>

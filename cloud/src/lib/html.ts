@@ -113,6 +113,10 @@ p{margin:0 0 12px}
 .nav-team + .user{margin-top:0}
 .check{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .check input{width:auto;margin:0}
+.prompt-card{border-color:rgb(245 158 11/.35);background:linear-gradient(180deg,rgb(245 158 11/.06),transparent 60%),var(--card)}
+.agent-row{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted)}
+.agent-chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
+.agent-chip svg{width:15px;height:15px}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--fg);background:var(--card2);border:1px solid var(--border);border-radius:999px;padding:1px 8px 1px 6px}
 .badge[hidden]{display:none}
 .spinner{width:10px;height:10px;border-radius:50%;border:2px solid rgb(245 158 11/.25);border-top-color:#f59e0b;animation:lw-spin .8s linear infinite}

@@ -1,0 +1,42 @@
+---
+// "Works well with…" marquee of agent logos (monochrome, currentColor). Data: src/data/agent-logos.json
+import logos from '../data/agent-logos.json';
+interface Props { label?: string }
+const { label = 'Works well with' } = Astro.props;
+---
+
+<div class="agent-logos">
+  <span class="agent-logos-label">{label}</span>
+  <div class="agent-logos-viewport">
+    <ul class="agent-logos-track">
+      {[0, 1].map((copy) => logos.map((l) => (
+        <li aria-hidden={copy === 1 ? 'true' : undefined}>
+          <span class="agent-logo-icon" set:html={l.svg} />
+          <span>{l.name}</span>
+        </li>
+      )))}
+    </ul>
+  </div>
+</div>
+
+<style>
+  .agent-logos { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 2.5rem; max-width: 42rem; }
+  .agent-logos-label { font-size: 0.75rem; font-weight: 500; color: color-mix(in oklab, var(--color-muted-foreground) 70%, transparent); }
+  .agent-logos-viewport {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  }
+  .agent-logos-track { display: flex; width: max-content; gap: 2rem; margin: 0; padding: 0; list-style: none; animation: agent-logos-scroll 40s linear infinite; }
+  .agent-logos-viewport:hover .agent-logos-track { animation-play-state: paused; }
+  .agent-logos-track li { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; font-size: 0.875rem; color: var(--color-muted-foreground); }
+  .agent-logo-icon { display: inline-flex; width: 1.125rem; height: 1.125rem; }
+  .agent-logo-icon :global(svg) { width: 100%; height: 100%; }
+  /* The list is rendered twice; moving by half the track (plus half a gap) loops seamlessly */
+  @keyframes agent-logos-scroll { to { transform: translateX(calc(-50% - 1rem)); } }
+  @media (prefers-reduced-motion: reduce) {
+    .agent-logos-track { animation: none; flex-wrap: wrap; width: auto; }
+    .agent-logos-track li[aria-hidden='true'] { display: none; }
+    .agent-logos-viewport { -webkit-mask-image: none; mask-image: none; }
+  }
+</style>
