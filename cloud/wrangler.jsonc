@@ -10,13 +10,15 @@
       "class_name": "Renderer",
       "image": "./container/Dockerfile",
       "instance_type": "standard-2",
-      "max_instances": 3
+      "max_instances": 10
     }
   ],
   "r2_buckets": [{ "binding": "RENDERS", "bucket_name": "loopwind-cloud-renders" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "loopwind-cloud", "database_id": "6fa9500e-1995-4c80-9ba3-1b3f38fcf2e1" }],
   "durable_objects": {
     "bindings": [{ "name": "RENDERER", "class_name": "Renderer" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Renderer"] }]
-  // Secret: RENDER_TOKEN (wrangler secret put RENDER_TOKEN). Requests need `Authorization: Bearer <token>`.
+  // Secret: ADMIN_TOKEN (wrangler secret put ADMIN_TOKEN) for /admin/* (creating teams and keys).
+  // Everything else uses per-team API keys: `Authorization: Bearer lw_...`.
 }

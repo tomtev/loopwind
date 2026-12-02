@@ -10,11 +10,12 @@ Goal: customers host many videos cheaply and render cheaply.
 
 - Container: node:20-slim + loopwind CLI (npm pack) + ffmpeg. `POST /render {files, template, props, format}`
   writes the project to a temp dir, runs `loopwind render`, returns the file. Stateless.
-- Worker: bearer token (single shared `RENDER_TOKEN`), forwards to the container, stores output in R2.
+- Worker: forwards to the container, stores output in R2.
 - Content-addressed renders: key = sha256(request body). Same request → existing URL, no container.
 - `GET /v/<sha>.<ext>`: public, Range requests, `cache-control: immutable`.
 - `sleepAfter = 60s` (memory is billed while awake; the 10m idle tail was 80% of cost).
-- Template imports (`template('badge', …)`) work: the whole loopwind folder is sent with each render.
+- Template imports (`template('badge', …)`) work: the team's whole loopwind folder is sent with each render.
+- Client for testing: `scripts/cloud.mjs push|templates|render|renders|create-team` (stand-in for `loopwind push` / `--cloud`).
 
 ## Measured (6s 1080p changelog-video, 180 frames, standard-2 = 1 vCPU)
 
@@ -30,17 +31,18 @@ for the same 10k videos + 1M plays. Prefer MP4 over GIF (GIF was 13× larger).
 ## Next
 
 ### 1. Teams and template storage
-- [ ] D1: `teams`, `api_keys` (hashed), `renders` (team, key, template, format, bytes, render_ms, created_at).
-- [ ] Per-team API keys replace the shared token.
-- [ ] R2 layout: `teams/{team}/templates/...` (source of truth), `renders/{sha}.{ext}` (outputs).
-- [ ] `PUT /templates` (upload a team's loopwind folder or single template), `GET /templates`, `DELETE /templates/:name`.
-- [ ] `POST /render {template, props, format}` without files: the Worker loads the team's whole folder from R2
-      and sends it to the container, so `template()` imports keep working.
-- [ ] Render key = sha256(team folder + template + props + format). Editing an embedded template
-      re-renders everything that uses it (simple; narrow to the dependency closure only if it costs real money).
+- [x] D1 `loopwind-cloud`: `teams`, `api_keys` (SHA-256 only), `renders` (one row per request, cached flag).
+- [x] Per-team API keys (`lw_...`) replace the shared token. `ADMIN_TOKEN` only for `POST /admin/teams` and `/admin/teams/:id/keys` (no signup yet).
+- [x] R2: `teams/{team}/project.json` holds the team's whole loopwind folder as one bundle (one read per render, atomic
+      conditional writes), `renders/{sha}.{ext}` holds outputs.
+- [x] `PUT /project` (whole folder, = `loopwind push`), `GET /templates`, `GET|PUT|DELETE /templates/:name` (= MCP save_template), `GET /renders`, `GET /me`.
+- [x] `POST /render {template, props, format}` renders from the team's stored folder, so `template()` imports work
+      (verified live). Passing `files` still does a one-off render.
+- [x] Render key = sha256(team folder + template + props + format). Editing an embedded template
+      re-renders everything that uses it (verified live; narrow to the dependency closure only if it costs real money).
 
 ### 2. One container per team
-- [ ] `getContainer(env.RENDERER, teamId)`: templates side by side, teams isolated from each other
+- [x] `getContainer(env.RENDERER, 'team:<id>')`: templates side by side, teams isolated from each other
       (containers run customer code; they never get R2 or API credentials).
 - [ ] Container disk is wiped on sleep, so R2 stays the source of truth. Optional later: keep the team folder
       on disk keyed by a version hash and only resend after a wake-up.
@@ -48,7 +50,7 @@ for the same 10k videos + 1M plays. Prefer MP4 over GIF (GIF was 13× larger).
 
 ### 3. Cost and abuse limits
 - [ ] Per-team quotas (renders/day, max duration × fps × resolution, max upload size).
-- [ ] `max_instances` cap; render timeout (5 min in the container today).
+- [ ] Render timeout (5 min in the container today). `max_instances` is 10 (= at most 10 teams rendering at once).
 - [ ] Optional R2 lifecycle rule for old unpinned renders.
 
 ### 4. Delivery
