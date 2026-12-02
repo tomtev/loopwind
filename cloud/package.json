@@ -1,0 +1,19 @@
+{
+  "name": "loopwind-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pack": "bash scripts/pack.sh",
+    "dev": "npm run pack && wrangler dev",
+    "deploy": "npm run pack && wrangler deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cloudflare/containers": "^0.3.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "typescript": "^5.6.0",
+    "wrangler": "^4.170.0"
+  }
+}

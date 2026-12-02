@@ -1,13 +1,6 @@
 ---
 // Hero component for home page
-import { templates as allTemplates, isOffAspect } from '../data/templates';
 
-const templates = allTemplates.filter((t) => !isOffAspect(t));
-
-// Background 3D marquee: spread template previews over 4 columns
-const COLUMNS = 6;
-const marqueeColumns: (typeof templates)[] = Array.from({ length: COLUMNS }, () => []);
-templates.forEach((t, i) => marqueeColumns[i % COLUMNS].push(t));
 
 // Prompt users paste into their local AI agent (Claude Code, Codex, Cursor, …)
 const agentPrompt = `Set up loopwind (https://loopwind.dev) in this project — a fast CLI for generating images and looping videos from React + Tailwind CSS templates.
@@ -23,22 +16,10 @@ Then ask me what image or video I want to create, build the template in loopwind
 ---
 
 <div class="hero relative overflow-hidden">
-  <!-- Faded 3D marquee of templates (decorative) -->
+  <!-- Faded 3D template wall (decorative). One pre-rendered looping video: scripts/build-hero-marquee.py -->
   <div class="hero-marquee" aria-hidden="true">
     <div class="hero-marquee-stage">
-      {marqueeColumns.map((column, ci) => (
-        <div class={`hero-marquee-col ${ci % 2 === 1 ? 'reverse' : ''}`} style={`--duration: ${48 + (ci % 4) * 8}s`}>
-          {[...column, ...column].map((t, i) => (
-            <div class="hero-marquee-item">
-              {t.type === 'video' ? (
-                <video src={t.mediaSrc} poster={`/posters/${t.name}.jpg`} data-inview loop muted playsinline preload="metadata" />
-              ) : (
-                <img src={t.mediaSrc} alt="" loading="lazy" decoding="async" />
-              )}
-            </div>
-          ))}
-        </div>
-      ))}
+      <video src="/hero-marquee.mp4" poster="/hero-marquee.jpg" data-inview loop muted playsinline preload="auto"></video>
     </div>
   </div>
 
@@ -244,57 +225,23 @@ Then ask me what image or video I want to create, build the template in loopwind
 
   .hero-marquee-stage {
     position: absolute;
-    top: -110%;
-    right: -95%;
-    width: 250%;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 18px;
+    top: -38%;
+    right: -42%;
+    width: 150%;
     transform: rotateX(48deg) rotateZ(-34deg);
     transform-style: preserve-3d;
   }
 
-  .hero-marquee-col {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    animation: hero-marquee-up var(--duration, 50s) linear infinite;
-  }
-
-  .hero-marquee-col.reverse {
-    animation-direction: reverse;
-  }
-
-  .hero-marquee-item {
-    aspect-ratio: 1200 / 630;
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: #111;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-  }
-
-  .hero-marquee-item video,
-  .hero-marquee-item img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .hero-marquee-stage video {
     display: block;
-  }
-
-  /* Columns hold two copies of their items, so -50% loops seamlessly */
-  @keyframes hero-marquee-up {
-    from { transform: translateY(0); }
-    to { transform: translateY(calc(-50% - 9px)); }
+    width: 100%;
+    height: auto;
   }
 
   @media (max-width: 768px) {
     .hero-marquee { width: 100%; opacity: 0.35; }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .hero-marquee-col { animation: none; }
-  }
 </style>
 
 <script>
