@@ -29,6 +29,12 @@ export function isOffAspect(t: GalleryTemplate): boolean {
 
 export const categories: TemplateCategory[] = [
   {
+    slug: 'app',
+    navTitle: 'App & product',
+    title: 'App & product images',
+    description: 'App icons, store screenshots, feature graphics and product page images.',
+  },
+  {
     slug: 'social',
     navTitle: 'Social & OG',
     title: 'Social & OG images',
@@ -51,12 +57,6 @@ export const categories: TemplateCategory[] = [
     navTitle: 'Backgrounds',
     title: 'Backgrounds & motion loops',
     description: 'Abstract ambient loops for heroes, banners and backgrounds.',
-  },
-  {
-    slug: 'app',
-    navTitle: 'App & product',
-    title: 'App & product images',
-    description: 'App icons, store screenshots, feature graphics and product page images.',
   },
 ];
 
@@ -189,6 +189,7 @@ export const templates: GalleryTemplate[] = [
   {"name": "pricing-card", "title": "Pricing Cards", "description": "Pricing tiers slide in with a highlighted most-popular plan and staggered feature lists.", "category": "marketing", "type": "video", "mediaSrc": "/templates/pricing-card.mp4", "props": {}},
   {"name": "testimonial-video", "title": "Testimonial Video", "description": "A customer quote fades in a few words at a time, followed by the author's initials, name and role.", "category": "marketing", "type": "video", "mediaSrc": "/templates/testimonial-video.mp4", "props": {}},
   {"name": "new-version", "title": "New Version", "description": "A centered “New version” intro that pushes into a bullet list of what's new, built with scenes.", "category": "marketing", "type": "video", "mediaSrc": "/templates/new-version.mp4", "props": {"product": "Acme", "version": "v2.4", "items": ["Faster renders with a new cache", "Dark mode for every template", "Export straight to GIF", "Smarter text wrapping"]}},
+  {"name": "logo-intro", "title": "Logo Intro", "description": "A big centered logo morphs into the header as the headline and features animate in, then an install command slides in. Built with scenes and morphing.", "category": "marketing", "type": "video", "mediaSrc": "/templates/logo-intro.mp4", "props": {"name": "loopwind", "headline": "Dynamic images & video loops from code", "subline": "React + Tailwind templates, rendered by a fast CLI.", "features": ["Images", "Video loops", "Scenes", "Morphing"], "command": "curl -fsSL https://loopwind.dev/install.sh | bash"}},
   // @@marketing
 
   // Backgrounds & motion loops

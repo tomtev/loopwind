@@ -83,6 +83,17 @@ const TIMED_ANIMATION = /^(enter|exit|animate)-[\w-]+(?:-\[[^\]]*\])?\/(\[[\d.]+
 
 const MORPH_CLASS = /^morph-(?:\[([^\]]+)\]|([\w-]+))$/;
 
+/**
+ * Morph names are stored on the style object under a symbol: object spread copies symbol keys,
+ * so `{ ...tw('morph-[logo]'), width: 56 }` keeps its tag, while Satori ignores them.
+ */
+export const MORPH_KEY = Symbol.for('loopwind.morph');
+
+/** The morph name of a style object, if it has one */
+export function morphNameOf(style: any): string | undefined {
+  return style && typeof style === 'object' ? style[MORPH_KEY] : undefined;
+}
+
 /** A laid-out box, in px from the top-left of the scenes area */
 export interface MorphBox {
   left: number;
@@ -124,7 +135,7 @@ function collectMorphs(node: any, names: Map<object, string>, inherited: CSSProp
   if (!React.isValidElement(node)) return;
   const props: any = (node as any).props;
   const style = props.style;
-  const name = style ? names.get(style) : undefined;
+  const name = morphNameOf(style);
   if (name && !out.has(name)) out.set(name, { element: node, inherited });
   let next = inherited;
   if (style) {
@@ -140,7 +151,7 @@ function hideMorphs(node: any, names: Map<object, string>, hidden: Set<string>):
   if (Array.isArray(node)) return node.map((child) => hideMorphs(child, names, hidden));
   if (!React.isValidElement(node)) return node;
   const props: any = (node as any).props;
-  const name = props.style ? names.get(props.style) : undefined;
+  const name = morphNameOf(props.style);
   const style = name && hidden.has(name) ? { ...props.style, opacity: 0 } : props.style;
   if (style === props.style && props.children === undefined) return node;
   return React.createElement((node as any).type, { ...props, style, key: (node as any).key ?? undefined }, hideMorphs(props.children, names, hidden));
@@ -315,8 +326,11 @@ export function createScenes(runtime: ScenesRuntime) {
           if (m[1] === 'exit') tracker.hasExit = true;
         }
         // Always a fresh object, so it identifies this element
-        const style = { ...baseTw(rest.join(' ')) };
-        if (morphName) morphNames.set(style, morphName);
+        const style: any = { ...baseTw(rest.join(' ')) };
+        if (morphName) {
+          style[MORPH_KEY] = morphName;
+          morphNames.set(style, morphName);
+        }
         return style;
       };
       const content = expand(scene.render({ tw: sceneTw, frame: Math.floor(frame), progress, durationMs, index: i }));

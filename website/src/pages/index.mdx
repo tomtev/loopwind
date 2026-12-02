@@ -9,6 +9,18 @@ import ExampleTabs from '../components/ExampleTabs.astro';
 ## Example use cases
 
 <ExampleTabs
+  name="logo-intro"
+  title="Logo Intro with Scenes & Morphing"
+  mediaSrc="/templates/logo-intro.mp4"
+  mediaType="video"
+  props={{
+    name: "loopwind",
+    headline: "Dynamic images & video loops from code",
+    features: ["Images", "Video loops", "Scenes", "Morphing"]
+  }}
+/>
+
+<ExampleTabs
   name="looping-logo"
   title="Looping Logo Animation"
   mediaSrc="/looping-logo.mp4"
@@ -35,17 +47,14 @@ import ExampleTabs from '../components/ExampleTabs.astro';
 />
 
 <ExampleTabs
-  name="changelog-video"
-  title="Changelog Video"
-  mediaSrc="/changelog-video.mp4"
+  name="new-version"
+  title="New Version (Scenes)"
+  mediaSrc="/templates/new-version.mp4"
   mediaType="video"
   props={{
-    version: "v0.24.0",
-    items: [
-      { title: "AI skill support", subtitle: "AI-powered template creation" },
-      { title: "60fps video rendering", subtitle: "Smooth, professional animations" },
-      { title: "Neutral theme", subtitle: "Clean monochrome palette" }
-    ]
+    product: "Acme",
+    version: "v2.4",
+    items: ["Faster renders with a new cache", "Dark mode for every template", "Export straight to GIF", "Smarter text wrapping"]
   }}
 />
 

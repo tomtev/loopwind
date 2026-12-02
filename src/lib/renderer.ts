@@ -8,7 +8,7 @@ import { pathToFileURL, fileURLToPath } from 'url';
 import { build } from 'esbuild';
 import sharp from 'sharp';
 import React from 'react';
-import { createScenes, type MorphBox } from './scenes.js';
+import { createScenes, morphNameOf, type MorphBox } from './scenes.js';
 import { createHash } from 'crypto';
 import { getTemplatePath, getTemplatePathAsync, loadTemplateMeta } from './utils.js';
 import { loadConfig } from './config.js';
@@ -532,7 +532,7 @@ export async function renderToSVG(
       await satori(request.element, {
         ...satoriOptions(fonts, finalWidth, finalHeight, false),
         onNodeDetected: (node: any) => {
-          const name = node?.props?.style ? request.names.get(node.props.style) : undefined;
+          const name = morphNameOf(node?.props?.style);
           if (name && !boxes.has(name)) {
             boxes.set(name, { left: node.left, top: node.top, width: node.width, height: node.height });
           }
