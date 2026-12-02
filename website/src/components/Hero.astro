@@ -226,31 +226,31 @@ Then ask me what image or video I want to create, build the template in loopwind
     position: absolute;
     top: 0;
     right: 0;
-    width: 72%;
+    width: 58%;
     height: 100%;
     pointer-events: none;
     perspective: 1400px;
-    opacity: 0.75;
-    /* Fade out toward the text (left) and the bottom */
+    opacity: 0.95;
+    /* Solid in the top-right corner, fading out toward the text (left) and the bottom */
     -webkit-mask-image:
-      linear-gradient(to left, #000 25%, transparent 90%),
-      linear-gradient(to bottom, #000 30%, transparent 95%);
+      linear-gradient(to left, #000 45%, transparent 100%),
+      linear-gradient(to bottom, #000 45%, transparent 100%);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(to left, #000 25%, transparent 90%),
-      linear-gradient(to bottom, #000 30%, transparent 95%);
+      linear-gradient(to left, #000 45%, transparent 100%),
+      linear-gradient(to bottom, #000 45%, transparent 100%);
     mask-composite: intersect;
   }
 
   .hero-marquee-stage {
     position: absolute;
-    top: -55%;
-    right: -18%;
-    width: 120%;
+    top: -40%;
+    right: -25%;
+    width: 125%;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 18px;
-    transform: rotateX(52deg) rotateZ(-38deg);
+    transform: rotateX(48deg) rotateZ(-34deg);
     transform-style: preserve-3d;
   }
 
@@ -269,7 +269,7 @@ Then ask me what image or video I want to create, build the template in loopwind
     aspect-ratio: 1200 / 630;
     border-radius: 12px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     background: #111;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
   }
@@ -289,7 +289,7 @@ Then ask me what image or video I want to create, build the template in loopwind
   }
 
   @media (max-width: 768px) {
-    .hero-marquee { width: 100%; opacity: 0.3; }
+    .hero-marquee { width: 100%; opacity: 0.35; }
   }
 
   @media (prefers-reduced-motion: reduce) {
