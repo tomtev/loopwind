@@ -195,51 +195,51 @@ pre[class*="astro-code"] {
 }
 
 /* Home page specific prose styles */
-.home-prose :is(h2) {
+.home-prose :is(h2):not(.not-prose *) {
   @apply text-2xl font-semibold tracking-tight mt-20 mb-6 text-foreground;
 }
 
-.home-prose :is(h3) {
+.home-prose :is(h3):not(.not-prose *) {
   @apply text-lg font-semibold tracking-tight mt-10 mb-3 text-foreground;
 }
 
-.home-prose :is(h4) {
+.home-prose :is(h4):not(.not-prose *) {
   @apply text-base font-semibold mt-8 mb-3 text-foreground;
 }
 
-.home-prose :is(p) {
+.home-prose :is(p):not(.not-prose *) {
   @apply mb-4 text-muted-foreground leading-7;
 }
 
-.home-prose :is(ul, ol) {
+.home-prose :is(ul, ol):not(.not-prose *) {
   @apply mb-6 pl-6 text-muted-foreground space-y-2;
 }
 
-.home-prose :is(li) {
+.home-prose :is(li):not(.not-prose *) {
   @apply leading-7;
 }
 
-.home-prose :is(a) {
+.home-prose :is(a):not(.not-prose *) {
   @apply text-foreground font-medium underline underline-offset-4 decoration-foreground/30 hover:decoration-foreground transition-colors;
 }
 
-.home-prose :is(strong) {
+.home-prose :is(strong):not(.not-prose *) {
   @apply text-foreground font-semibold;
 }
 
-.home-prose :is(code) {
+.home-prose :is(code):not(.not-prose *) {
   @apply bg-muted text-foreground rounded-md border border-border px-1.5 py-0.5 text-[0.85em] font-mono;
 }
 
-.home-prose :is(pre) {
+.home-prose :is(pre):not(.not-prose *) {
   @apply bg-card border border-border rounded-xl p-5 overflow-x-auto my-6;
 }
 
-.home-prose :is(pre code) {
+.home-prose :is(pre code):not(.not-prose *) {
   @apply bg-transparent p-0 border-0;
 }
 
-.home-prose :is(blockquote) {
+.home-prose :is(blockquote):not(.not-prose *) {
   @apply border-l-2 border-border pl-4 my-6 text-muted-foreground;
 }
 

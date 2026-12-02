@@ -38,7 +38,7 @@ export default function DemoPointer({ tw, pointer, frame }) {
           );
         })}
       </div>
-      {pointer(stops, { move: 650, rippleColor: '#16a34a' })}
+      {pointer(stops, { rippleColor: '#16a34a' })}
     </div>
   );
 }

@@ -23,10 +23,17 @@ export interface PointerOptions {
   color?: string;
   /** Cursor outline (default '#ffffff') */
   outline?: string;
-  /** How long each move takes, in ms (default 700). Moves end at the stop's `at` */
+  /**
+   * How long each move takes, in ms. Moves end at the stop's `at`.
+   * Default: based on distance, like real pointing (short hops are quick, long moves take longer).
+   */
   move?: number;
-  /** Curve of the path: 0 = straight, 0.15 = gentle arc (default 0.12) */
+  /** How much the path arcs: 0 = straight, default 0.1 */
   curve?: number;
+  /** Overshoot the target slightly on long moves and settle back (default true) */
+  overshoot?: boolean;
+  /** Tiny hand drift while the pointer rests, in px (default 0 = still) */
+  drift?: number;
   /** Ripple on click (default true) */
   ripple?: boolean;
   /** Ripple colour (default: the outline colour for arrow, the fill for touch) */
@@ -40,36 +47,82 @@ export interface PointerOptions {
 }
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 const PRESS_MS = 260;
 const RIPPLE_MS = 650;
 
+/** Minimum-jerk profile: the bell-shaped speed curve of human reaching movements */
+const minJerk = (t: number) => t * t * t * (10 - 15 * t + 6 * t * t);
+
+/** Natural move duration for a distance (Fitts-like: grows with the log of the distance) */
+function autoDuration(distance: number) {
+  return Math.round(Math.min(1300, 260 + 170 * Math.log2(1 + distance / 60)));
+}
+
 /** Position of the pointer at a time, plus click state */
 export function pointerState(stops: PointerStop[], ms: number, options: PointerOptions = {}) {
-  const { move = 700, curve = 0.12 } = options;
-  if (stops.length === 0) return { x: 0, y: 0, press: 0, ripples: [] as { x: number; y: number; t: number }[] };
-  const timed = stops.map((s, i) => ({ ...s, at: s.at ?? (i === 0 ? 0 : (stops[i - 1].at ?? 0) + move + 400) }));
+  const { curve = 0.1, overshoot = true, drift = 0 } = options;
+  if (stops.length === 0) return { x: 0, y: 0, press: 0, ripples: [] as { x: number; y: number; t: number }[], opacity: 1 };
 
-  let x = timed[0].x;
-  let y = timed[0].y;
+  // Fill in missing arrival times: each move after the previous stop, plus a short pause
+  const timed: Required<Pick<PointerStop, 'x' | 'y' | 'at'>>[] & { click?: boolean }[] = [] as any;
+  stops.forEach((stop, i) => {
+    if (i === 0) return timed.push({ ...stop, at: stop.at ?? 0 } as any);
+    const prev = timed[i - 1] as any;
+    const d = Math.hypot(stop.x - prev.x, stop.y - prev.y);
+    timed.push({ ...stop, at: stop.at ?? prev.at + (options.move ?? autoDuration(d)) + 350 } as any);
+  });
+
+  let x = (timed[0] as any).x;
+  let y = (timed[0] as any).y;
+  let restingSince = (timed[0] as any).at;
   for (let i = 1; i < timed.length; i++) {
-    const a = timed[i - 1];
-    const b = timed[i];
-    const duration = Math.min(move, Math.max(1, b.at - a.at));
-    const startAt = b.at - duration;
-    if (ms <= startAt) break;
-    const t = easeInOutCubic(clamp01((ms - startAt) / duration));
-    // Quadratic curve with the control point pushed sideways for a natural arc
-    const mx = (a.x + b.x) / 2;
-    const my = (a.y + b.y) / 2;
+    const a = timed[i - 1] as any;
+    const b = timed[i] as any;
     const dx = b.x - a.x;
     const dy = b.y - a.y;
-    const cx = mx - dy * curve;
-    const cy = my + dx * curve;
-    x = (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * cx + t * t * b.x;
-    y = (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * cy + t * t * b.y;
+    const dist = Math.hypot(dx, dy);
+    const duration = Math.min(options.move ?? autoDuration(dist), Math.max(1, b.at - a.at));
+    const startAt = b.at - duration;
+    if (ms <= startAt) break;
+    restingSince = b.at;
+    if (dist < 0.5) {
+      x = b.x;
+      y = b.y;
+      continue;
+    }
+    const raw = clamp01((ms - startAt) / duration);
+    const t = minJerk(raw);
+
+    // Uneven arc: bows out early and straightens towards the target, like a wrist movement.
+    // Alternate the bend direction so consecutive moves don't all curve the same way.
+    const side = i % 2 === 0 ? 1 : -1;
+    const nx = (-dy / dist) * side;
+    const ny = (dx / dist) * side;
+    const bow = dist * curve;
+    const c1x = a.x + dx * 0.3 + nx * bow;
+    const c1y = a.y + dy * 0.3 + ny * bow;
+    const c2x = a.x + dx * 0.8 + nx * bow * 0.35;
+    const c2y = a.y + dy * 0.8 + ny * bow * 0.35;
+    const u = 1 - t;
+    x = u * u * u * a.x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * b.x;
+    y = u * u * u * a.y + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * b.y;
+
+    // Small overshoot past the target on long moves, corrected in the last part of the move
+    if (overshoot && dist > 120) {
+      const amount = Math.min(10, dist * 0.025);
+      const o = Math.sin(clamp01((raw - 0.55) / 0.45) * Math.PI) * amount;
+      x += (dx / dist) * o;
+      y += (dy / dist) * o;
+    }
+  }
+
+  // Optional micro drift while resting (fades in after the pointer has settled)
+  if (drift > 0 && ms > restingSince) {
+    const k = clamp01((ms - restingSince) / 400) * drift;
+    x += Math.sin(ms / 530) * k + Math.sin(ms / 211) * k * 0.35;
+    y += Math.cos(ms / 610) * k + Math.sin(ms / 173) * k * 0.3;
   }
 
   let press = 0;
