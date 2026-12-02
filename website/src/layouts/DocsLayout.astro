@@ -49,7 +49,7 @@ const finalImage = image || '/og-image.png';
 const showHero = currentPath === '/';
 
 // Sidebar sections: Docs (default) and the Templates gallery
-const section = currentPath.startsWith('/gallery') ? 'templates' : 'docs';
+const section = currentPath.startsWith('/gallery') ? 'templates' : currentPath.startsWith('/platform') ? 'platform' : 'docs';
 
 const docsNavigation = [
   { title: 'Home', href: '/' },
@@ -69,11 +69,25 @@ const docsNavigation = [
 
 const templatesNavigation = [
   { title: 'All templates', href: '/gallery' },
-  ...categories.map((c) => ({ title: c.navTitle, href: `/gallery/${c.slug}`, count: templatesIn(c.slug).length })),
+  // Empty categories and groups stay hidden until they have templates
+  ...categories.filter((c) => templatesIn(c.slug).length > 0).map((c) => ({
+    title: c.navTitle,
+    href: `/gallery/${c.slug}`,
+    count: templatesIn(c.slug).length,
+    // Subcategories are listed (indented) while their category is open
+    children: c.subcategories?.map((sub) => ({
+      title: sub.title,
+      href: `/gallery/${c.slug}#${sub.slug}`,
+      count: templatesIn(c.slug).filter((t) => t.sub === sub.slug).length,
+    })).filter((sub) => sub.count > 0),
+  })),
 ];
 
-const navigation: Array<{ title: string; href: string; count?: number }> =
-  section === 'templates' ? templatesNavigation : docsNavigation;
+type NavItem = { title: string; href: string; count?: number; children?: NavItem[] };
+const platformNavigation: NavItem[] = [{ title: 'Overview', href: '/platform' }];
+
+const navigation: NavItem[] =
+  section === 'templates' ? templatesNavigation : section === 'platform' ? platformNavigation : docsNavigation;
 
 // Normalize trailing slashes when matching the active link
 const normalize = (p: string) => (p.length > 1 ? p.replace(/\/$/, '') : p);
@@ -276,6 +290,17 @@ if (Astro.url.pathname !== '/') {
                   >
                     <span class="flex items-center justify-between gap-2"><span>{item.title}</span>{item.count !== undefined && <span class="text-xs text-muted-foreground/60">{item.count}</span>}</span>
                   </a>
+                  {item.children && isActive(item.href) && (
+                    <ul class="ml-3 mt-1 mb-2 pl-3 border-l border-border space-y-0">
+                      {item.children.map((child) => (
+                        <li>
+                          <a href={child.href} class="mobile-menu-link flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent/50 no-underline">
+                            <span>{child.title}</span><span class="text-xs text-muted-foreground/60">{child.count}</span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>
@@ -306,6 +331,17 @@ if (Astro.url.pathname !== '/') {
                 >
                   <span class="flex items-center justify-between gap-2"><span>{item.title}</span>{item.count !== undefined && <span class="text-xs text-muted-foreground/60">{item.count}</span>}</span>
                 </a>
+                {item.children && isActive(item.href) && (
+                  <ul class="ml-3 mt-1 mb-2 pl-3 border-l border-border space-y-0">
+                    {item.children.map((child) => (
+                      <li>
+                        <a href={child.href} class="flex items-center justify-between gap-2 px-3 py-1 rounded-md text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent/50 no-underline">
+                          <span>{child.title}</span><span class="text-xs text-muted-foreground/60">{child.count}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

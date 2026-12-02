@@ -98,6 +98,7 @@ All templates receive these props:
 | `image(propKey)` | Load image prop as data URI |
 | `video(propKey, opts)` | Embed a video clip: returns the frame for the current time (video only, needs ffmpeg). Options: start, speed, loop, width |
 | `pointer(stops, opts)` | Animated mouse pointer: glides between `{x, y, at, click}` stops, presses and ripples on click (video only) |
+| `split(text, opts)` | Stagger-animate text by chars/words/lines. Presets: fade, fade-up, blur, rise, drop, scale, rotate, typewriter; `exit: { at }` to animate out (video only) |
 | `template(name, props)` | Embed another template |
 | `count(to, opts)` | Smooth number counter: odometer roll, crossfade, motion blur, no width jitter (video only) |
 | `config` | Access loopwind.json config |
@@ -121,6 +122,9 @@ All templates receive these props:
 
 // count() - Smooth counter (use the scene ctx's count inside scenes())
 <div style={tw('flex text-8xl font-bold')}>{count(12400, { start: 300, duration: 1800, suffix: '+' })}</div>
+
+// split() - Stagger text in (use the scene ctx's split inside scenes())
+<div style={tw('flex text-8xl font-bold')}>{split('Motion matters', { by: 'chars', preset: 'rise', align: 'center' })}</div>
 
 // pointer() - Animated cursor (inside a relative container, last child)
 {pointer([{ x: 1100, y: 560 }, { x: 640, y: 320, at: 1200, click: true }, { x: 1100, y: 560, at: 3000 }])}

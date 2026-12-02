@@ -18,6 +18,7 @@ import { followLine, followQuadratic, followCubic, followCircle, followEllipse, 
 import * as textHelpers from './text-helpers.js';
 import { count as countHelper, counter as counterHelper } from './counter.js';
 import { pointer as pointerHelper } from './pointer.js';
+import { split as splitHelper } from './split.js';
 import { decodeVideo, frameAt, getDecodedVideo, videoCacheKey, type VideoOptions } from './video-frames.js';
 import { ensureResvgWasm } from './resvg-init.js';
 import type { TemplateProps } from '../types/template.js';
@@ -400,12 +401,13 @@ export async function renderToSVG(
     scenes: (list: any[]) =>
       Array.isArray(list)
         ? list.map((scene, index) =>
-            scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index, count: () => null, video: requestVideo, pointer: () => null })
+            scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index, count: () => null, video: requestVideo, pointer: () => null, split: () => null })
           )
         : null,
     qr: () => '',
     video: requestVideo,
     pointer: () => null,
+    split: () => null,
     count: () => null,
     counter: () => null,
     image: imageHelper,
@@ -539,6 +541,7 @@ export async function renderToSVG(
     count: (to: number, opts: any = {}) => countHelper(to, fps, frame, opts),
     video: (keyOrPath: string, opts: any = {}) => makeVideoHelper(frame)(keyOrPath, opts),
     pointer: (stops: any[], opts: any = {}) => pointerHelper(stops, ((opts.frame ?? frame) / fps) * 1000, opts),
+    split: (text: string, opts: any = {}) => splitHelper(text, ((opts.frame ?? frame) / fps) * 1000, opts),
   });
 
   const fullProps = {
@@ -552,6 +555,8 @@ export async function renderToSVG(
     image: imageHelper, // Image loader (cached)
     template: templateHelper, // Template embedder (cached)
     video: makeVideoHelper(frame), // Video embedder: frame of a video at the current time (needs ffmpeg)
+    // Text splitter: stagger-animate characters, words or lines
+    split: (text: string, opts: any = {}) => splitHelper(text, (((opts.frame ?? frame) as number) / (meta.video?.fps || 30)) * 1000, opts),
     // Animated pointer: moves between stops, presses and ripples on click
     pointer: (stops: any[], opts: any = {}) => pointerHelper(stops, (((opts.frame ?? frame) as number) / (meta.video?.fps || 30)) * 1000, opts),
     // Smooth number counters (odometer roll, crossfade, motion blur, smooth width)

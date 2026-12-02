@@ -9,6 +9,14 @@ export function getStaticPaths() {
 
 const { category } = Astro.props;
 const items = templatesIn(category.slug);
+
+// Categories with subcategories are shown as sections; anything without a subcategory goes last
+const groups = category.subcategories
+  ? [
+      ...category.subcategories.map((sub) => ({ ...sub, items: items.filter((t) => t.sub === sub.slug) })),
+      { slug: 'more', title: 'More', description: undefined, items: items.filter((t) => !category.subcategories!.some((sub) => sub.slug === t.sub)) },
+    ].filter((g) => g.items.length > 0)
+  : null;
 ---
 
 <DocsLayout
@@ -20,7 +28,19 @@ const items = templatesIn(category.slug);
   <h1>{category.title}</h1>
   <p>{category.description}</p>
 
-  <div class="not-prose grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mt-8">
-    {items.map((template) => <TemplateCard template={template} />)}
-  </div>
+  {groups ? (
+    groups.map((group) => (
+      <section id={group.slug} class="scroll-mt-8">
+        <h2>{group.title}</h2>
+        {group.description && <p>{group.description}</p>}
+        <div class="not-prose grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mt-6 mb-10">
+          {group.items.map((template) => <TemplateCard template={template} />)}
+        </div>
+      </section>
+    ))
+  ) : (
+    <div class="not-prose grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mt-8">
+      {items.map((template) => <TemplateCard template={template} />)}
+    </div>
+  )}
 </DocsLayout>

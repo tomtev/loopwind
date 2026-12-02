@@ -15,7 +15,7 @@ import { categories, templatesIn } from '../../data/templates';
     <code>loopwind add</code>, then customize it like any React component.
   </p>
 
-  {categories.map((category) => (
+  {categories.filter((category) => templatesIn(category.slug).length > 0).map((category) => (
     <section class="not-prose mt-12">
       <div class="flex items-end justify-between gap-4 mb-4">
         <div>

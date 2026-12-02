@@ -15,6 +15,7 @@ Beyond the basics, loopwind provides:
 - `qr()` - Generate QR codes on the fly
 - `count()` - Smooth animated number counters (video)
 - `pointer()` - Animated mouse pointer with click ripples (video)
+- `split()` - Stagger text in and out by character, word or line (video)
 - `config` - Access user configuration
 
 For image embedding, see the [Images](/images) page.
@@ -64,6 +65,44 @@ scenes([
 ```
 
 If you calculate the value yourself, pass it to `counter(value, options)` instead. It takes the same display options, plus `previous` (the value one frame earlier, used for motion blur).
+
+## Text Splitter
+
+`split()` breaks text into characters, words or lines and animates them in one after another. The pieces inherit the font, size and color of their parent.
+
+```tsx
+export default function Title({ tw, split }) {
+  return (
+    <div style={tw('flex w-full h-full items-center justify-center bg-black')}>
+      <div style={tw('flex text-8xl font-bold text-white')}>
+        {split('Motion matters', { by: 'chars', preset: 'rise', stagger: 35, align: 'center' })}
+      </div>
+    </div>
+  );
+}
+```
+
+Add `exit` to animate the text out again, for example to end a loop on an empty frame:
+
+```tsx
+split('Ship faster than ever', { preset: 'blur', exit: { at: 2600 } })
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `by` | `'words'` | `'chars'`, `'words'` or `'lines'` (lines split on `\n`) |
+| `preset` | `'fade-up'` | `fade`, `fade-up`, `fade-down`, `blur`, `rise`, `drop`, `scale`, `rotate` or `typewriter` |
+| `start` | `0` | Delay before the first piece (ms) |
+| `stagger` | 30 / 80 / 160 | Delay between pieces (ms) for chars / words / lines |
+| `duration` | `600` | Duration of each piece's animation (ms) |
+| `ease` | `'out-cubic'` | `linear`, `out-cubic`, `out-quart`, `out-expo`, `out-back` or `in-out-cubic` |
+| `order` | `'start'` | `start`, `end`, `center` (middle first), `edges` (ends first) or `random` |
+| `distance` | `0.4` | How far pieces travel, in em |
+| `blur` | `12` | Max blur in px for the `blur` preset |
+| `exit` | — | `{ at, preset?, stagger?, duration?, ease?, order? }`: animate out starting at `at` ms |
+| `align` | `'start'` | `start`, `center` or `end` |
+
+Text still wraps at spaces. Inside [scenes](/scenes), use the `split` from the scene's render context so its timing starts with the scene. See the [text animation templates](/gallery/scenes#text) for examples.
 
 ## Pointer
 
@@ -435,7 +474,7 @@ For animated text paths, see [Text Path Animations](/animation#text-path-animati
 
 The following prop names are **reserved** and cannot be used in your template's `meta.props`:
 
-- `tw`, `qr`, `image`, `video`, `template`, `count`, `counter`, `pointer` - Core helpers
+- `tw`, `qr`, `image`, `video`, `template`, `count`, `counter`, `pointer`, `split` - Core helpers
 - `path`, `textPath` - Path and text helpers
 - `config`, `frame`, `progress` - System props
 
@@ -467,7 +506,7 @@ Template uses reserved prop names: image
 
 Try renaming: "image" → "imageUrl" or "imageSrc"
 
-Reserved names: tw, qr, image, video, template, count, counter, pointer, path, textPath, config, frame, progress
+Reserved names: tw, qr, image, video, template, count, counter, pointer, split, path, textPath, config, frame, progress
 ```
 
 ## All Props Reference
@@ -485,6 +524,7 @@ export default function MyTemplate({
   count,     // Smooth number counter (this page)
   counter,   // Counter for a value you calculate (this page)
   pointer,   // Animated pointer (this page)
+  split,     // Text splitter (this page)
   video,     // Video embedder → see /images
 
   // Media helpers (RESERVED)

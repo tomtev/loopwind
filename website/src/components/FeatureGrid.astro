@@ -1,0 +1,78 @@
+---
+// Homepage: simple cards with the top features and helpers
+const features = [
+  {
+    title: 'React + Tailwind',
+    body: 'Write templates as components with Tailwind classes. Render to PNG, WebP, MP4 or GIF.',
+    code: "tw('flex text-6xl font-bold')",
+    href: '/templates',
+  },
+  {
+    title: 'Reusable templates',
+    body: 'Import templates into other templates. Build a logo, card or lower third once and reuse it in images, videos and scenes.',
+    code: "template('brand-logo', { size: 120 })",
+    href: '/helpers#template-composition',
+  },
+  {
+    title: 'Animation classes',
+    body: 'Enter, exit and loop animations straight from class names, with easing and springs.',
+    code: 'enter-fade-in/0/500',
+    href: '/animation',
+  },
+  {
+    title: 'Scenes & morphing',
+    body: 'Split a video into scenes with transitions, and morph elements between them.',
+    code: "morph-[logo]",
+    href: '/scenes',
+  },
+  {
+    title: 'Text splitter',
+    body: 'Stagger text in by character, word or line with blur, rise, drop and more.',
+    code: "split(text, { by: 'chars' })",
+    href: '/helpers#text-splitter',
+  },
+  {
+    title: 'Number counters',
+    body: 'Odometer-style counting with motion blur and no width jitter.',
+    code: 'count(12400)',
+    href: '/helpers#number-counters',
+  },
+  {
+    title: 'Animated pointer',
+    body: 'A cursor that glides between points and clicks with a ripple, for product demos.',
+    code: 'pointer(stops)',
+    href: '/helpers#pointer',
+  },
+  {
+    title: 'Images & video clips',
+    body: 'Embed images and play video clips inside your templates.',
+    code: "video('clip')",
+    href: '/images',
+  },
+  {
+    title: 'Gallery templates',
+    body: 'Install any of 70+ templates by name and make them your own.',
+    code: 'loopwind add logo-intro',
+    href: '/gallery',
+  },
+  {
+    title: 'Built for agents',
+    body: 'One CLI, plain files and an agent skill, so Claude and other agents can make graphics for you.',
+    code: 'npx skills add …',
+    href: '/agents',
+  },
+];
+---
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 mb-14">
+  {features.map((f) => (
+    <a
+      href={f.href}
+      class="group flex flex-col gap-2 rounded-xl border border-border bg-card/40 p-5 no-underline [&_*]:no-underline transition-colors hover:bg-card hover:border-foreground/20"
+    >
+      <span class="text-[15px] font-medium text-foreground">{f.title}</span>
+      <span class="text-sm leading-relaxed text-muted-foreground">{f.body}</span>
+      <code class="mt-auto pt-3 text-xs font-mono bg-transparent p-0 border-0 text-muted-foreground/80 group-hover:text-foreground transition-colors">{f.code}</code>
+    </a>
+  ))}
+</div>

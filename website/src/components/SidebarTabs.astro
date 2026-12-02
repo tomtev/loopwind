@@ -1,7 +1,7 @@
 ---
 // Main sidebar switcher: Docs (default) and Templates gallery
 interface Props {
-  section: 'docs' | 'templates';
+  section: 'docs' | 'templates' | 'platform';
 }
 
 const { section } = Astro.props;
@@ -9,14 +9,15 @@ const { section } = Astro.props;
 const tabs = [
   { id: 'docs', label: 'Docs', href: '/' },
   { id: 'templates', label: 'Templates', href: '/gallery' },
+  { id: 'platform', label: 'Platform', href: '/platform' },
 ] as const;
 ---
 
-<div class="grid grid-cols-2 gap-1 p-1 mb-5 rounded-lg border border-border bg-card/50">
+<div class="flex flex-col gap-0.5 p-1 mb-5 rounded-lg border border-border bg-card/50">
   {tabs.map((tab) => (
     <a
       href={tab.href}
-      class={`flex items-center justify-center gap-1.5 h-8 rounded-md text-sm font-medium no-underline transition-colors ${
+      class={`flex items-center gap-2.5 h-8 px-2.5 rounded-md text-sm font-medium no-underline transition-colors ${
         section === tab.id ? 'emboss text-foreground' : 'text-muted-foreground hover:text-foreground'
       }`}
       aria-current={section === tab.id ? 'page' : undefined}
@@ -27,6 +28,13 @@ const tabs = [
           <path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z" fill="currentColor" fill-opacity="0.12" />
           <path d="M14 3v3.5A1.5 1.5 0 0 0 15.5 8H19" />
           <path d="M9 12.5h6M9 16h4" />
+        </svg>
+      ) : tab.id === 'platform' ? (
+        <!-- Platform: stacked layers (duotone) -->
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3.5 3.5 8 12 12.5 20.5 8z" fill="currentColor" fill-opacity="0.12" />
+          <path d="M3.5 12 12 16.5 20.5 12" />
+          <path d="M3.5 16 12 20.5 20.5 16" />
         </svg>
       ) : (
         <!-- Templates: layout with a hero block and two tiles (duotone) -->

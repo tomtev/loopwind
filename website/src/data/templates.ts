@@ -1,11 +1,19 @@
 // Template gallery catalog. Each entry must have a matching
 // loopwind/templates/<name>/template.tsx and a rendered preview in public/.
 
+export type TemplateSubcategory = {
+  slug: string;
+  title: string;
+  description?: string;
+};
+
 export type TemplateCategory = {
   slug: string;
   title: string;
   navTitle: string;
   description: string;
+  /** Optional groups within the category, shown as sections and indented in the sidebar */
+  subcategories?: TemplateSubcategory[];
 };
 
 export type GalleryTemplate = {
@@ -13,6 +21,8 @@ export type GalleryTemplate = {
   title: string;
   description: string;
   category: string;
+  /** Subcategory slug within the category (see TemplateCategory.subcategories) */
+  sub?: string;
   type: 'image' | 'video';
   mediaSrc: string;
   props: Record<string, any>;
@@ -39,6 +49,24 @@ export const categories: TemplateCategory[] = [
     navTitle: 'Scenes',
     title: 'Scenes',
     description: 'Multi-scene videos with transitions and morphing elements: intros, dividers, lower thirds, end cards and more.',
+    subcategories: [
+      { slug: 'text', title: 'Text animations', description: 'Centered text animated in and out with split(): by character, word or line.' },
+      { slug: 'intros', title: 'Intros & outros', description: 'Openers, title cards, chapter dividers, lower thirds and end cards.' },
+      { slug: 'product', title: 'Product & features', description: 'Releases, product tours, walkthroughs and before/after reveals.' },
+      { slug: 'social-proof', title: 'Social proof & stats', description: 'Quotes, reviews, customer stories, teams and numbers.' },
+      { slug: 'stories', title: 'Stories & content', description: 'Blog posts, showcases and other content announcements.' },
+    ],
+  },
+  {
+    slug: 'ecommerce',
+    navTitle: 'eCommerce',
+    title: 'eCommerce ads',
+    description: 'Dynamic product ads for stories, feeds, Pinterest, video and display: sales, price drops, bundles, cart reminders and collections, driven by product props.',
+    subcategories: [
+      { slug: 'stories', title: 'Stories & short video', description: 'Vertical 9:16 ads for Stories, Reels, Shorts and shoppable video.' },
+      { slug: 'feed', title: 'Feed, catalog & pins', description: 'Square, 4:5 and 2:3 ads for feeds, product catalogs and Pinterest.' },
+      { slug: 'link', title: 'Link, video & display', description: 'Landscape link and in-stream video ads, and display banners.' },
+    ],
   },
   {
     slug: 'social',
@@ -168,8 +196,8 @@ export const templates: GalleryTemplate[] = [
   {"name": "launch-announcement", "title": "Launch Announcement", "description": "A launch-day reveal with a live badge, a large product name, a tagline and a launch date.", "category": "marketing", "type": "video", "mediaSrc": "/templates/launch-announcement.mp4", "props": {}},
   {"name": "pricing-card", "title": "Pricing Cards", "description": "Pricing tiers slide in with a highlighted most-popular plan and staggered feature lists.", "category": "marketing", "type": "video", "mediaSrc": "/templates/pricing-card.mp4", "props": {}},
   {"name": "testimonial-video", "title": "Testimonial Video", "description": "A customer quote fades in a few words at a time, followed by the author's initials, name and role.", "category": "marketing", "type": "video", "mediaSrc": "/templates/testimonial-video.mp4", "props": {}},
-  {"name": "new-version", "title": "New Version", "description": "A centered “New version” intro that pushes into a bullet list of what's new, built with scenes.", "category": "scenes", "type": "video", "mediaSrc": "/templates/new-version.mp4", "props": {"product": "Acme", "version": "v2.4", "items": ["Faster renders with a new cache", "Dark mode for every template", "Export straight to GIF", "Smarter text wrapping"]}},
-  {"name": "logo-intro", "title": "Logo Intro", "description": "A logo draws itself, flies into the header, code types in and morphs into the rendered result, then the logo returns for the outro. Built with scenes and morphing.", "category": "scenes", "type": "video", "mediaSrc": "/templates/logo-intro.mp4", "props": {"name": "loopwind", "tagline": "Dynamic graphics & video loops from code", "url": "loopwind.dev"}},
+  {"name": "new-version", "sub": "product", "title": "New Version", "description": "A centered “New version” intro that pushes into a bullet list of what's new, built with scenes.", "category": "scenes", "type": "video", "mediaSrc": "/templates/new-version.mp4", "props": {"product": "Acme", "version": "v2.4", "items": ["Faster renders with a new cache", "Dark mode for every template", "Export straight to GIF", "Smarter text wrapping"]}},
+  {"name": "logo-intro", "sub": "intros", "title": "Logo Intro", "description": "A logo draws itself, flies into the header, code types in and morphs into the rendered result, then the logo returns for the outro. Built with scenes and morphing.", "category": "scenes", "type": "video", "mediaSrc": "/templates/logo-intro.mp4", "props": {"name": "loopwind", "tagline": "Dynamic graphics & video loops from code", "url": "loopwind.dev"}},
   // @@marketing
 
   // Backgrounds & motion loops
@@ -194,16 +222,27 @@ export const templates: GalleryTemplate[] = [
   // @@app
 
   // Scenes
-  {"name": "title-card", "title": "Title Card", "description": "Classic video opener: eyebrow, big title and subtitle, then the title morphs into a header as a short intro paragraph appears.", "category": "scenes", "type": "video", "mediaSrc": "/templates/title-card.mp4", "props": {"eyebrow": "Episode 04", "title": "Designing for Motion", "subtitle": "How small animations make interfaces feel alive", "paragraph": "In this episode we break down timing, easing and choreography, and show how a few well-placed transitions can guide attention without getting in the way.", "episode": "Northwind Studio"}},
-  {"name": "section-divider", "title": "Section Divider", "description": "Numbered chapter cards that push in one after another, with a pinned series label and a progress bar that fills as each section arrives.", "category": "scenes", "type": "video", "mediaSrc": "/templates/section-divider.mp4", "props": {"series": "Product Tour", "sections": [{"title": "Introduction", "description": "Why we built it and who it is for", "color": "#38bdf8"}, {"title": "Features", "description": "A tour of the five things you will use daily", "color": "#a78bfa"}, {"title": "Pricing", "description": "Plans, limits and how billing works", "color": "#34d399"}]}},
-  {"name": "lower-third", "title": "Lower Third", "description": "Speaker intros over placeholder footage, with a name plate that glides across the frame to the next speaker and a running timecode.", "category": "scenes", "type": "video", "mediaSrc": "/templates/lower-third.mp4", "props": {"show": "The Build Podcast", "speakers": [{"name": "Maya Lindqvist", "role": "Head of Design, Fernway", "from": "#1e3a5f", "to": "#0f172a", "accent": "#38bdf8"}, {"name": "Jonah Okafor", "role": "Founder & CEO, Brightloop", "from": "#3b1d4a", "to": "#120d1f", "accent": "#f472b6"}]}},
-  {"name": "end-card", "title": "End Card", "description": "Closing card: logo and thanks, then the logo morphs into a header above a CTA button, URL and social handles.", "category": "scenes", "type": "video", "mediaSrc": "/templates/end-card.mp4", "props": {"brand": "Harbor Labs", "thanks": "Thanks for watching", "headline": "Build your first workflow today", "cta": "Start free trial", "url": "harborlabs.dev", "handles": [{"icon": "play", "label": "/harborlabs"}, {"icon": "at", "label": "@harborlabs"}, {"icon": "chat", "label": "harbor.chat"}]}},
-  {"name": "quote-scene", "title": "Quote Scene", "description": "Customer quotes in sequence with blur transitions, the author avatar and pager morphing from one quote to the next.", "category": "scenes", "type": "video", "mediaSrc": "/templates/quote-scene.mp4", "props": {"quotes": [{"quote": "We shipped our launch video in an afternoon instead of a week.", "name": "Priya Natarajan", "role": "Growth Lead, Lumenfield", "color": "#f59e0b"}, {"quote": "It feels like writing a web page, and out comes a video.", "name": "Tomas Herrera", "role": "Frontend Engineer, Quillstack", "color": "#22d3ee"}, {"quote": "Our whole team makes social clips now, not just the designers.", "name": "Ada Brennan", "role": "Head of Brand, Northpeak", "color": "#a78bfa"}]}},
-  {"name": "product-showcase", "title": "Product Showcase", "description": "A dashboard card morphs out of a grid of cards to fill the frame, gets callouts, then flies back into place.", "category": "scenes", "type": "video", "mediaSrc": "/templates/product-showcase.mp4", "props": {}},
-  {"name": "stats-reveal", "title": "Stats Reveal", "description": "Big count-up stats push in one by one, then morph into a row of summary cards.", "category": "scenes", "type": "video", "mediaSrc": "/templates/stats-reveal.mp4", "props": {}},
-  {"name": "steps-timeline", "title": "Steps Timeline", "description": "A how-it-works walkthrough where the active step circle morphs along a timeline.", "category": "scenes", "type": "video", "mediaSrc": "/templates/steps-timeline.mp4", "props": {}},
-  {"name": "before-after", "title": "Before & After", "description": "A plain card is wiped away by its polished redesign, then both morph into a side-by-side comparison.", "category": "scenes", "type": "video", "mediaSrc": "/templates/before-after.mp4", "props": {}},
-  {"name": "team-intro", "title": "Team Intro", "description": "One scene per team member, with avatars that swap and morph into a final group row.", "category": "scenes", "type": "video", "mediaSrc": "/templates/team-intro.mp4", "props": {}},
+  {"name": "title-card", "sub": "intros", "title": "Title Card", "description": "Classic video opener: eyebrow, big title and subtitle, then the title morphs into a header as a short intro paragraph appears.", "category": "scenes", "type": "video", "mediaSrc": "/templates/title-card.mp4", "props": {"eyebrow": "Episode 04", "title": "Designing for Motion", "subtitle": "How small animations make interfaces feel alive", "paragraph": "In this episode we break down timing, easing and choreography, and show how a few well-placed transitions can guide attention without getting in the way.", "episode": "Northwind Studio"}},
+  {"name": "section-divider", "sub": "intros", "title": "Section Divider", "description": "Numbered chapter cards that push in one after another, with a pinned series label and a progress bar that fills as each section arrives.", "category": "scenes", "type": "video", "mediaSrc": "/templates/section-divider.mp4", "props": {"series": "Product Tour", "sections": [{"title": "Introduction", "description": "Why we built it and who it is for", "color": "#38bdf8"}, {"title": "Features", "description": "A tour of the five things you will use daily", "color": "#a78bfa"}, {"title": "Pricing", "description": "Plans, limits and how billing works", "color": "#34d399"}]}},
+  {"name": "lower-third", "sub": "intros", "title": "Lower Third", "description": "Speaker intros over placeholder footage, with a name plate that glides across the frame to the next speaker and a running timecode.", "category": "scenes", "type": "video", "mediaSrc": "/templates/lower-third.mp4", "props": {"show": "The Build Podcast", "speakers": [{"name": "Maya Lindqvist", "role": "Head of Design, Fernway", "from": "#1e3a5f", "to": "#0f172a", "accent": "#38bdf8"}, {"name": "Jonah Okafor", "role": "Founder & CEO, Brightloop", "from": "#3b1d4a", "to": "#120d1f", "accent": "#f472b6"}]}},
+  {"name": "end-card", "sub": "intros", "title": "End Card", "description": "Closing card: logo and thanks, then the logo morphs into a header above a CTA button, URL and social handles.", "category": "scenes", "type": "video", "mediaSrc": "/templates/end-card.mp4", "props": {"brand": "Harbor Labs", "thanks": "Thanks for watching", "headline": "Build your first workflow today", "cta": "Start free trial", "url": "harborlabs.dev", "handles": [{"icon": "play", "label": "/harborlabs"}, {"icon": "at", "label": "@harborlabs"}, {"icon": "chat", "label": "harbor.chat"}]}},
+  {"name": "quote-scene", "sub": "social-proof", "title": "Quote Scene", "description": "Customer quotes in sequence with blur transitions, the author avatar and pager morphing from one quote to the next.", "category": "scenes", "type": "video", "mediaSrc": "/templates/quote-scene.mp4", "props": {"quotes": [{"quote": "We shipped our launch video in an afternoon instead of a week.", "name": "Priya Natarajan", "role": "Growth Lead, Lumenfield", "color": "#f59e0b"}, {"quote": "It feels like writing a web page, and out comes a video.", "name": "Tomas Herrera", "role": "Frontend Engineer, Quillstack", "color": "#22d3ee"}, {"quote": "Our whole team makes social clips now, not just the designers.", "name": "Ada Brennan", "role": "Head of Brand, Northpeak", "color": "#a78bfa"}]}},
+  {"name": "product-showcase", "sub": "product", "title": "Product Showcase", "description": "A dashboard card morphs out of a grid of cards to fill the frame, gets callouts, then flies back into place.", "category": "scenes", "type": "video", "mediaSrc": "/templates/product-showcase.mp4", "props": {}},
+  {"name": "stats-reveal", "sub": "social-proof", "title": "Stats Reveal", "description": "Big count-up stats push in one by one, then morph into a row of summary cards.", "category": "scenes", "type": "video", "mediaSrc": "/templates/stats-reveal.mp4", "props": {}},
+  {"name": "steps-timeline", "sub": "product", "title": "Steps Timeline", "description": "A how-it-works walkthrough where the active step circle morphs along a timeline.", "category": "scenes", "type": "video", "mediaSrc": "/templates/steps-timeline.mp4", "props": {}},
+  {"name": "before-after", "sub": "product", "title": "Before & After", "description": "A plain card is wiped away by its polished redesign, then both morph into a side-by-side comparison.", "category": "scenes", "type": "video", "mediaSrc": "/templates/before-after.mp4", "props": {}},
+  {"name": "team-intro", "sub": "social-proof", "title": "Team Intro", "description": "One scene per team member, with avatars that swap and morph into a final group row.", "category": "scenes", "type": "video", "mediaSrc": "/templates/team-intro.mp4", "props": {}},
+  {"name": "text-fade-up", "title": "Fade Up Words", "description": "Words fade up one after another, then fade away.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-fade-up.mp4", "props": {}},
+  {"name": "text-blur-in", "title": "Blur In", "description": "Words sharpen out of a soft blur.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-blur-in.mp4", "props": {}},
+  {"name": "text-char-rise", "title": "Character Rise", "description": "Letters rise into place with a quick, confident ease.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-char-rise.mp4", "props": {}},
+  {"name": "text-char-drop", "title": "Character Drop", "description": "Letters drop in from above with a small overshoot.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-char-drop.mp4", "props": {}},
+  {"name": "text-scale-pop", "title": "Scale Pop", "description": "Words pop in from small with a springy overshoot.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-scale-pop.mp4", "props": {}},
+  {"name": "text-typewriter", "title": "Typewriter", "description": "Characters appear one by one like typing.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-typewriter.mp4", "props": {}},
+  {"name": "text-center-out", "title": "Center Out", "description": "Letters appear from the middle outwards.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-center-out.mp4", "props": {}},
+  {"name": "text-random-chars", "title": "Random Letters", "description": "Letters blur in in a random order.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-random-chars.mp4", "props": {}},
+  {"name": "text-lines", "title": "Line by Line", "description": "Each line rises in after the one before.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-lines.mp4", "props": {}},
+  {"name": "text-rotate-in", "title": "Rotate In", "description": "Words swing up into place with a slight rotation.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-rotate-in.mp4", "props": {}},
+  {"name": "text-edges-in", "title": "Edges In", "description": "Letters come in from both ends towards the middle.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-edges-in.mp4", "props": {}},
   // @@scenes
 ];
 

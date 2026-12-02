@@ -44,6 +44,8 @@ export interface SceneContext {
   video: (keyOrPath: string, opts?: any) => string;
   /** Animated pointer timed from the scene start: pointer([{ x, y }, { x, y, at: 1200, click: true }]) */
   pointer: (stops: any[], opts?: any) => any;
+  /** Stagger-animate text timed from the scene start: split('Hello world', { by: 'chars', preset: 'blur' }) */
+  split: (text: string, opts?: any) => any;
 }
 
 export interface Scene {
@@ -236,6 +238,8 @@ interface ScenesRuntime {
   video?: (keyOrPath: string, opts?: any) => string;
   /** Pointer helper, evaluated at a given frame */
   pointer?: (stops: any[], opts?: any) => any;
+  /** Text splitter, evaluated at a given frame */
+  split?: (text: string, opts?: any) => any;
 }
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -354,7 +358,7 @@ export function createScenes(runtime: ScenesRuntime) {
         }
         return style;
       };
-      const content = expand(scene.render({ tw: sceneTw, frame: Math.floor(frame), progress, durationMs, index: i, count: (to: number, opts: any = {}) => runtime.count?.(to, { frame, ...opts }), video: (keyOrPath: string, opts: any = {}) => runtime.video?.(keyOrPath, { frame, ...opts }) ?? '', pointer: (stops: any[], opts: any = {}) => runtime.pointer?.(stops, { frame, ...opts }) ?? null }));
+      const content = expand(scene.render({ tw: sceneTw, frame: Math.floor(frame), progress, durationMs, index: i, count: (to: number, opts: any = {}) => runtime.count?.(to, { frame, ...opts }), video: (keyOrPath: string, opts: any = {}) => runtime.video?.(keyOrPath, { frame, ...opts }) ?? '', pointer: (stops: any[], opts: any = {}) => runtime.pointer?.(stops, { frame, ...opts }) ?? null, split: (text: string, opts: any = {}) => runtime.split?.(text, { frame, ...opts }) ?? null }));
       return { content, tracker, morphNames };
     };
 

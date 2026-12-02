@@ -1,0 +1,188 @@
+/**
+ * Text splitter: animate text in (and out) piece by piece — characters, words or lines —
+ * with a stagger. Styles are computed per frame, so it works anywhere (and inside scenes).
+ */
+import React from 'react';
+
+export type SplitPreset = 'fade' | 'fade-up' | 'fade-down' | 'blur' | 'scale' | 'rotate' | 'drop' | 'rise' | 'typewriter';
+export type SplitEase = 'linear' | 'out-cubic' | 'out-quart' | 'out-expo' | 'out-back' | 'in-out-cubic';
+export type SplitOrder = 'start' | 'end' | 'center' | 'edges' | 'random';
+
+export interface SplitExit {
+  /** When the exit starts, in ms */
+  at: number;
+  preset?: SplitPreset;
+  stagger?: number;
+  duration?: number;
+  ease?: SplitEase;
+  order?: SplitOrder;
+}
+
+export interface SplitOptions {
+  /** Split into 'chars', 'words' (default) or 'lines' (split on \n) */
+  by?: 'chars' | 'words' | 'lines';
+  /** Animation (default 'fade-up') */
+  preset?: SplitPreset;
+  /** Delay before the first piece, in ms (default 0) */
+  start?: number;
+  /** Delay between pieces, in ms (default: 30 for chars, 80 for words, 160 for lines) */
+  stagger?: number;
+  /** Duration of each piece's animation, in ms (default 600) */
+  duration?: number;
+  /** Easing (default 'out-cubic'; 'drop' defaults to 'out-back') */
+  ease?: SplitEase;
+  /** Order the pieces animate in (default 'start') */
+  order?: SplitOrder;
+  /** How far pieces travel, in em (default 0.4) */
+  distance?: number;
+  /** Max blur in px for the 'blur' preset (default 12) */
+  blur?: number;
+  /** Animate out as well */
+  exit?: SplitExit;
+  /** Horizontal alignment of the lines (default 'start') */
+  align?: 'start' | 'center' | 'end';
+  /** Style for the wrapper */
+  style?: React.CSSProperties;
+  /** Style for every piece */
+  pieceStyle?: React.CSSProperties;
+  /** Frame to evaluate at (inside scenes, the scene's frame is used automatically) */
+  frame?: number;
+}
+
+const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+const EASES: Record<SplitEase, (t: number) => number> = {
+  linear: (t) => t,
+  'out-cubic': (t) => 1 - Math.pow(1 - t, 3),
+  'out-quart': (t) => 1 - Math.pow(1 - t, 4),
+  'out-expo': (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
+  'out-back': (t) => {
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  },
+  'in-out-cubic': (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+};
+
+/** Position of piece i in the animation order (0 = first) */
+function orderIndex(i: number, n: number, order: SplitOrder): number {
+  switch (order) {
+    case 'end':
+      return n - 1 - i;
+    case 'center':
+      return Math.round(Math.abs(i - (n - 1) / 2));
+    case 'edges':
+      return Math.round((n - 1) / 2 - Math.abs(i - (n - 1) / 2));
+    case 'random': {
+      // Deterministic shuffle, so every frame agrees
+      const x = Math.sin((i + 1) * 12.9898) * 43758.5453;
+      return Math.floor((x - Math.floor(x)) * n);
+    }
+    default:
+      return i;
+  }
+}
+
+/** Style for a piece at eased progress p (0 = hidden, 1 = in place) */
+function presetStyle(preset: SplitPreset, p: number, distance: number, blur: number): React.CSSProperties {
+  const q = 1 - p;
+  switch (preset) {
+    case 'fade':
+      return { opacity: clamp01(p) };
+    case 'fade-down':
+      return { opacity: clamp01(p), top: `${-q * distance}em` };
+    case 'blur':
+      return { opacity: clamp01(p), top: `${q * distance * 0.4}em`, ...(q > 0.01 ? { filter: `blur(${(q * blur).toFixed(2)}px)` } : {}) };
+    case 'scale':
+      return { opacity: clamp01(p * 1.5), transform: `scale(${0.4 + 0.6 * p})` };
+    case 'rotate':
+      return { opacity: clamp01(p), top: `${q * distance}em`, transform: `rotate(${q * 14}deg)` };
+    case 'drop':
+      return { opacity: clamp01(p * 2), top: `${-q * distance * 1.6}em` };
+    case 'rise':
+      return { opacity: clamp01(p * 3), top: `${q * distance * 2.2}em` };
+    case 'typewriter':
+      return { opacity: p > 0 ? 1 : 0 };
+    case 'fade-up':
+    default:
+      return { opacity: clamp01(p), top: `${q * distance}em` };
+  }
+}
+
+export function split(text: string, ms: number, options: SplitOptions = {}) {
+  const {
+    by = 'words',
+    preset = 'fade-up',
+    start = 0,
+    duration = preset === 'typewriter' ? 1 : 600,
+    order = 'start',
+    distance = 0.4,
+    blur = 12,
+    exit,
+    align = 'start',
+    style,
+    pieceStyle,
+  } = options;
+  const stagger = options.stagger ?? (by === 'chars' ? 30 : by === 'lines' ? 160 : 80);
+  const ease = EASES[options.ease ?? (preset === 'drop' ? 'out-back' : 'out-cubic')];
+
+  // Lines → words → pieces. Pieces keep their word together so text still wraps at spaces.
+  const lines = String(text ?? '').split('\n');
+  type Piece = { text: string; index: number };
+  const structure: Piece[][][] = []; // lines → words → pieces
+  let count = 0;
+  lines.forEach((line, li) => {
+    const words = line.split(/\s+/).filter(Boolean);
+    const lineWords: Piece[][] = [];
+    if (by === 'lines') {
+      lineWords.push([{ text: words.join(' '), index: li }]);
+    } else {
+      for (const word of words) {
+        if (by === 'chars') lineWords.push(Array.from(word).map((ch) => ({ text: ch, index: count++ })));
+        else lineWords.push([{ text: word, index: count++ }]);
+      }
+    }
+    structure.push(lineWords);
+  });
+  const n = by === 'lines' ? lines.length : count;
+
+  const pieceProgress = (index: number) => {
+    const enterAt = start + orderIndex(index, n, order) * stagger;
+    let p = ease(clamp01((ms - enterAt) / Math.max(1, duration)));
+    let exitPreset: SplitPreset | null = null;
+    let ep = 0;
+    if (exit) {
+      const xEase = EASES[exit.ease ?? 'in-out-cubic'];
+      const xStagger = exit.stagger ?? stagger;
+      const xDuration = exit.duration ?? duration;
+      const exitAt = exit.at + orderIndex(index, n, exit.order ?? order) * xStagger;
+      ep = xEase(clamp01((ms - exitAt) / Math.max(1, xDuration)));
+      if (ep > 0) exitPreset = exit.preset ?? preset;
+    }
+    return { p, exitPreset, ep };
+  };
+
+  const renderPiece = (piece: Piece, key: string) => {
+    const { p, exitPreset, ep } = pieceProgress(piece.index);
+    const s = exitPreset ? presetStyle(exitPreset, 1 - ep, distance, blur) : presetStyle(preset, p, distance, blur);
+    return (
+      <span key={key} style={{ display: 'flex', position: 'relative', whiteSpace: 'pre', ...pieceStyle, ...s }}>
+        {piece.text}
+      </span>
+    );
+  };
+
+  const justify = align === 'center' ? 'center' : align === 'end' ? 'flex-end' : 'flex-start';
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: justify, ...style }}>
+      {structure.map((lineWords, li) => (
+        <div key={`l${li}`} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: justify }}>
+          {lineWords.map((pieces, wi) => (
+            <div key={`w${wi}`} style={{ display: 'flex', marginRight: wi < lineWords.length - 1 ? '0.25em' : 0 }}>
+              {pieces.map((piece, pi) => renderPiece(piece, `p${pi}`))}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

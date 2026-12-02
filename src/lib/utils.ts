@@ -145,6 +145,7 @@ const RESERVED_PROPS = [
   'counter',   // Smooth number counter (manual value)
   'video',     // Video embedder
   'pointer',   // Animated pointer
+  'split',     // Text splitter
   'config',    // User configuration
   'frame',     // Video frame number
   'progress',  // Video progress (0-1)
