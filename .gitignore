@@ -25,3 +25,6 @@ loopwind/out/
 
 # Release tarballs are copied into the site at release time, not committed
 website/public/releases/
+
+# Release tarballs (uploaded to GitHub releases and loopwind.dev, never committed)
+loopwind-*.tar.gz

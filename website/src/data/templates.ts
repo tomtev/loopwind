@@ -243,6 +243,11 @@ export const templates: GalleryTemplate[] = [
   {"name": "text-lines", "title": "Line by Line", "description": "Each line rises in after the one before.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-lines.mp4", "props": {}},
   {"name": "text-rotate-in", "title": "Rotate In", "description": "Words swing up into place with a slight rotation.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-rotate-in.mp4", "props": {}},
   {"name": "text-edges-in", "title": "Edges In", "description": "Letters come in from both ends towards the middle.", "category": "scenes", "sub": "text", "type": "video", "mediaSrc": "/templates/text-edges-in.mp4", "props": {}},
+  {"name": "showcase-video", "sub": "stories", "title": "Showcase Video", "description": "Title card, then a product screenshot with camera zooms into details, callout labels and a results summary.", "category": "scenes", "type": "video", "mediaSrc": "/templates/showcase-video.mp4", "props": {}},
+  {"name": "reviews-video", "sub": "social-proof", "title": "Reviews Video", "description": "Star rating that counts up, cycling review cards, customer wordmarks and a CTA.", "category": "scenes", "type": "video", "mediaSrc": "/templates/reviews-video.mp4", "props": {}},
+  {"name": "blog-post-video", "sub": "stories", "title": "Blog Post Video", "description": "New blog post title card, the post with an animated cover, author and reading time, then where to read it.", "category": "scenes", "type": "video", "mediaSrc": "/templates/blog-post-video.mp4", "props": {}},
+  {"name": "customer-story-video", "sub": "social-proof", "title": "Customer Story Video", "description": "Case study loop: customer logo, the problem in one line, a big result metric, a quote and a link.", "category": "scenes", "type": "video", "mediaSrc": "/templates/customer-story-video.mp4", "props": {}},
+  {"name": "launch-recap-video", "sub": "product", "title": "Launch Week Recap", "description": "Five days, five launches: one launch per day with a week strip, the week in numbers and a CTA.", "category": "scenes", "type": "video", "mediaSrc": "/templates/launch-recap-video.mp4", "props": {}},
   // @@scenes
 ];
 
