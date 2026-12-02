@@ -8,6 +8,7 @@ import { initWasm } from '@resvg/resvg-wasm';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,22 +26,33 @@ export async function ensureResvgWasm(): Promise<void> {
 
   wasmInitPromise = (async () => {
     try {
-      // Load WASM from the package
-      const wasmPath = path.join(__dirname, '..', '..', 'node_modules', '@resvg', 'resvg-wasm', 'index_bg.wasm');
-      let wasmModule: WebAssembly.Module;
-
+      // Find the WASM the way Node finds the package itself, so it works when npm hoists
+      // @resvg/resvg-wasm above loopwind (e.g. `npm install loopwind` in a project, or the cloud
+      // container). Then the tarball layout (dist/lib → ../../node_modules), then the cwd.
+      const candidates: string[] = [];
       try {
-        // Try loading from node_modules relative to this file
-        const wasmBuffer = await fs.readFile(wasmPath);
-        wasmModule = await WebAssembly.compile(wasmBuffer);
+        candidates.push(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm'));
       } catch {
-        // Fallback: try from package root node_modules
-        const altPath = path.join(process.cwd(), 'node_modules', '@resvg', 'resvg-wasm', 'index_bg.wasm');
-        const wasmBuffer = await fs.readFile(altPath);
-        wasmModule = await WebAssembly.compile(wasmBuffer);
+        // not resolvable (e.g. the package's exports hide the file); try the paths below
       }
+      candidates.push(
+        path.join(__dirname, '..', '..', 'node_modules', '@resvg', 'resvg-wasm', 'index_bg.wasm'),
+        path.join(process.cwd(), 'node_modules', '@resvg', 'resvg-wasm', 'index_bg.wasm'),
+      );
 
-      await initWasm(wasmModule);
+      let wasmBuffer: Buffer | null = null;
+      let lastError: unknown;
+      for (const candidate of candidates) {
+        try {
+          wasmBuffer = await fs.readFile(candidate);
+          break;
+        } catch (e) {
+          lastError = e;
+        }
+      }
+      if (!wasmBuffer) throw lastError;
+
+      await initWasm(await WebAssembly.compile(new Uint8Array(wasmBuffer)));
       wasmInitialized = true;
     } catch (error) {
       wasmInitPromise = null;
