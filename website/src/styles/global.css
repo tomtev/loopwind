@@ -132,59 +132,59 @@ pre[class*="astro-code"] {
 }
 
 /* Prose styles for markdown content */
-.prose :is(h1) {
+.prose :is(h1):not(.not-prose *) {
   @apply text-4xl font-semibold tracking-tight mb-6 leading-tight text-foreground;
 }
 
-.prose :is(h2) {
+.prose :is(h2):not(.not-prose *) {
   @apply text-2xl font-semibold tracking-tight mt-12 mb-4 text-foreground;
 }
 
-.prose :is(h3) {
+.prose :is(h3):not(.not-prose *) {
   @apply text-xl font-semibold tracking-tight mt-8 mb-3 text-foreground;
 }
 
-.prose :is(h4) {
+.prose :is(h4):not(.not-prose *) {
   @apply text-base font-semibold mt-6 mb-2 text-foreground;
 }
 
-.prose :is(p) {
+.prose :is(p):not(.not-prose *) {
   @apply mb-4 text-muted-foreground leading-7;
 }
 
-.prose :is(a) {
+.prose :is(a):not(.not-prose *) {
   @apply text-foreground font-medium underline underline-offset-4 decoration-foreground/30 hover:decoration-foreground transition-colors;
 }
 
-.prose :is(ul, ol) {
+.prose :is(ul, ol):not(.not-prose *) {
   @apply mb-4 pl-6 text-muted-foreground space-y-2;
 }
 
-.prose :is(li) {
+.prose :is(li):not(.not-prose *) {
   @apply leading-7;
 }
 
-.prose :is(strong) {
+.prose :is(strong):not(.not-prose *) {
   @apply text-foreground font-semibold;
 }
 
-.prose :is(blockquote) {
+.prose :is(blockquote):not(.not-prose *) {
   @apply border-l-2 border-border pl-4 my-6 text-muted-foreground;
 }
 
-.prose :is(table) {
+.prose :is(table):not(.not-prose *) {
   @apply w-full border-collapse my-6;
 }
 
-.prose :is(th) {
+.prose :is(th):not(.not-prose *) {
   @apply border-b border-border px-3 py-2 text-left text-sm font-medium text-foreground;
 }
 
-.prose :is(td) {
+.prose :is(td):not(.not-prose *) {
   @apply border-b border-border px-3 py-2 text-sm text-muted-foreground;
 }
 
-.prose :is(hr) {
+.prose :is(hr):not(.not-prose *) {
   @apply my-8 border-border;
 }
 

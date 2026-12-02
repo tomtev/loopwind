@@ -9,14 +9,14 @@ export const meta = {
   },
 };
 
-export default function SocialCard({ tw, title, subtitle, tag }) {
+export default function SocialCard({ tw, title = 'Ship faster with templates', subtitle = 'Render on-brand images from code in milliseconds.', tag = 'Guide' }) {
   return (
     <div style={tw('flex w-full h-full bg-background p-12')}>
       <div style={tw('flex flex-col justify-center flex-1 relative')}>
         {/* Tag */}
         <div style={tw('flex mb-6')}>
-          <div style={tw('flex px-4 py-2 bg-primary/20 border border-primary/30 rounded-full')}>
-            <span style={tw('text-sm font-medium text-primary uppercase tracking-wider')}>{tag}</span>
+          <div style={tw('flex px-4 py-2 bg-card border border-border rounded-full')}>
+            <span style={tw('text-sm font-medium text-muted-foreground uppercase tracking-wider')}>{tag}</span>
           </div>
         </div>
 
@@ -32,8 +32,16 @@ export default function SocialCard({ tw, title, subtitle, tag }) {
 
         {/* Brand footer */}
         <div style={tw('flex items-center gap-3 mt-auto pt-12')}>
-          <span style={tw('text-4xl')}>↫</span>
-          <span style={tw('text-2xl font-semibold text-primary')}>
+          <svg width="36" height="36" viewBox="0 0 100 100" fill="none">
+            <path
+              d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42"
+              stroke="#fafafa"
+              strokeWidth="8"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
+          <span style={tw('text-2xl font-semibold text-foreground')}>
             loopwind
           </span>
         </div>

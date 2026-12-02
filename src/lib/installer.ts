@@ -37,7 +37,7 @@ export async function fetchFromRegistry(
   templateName: string,
   registryUrl: string
 ): Promise<RegistryTemplate> {
-  const url = `${registryUrl}/${templateName}`;
+  const url = `${registryUrl.replace(/\/$/, '')}/${templateName}.json`;
 
   const response = await fetch(url);
 

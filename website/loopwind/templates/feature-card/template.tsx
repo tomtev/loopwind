@@ -9,12 +9,9 @@ export const meta = {
   },
 };
 
-export default function FeatureCard({ tw, feature, description, version }) {
+export default function FeatureCard({ tw, feature = 'Video loops', description = 'Animate templates with Tailwind-style classes and render to MP4.', version = 'v1.0' }) {
   return (
     <div style={tw('flex w-full h-full bg-background')}>
-      {/* Top accent bar */}
-      <div style={tw('absolute top-0 left-0 w-full h-2 bg-primary')} />
-
       <div style={tw('flex flex-col p-16 flex-1')}>
         {/* Version badge */}
         <div style={tw('flex items-center gap-4 mb-8')}>
@@ -34,11 +31,22 @@ export default function FeatureCard({ tw, feature, description, version }) {
           {description}
         </p>
 
+        {/* Divider */}
+        <div style={tw('flex w-full h-px bg-border mt-12')} />
+
         {/* Footer */}
-        <div style={tw('flex items-center justify-between mt-12 pt-8 border-t border-border')}>
+        <div style={tw('flex items-center justify-between pt-8')}>
           <div style={tw('flex items-center gap-3')}>
-            <span style={tw('text-4xl')}>↫</span>
-            <span style={tw('text-2xl font-semibold text-primary')}>
+            <svg width="36" height="36" viewBox="0 0 100 100" fill="none">
+              <path
+                d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42"
+                stroke="#fafafa"
+                strokeWidth="8"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </svg>
+            <span style={tw('text-2xl font-semibold text-foreground')}>
               loopwind
             </span>
           </div>

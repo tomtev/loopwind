@@ -75,8 +75,17 @@ Claude will create optimized templates and render the final output automatically
 #### 1. Official Templates
 
 ```bash
-loopwind add image-template
-loopwind add video-template
+loopwind add image
+loopwind add video
+```
+
+#### 2. Gallery Templates
+
+Install any template from the [template gallery](/gallery) by name:
+
+```bash
+loopwind add looping-logo
+loopwind add stat-counter
 ```
 
 Templates are installed to: `loopwind/templates/<template>/`
@@ -103,9 +112,16 @@ loopwind render template-name props.json
 Install a template from various sources:
 
 ```bash
-# Official templates
-loopwind add image-template
-loopwind add video-template
+# Built-in starter templates
+loopwind add image
+loopwind add video
+
+# Any template from the gallery (loopwind.dev/gallery)
+loopwind add looping-logo
+
+# A template JSON from any URL, or a local folder
+loopwind add https://example.com/templates/my-template.json
+loopwind add ./my-templates/banner-hero
 ```
 These will be downloaded to `loopwind/templates/<template>/`
 

@@ -1,0 +1,193 @@
+// Template gallery catalog. Each entry must have a matching
+// loopwind/templates/<name>/template.tsx and a rendered preview in public/.
+
+export type TemplateCategory = {
+  slug: string;
+  title: string;
+  navTitle: string;
+  description: string;
+};
+
+export type GalleryTemplate = {
+  name: string;
+  title: string;
+  description: string;
+  category: string;
+  type: 'image' | 'video';
+  mediaSrc: string;
+  props: Record<string, any>;
+};
+
+export const categories: TemplateCategory[] = [
+  {
+    slug: 'social',
+    navTitle: 'Social & OG',
+    title: 'Social & OG images',
+    description: 'Open Graph images, social cards and shareable graphics.',
+  },
+  {
+    slug: 'text',
+    navTitle: 'Logo & text',
+    title: 'Logo & text loops',
+    description: 'Animated logos and typography that loop seamlessly.',
+  },
+  {
+    slug: 'marketing',
+    navTitle: 'Marketing videos',
+    title: 'Product & marketing videos',
+    description: 'Launches, changelogs, stats and feature highlights.',
+  },
+  {
+    slug: 'backgrounds',
+    navTitle: 'Backgrounds',
+    title: 'Backgrounds & motion loops',
+    description: 'Abstract ambient loops for heroes, banners and backgrounds.',
+  },
+];
+
+export const templates: GalleryTemplate[] = [
+  // Social & OG images
+  {
+    name: 'og-image',
+    title: 'Open Graph Image',
+    description: 'Title and description with a cover image on the right.',
+    category: 'social',
+    type: 'image',
+    mediaSrc: '/demo-og-image.png',
+    props: {
+      title: 'Generate Images & Videos',
+      description: 'With React + Tailwind templates. Perfect for marketing automation and dynamic content.',
+    },
+  },
+  {
+    name: 'og-static',
+    title: 'Brand OG Image',
+    description: 'Centered logo, name and tagline for a site-wide share image.',
+    category: 'social',
+    type: 'image',
+    mediaSrc: '/og-image.png',
+    props: {},
+  },
+  {
+    name: 'social-card',
+    title: 'Social Card',
+    description: 'Tagged headline card for social posts.',
+    category: 'social',
+    type: 'image',
+    mediaSrc: '/templates/social-card.png',
+    props: { title: 'Ship faster with templates', subtitle: 'Render on-brand images from code in milliseconds.', tag: 'Guide' },
+  },
+  {
+    name: 'feature-card',
+    title: 'Feature Card',
+    description: 'Highlight a single feature with a version badge.',
+    category: 'social',
+    type: 'image',
+    mediaSrc: '/templates/feature-card.png',
+    props: { feature: 'Video loops', description: 'Animate templates with Tailwind-style classes and render to MP4.', version: 'v0.27' },
+  },
+  {"name": "blog-post-og", "title": "Blog Post OG", "description": "Open Graph image for a blog post with a category tag, large title, author avatar, date and reading time.", "category": "social", "type": "image", "mediaSrc": "/templates/blog-post-og.png", "props": {"title": "Building a design system that scales with your team", "tag": "Engineering", "author": "Alex Rivera", "date": "Dec 2, 2026", "readingTime": "8 min read", "site": "blog.example.com"}},
+  {"name": "quote-card", "title": "Quote Card", "description": "Square quote card with an oversized quote mark, bold quote text and attribution.", "category": "social", "type": "image", "mediaSrc": "/templates/quote-card.png", "props": {"quote": "Simplicity is not the absence of detail. It is the presence of only what matters.", "author": "Alex Rivera", "role": "Product Designer", "handle": "@alexrivera"}},
+  {"name": "announcement-card", "title": "Announcement Card", "description": "Release announcement with a version badge, headline, highlight chips and a call to action.", "category": "social", "type": "image", "mediaSrc": "/templates/announcement-card.png", "props": {"label": "Now available", "version": "v2.0", "title": "Faster builds, smarter caching", "description": "Our biggest release yet: rebuilt from the ground up for speed.", "highlights": ["3x faster renders", "Incremental cache", "New plugin API"], "cta": "Read the changelog"}},
+  {"name": "event-card", "title": "Event Card", "description": "Webinar or event card with speakers and a calendar-style date panel.", "category": "social", "type": "image", "mediaSrc": "/templates/event-card.png", "props": {"eventType": "Live Webinar", "title": "Shipping AI features without breaking production", "month": "JAN", "day": "14", "weekday": "Thursday", "time": "5:00 PM CET", "location": "Online · Free", "speakers": [{"name": "Alex Rivera", "role": "Staff Engineer"}, {"name": "Jordan Lee", "role": "Head of Product"}]}},
+  {"name": "testimonial-card", "title": "Testimonial Card", "description": "Customer testimonial with a star rating, large quote, name, role and company.", "category": "social", "type": "image", "mediaSrc": "/templates/testimonial-card.png", "props": {"quote": "We replaced three internal tools with this in a single afternoon. Our team ships twice as fast and nobody wants to go back.", "name": "Alex Rivera", "role": "VP of Engineering", "company": "Brightline Studio", "rating": 5}},
+  // @@social
+
+  // Logo & text loops
+  {
+    name: 'looping-logo',
+    title: 'Looping Logo',
+    description: 'Logo mark and wordmark with a seamless looping animation.',
+    category: 'text',
+    type: 'video',
+    mediaSrc: '/looping-logo.mp4',
+    props: { text: 'loopwind' },
+  },
+  {
+    name: 'staggered-logo',
+    title: 'Staggered Logo',
+    description: 'Wordmark letters spring in one after another.',
+    category: 'text',
+    type: 'video',
+    mediaSrc: '/staggered-logo.mp4',
+    props: { text: 'loopwind' },
+  },
+  {"name": "kinetic-type", "title": "Kinetic Type", "description": "Big bold words rise in from a blur and drift out one after another, with a segmented progress indicator.", "category": "text", "type": "video", "mediaSrc": "/templates/kinetic-type.mp4", "props": {"words": ["Design", "Animate", "Render", "Loop"], "caption": "Made with code"}},
+  {"name": "typewriter", "title": "Typewriter", "description": "A line of text types out character by character in a minimal editor window, with a blinking cursor, then deletes and loops.", "category": "text", "type": "video", "mediaSrc": "/templates/typewriter.mp4", "props": {"text": "Ship your ideas faster.", "prompt": ">", "title": "hello.txt"}},
+  {"name": "word-rotator", "title": "Word Rotator", "description": "A headline where the last word rolls through a list like a slot machine and wraps seamlessly back to the start.", "category": "text", "type": "video", "mediaSrc": "/templates/word-rotator.mp4", "props": {"prefix": "Build", "words": ["faster.", "smarter.", "together.", "anywhere."], "subtitle": "One workflow for every idea you ship."}},
+  {"name": "logo-pulse", "title": "Logo Pulse", "description": "A logo mark that breathes with a soft glow while staggered rings ripple outward in a seamless loop.", "category": "text", "type": "video", "mediaSrc": "/templates/logo-pulse.mp4", "props": {"name": "Acme Studio", "tagline": "Always on. Always in sync."}},
+  {"name": "countdown", "title": "Countdown", "description": "A 3-2-1 countdown where each number springs in inside a draining progress ring.", "category": "text", "type": "video", "mediaSrc": "/templates/countdown.mp4", "props": {"from": 3, "label": "Starting in"}},
+  // @@text
+
+  // Product & marketing videos
+  {
+    name: 'introducing-loopwind',
+    title: 'Product Introduction',
+    description: 'Headline plus a grid of feature cards animating in.',
+    category: 'marketing',
+    type: 'video',
+    mediaSrc: '/introducing-loopwind.mp4',
+    props: {
+      title: ['Generate Images', '& Videos with Code'],
+      features: [
+        { icon: '{ }', title: 'React + Tailwind', subtitle: 'Write code, get visuals', color: '#fafafa' },
+        { icon: '60', title: 'WASM-Powered', subtitle: 'Blazing fast rendering', color: '#a78bfa' },
+        { icon: 'AI', title: 'Agent Ready', subtitle: 'Built for automation', color: '#f472b6' },
+        { icon: '0', title: 'Zero Config', subtitle: 'Works out of the box', color: '#fbbf24' },
+      ],
+      brandName: 'loopwind',
+      brandUrl: 'loopwind.dev',
+    },
+  },
+  {
+    name: 'changelog-video',
+    title: 'Changelog Video',
+    description: 'Version number and release items revealed in sequence.',
+    category: 'marketing',
+    type: 'video',
+    mediaSrc: '/changelog-video.mp4',
+    props: {
+      version: 'v0.24.0',
+      items: [
+        { title: 'AI skill support', subtitle: 'AI-powered template creation' },
+        { title: '60fps video rendering', subtitle: 'Smooth, professional animations' },
+        { title: 'Neutral theme', subtitle: 'Clean monochrome palette' },
+      ],
+    },
+  },
+  {
+    name: 'og-video',
+    title: 'Animated OG Video',
+    description: 'The Open Graph layout with staggered entrance animations.',
+    category: 'marketing',
+    type: 'video',
+    mediaSrc: '/og-video.mp4',
+    props: {
+      title: 'Generate Images & Videos',
+      description: 'With React + Tailwind templates. Perfect for marketing automation and dynamic content.',
+      cover: 'public/og-cover.png',
+    },
+  },
+  {"name": "stat-counter", "title": "Stat Counter", "description": "Key metrics count up inside clean cards to show traction at a glance.", "category": "marketing", "type": "video", "mediaSrc": "/templates/stat-counter.mp4", "props": {}},
+  {"name": "feature-list", "title": "Feature List", "description": "Product features slide in one by one, each with an animated check mark.", "category": "marketing", "type": "video", "mediaSrc": "/templates/feature-list.mp4", "props": {}},
+  {"name": "launch-announcement", "title": "Launch Announcement", "description": "A launch-day reveal with a live badge, a large product name, a tagline and a launch date.", "category": "marketing", "type": "video", "mediaSrc": "/templates/launch-announcement.mp4", "props": {}},
+  {"name": "pricing-card", "title": "Pricing Cards", "description": "Pricing tiers slide in with a highlighted most-popular plan and staggered feature lists.", "category": "marketing", "type": "video", "mediaSrc": "/templates/pricing-card.mp4", "props": {}},
+  {"name": "testimonial-video", "title": "Testimonial Video", "description": "A customer quote fades in a few words at a time, followed by the author's initials, name and role.", "category": "marketing", "type": "video", "mediaSrc": "/templates/testimonial-video.mp4", "props": {}},
+  // @@marketing
+
+  // Backgrounds & motion loops
+  {"name": "orbit-dots", "title": "Orbit Dots", "description": "Dots orbit a glowing core on concentric rings that turn in alternating directions, in a seamless loop.", "category": "backgrounds", "type": "video", "mediaSrc": "/templates/orbit-dots.mp4", "props": {"rings": 4, "accent": "#a78bfa"}},
+  {"name": "grid-pulse", "title": "Grid Pulse", "description": "A dot grid with ripples of size, opacity and accent colour moving outward from the centre.", "category": "backgrounds", "type": "video", "mediaSrc": "/templates/grid-pulse.mp4", "props": {"spacing": 42, "waves": 2, "accent": "#38bdf8"}},
+  {"name": "gradient-blobs", "title": "Gradient Blobs", "description": "Soft coloured gradient blobs drift behind a headline, made for ambient hero backgrounds.", "category": "backgrounds", "type": "video", "mediaSrc": "/templates/gradient-blobs.mp4", "props": {"colors": "#6366f1,#ec4899,#22d3ee,#a3a3a3", "title": "Ambient motion", "subtitle": "Seamless gradient loop"}},
+  {"name": "loader-set", "title": "Loader Set", "description": "Four looping loading indicators: spinner, bouncing dots, pulse ring and indeterminate progress bar.", "category": "backgrounds", "type": "video", "mediaSrc": "/templates/loader-set.mp4", "props": {"accent": "#a78bfa", "title": "Loading states", "showLabels": true}},
+  {"name": "wave-bars", "title": "Wave Bars", "description": "Audio-equaliser bars rise and fall in moving sine waves, with accent-tinted peaks.", "category": "backgrounds", "type": "video", "mediaSrc": "/templates/wave-bars.mp4", "props": {"bars": 48, "accent": "#34d399"}},
+  // @@backgrounds
+];
+
+export function templatesIn(category: string): GalleryTemplate[] {
+  return templates.filter((t) => t.category === category);
+}
+
+export function categoryOf(slug: string): TemplateCategory | undefined {
+  return categories.find((c) => c.slug === slug);
+}

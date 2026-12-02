@@ -14,6 +14,7 @@ export async function GET() {
     'styling.mdx',
     'fonts.mdx',
     'agents.mdx',
+    'vs-remotion.mdx',
   ];
   
   let combinedContent = `# loopwind - Complete Documentation for LLMs

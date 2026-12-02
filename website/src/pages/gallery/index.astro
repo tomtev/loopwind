@@ -1,0 +1,34 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import TemplateCard from '../../components/TemplateCard.astro';
+import { categories, templatesIn } from '../../data/templates';
+---
+
+<DocsLayout
+  title="Templates - loopwind"
+  description="Ready-made loopwind templates for dynamic images and video loops. Install any template with one command."
+  toc={false}
+>
+  <h1>Templates</h1>
+  <p>
+    Ready-made templates for images and video loops. Install one with
+    <code>loopwind add</code>, then customize it like any React component.
+  </p>
+
+  {categories.map((category) => (
+    <section class="not-prose mt-12">
+      <div class="flex items-end justify-between gap-4 mb-4">
+        <div>
+          <h2 id={category.slug} class="text-xl font-semibold tracking-tight text-foreground m-0">{category.title}</h2>
+          <p class="text-sm text-muted-foreground mt-1 mb-0">{category.description}</p>
+        </div>
+        <a href={`/gallery/${category.slug}`} class="shrink-0 text-sm text-muted-foreground hover:text-foreground no-underline">
+          View all →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        {templatesIn(category.slug).map((template) => <TemplateCard template={template} />)}
+      </div>
+    </section>
+  ))}
+</DocsLayout>

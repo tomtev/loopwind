@@ -1,0 +1,39 @@
+---
+// Main sidebar switcher: Docs (default) and Templates gallery
+interface Props {
+  section: 'docs' | 'templates';
+}
+
+const { section } = Astro.props;
+
+const tabs = [
+  { id: 'docs', label: 'Docs', href: '/' },
+  { id: 'templates', label: 'Templates', href: '/gallery' },
+] as const;
+---
+
+<div class="grid grid-cols-2 gap-1 p-1 mb-5 rounded-lg border border-border bg-card/50">
+  {tabs.map((tab) => (
+    <a
+      href={tab.href}
+      class={`flex items-center justify-center gap-1.5 h-8 rounded-md text-sm font-medium no-underline transition-colors ${
+        section === tab.id ? 'emboss text-foreground' : 'text-muted-foreground hover:text-foreground'
+      }`}
+      aria-current={section === tab.id ? 'page' : undefined}
+    >
+      {tab.id === 'docs' ? (
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5C10.5 5.3 8.4 4.5 6 4.5c-1.1 0-2.1.2-3 .5v13c.9-.3 1.9-.5 3-.5 2.4 0 4.5.8 6 2m0-13c1.5-1.2 3.6-2 6-2 1.1 0 2.1.2 3 .5v13c-.9-.3-1.9-.5-3-.5-2.4 0-4.5.8-6 2m0-13v13" />
+        </svg>
+      ) : (
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+          <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+          <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+        </svg>
+      )}
+      <span>{tab.label}</span>
+    </a>
+  ))}
+</div>

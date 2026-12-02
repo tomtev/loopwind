@@ -2,6 +2,9 @@
 import '../styles/global.css';
 import Hero from '../components/Hero.astro';
 import Logo from '../components/Logo.astro';
+import SidebarTabs from '../components/SidebarTabs.astro';
+import SidebarFooter from '../components/SidebarFooter.astro';
+import { categories, templatesIn } from '../data/templates';
 
 interface Props {
   frontmatter?: {
@@ -21,6 +24,7 @@ interface Props {
   description?: string;
   image?: string;
   type?: string;
+  toc?: boolean;
   article?: {
     publishedTime?: string;
     modifiedTime?: string;
@@ -44,10 +48,13 @@ const currentPath = Astro.url.pathname;
 const finalImage = image || '/og-image.png';
 const showHero = currentPath === '/';
 
-const navigation = [
+// Sidebar sections: Docs (default) and the Templates gallery
+const section = currentPath.startsWith('/gallery') ? 'templates' : 'docs';
+
+const docsNavigation = [
   { title: 'Home', href: '/' },
   { title: 'Getting Started', href: '/getting-started' },
-  { title: 'Templates', href: '/templates' },
+  { title: 'Writing Templates', href: '/templates' },
   { title: 'Layouts', href: '/layouts' },
   { title: 'Embedding Images', href: '/images' },
   { title: 'Animation', href: '/animation' },
@@ -56,10 +63,27 @@ const navigation = [
   { title: 'Fonts', href: '/fonts' },
   { title: 'loopwind.json', href: '/config' },
   { title: 'Agent Skills', href: '/agents' },
+  { title: 'vs Remotion', href: '/vs-remotion' },
 ];
 
-// Don't show TOC on home page
-const showToc = !showHero;
+const templatesNavigation = [
+  { title: 'All templates', href: '/gallery' },
+  ...categories.map((c) => ({ title: c.navTitle, href: `/gallery/${c.slug}`, count: templatesIn(c.slug).length })),
+];
+
+const navigation: Array<{ title: string; href: string; count?: number }> =
+  section === 'templates' ? templatesNavigation : docsNavigation;
+
+// Normalize trailing slashes when matching the active link
+const normalize = (p: string) => (p.length > 1 ? p.replace(/\/$/, '') : p);
+const isActive = (href: string) => {
+  const path = normalize(currentPath);
+  if (section === 'templates' && href !== '/gallery') return path === href || path.startsWith(href + '/');
+  return path === href;
+};
+
+// Don't show TOC on home page or when a page opts out
+const showToc = !showHero && Astro.props.toc !== false;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const socialImage = new URL(finalImage, Astro.site);
@@ -236,6 +260,7 @@ if (Astro.url.pathname !== '/') {
     <div id="mobile-menu" class="mobile-menu fixed inset-0 bg-background/80 backdrop-blur-sm z-40 md:hidden hidden">
       <div class="fixed top-0 left-0 h-screen w-64 bg-background border-r border-border overflow-y-auto">
         <div class="p-6 pt-20">
+          <SidebarTabs section={section} />
           <nav>
             <ul class="space-y-1">
               {navigation.map(item => (
@@ -243,27 +268,29 @@ if (Astro.url.pathname !== '/') {
                   <a 
                     href={item.href}
                     class={`mobile-menu-link block px-3 py-2 rounded-md text-sm transition-colors no-underline ${
-                      currentPath === item.href 
+                      isActive(item.href)
                         ? 'emboss text-accent-foreground font-medium' 
                         : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
                     }`}
                   >
-                    {item.title}
+                    <span class="flex items-center justify-between gap-2"><span>{item.title}</span>{item.count !== undefined && <span class="text-xs text-muted-foreground/60">{item.count}</span>}</span>
                   </a>
                 </li>
               ))}
             </ul>
           </nav>
+          <SidebarFooter />
         </div>
       </div>
     </div>
 
     <!-- Desktop Sidebar -->
     <aside class="desktop-sidebar fixed top-0 left-0 h-screen w-64 border-r border-border bg-background overflow-y-auto z-10">
-      <div class="p-6">
+      <div class="p-6 min-h-full flex flex-col">
         <div class="block mb-6 px-3">
           <Logo size="lg" />
         </div>
+        <SidebarTabs section={section} />
         <nav>
           <ul class="space-y-0">
             {navigation.map(item => (
@@ -271,17 +298,20 @@ if (Astro.url.pathname !== '/') {
                 <a 
                   href={item.href}
                   class={`block px-3 py-1.5 rounded-md text-sm transition-colors no-underline ${
-                    currentPath === item.href 
+                    isActive(item.href)
                       ? 'emboss text-accent-foreground font-medium' 
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
                   }`}
                 >
-                  {item.title}
+                  <span class="flex items-center justify-between gap-2"><span>{item.title}</span>{item.count !== undefined && <span class="text-xs text-muted-foreground/60">{item.count}</span>}</span>
                 </a>
               </li>
             ))}
           </ul>
         </nav>
+        <div class="mt-auto">
+          <SidebarFooter />
+        </div>
       </div>
     </aside>
 
@@ -290,7 +320,7 @@ if (Astro.url.pathname !== '/') {
       {showHero && <Hero />}
       
       <div class={showHero ? "px-4 md:px-12 py-6 md:py-12 pt-0 md:pt-0" : "p-4 md:p-12"}>
-        {!showHero && (
+        {!showHero && section === 'docs' && (
           <button 
             id="copy-to-llm-btn"
             class="mb-6 px-3 py-1.5 border border-border hover:bg-accent text-muted-foreground hover:text-foreground rounded-md text-xs font-medium transition-colors flex items-center gap-2"

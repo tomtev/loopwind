@@ -14,7 +14,7 @@ interface Props {
 const { name, title, mediaSrc, mediaType, props: exampleProps } = Astro.props;
 const propsJson = JSON.stringify(exampleProps);
 const renderCommand = `loopwind render ${name} '${propsJson}'`;
-const installCommand = `loopwind add https://loopwind.dev/api/templates/${name}.json`;
+const installCommand = `loopwind add ${name}`;
 
 // Read the template code from loopwind folder
 const templatePath = path.join(process.cwd(), 'loopwind', 'templates', name, 'template.tsx');
@@ -123,7 +123,7 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
           </button>
         </div>
         <p class="text-xs text-muted-foreground mt-2">
-          Output will be saved to <code class="bg-muted px-1 rounded">{outputFile}</code>
+          Output will be saved to <code class="bg-muted px-1 rounded">loopwind/out/{outputFile}</code>
         </p>
       </div>
     </div>

@@ -1,0 +1,48 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: loopwind vs Remotion - loopwind
+description: How loopwind compares to Remotion, and when to pick each
+---
+
+# loopwind vs Remotion
+
+Both let you make video with React. They're built for different jobs.
+
+**[Remotion](https://www.remotion.dev)** is a full video framework. It renders each frame in headless Chrome, so any web feature works: CSS, canvas, WebGL, `<video>`, audio. You compose long timelines with `<Sequence>`, preview them in Remotion Studio, and can render at scale on Lambda or Cloud Run.
+
+**loopwind** is a small, fast CLI for short loops and images. Templates are plain React + Tailwind rendered with [Satori](https://github.com/vercel/satori) and resvg, with no browser involved. One command turns a template plus JSON props into a PNG, GIF or MP4, which is the shape AI agents work best with.
+
+## At a glance
+
+| | loopwind | Remotion |
+|---|---|---|
+| Best for | OG images, social cards, short looping videos | Long-form video, complex compositions |
+| Rendering | Satori + resvg (no browser) | Headless Chrome + FFmpeg |
+| Setup | One CLI, `loopwind init` | A Remotion project (npm, bundler, Chrome download) |
+| Output | PNG, SVG, WebP, JPG, GIF, MP4 | MP4, WebM, GIF, ProRes, stills and more |
+| Styling | Tailwind classes via `tw()`, a Flexbox subset of CSS | All of CSS |
+| Animation | Tailwind-style classes (`enter-fade-in/0/500`, `loop-spin`) or `progress`/`frame` | `useCurrentFrame()`, `interpolate()`, `spring()` |
+| Audio | No | Yes |
+| Preview | Render and open the file | Remotion Studio, `<Player>` |
+| Agent workflow | Agent skill + one-shot CLI commands | Possible, but more project to manage |
+| License | MIT | Free for individuals and companies with up to 3 employees; larger companies need a paid [company license](https://www.remotion.dev/docs/license) |
+
+## Pick loopwind when
+
+- You need images and short loops (a few seconds), not edited videos.
+- An AI agent is doing the work: one template file, one command, one output.
+- You want it fast and light: no browser to download or launch per render.
+- You want the same template to output both a PNG and an MP4.
+- You want a permissive MIT license regardless of company size.
+
+## Pick Remotion when
+
+- You need audio, voice-over or music.
+- The video is long or has many scenes and cuts.
+- You need full CSS, canvas, WebGL, Lottie or embedded video.
+- You want an interactive editor-style preview or an embeddable player.
+- You need to render thousands of long videos in the cloud.
+
+## Using both
+
+They don't compete for the same files. A common setup is loopwind for OG images, social cards and short product loops, and Remotion for the occasional long-form video. loopwind MP4s can be dropped into a Remotion composition with `<OffthreadVideo>`.

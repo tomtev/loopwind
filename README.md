@@ -33,8 +33,8 @@ npx skills add https://github.com/tomtev/loopwind
 #### 1. Officials
 
 ```bash
-loopwind add image-template
-loopwind add video-template
+loopwind add image
+loopwind add video
 ```
 
 Templates are installed to: `loopwind/templates/<template>/`.
@@ -1019,7 +1019,9 @@ Templates are fetched from a registry (similar to shadcn/ui). The default regist
 https://loopwind.dev/r
 ```
 
-You can host your own registry and use it with:
+`loopwind add looping-logo` fetches `https://loopwind.dev/r/looping-logo.json`. Browse all templates at [loopwind.dev/gallery](https://loopwind.dev/gallery).
+
+You can host your own registry (serving `<registry>/<name>.json`) and use it with:
 
 ```bash
 loopwind add my-template --registry https://my-registry.com
