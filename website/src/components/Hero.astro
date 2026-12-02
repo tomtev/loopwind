@@ -225,9 +225,9 @@ Then ask me what image or video I want to create, build the template in loopwind
 
   .hero-marquee-stage {
     position: absolute;
-    top: -38%;
-    right: -42%;
-    width: 150%;
+    top: -30%;
+    right: -36%;
+    width: 130%;
     transform: rotateX(48deg) rotateZ(-34deg);
     transform-style: preserve-3d;
   }
@@ -236,6 +236,16 @@ Then ask me what image or video I want to create, build the template in loopwind
     display: block;
     width: 100%;
     height: auto;
+    aspect-ratio: 1 / 1;
+    /* Soft edges on the square itself, so no hard edge shows once it is tilted */
+    -webkit-mask-image:
+      linear-gradient(to bottom, #000 55%, transparent 100%),
+      linear-gradient(to right, transparent 0%, #000 18%, #000 88%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to bottom, #000 55%, transparent 100%),
+      linear-gradient(to right, transparent 0%, #000 18%, #000 88%, transparent 100%);
+    mask-composite: intersect;
   }
 
   @media (max-width: 768px) {
