@@ -4,7 +4,7 @@ Instructions for AI agents working on this repo.
 
 ## Project structure
 
-- `src/` — TypeScript source (CLI, SDK, lib)
+- `src/` — TypeScript source (CLI, lib)
 - `dist/` — Compiled output (from `npm run build`)
 - `website/` — Astro docs site, deployed to Cloudflare Workers
 - `scripts/` — Build/release scripts
@@ -14,7 +14,6 @@ Instructions for AI agents working on this repo.
 
 ```bash
 npm run build        # tsc + copy assets (fonts, default-templates)
-npm test             # run SDK tests
 ```
 
 ## Releasing a new version

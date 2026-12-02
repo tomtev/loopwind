@@ -19,4 +19,3 @@ website/.astro/
 # Keep demo videos for docs
 !website/public/demo-*.mp4
 !website/public/demo-*.gif
-/platform/.wrangler

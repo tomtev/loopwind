@@ -26,6 +26,5 @@ website/
 test-templates/
 output/
 examples/
-test-cloudflare-worker/
 *.mjs
 *.tgz
