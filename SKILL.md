@@ -227,7 +227,7 @@ Transitions: `fade`, `slide-{left|right|up|down}`, `push-{left|right|up|down}`, 
 
 1. Run `loopwind init` first in new projects
 2. Every `<div>` with 2+ children MUST have `display: flex` (use `tw('flex ...')`)
-3. Use `tw()` for all styling - it uses the project's Tailwind config
+3. Use `tw()` for all styling - it uses the project's Tailwind config. Arbitrary values work, including colors: `bg-[#f5f5f4]`, `text-[#0a0a0a]`, `border-[#e5e5e5]`, `bg-[#ff0000]/50`, `text-[120px]`
 4. Image props auto-detected by file extension (.jpg, .png, etc.)
 5. Default output: `loopwind/out/` (`loopwind/out/my-template.png` or `loopwind/out/my-video.mp4`); use `--out` to write elsewhere
 6. Templates use React/JSX but render to static images/videos via Satori

@@ -69,18 +69,24 @@ function Star({ size, color }) {
 }
 
 function Laurel({ color, flip }) {
-  // Leaves placed along a gentle arc, drawn as rotated ellipses
+  // A "(" shaped branch: leaves placed along the left half of a circle, leaning outward
+  const cx = 86;
+  const cy = 86;
+  const R = 62;
   const leaves = [];
   for (let i = 0; i < 7; i++) {
-    const t = i / 6;
-    const angle = (200 - t * 130) * (Math.PI / 180);
-    const cx = 70 + Math.cos(angle) * 58;
-    const cy = 80 - Math.sin(angle) * 64;
-    const rot = 180 - (200 - t * 130) + 25;
-    leaves.push(<ellipse key={i} cx={cx} cy={cy} rx="7" ry="15" fill={color} transform={`rotate(${rot} ${cx} ${cy})`} />);
+    const deg = 245 - i * 22;
+    const a = (deg * Math.PI) / 180;
+    const x = cx + Math.cos(a) * R;
+    const y = cy - Math.sin(a) * R;
+    const rot = (180 - deg) * 0.55 - 22;
+    const lx = x + Math.cos(a) * 6;
+    const ly = y - Math.sin(a) * 6;
+    leaves.push(<ellipse key={i} cx={lx} cy={ly} rx="6.5" ry="14" fill={color} transform={`rotate(${rot} ${lx} ${ly})`} />);
   }
   return (
-    <svg width="90" height="160" viewBox="0 0 90 160" style={flip ? { transform: 'scaleX(-1)' } : {}}>
+    <svg width="100" height="176" viewBox="0 0 100 176" style={flip ? { transform: 'scaleX(-1)' } : {}}>
+      <path d={`M ${cx - 18} ${cy + 66} Q ${cx - 92} ${cy} ${cx - 14} ${cy - 70}`} stroke={color} strokeWidth="4" fill="none" strokeLinecap="round" />
       {leaves}
     </svg>
   );

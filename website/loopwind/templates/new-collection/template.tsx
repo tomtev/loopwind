@@ -389,7 +389,7 @@ export default function NewCollection({
               </Abs>
             ))}
             <Abs x={0} y={1000} w={W} style={{ justifyContent: 'center' }}>
-              <div style={tw('flex ease-out enter-fade-in-up/1050/600')}>
+              <div style={tw('flex ease-out enter-fade-in-up/850/550')}>
                 <div
                   style={{
                     display: 'flex',
@@ -419,8 +419,8 @@ export default function NewCollection({
             {pointer(
               [
                 { x: 900, y: 1420 },
-                { x: 600, y: 1048, at: 1750, click: true },
-                { x: 980, y: 1560, at: 2350 },
+                { x: 600, y: 1048, at: 1450, click: true },
+                { x: 980, y: 1560, at: 2050 },
               ],
               { type: 'touch', size: 46, color: 'rgba(43,37,32,0.35)', outline: '#ffffff', rippleColor: '#ffffff', fade: true, move: 650 }
             )}

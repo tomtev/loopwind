@@ -64,7 +64,7 @@ function Phone({ src, width, frame, edge, shadow, dim = null }) {
 const PHONE = { left: 40, top: 860, width: 860 };
 
 function Callout({ n, title, body, y, ink, accent, dotX }) {
-  const cardLeft = 720;
+  const cardLeft = 696;
   return (
     <div style={{ display: 'flex', position: 'absolute', left: 0, top: y - 30, width: 1290, height: 60 }}>
       {/* Connector */}
@@ -80,9 +80,9 @@ function Callout({ n, title, body, y, ink, accent, dotX }) {
           position: 'absolute',
           left: cardLeft,
           top: -70,
-          width: 520,
-          padding: '38px 40px',
-          gap: 28,
+          width: 560,
+          padding: '38px 36px',
+          gap: 24,
           borderRadius: 40,
           backgroundColor: ink,
           boxShadow: '0 20px 40px rgba(16,36,58,0.22)',
@@ -92,7 +92,7 @@ function Callout({ n, title, body, y, ink, accent, dotX }) {
           <span style={{ fontSize: 34, fontWeight: 700, color: '#ffffff' }}>{n}</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 10 }}>
-          <span style={{ fontSize: 44, fontWeight: 700, color: '#ffffff', letterSpacing: -1, lineHeight: 1.1 }}>{title}</span>
+          <span style={{ fontSize: 42, fontWeight: 700, color: '#ffffff', letterSpacing: -1, lineHeight: 1.1 }}>{title}</span>
           <span style={{ fontSize: 32, color: '#ffffff', opacity: 0.72, lineHeight: 1.3 }}>{body}</span>
         </div>
       </div>

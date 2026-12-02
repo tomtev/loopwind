@@ -218,6 +218,8 @@ interface SceneTracker {
   lastAnimationEnd: number;
   /** Whether the scene animates its own exit with exit-* classes */
   hasExit: boolean;
+  /** When the scene's last exit-* animation ends (ms, scene time) */
+  lastExitEnd: number;
 }
 
 interface ScenesRuntime {
@@ -333,7 +335,7 @@ export function createScenes(runtime: ScenesRuntime) {
       const frame = (sceneMs / 1000) * fps;
       const progress = clamp01(sceneMs / durationMs);
       const baseTw = makeTw({ frame, totalFrames, durationMs, progress });
-      const tracker: SceneTracker = { lastAnimationEnd: 0, hasExit: false };
+      const tracker: SceneTracker = { lastAnimationEnd: 0, hasExit: false, lastExitEnd: 0 };
       const morphNames = new Map<object, string>();
       const sceneTw = (classes: string) => {
         let morphName: string | undefined;
@@ -347,8 +349,12 @@ export function createScenes(runtime: ScenesRuntime) {
           rest.push(cls);
           const m = cls.match(TIMED_ANIMATION);
           if (!m) continue;
-          tracker.lastAnimationEnd = Math.max(tracker.lastAnimationEnd, parseTime(m[2]) + parseTime(m[3]));
-          if (m[1] === 'exit') tracker.hasExit = true;
+          const animEnd = parseTime(m[2]) + parseTime(m[3]);
+          tracker.lastAnimationEnd = Math.max(tracker.lastAnimationEnd, animEnd);
+          if (m[1] === 'exit') {
+            tracker.hasExit = true;
+            tracker.lastExitEnd = Math.max(tracker.lastExitEnd, animEnd);
+          }
         }
         // Always a fresh object, so it identifies this element
         const style: any = { ...baseTw(rest.join(' ')) };
@@ -446,7 +452,7 @@ export function createScenes(runtime: ScenesRuntime) {
       if (timeMs >= end) {
         // Past its duration: the last scene holds (unless looping); others stay only while their exits run
         const holds = i === last && !options.loop;
-        const exiting = tracker.hasExit && localMs < tracker.lastAnimationEnd;
+        const exiting = tracker.hasExit && localMs < tracker.lastExitEnd;
         if (!holds && !exiting) continue;
       }
 
@@ -464,8 +470,17 @@ export function createScenes(runtime: ScenesRuntime) {
       const outStart = i < last ? starts[i + 1] : loopStart;
       let order = i;
       if (next && timeMs >= outStart) {
-        if (tracker.hasExit) {
+        // A scene "runs its own exit" only if an exit-* animation is still going when the transition
+        // starts. Exits that finished earlier (or exits on a single element) get the normal transition.
+        const outStartLocal = outStart - start;
+        const ownExit = tracker.hasExit && tracker.lastExitEnd > outStartLocal;
+        if (ownExit) {
+          // Drawn above the next scene while its exits play out; whatever is left fades away over the
+          // last part of the exit, so opaque scene backgrounds never hard-cut.
           order = i + 1.5;
+          const fadeMs = Math.max(1, Math.min(next.ms || 300, tracker.lastExitEnd - outStartLocal));
+          const fadeStart = tracker.lastExitEnd - fadeMs;
+          style = { ...style, opacity: 1 - easeInOutCubic(clamp01((localMs - fadeStart) / fadeMs)) };
         } else if (next.ms > 0) {
           style = { ...style, ...outgoingStyle(next.type, easeInOutCubic(clamp01((timeMs - outStart) / next.ms)), width, height) };
         }

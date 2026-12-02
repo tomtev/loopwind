@@ -18,7 +18,7 @@ export const meta = {
 };
 
 // Square feed placement: keep a ~70px margin all round.
-const M = 64;
+const M = 60;
 const INK = '#1f1c19';
 const PAPER = '#f4f1ec';
 const MUTED = '#8a837a';
@@ -391,23 +391,42 @@ export default function DynamicProductAd({
   const HERO = Math.round((TOTAL - GRID_IN - GRID_OUT + (n + 1) * T) / n);
 
   // Grid: one row of tiles, centred
-  const GAP = 24;
-  const TILE = Math.min(280, Math.floor((1080 - 112 - (n - 1) * GAP) / n));
-  const GRID_TOP = 356;
+  // Grid: large cards, two per row, centred in the frame
+  const GAP = 20;
+  const CARD_W = (1080 - 2 * M - GAP) / 2;
+  const CARD_PAD = 18;
+  const TILE = 254;
+  const GRID_TOP = 262;
 
-  const Grid = ({ tw, live }) => (
-    <div style={{ display: 'flex', position: 'absolute', left: 0, top: GRID_TOP, width: 1080, justifyContent: 'center', gap: GAP }}>
+  const Grid = ({ tw }) => (
+    <div style={{ display: 'flex', flexWrap: 'wrap', position: 'absolute', left: M, top: GRID_TOP, width: 1080 - 2 * M, justifyContent: 'center', gap: GAP }}>
       {items.map((p, i) => (
-        <div key={i} style={{ display: 'flex', flexDirection: 'column', width: TILE }}>
+        <div
+          key={i}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            width: CARD_W,
+            padding: CARD_PAD,
+            gap: 22,
+            borderRadius: 30,
+            backgroundColor: '#ffffff',
+            boxShadow: '0 6px 24px rgba(60,40,20,0.07)',
+          }}
+        >
           <Panel tw={tw} p={p} i={i} size={TILE} accent={accent} />
-          <span style={{ fontSize: 22, fontWeight: 700, color: INK, letterSpacing: -0.5, lineHeight: 1.15, marginTop: 18, height: 52 }}>{p.name}</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-            <Stars size={15} fill={p.rating / 5} color={STAR} />
-            <span style={{ fontSize: 16, color: MUTED }}>{`${p.rating}`}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14 }}>
-            <Tag tw={tw} name={`tag${i}`} size={22} value={counter(p.price, { decimals: 2, prefix: '$' })} />
-            {p.oldPrice ? <Strike text={`$${p.oldPrice.toFixed(2)}`} size={17} color={MUTED} /> : null}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', width: CARD_W - 2 * CARD_PAD - TILE - 22 }}>
+            <span style={{ fontSize: 25, fontWeight: 700, color: INK, letterSpacing: -0.7, lineHeight: 1.12 }}>{p.name}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10 }}>
+              <Stars size={14} fill={p.rating / 5} color={STAR} />
+              <span style={{ fontSize: 15, fontWeight: 700, color: INK }}>{`${p.rating}`}</span>
+            </div>
+            <div style={{ display: 'flex', marginTop: 22 }}>
+              <Tag tw={tw} name={`tag${i}`} size={26} value={counter(p.price, { decimals: 2, prefix: '$' })} />
+            </div>
+            <div style={{ display: 'flex', marginTop: 10, height: 22 }}>
+              {p.oldPrice ? <Strike text={`$${p.oldPrice.toFixed(2)}`} size={18} color={MUTED} /> : <span style={{ fontSize: 16, color: MUTED }}>Free shipping</span>}
+            </div>
           </div>
         </div>
       ))}
@@ -419,10 +438,10 @@ export default function DynamicProductAd({
     render: ({ tw, count, frame }) => {
       const ms = (frame / 30) * 1000;
       const left = i % 2 === 0;
-      const PANEL = 580;
+      const PANEL = 600;
       const panelX = left ? M : 1080 - M - PANEL;
-      const colX = left ? M + PANEL + 48 : M;
-      const colW = 1080 - 2 * M - PANEL - 48;
+      const colX = left ? M + PANEL + 44 : M;
+      const colW = 1080 - 2 * M - PANEL - 44;
       const prev = i > 0 ? items[i - 1].price : p.oldPrice || p.price;
       const at = MORPH - 250; // text starts as the morph lands
       const fill = Math.max(0, Math.min(1, (ms - at - 150) / 700));
@@ -434,11 +453,11 @@ export default function DynamicProductAd({
           </span>
 
           {/* Outer morph carries the tile from product to product; the inner one pairs it with the grid */}
-          <div style={{ ...tw('flex morph-[hero]'), position: 'absolute', left: panelX, top: 196, width: PANEL, height: PANEL }}>
+          <div style={{ ...tw('flex morph-[hero]'), position: 'absolute', left: panelX, top: 214, width: PANEL, height: PANEL }}>
             <Panel tw={tw} p={p} i={i} size={PANEL} accent={accent} />
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'absolute', left: colX, top: 290, width: colW }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'absolute', left: colX, top: 330, width: colW }}>
             <span style={{ ...tw(`ease-out enter-fade-in/${at}/400`), fontSize: 18, fontWeight: 700, color: accent, letterSpacing: 3 }}>
               {p.oldPrice ? 'ON SALE' : 'BESTSELLER'}
             </span>
@@ -476,12 +495,12 @@ export default function DynamicProductAd({
           </div>
 
           {/* Progress */}
-          <div style={{ ...tw('flex ease-out enter-fade-in/300/400'), position: 'absolute', left: 0, top: 846, width: 1080, justifyContent: 'center', gap: 10 }}>
+          <div style={{ ...tw('flex ease-out enter-fade-in/300/400'), position: 'absolute', left: 0, top: 862, width: 1080, justifyContent: 'center', gap: 10 }}>
             {items.map((_, j) => (
               <div key={j} style={{ display: 'flex', width: j === i ? 44 : 10, height: 10, borderRadius: 5, backgroundColor: j === i ? INK : '#d6d0c6' }} />
             ))}
           </div>
-          <span style={{ ...tw('ease-out enter-fade-in/400/400'), position: 'absolute', left: 0, top: 892, width: 1080, textAlign: 'center', justifyContent: 'center', fontSize: 20, color: MUTED }}>
+          <span style={{ ...tw('ease-out enter-fade-in/400/400'), position: 'absolute', left: 0, top: 902, width: 1080, textAlign: 'center', justifyContent: 'center', fontSize: 20, color: MUTED }}>
             {shipping}
           </span>
         </div>
@@ -500,12 +519,12 @@ export default function DynamicProductAd({
             <span style={{ ...tw('ease-out enter-fade-in/200/400'), position: 'absolute', right: M, top: 72, fontSize: 22, color: MUTED, letterSpacing: 1 }}>
               {`${n} picks`}
             </span>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'absolute', left: 0, top: 196, width: 1080 }}>
-              <span style={{ ...tw('ease-out enter-fade-in-up/150/500'), fontSize: 76, fontWeight: 700, color: INK, letterSpacing: -3.2, lineHeight: 1 }}>{headline}</span>
-              <span style={{ ...tw('ease-out enter-fade-in/350/500'), fontSize: 24, color: MUTED, marginTop: 14 }}>{subline}</span>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'absolute', left: 0, top: 128, width: 1080 }}>
+              <span style={{ fontSize: 60, fontWeight: 700, color: INK, letterSpacing: -2.4, lineHeight: 1 }}>{headline}</span>
+              <span style={{ fontSize: 22, color: MUTED, marginTop: 10 }}>{subline}</span>
             </div>
             <Grid tw={tw} />
-            <span style={{ ...tw('ease-out enter-fade-in/500/500'), position: 'absolute', left: 0, top: 840, width: 1080, textAlign: 'center', justifyContent: 'center', fontSize: 20, color: MUTED }}>
+            <span style={{ ...tw('ease-out enter-fade-in/500/500'), position: 'absolute', left: 0, top: 922, width: 1080, textAlign: 'center', justifyContent: 'center', fontSize: 20, color: MUTED }}>
               {shipping}
             </span>
           </div>
@@ -520,17 +539,17 @@ export default function DynamicProductAd({
         render: ({ tw }) => (
           <div style={tw('flex w-full h-full relative')}>
             <Brand tw={tw} brand={brand} />
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'absolute', left: 0, top: 196, width: 1080 }}>
-              <span style={{ ...tw('ease-out enter-fade-in-up/400/500'), fontSize: 76, fontWeight: 700, color: INK, letterSpacing: -3.2, lineHeight: 1 }}>{headline}</span>
-              <span style={{ ...tw('ease-out enter-fade-in/550/500'), fontSize: 24, color: MUTED, marginTop: 14 }}>{subline}</span>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'absolute', left: 0, top: 128, width: 1080 }}>
+              <span style={{ ...tw('ease-out enter-fade-in-up/400/500'), fontSize: 60, fontWeight: 700, color: INK, letterSpacing: -2.4, lineHeight: 1 }}>{headline}</span>
+              <span style={{ ...tw('ease-out enter-fade-in/550/500'), fontSize: 22, color: MUTED, marginTop: 10 }}>{subline}</span>
             </div>
             <Grid tw={tw} />
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'absolute', left: 0, top: 812, width: 1080 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'absolute', left: 0, top: 900, width: 1080 }}>
               <div
                 style={{
                   ...tw('flex items-center ease-spring enter-fade-in/700/300 enter-scale-in/700/600'),
                   gap: 14,
-                  padding: '22px 48px',
+                  padding: '18px 44px',
                   borderRadius: 999,
                   backgroundColor: INK,
                 }}
@@ -540,7 +559,7 @@ export default function DynamicProductAd({
                   <path d="M5 12 H19 M13 6 L19 12 L13 18" stroke="#ffffff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
-              <span style={{ ...tw('ease-out enter-fade-in/1000/400'), fontSize: 20, color: MUTED, marginTop: 16 }}>{`${url} · ${shipping}`}</span>
+              <span style={{ ...tw('ease-out enter-fade-in/1000/400'), fontSize: 19, color: MUTED, marginTop: 14 }}>{`${url} · ${shipping}`}</span>
             </div>
           </div>
         ),

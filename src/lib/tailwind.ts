@@ -393,6 +393,22 @@ function parseClass(
     return TAILWIND_MAP[className];
   }
 
+  // Arbitrary colors: bg-[#f5f5f4], text-[#0a0a0a], border-[rgb(0,0,0)], bg-[#ff0000]/50
+  const arbitraryColorMatch = className.match(/^(bg|text|border|fill|stroke|outline|decoration)-\[(.+)\](?:\/(\d+))?$/);
+  if (arbitraryColorMatch && isCssColor(arbitraryColorMatch[2])) {
+    const [, kind, raw, alpha] = arbitraryColorMatch;
+    const color = withOpacity(raw.replace(/_/g, ' '), alpha);
+    switch (kind) {
+      case 'bg': return { backgroundColor: color };
+      case 'text': return { color };
+      case 'border': return { borderWidth: '1px', borderStyle: 'solid', borderColor: color };
+      case 'fill': return { fill: color };
+      case 'stroke': return { stroke: color };
+      case 'outline': return { outlineColor: color };
+      case 'decoration': return { textDecorationColor: color };
+    }
+  }
+
   // Parse arbitrary values like text-[62px], w-[200px], etc.
   const arbitraryFontMatch = className.match(/^text-\[(.+)\]$/);
   if (arbitraryFontMatch) {
@@ -860,6 +876,23 @@ function parseClass(
 /**
  * Convert hex color to rgba
  */
+/** True for arbitrary values that are colors (hex, rgb, hsl, oklch, ...) rather than sizes */
+function isCssColor(value: string): boolean {
+  return /^(#[0-9a-fA-F]{3,8}|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(.*\)|transparent|currentColor)$/.test(value.trim());
+}
+
+/** Apply a Tailwind opacity modifier (/50) to an arbitrary color when possible */
+function withOpacity(color: string, alpha?: string): string {
+  if (!alpha) return color;
+  const opacity = Math.max(0, Math.min(100, parseInt(alpha, 10))) / 100;
+  let hex = color.trim();
+  if (/^#[0-9a-fA-F]{3}$/.test(hex)) hex = '#' + hex.slice(1).split('').map((c) => c + c).join('');
+  if (/^#[0-9a-fA-F]{6}$/.test(hex)) return hexToRgba(hex, opacity);
+  const rgb = hex.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/);
+  if (rgb) return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${opacity})`;
+  return color;
+}
+
 function hexToRgba(hex: string, opacity: number): string {
   const cleanHex = hex.replace('#', '');
   const r = parseInt(cleanHex.substring(0, 2), 16);

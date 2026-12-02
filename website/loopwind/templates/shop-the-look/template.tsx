@@ -345,15 +345,15 @@ function Hero({ tw, brand, title, kicker, products, accent, note }) {
       {products.map((p, i) => {
         const b = slotBox(p, i);
         const k = kindOf(p.kind);
-        return <Hotspot key={i} tw={tw} x={b.left + b.w * k.spot[0]} y={b.top + b.h * k.spot[1]} delay={900 + i * 160} />;
+        return <Hotspot key={i} tw={tw} x={b.left + b.w * k.spot[0]} y={b.top + b.h * k.spot[1]} delay={750 + i * 140} />;
       })}
-      <div style={{ ...tw('flex items-center ease-out enter-fade-in/1300/500 enter-slide-up/1300/500'), position: 'absolute', left: 70, top: 1260, gap: 14 }}>
+      <div style={{ ...tw('flex items-center ease-out enter-fade-in/800/500 enter-slide-up/800/500'), position: 'absolute', left: 70, top: 1260, gap: 14 }}>
         <div style={{ display: 'flex', width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ display: 'flex', width: 9, height: 9, borderRadius: 5, backgroundColor: INK }} />
         </div>
         <span style={{ fontSize: 34, fontWeight: 700, color: INK, letterSpacing: -0.8 }}>{note}</span>
       </div>
-      <span style={{ ...tw('ease-out enter-fade-in/1450/500'), position: 'absolute', left: 70, top: 1310, fontSize: 24, color: MUTED }}>
+      <span style={{ ...tw('ease-out enter-fade-in/950/500'), position: 'absolute', left: 70, top: 1310, fontSize: 24, color: MUTED }}>
         {products.length} pieces · {money(products.reduce((s, p) => s + p.price, 0))} for the whole look
       </span>
     </div>
