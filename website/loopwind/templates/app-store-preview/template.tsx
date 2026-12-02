@@ -285,7 +285,10 @@ function InsightsScreen({ tw, ms, accent }) {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: '28px 30px', borderRadius: 32, backgroundColor: C.card }}>
           <span style={{ fontSize: 24, color: C.muted }}>Streak</span>
-          <span style={{ fontSize: 64, fontWeight: 700, color: C.ink, letterSpacing: -2.4, marginTop: 4 }}>12 days</span>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 4 }}>
+            <span style={{ fontSize: 64, fontWeight: 700, color: C.ink, letterSpacing: -2.4 }}>12</span>
+            <span style={{ fontSize: 30, color: C.muted }}>days</span>
+          </div>
         </div>
       </div>
       <span style={{ fontSize: 24, fontWeight: 700, color: C.muted, marginTop: 46, letterSpacing: 0.5 }}>TASKS PER DAY</span>
