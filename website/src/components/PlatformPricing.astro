@@ -1,0 +1,44 @@
+---
+// /platform pricing. Mirrors cloud/src/lib/billing.ts (PLANS, PRICING): keep the numbers in sync.
+const examples = [
+  { what: '6-second 1080p video (MP4)', cost: '≈ $0.002' },
+  { what: 'Image (PNG, OG card, screenshot)', cost: '$0.001' },
+  { what: 'Same template and props again', cost: 'Free (cached)' },
+  { what: 'Hosting and plays', cost: 'Free' },
+];
+---
+
+<div class="not-prose grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
+  <div class="flex flex-col gap-3 rounded-xl border border-border bg-card/40 p-5">
+    <div class="flex items-center justify-between">
+      <span class="text-[15px] font-medium text-foreground">Free trial</span>
+      <span class="rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">No card needed</span>
+    </div>
+    <div class="text-3xl font-semibold tracking-tight text-foreground">$0</div>
+    <ul class="text-sm leading-relaxed text-muted-foreground space-y-1 list-none p-0 m-0">
+      <li>$0.50 of usage to try it, about 250 short videos</li>
+      <li>Every feature: API, MCP, team, gallery</li>
+    </ul>
+  </div>
+  <div class="flex flex-col gap-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.04] p-5">
+    <div class="flex items-center justify-between">
+      <span class="text-[15px] font-medium text-foreground">Base</span>
+      <span class="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[11px] font-medium text-amber-300">Includes $10 of usage</span>
+    </div>
+    <div class="text-3xl font-semibold tracking-tight text-foreground">$10<span class="text-base font-normal text-muted-foreground"> / month</span></div>
+    <ul class="text-sm leading-relaxed text-muted-foreground space-y-1 list-none p-0 m-0">
+      <li>$10 of usage every month, about 5,000 short videos</li>
+      <li>Unlimited projects, no per-seat fee for teammates</li>
+      <li>Top up any time; extra usage never expires</li>
+    </ul>
+  </div>
+</div>
+
+<div class="not-prose rounded-xl border border-border overflow-hidden mb-12">
+  {examples.map((e, i) => (
+    <div class={`flex items-center justify-between gap-4 px-5 py-3 text-sm ${i ? 'border-t border-border' : ''}`}>
+      <span class="text-muted-foreground">{e.what}</span>
+      <span class="font-mono text-foreground">{e.cost}</span>
+    </div>
+  ))}
+</div>

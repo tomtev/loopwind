@@ -1,33 +1,67 @@
 /**
- * Plans, usage and Stripe. Billing is optional: without STRIPE_SECRET_KEY (self-hosting) every
- * team is unlimited. Usage is counted from the renders table per calendar month (UTC); renders
- * served from cache are free because they never start a container.
+ * Pricing, modelled on OpenSEO: one $10/month plan that includes $10 of usage every billing cycle,
+ * top-up credits that never expire, a one-time free trial credit, unlimited projects and members.
+ *
+ * Usage is render time: what a render costs us (container CPU + memory, the idle tail after it,
+ * storage, Stripe fees) with a margin, as one simple rate. Cached renders, hosting and plays are free.
+ * Without STRIPE_SECRET_KEY (self-hosting) there is no metering at all.
+ *
+ * Money is integer micro-dollars (1 USD = 1,000,000).
  */
 import { type Env, type PlanId, type Team, HttpError, TEAM_SELECT } from './env';
 
+export const USD = 1_000_000;
+
+export const PRICING = {
+  /** Charged per second of render time. A 6s 1080p video renders in ~20s on 1 vCPU ≈ $0.002. */
+  perRenderSecond: 100, // $0.0001
+  /** Every new render costs at least this (container start, request overhead). */
+  minPerRender: 1_000, // $0.001
+  /** One-time credit for each new person's first team; no card needed. */
+  trial: 500_000, // $0.50
+  /** Top-up amounts offered, in dollars. */
+  topups: [10, 25, 50],
+};
+
 export interface Plan {
-  id: PlanId | 'unlimited';
+  id: PlanId;
   name: string;
   priceMonthly: number;
-  /** Renders that start a container, per month. */
-  renders: number;
-  projects: number;
-  members: number;
+  /** Usage included each billing cycle (resets; does not roll over). */
+  includedMicros: number;
 }
 
-// Cost reference: a 6s 1080p video is ~$0.002 to render (cloud/PLAN.md); hosting is ~$0.015/GB-month.
 export const PLANS: Record<PlanId, Plan> = {
-  free: { id: 'free', name: 'Free', priceMonthly: 0, renders: 100, projects: 2, members: 3 },
-  pro: { id: 'pro', name: 'Pro', priceMonthly: 19, renders: 3000, projects: 50, members: 25 },
+  free: { id: 'free', name: 'Free trial', priceMonthly: 0, includedMicros: 0 },
+  base: { id: 'base', name: 'Base', priceMonthly: 10, includedMicros: 10 * USD },
 };
-const UNLIMITED: Plan = { id: 'unlimited', name: 'Self-hosted', priceMonthly: 0, renders: Infinity, projects: Infinity, members: Infinity };
 
 export const billingEnabled = (env: Env) => !!env.STRIPE_SECRET_KEY;
 
-export function planFor(env: Env, team: Team): Plan {
-  if (!billingEnabled(env)) return UNLIMITED;
+export function planFor(team: Team): Plan {
   return PLANS[team.plan] ?? PLANS.free;
 }
+
+export function renderCost(renderMs: number | null): number {
+  return Math.max(PRICING.minPerRender, Math.ceil(((renderMs ?? 0) / 1000) * PRICING.perRenderSecond));
+}
+
+/** "$0.0021", "$1.25", "$10" */
+export function formatUsd(micros: number): string {
+  const usd = micros / USD;
+  if (usd === 0) return '$0';
+  if (Math.abs(usd) < 0.01) return `$${usd.toFixed(4)}`;
+  return `$${usd.toFixed(2).replace(/\.00$/, '')}`;
+}
+
+/** Balances round down, so we never show more credit than there is. */
+export function formatBalance(micros: number): string {
+  if (micros <= 0) return '$0';
+  if (micros < 10_000) return formatUsd(micros);
+  return `$${(Math.floor(micros / 10_000) / 100).toFixed(2).replace(/\.00$/, '')}`;
+}
+
+export const balance = (team: Team) => (team.included_micros ?? 0) + (team.topup_micros ?? 0);
 
 export function monthStart(now = new Date()): number {
   return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
@@ -38,28 +72,78 @@ export interface Usage {
   cached: number;
   renderSeconds: number;
   bytes: number;
+  spentMicros: number;
 }
 
+/** This calendar month (UTC). */
 export async function usage(env: Env, teamId: string): Promise<Usage> {
   const row = await env.DB.prepare(
     `SELECT SUM(CASE WHEN cached = 0 THEN 1 ELSE 0 END) AS renders, SUM(cached) AS cached,
             SUM(CASE WHEN cached = 0 THEN COALESCE(render_ms, 0) ELSE 0 END) AS ms,
-            SUM(CASE WHEN cached = 0 THEN COALESCE(bytes, 0) ELSE 0 END) AS bytes
+            SUM(CASE WHEN cached = 0 THEN COALESCE(bytes, 0) ELSE 0 END) AS bytes,
+            SUM(COALESCE(cost_micros, 0)) AS spent
      FROM renders WHERE team_id = ? AND created_at >= ?`,
-  ).bind(teamId, monthStart()).first<{ renders: number | null; cached: number | null; ms: number | null; bytes: number | null }>();
-  return { renders: row?.renders ?? 0, cached: row?.cached ?? 0, renderSeconds: Math.round((row?.ms ?? 0) / 1000), bytes: row?.bytes ?? 0 };
+  ).bind(teamId, monthStart()).first<{ renders: number | null; cached: number | null; ms: number | null; bytes: number | null; spent: number | null }>();
+  return {
+    renders: row?.renders ?? 0, cached: row?.cached ?? 0, renderSeconds: Math.round((row?.ms ?? 0) / 1000),
+    bytes: row?.bytes ?? 0, spentMicros: row?.spent ?? 0,
+  };
 }
 
-/** Throws 402 when a new (uncached) render would go over the plan. */
+/** Throws 402 when the team has no credit left. (The render that crosses zero is allowed to finish.) */
 export async function assertCanRender(env: Env, team: Team): Promise<void> {
-  const plan = planFor(env, team);
-  if (plan.renders === Infinity) return;
-  const { renders } = await usage(env, team.id);
-  if (renders >= plan.renders) {
-    throw new HttpError(402, `Monthly render limit reached (${plan.renders} on the ${plan.name} plan). Upgrade, or wait until the 1st.`, {
-      limit: plan.renders, used: renders, plan: plan.id,
-    });
+  if (!billingEnabled(env)) return;
+  const fresh = await env.DB.prepare('SELECT included_micros, topup_micros FROM teams WHERE id = ?').bind(team.id)
+    .first<{ included_micros: number; topup_micros: number }>();
+  if ((fresh?.included_micros ?? 0) + (fresh?.topup_micros ?? 0) <= 0) {
+    throw new HttpError(402, team.plan === 'base'
+      ? "Out of usage credit for this billing cycle. Buy a top-up in Usage & billing, or wait for the next cycle."
+      : 'Out of trial credit. Subscribe to Base ($10/month, includes $10 of usage) in Usage & billing.', { balance: 0 });
   }
+}
+
+/** Charge a finished render: plan credit first, then top-ups. Returns the cost (0 when self-hosted). */
+export async function chargeRender(env: Env, teamId: string, renderMs: number | null): Promise<number> {
+  if (!billingEnabled(env)) return 0;
+  const cost = renderCost(renderMs);
+  // SQLite evaluates every right-hand side against the old row, so both columns see the same balance.
+  await env.DB.prepare(
+    `UPDATE teams SET topup_micros = topup_micros - MAX(0, ?1 - MAX(included_micros, 0)),
+                      included_micros = MAX(0, included_micros - ?1) WHERE id = ?2`,
+  ).bind(cost, teamId).run();
+  return cost;
+}
+
+/** Add credit once per `ref`. kind 'plan' replaces the included balance (it resets each cycle). */
+async function grant(env: Env, teamId: string, kind: 'trial' | 'plan' | 'topup', amount: number, ref: string | null): Promise<boolean> {
+  const res = await env.DB.prepare('INSERT OR IGNORE INTO credit_grants (team_id, kind, amount_micros, ref, created_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(teamId, kind, amount, ref, Date.now()).run();
+  if (!res.meta.changes) return false;
+  const sql = kind === 'plan' ? 'UPDATE teams SET included_micros = ? WHERE id = ?'
+    : kind === 'trial' ? 'UPDATE teams SET included_micros = included_micros + ? WHERE id = ?'
+    : 'UPDATE teams SET topup_micros = topup_micros + ? WHERE id = ?';
+  await env.DB.prepare(sql).bind(amount, teamId).run();
+  return true;
+}
+
+/** The free trial: once per person, on the first team they create. */
+export async function grantTrial(env: Env, teamId: string, userId: string): Promise<void> {
+  if (!billingEnabled(env)) return;
+  const claimed = await env.DB.prepare('UPDATE users SET trial_granted_at = ? WHERE id = ? AND trial_granted_at IS NULL')
+    .bind(Date.now(), userId).run();
+  if (claimed.meta.changes) await grant(env, teamId, 'trial', PRICING.trial, `trial:${userId}`);
+}
+
+export interface Grant {
+  kind: string;
+  amount_micros: number;
+  created_at: number;
+}
+
+export async function recentGrants(env: Env, teamId: string): Promise<Grant[]> {
+  const { results } = await env.DB.prepare('SELECT kind, amount_micros, created_at FROM credit_grants WHERE team_id = ? ORDER BY created_at DESC LIMIT 10')
+    .bind(teamId).all<Grant>();
+  return results;
 }
 
 // ── Stripe (REST, no SDK) ────────────────────────────────────────────────────
@@ -76,22 +160,47 @@ async function stripe<T>(env: Env, method: 'GET' | 'POST', path: string, params?
   return data;
 }
 
+function customerParams(team: Team, email: string): Record<string, string> {
+  return team.stripe_customer_id ? { customer: team.stripe_customer_id } : { customer_email: email };
+}
+
+/** Subscribe to Base. */
 export async function checkoutUrl(env: Env, team: Team, origin: string, email: string): Promise<string> {
-  if (!env.STRIPE_PRICE_PRO) throw new HttpError(503, 'STRIPE_PRICE_PRO is not set');
-  const params: Record<string, string> = {
+  if (!env.STRIPE_PRICE_BASE) throw new HttpError(503, 'STRIPE_PRICE_BASE is not set');
+  return (await stripe<{ url: string }>(env, 'POST', 'checkout/sessions', {
     mode: 'subscription',
-    'line_items[0][price]': env.STRIPE_PRICE_PRO,
+    'line_items[0][price]': env.STRIPE_PRICE_BASE,
     'line_items[0][quantity]': '1',
     client_reference_id: team.id,
     'metadata[team_id]': team.id,
+    'metadata[kind]': 'subscription',
     'subscription_data[metadata][team_id]': team.id,
     allow_promotion_codes: 'true',
-    success_url: `${origin}/platform/${team.slug}/billing?upgraded=1`,
+    success_url: `${origin}/platform/${team.slug}/billing?subscribed=1`,
     cancel_url: `${origin}/platform/${team.slug}/billing`,
-  };
-  if (team.stripe_customer_id) params.customer = team.stripe_customer_id;
-  else params.customer_email = email;
-  return (await stripe<{ url: string }>(env, 'POST', 'checkout/sessions', params)).url;
+    ...customerParams(team, email),
+  })).url;
+}
+
+/** One-off top-up of `dollars` usage credit (never expires). Base plan only, like OpenSEO. */
+export async function topupUrl(env: Env, team: Team, origin: string, email: string, dollars: number): Promise<string> {
+  if (!PRICING.topups.includes(dollars)) throw new HttpError(400, 'Pick one of the top-up amounts');
+  if (team.plan !== 'base') throw new HttpError(402, 'Top-ups are available on the Base plan');
+  return (await stripe<{ url: string }>(env, 'POST', 'checkout/sessions', {
+    mode: 'payment',
+    'line_items[0][price_data][currency]': 'usd',
+    'line_items[0][price_data][unit_amount]': String(dollars * 100),
+    'line_items[0][price_data][product_data][name]': `loopwind usage credit ($${dollars})`,
+    'line_items[0][quantity]': '1',
+    client_reference_id: team.id,
+    'metadata[team_id]': team.id,
+    'metadata[kind]': 'topup',
+    'metadata[amount_usd]': String(dollars),
+    'invoice_creation[enabled]': 'true',
+    success_url: `${origin}/platform/${team.slug}/billing?topup=${dollars}`,
+    cancel_url: `${origin}/platform/${team.slug}/billing`,
+    ...customerParams(team, email),
+  })).url;
 }
 
 export async function portalUrl(env: Env, team: Team, origin: string): Promise<string> {
@@ -133,19 +242,25 @@ interface Subscription {
 
 const PAID = new Set(['active', 'trialing', 'past_due']);
 
+async function teamForSubscription(env: Env, sub: Subscription): Promise<Team | null> {
+  return sub.metadata?.team_id
+    ? env.DB.prepare(`${TEAM_SELECT} WHERE id = ?`).bind(sub.metadata.team_id).first<Team>()
+    : env.DB.prepare(`${TEAM_SELECT} WHERE stripe_customer_id = ?`).bind(sub.customer).first<Team>();
+}
+
 /** Write a subscription's current state to its team. Always re-reads it from Stripe, so event order doesn't matter. */
 async function syncSubscription(env: Env, subscriptionId: string): Promise<void> {
   const sub = await stripe<Subscription>(env, 'GET', `subscriptions/${subscriptionId}`);
-  const team = sub.metadata?.team_id
-    ? await env.DB.prepare(`${TEAM_SELECT} WHERE id = ?`).bind(sub.metadata.team_id).first<Team>()
-    : await env.DB.prepare(`${TEAM_SELECT} WHERE stripe_customer_id = ?`).bind(sub.customer).first<Team>();
+  const team = await teamForSubscription(env, sub);
   if (!team) return;
   // A newer subscription replaced this one: don't let the old one downgrade the team.
   if (team.stripe_subscription_id && team.stripe_subscription_id !== sub.id && !PAID.has(sub.status)) return;
   const periodEnd = sub.items?.data?.[0]?.current_period_end ?? sub.current_period_end ?? null;
+  const paid = PAID.has(sub.status);
   await env.DB.prepare(
-    `UPDATE teams SET plan = ?, stripe_customer_id = ?, stripe_subscription_id = ?, subscription_status = ?, current_period_end = ? WHERE id = ?`,
-  ).bind(PAID.has(sub.status) ? 'pro' : 'free', sub.customer, sub.id, sub.status, periodEnd ? periodEnd * 1000 : null, team.id).run();
+    `UPDATE teams SET plan = ?, stripe_customer_id = ?, stripe_subscription_id = ?, subscription_status = ?, current_period_end = ?,
+       included_micros = CASE WHEN ? THEN included_micros ELSE 0 END WHERE id = ?`,
+  ).bind(paid ? 'base' : 'free', sub.customer, sub.id, sub.status, periodEnd ? periodEnd * 1000 : null, paid ? 1 : 0, team.id).run();
 }
 
 export async function stripeWebhook(req: Request, env: Env): Promise<Response> {
@@ -157,12 +272,27 @@ export async function stripeWebhook(req: Request, env: Env): Promise<Response> {
   const event = JSON.parse(body) as { type: string; data: { object: Record<string, any> } };
   const obj = event.data.object;
   switch (event.type) {
-    case 'checkout.session.completed':
-      if (obj.client_reference_id && obj.customer) {
-        await env.DB.prepare('UPDATE teams SET stripe_customer_id = ? WHERE id = ?').bind(obj.customer, obj.client_reference_id).run();
+    case 'checkout.session.completed': {
+      const teamId = obj.client_reference_id ?? obj.metadata?.team_id;
+      if (teamId && obj.customer) {
+        await env.DB.prepare('UPDATE teams SET stripe_customer_id = COALESCE(stripe_customer_id, ?) WHERE id = ?').bind(obj.customer, teamId).run();
+      }
+      if (obj.metadata?.kind === 'topup' && teamId && obj.payment_status === 'paid') {
+        await grant(env, teamId, 'topup', Number(obj.metadata.amount_usd) * USD, obj.id);
       }
       if (obj.subscription) await syncSubscription(env, obj.subscription);
       break;
+    }
+    // Each paid invoice (first payment and every renewal) resets the included usage for the new cycle.
+    case 'invoice.paid': {
+      const subId = obj.subscription ?? obj.parent?.subscription_details?.subscription;
+      if (!subId) break;
+      await syncSubscription(env, subId);
+      const sub = await stripe<Subscription>(env, 'GET', `subscriptions/${subId}`);
+      const team = await teamForSubscription(env, sub);
+      if (team && PAID.has(sub.status)) await grant(env, team.id, 'plan', PLANS.base.includedMicros, obj.id);
+      break;
+    }
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted':

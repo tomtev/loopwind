@@ -1,9 +1,11 @@
 /** Teams, members, invites, projects and API keys. */
-import { planFor } from './billing';
-import { type Env, type Project, type Role, type Team, HttpError, TEAM_SELECT, randomHex, sha256, slugify } from './env';
+import { grantTrial } from './billing';
+import { type Env, type Project, type Role, type Team, HttpError, TEAM_COLUMNS, TEAM_SELECT, randomHex, sha256, slugify } from './env';
 
 // Paths under /platform/ that a team slug would collide with.
 const RESERVED_SLUGS = new Set(['app', 'api', 'auth', 'authorize', 'invite', 'login', 'logout', 'mcp', 'new', 'oauth', 'stripe', 'v', 'docs', 'dashboard']);
+
+const T_COLUMNS = TEAM_COLUMNS.split(', ').map((c) => `t.${c}`).join(', ');
 
 const RANK: Record<Role, number> = { member: 0, admin: 1, owner: 2 };
 export const atLeast = (role: Role, min: Role) => RANK[role] >= RANK[min];
@@ -46,13 +48,13 @@ export async function createTeam(env: Env, name: string, ownerId?: string): Prom
     stmts.push(env.DB.prepare('INSERT INTO team_members (team_id, user_id, role, created_at) VALUES (?, ?, ?, ?)').bind(id, ownerId, 'owner', now));
   }
   await env.DB.batch(stmts);
+  if (ownerId) await grantTrial(env, id, ownerId);
   return (await env.DB.prepare(`${TEAM_SELECT} WHERE id = ?`).bind(id).first<Team>())!;
 }
 
 export async function teamsForUser(env: Env, userId: string): Promise<(Team & { role: Role })[]> {
   const { results } = await env.DB.prepare(
-    `SELECT t.id, t.name, t.slug, t.plan, t.stripe_customer_id, t.stripe_subscription_id, t.subscription_status,
-            t.current_period_end, m.role
+    `SELECT ${T_COLUMNS}, m.role
      FROM team_members m JOIN teams t ON t.id = m.team_id WHERE m.user_id = ? ORDER BY m.created_at`,
   ).bind(userId).all<Team & { role: Role }>();
   return results;
@@ -60,8 +62,7 @@ export async function teamsForUser(env: Env, userId: string): Promise<(Team & { 
 
 export async function membership(env: Env, userId: string, teamSlug: string): Promise<{ team: Team; role: Role } | null> {
   const row = await env.DB.prepare(
-    `SELECT t.id, t.name, t.slug, t.plan, t.stripe_customer_id, t.stripe_subscription_id, t.subscription_status,
-            t.current_period_end, m.role
+    `SELECT ${T_COLUMNS}, m.role
      FROM teams t JOIN team_members m ON m.team_id = t.id WHERE t.slug = ? AND m.user_id = ?`,
   ).bind(teamSlug, userId).first<Team & { role: Role }>();
   if (!row) return null;
@@ -98,9 +99,6 @@ export async function getProject(env: Env, teamId: string, slug: string): Promis
 export async function createProject(env: Env, team: Team, name: string): Promise<Project> {
   name = name.trim().slice(0, 60);
   if (!name) throw new HttpError(400, 'Project name is required');
-  const plan = planFor(env, team);
-  const count = (await env.DB.prepare('SELECT COUNT(*) AS n FROM projects WHERE team_id = ?').bind(team.id).first<{ n: number }>())!.n;
-  if (count >= plan.projects) throw new HttpError(402, `The ${plan.name} plan includes ${plan.projects} projects. Upgrade for more.`);
   const project: Project = {
     id: crypto.randomUUID(), team_id: team.id, slug: await uniqueSlug(env, 'projects', slugify(name), team.id), name, created_at: Date.now(),
   };
@@ -157,16 +155,9 @@ export interface Invite {
   expires_at: number;
 }
 
-async function assertSeat(env: Env, team: Team): Promise<void> {
-  const plan = planFor(env, team);
-  const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM team_members WHERE team_id = ?').bind(team.id).first<{ n: number }>())!.n;
-  if (n >= plan.members) throw new HttpError(402, `The ${plan.name} plan includes ${plan.members} members. Upgrade for more.`);
-}
-
 /** Returns the invite token, shown once as a link. */
 export async function createInvite(env: Env, team: Team, role: Role, email: string | null, invitedBy: string): Promise<string> {
   if (role !== 'admin' && role !== 'member') throw new HttpError(400, 'Invite as admin or member');
-  await assertSeat(env, team);
   const token = randomHex(24);
   const now = Date.now();
   await env.DB.prepare(
@@ -199,9 +190,6 @@ export async function acceptInvite(env: Env, token: string, userId: string, user
   if (invite.email && invite.email !== userEmail.toLowerCase()) {
     throw new HttpError(403, `This invite is for ${invite.email}. Sign in with that account to accept it.`);
   }
-  const existing = await env.DB.prepare('SELECT role FROM team_members WHERE team_id = ? AND user_id = ?').bind(invite.team_id, userId).first();
-  const team = (await env.DB.prepare(`${TEAM_SELECT} WHERE id = ?`).bind(invite.team_id).first<Team>())!;
-  if (!existing) await assertSeat(env, team);
   await env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO team_members (team_id, user_id, role, created_at) VALUES (?, ?, ?, ?)')
       .bind(invite.team_id, userId, invite.role, Date.now()),
@@ -246,8 +234,7 @@ export async function revokeApiKey(env: Env, teamId: string, keyId: string): Pro
 export async function teamForApiKey(env: Env, key: string, ctx?: ExecutionContext): Promise<Team | null> {
   if (!key.startsWith('lw_')) return null;
   const row = await env.DB.prepare(
-    `SELECT k.id AS key_id, t.id, t.name, t.slug, t.plan, t.stripe_customer_id, t.stripe_subscription_id,
-            t.subscription_status, t.current_period_end
+    `SELECT k.id AS key_id, ${T_COLUMNS}
      FROM api_keys k JOIN teams t ON t.id = k.team_id WHERE k.key_hash = ? AND k.revoked_at IS NULL`,
   ).bind(await sha256(key)).first<Team & { key_id: string }>();
   if (!row) return null;

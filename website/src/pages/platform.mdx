@@ -5,6 +5,7 @@ description: Hosted rendering and an MCP server for loopwind templates. Shared t
 ---
 
 import PlatformFeatures from '../components/PlatformFeatures.astro';
+import PlatformPricing from '../components/PlatformPricing.astro';
 
 ## What's possible
 
@@ -23,6 +24,12 @@ curl -X POST https://<your-platform-url>/render \
 
 # → { "url": "https://…/v/3f9a…e72b.mp4", "cached": false }
 ```
+
+## Pricing
+
+Pay for what you render. Usage is render time, about $0.002 for a short video, and the Base plan includes $10 of it every month. Renders you've already made, hosting, and plays cost nothing.
+
+<PlatformPricing />
 
 ## Status
 

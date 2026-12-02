@@ -7,7 +7,7 @@ import skill from '../../SKILL.md';
 import { type Env, type Team, HttpError, TEAM_SELECT } from './lib/env';
 import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
 import { loadBundle } from './lib/project';
-import { planFor, usage } from './lib/billing';
+import { balance, billingEnabled, formatBalance, formatUsd, planFor, usage } from './lib/billing';
 import { createProject, getProject, listProjects, membershipById } from './lib/teams';
 import { templateInfo } from './lib/template-meta';
 import {
@@ -194,11 +194,13 @@ async function callTool(env: Env, team: Team, origin: string, name: string, a: A
       return GUIDE;
 
     case 'list_projects': {
-      const plan = planFor(env, team);
+      const use = await usage(env, team.id);
       return {
         team: team.name,
-        plan: plan.name,
-        usage: { ...(await usage(env, team.id)), limit: Number.isFinite(plan.renders) ? plan.renders : null },
+        plan: billingEnabled(env) ? planFor(team).name : 'Self-hosted',
+        credit: billingEnabled(env) ? formatBalance(balance(team)) : 'unlimited',
+        thisMonth: { renders: use.renders, cached: use.cached, spent: formatUsd(use.spentMicros) },
+        pricing: 'Renders are billed by render time (~$0.002 for a 6s 1080p video); cached renders are free.',
         projects: (await listProjects(env, team.id)).map((p) => ({ slug: p.slug, name: p.name })),
       };
     }
@@ -228,7 +230,7 @@ async function callTool(env: Env, team: Team, origin: string, name: string, a: A
     case 'render': {
       const p = await proj();
       const r = await renderTemplate(env, team, p, origin, { template: a.template, props: a.props ?? {}, format: a.format, source: 'mcp' });
-      return { ...r, log: undefined };
+      return { ...r, log: undefined, costMicros: undefined, cost: formatUsd(r.costMicros) };
     }
 
     case 'list_renders': {

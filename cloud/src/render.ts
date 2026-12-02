@@ -1,6 +1,6 @@
 /** Rendering and template operations shared by the API, MCP server and dashboard. */
 import { getContainer } from '@cloudflare/containers';
-import { assertCanRender } from './lib/billing';
+import { assertCanRender, chargeRender } from './lib/billing';
 import { type Env, type Project, type Team, HttpError, sha256 } from './lib/env';
 import { libraryFiles, withDependencies } from './lib/library';
 import {
@@ -28,6 +28,8 @@ export interface RenderResult {
   format: string;
   renderMs?: number | null;
   totalMs?: number;
+  /** What this render cost in micro-dollars (0 when cached or self-hosted). */
+  costMicros: number;
   log?: string;
 }
 
@@ -58,15 +60,15 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
   const id = `${renderKey}.${format}`;
   const key = `renders/${id}`;
   const url = `${origin}/platform/v/${id}`;
-  const log = (bytes: number | null, renderMs: number | null, cached: boolean) =>
+  const log = (bytes: number | null, renderMs: number | null, cached: boolean, cost: number | null = null) =>
     env.DB.prepare(
-      'INSERT INTO renders (team_id, project_id, render_key, template, format, bytes, render_ms, cached, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    ).bind(team.id, project.id, id, template, format, bytes, renderMs, cached ? 1 : 0, source, Date.now()).run();
+      'INSERT INTO renders (team_id, project_id, render_key, template, format, bytes, render_ms, cached, source, cost_micros, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).bind(team.id, project.id, id, template, format, bytes, renderMs, cached ? 1 : 0, source, cost, Date.now()).run();
 
   const existing = await env.RENDERS.head(key);
   if (existing) {
     await log(existing.size, null, true);
-    return { url, cached: true, bytes: existing.size, format };
+    return { url, cached: true, bytes: existing.size, format, costMicros: 0 };
   }
 
   await assertCanRender(env, team);
@@ -88,9 +90,11 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
   const bytes = await res.arrayBuffer();
   await env.RENDERS.put(key, bytes, { httpMetadata: { contentType: EXT_TYPES[format] } });
   const renderMs = Number(res.headers.get('x-render-ms')) || null;
-  await log(bytes.byteLength, renderMs, false);
+  // Billed by render time: the container's own measurement, falling back to the round trip.
+  const costMicros = await chargeRender(env, team.id, renderMs ?? Date.now() - started);
+  await log(bytes.byteLength, renderMs, false, costMicros || null);
   return {
-    url, cached: false, bytes: bytes.byteLength, format, renderMs, totalMs: Date.now() - started,
+    url, cached: false, bytes: bytes.byteLength, format, renderMs, totalMs: Date.now() - started, costMicros,
     log: decodeURIComponent(res.headers.get('x-render-log') ?? '') || undefined,
   };
 }
@@ -103,6 +107,7 @@ export interface RenderRow {
   render_ms: number | null;
   cached: number;
   source: string | null;
+  cost_micros: number | null;
   created_at: number;
   project_slug?: string;
 }
@@ -114,7 +119,7 @@ export async function recentRenders(env: Env, where: { projectId?: string; teamI
   if (where.teamId) conds.push('r.team_id = ?'), binds.push(where.teamId);
   if (where.template) conds.push('r.template = ?'), binds.push(where.template);
   const { results } = await env.DB.prepare(
-    `SELECT r.render_key, r.template, r.format, r.bytes, r.render_ms, r.cached, r.source, r.created_at, p.slug AS project_slug
+    `SELECT r.render_key, r.template, r.format, r.bytes, r.render_ms, r.cached, r.source, r.cost_micros, r.created_at, p.slug AS project_slug
      FROM renders r LEFT JOIN projects p ON p.id = r.project_id
      WHERE ${conds.join(' AND ') || '1'} ORDER BY r.created_at DESC LIMIT ?`,
   ).bind(...binds, Math.min(limit, 100)).all<RenderRow>();
@@ -123,7 +128,7 @@ export async function recentRenders(env: Env, where: { projectId?: string; teamI
 
 export const renderJson = (origin: string, r: RenderRow) => ({
   url: `${origin}/platform/v/${r.render_key}`, template: r.template, format: r.format, bytes: r.bytes, renderMs: r.render_ms,
-  cached: !!r.cached, source: r.source, project: r.project_slug, createdAt: new Date(r.created_at).toISOString(),
+  cached: !!r.cached, costUsd: (r.cost_micros ?? 0) / 1e6, source: r.source, project: r.project_slug, createdAt: new Date(r.created_at).toISOString(),
 });
 
 // ── Templates in a project ──────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 /** The dashboard (server-rendered HTML): sign-in, teams, projects, templates, keys, members, billing, MCP consent. */
 import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-provider';
-import { PLANS, billingEnabled, checkoutUrl, planFor, portalUrl, usage } from './lib/billing';
+import { PLANS, PRICING, balance, formatBalance, billingEnabled, checkoutUrl, formatUsd, planFor, portalUrl, recentGrants, topupUrl, usage } from './lib/billing';
 import { type Env, type Project, type Role, type Team, type User, HttpError } from './lib/env';
 import { type Raw, esc, formatBytes, html, logo, page, raw, redirect, siteTabs, timeAgo } from './lib/html';
 import { loadLibrary, search } from './lib/library';
@@ -44,7 +44,7 @@ function shell(c: Ctx, active: string, title: string, body: Raw, status = 200): 
     ${logo}
     ${siteTabs}
     <div class="team-switch">
-      ${c.teams.map((t) => html`<a href="/platform/${t.slug}" class="${t.id === c.team.id ? 'on' : ''}"><span>${t.name}</span><span class="dim small">${t.plan === 'pro' ? 'Pro' : ''}</span></a>`)}
+      ${c.teams.map((t) => html`<a href="/platform/${t.slug}" class="${t.id === c.team.id ? 'on' : ''}"><span>${t.name}</span><span class="dim small">${t.plan === 'base' ? 'Base' : ''}</span></a>`)}
       <a href="/platform/new" class="dim">+ New team</a>
     </div>
     <nav class="nav">
@@ -162,18 +162,16 @@ function propsForm(info: PropInfo[], values: Record<string, unknown>): Raw {
 
 async function projectsPage(c: Ctx, error?: string): Promise<Response> {
   const [projects, use] = await Promise.all([listProjects(c.env, c.team.id), usage(c.env, c.team.id)]);
-  const plan = planFor(c.env, c.team);
   const counts = await Promise.all(projects.map(async (p) => describeTemplates((await loadBundle(c.env, p.id)).files).length));
   const renders = await recentRenders(c.env, { teamId: c.team.id }, 6);
   return shell(c, 'projects', 'Projects', html`
 <div class="head"><div><h1>${c.team.name}</h1><p class="muted">Each project is a folder of templates that can use each other.</p></div></div>
 ${errorBox(error)}
 <div class="grid" style="margin-bottom:28px">
-  <div class="card"><div class="muted small">Renders this month</div><div class="stat">${use.renders}${Number.isFinite(plan.renders) ? html`<span class="dim" style="font-size:15px"> / ${plan.renders}</span>` : ''}</div>
-    ${Number.isFinite(plan.renders) ? html`<div class="meter"><i style="width:${Math.min(100, (use.renders / plan.renders) * 100)}%"></i></div>` : ''}
-    <div class="dim small">${use.cached} served from cache (free)</div></div>
-  <div class="card"><div class="muted small">Render time</div><div class="stat">${use.renderSeconds}s</div><div class="dim small">${formatBytes(use.bytes)} of new files</div></div>
-  <div class="card"><div class="muted small">Plan</div><div class="stat">${plan.name}</div><a class="small muted" href="/platform/${c.team.slug}/billing">Usage & billing →</a></div>
+  <div class="card"><div class="muted small">Renders this month</div><div class="stat">${use.renders}</div>
+    <div class="dim small">${use.cached} more served from cache (free)</div></div>
+  <div class="card"><div class="muted small">Spent this month</div><div class="stat">${billingEnabled(c.env) ? formatUsd(use.spentMicros) : `${use.renderSeconds}s`}</div><div class="dim small">${use.renderSeconds}s render time · ${formatBytes(use.bytes)}</div></div>
+  <div class="card"><div class="muted small">Credit left</div><div class="stat">${billingEnabled(c.env) ? formatBalance(balance(c.team)) : 'Unlimited'}</div><a class="small muted" href="/platform/${c.team.slug}/billing">Usage & billing →</a></div>
 </div>
 <div class="spread" style="margin-bottom:12px"><h2 style="margin:0">Projects</h2>
   ${atLeast(c.role, 'admin') ? html`<form method="post" action="/platform/${c.team.slug}/projects" class="inline"><input name="name" placeholder="New project name" required style="width:220px"><button class="btn">Create</button></form>` : ''}
@@ -192,7 +190,7 @@ function rendersTable(c: Ctx, rows: RenderRow[]): Raw {
   ${rows.map((r) => html`<tr>
     <td><a href="/platform/${c.team.slug}/p/${r.project_slug ?? 'default'}/t/${r.template}">${r.template}</a></td>
     <td class="dim">${r.project_slug ?? '—'}</td><td class="mono">${r.format}</td>
-    <td>${r.cached ? html`<span class="pill ok">cached</span>` : r.render_ms ? `${(r.render_ms / 1000).toFixed(1)}s` : '—'}</td>
+    <td>${r.cached ? html`<span class="pill ok">cached</span>` : r.render_ms ? `${(r.render_ms / 1000).toFixed(1)}s` : '—'}${r.cost_micros ? html` <span class="dim">· ${formatUsd(r.cost_micros)}</span>` : ''}</td>
     <td class="dim">${formatBytes(r.bytes)}</td><td class="dim">${r.source ?? 'api'}</td><td class="dim">${timeAgo(r.created_at)}</td>
     <td><a class="btn sm" href="/platform/v/${r.render_key}" target="_blank">Open</a></td></tr>`)}
   </table>`;
@@ -252,7 +250,7 @@ ${opts.log ? html`<pre style="margin-bottom:18px;max-height:220px">${opts.log}</
   </form>
   <div class="stack">
     <div class="media">${shown ? mediaTag(shown.url, shown.format) : html`<span class="dim small">Render to see a preview</span>`}</div>
-    ${opts.result ? html`<div class="card small"><div class="spread"><span>${opts.result.cached ? html`<span class="pill ok">cached</span> Already rendered, no container used.` : `Rendered in ${((opts.result.renderMs ?? 0) / 1000).toFixed(1)}s`}</span><span class="dim">${formatBytes(opts.result.bytes)}</span></div>
+    ${opts.result ? html`<div class="card small"><div class="spread"><span>${opts.result.cached ? html`<span class="pill ok">cached</span> Already rendered, no container used.` : `Rendered in ${((opts.result.renderMs ?? 0) / 1000).toFixed(1)}s${opts.result.costMicros ? ` · ${formatUsd(opts.result.costMicros)}` : ''}`}</span><span class="dim">${formatBytes(opts.result.bytes)}</span></div>
       <div class="secret" style="margin-top:10px"><code>${opts.result.url}</code><button type="button" class="btn sm" onclick="navigator.clipboard.writeText('${esc(opts.result.url)}')">Copy</button></div></div>` : ''}
     ${renders.length ? html`<div class="card small"><h2>History</h2>${renders.map((r) => html`<div class="spread" style="padding:4px 0"><a class="mono" href="/platform/v/${r.render_key}" target="_blank">${r.render_key.slice(0, 10)}….${r.format}</a><span class="dim">${r.cached ? 'cached' : ''} ${timeAgo(r.created_at)}</span></div>`)}</div>` : ''}
   </div>
@@ -336,9 +334,8 @@ async function membersPage(c: Ctx, opts: { inviteLink?: string; error?: string }
   const [members, invites] = await Promise.all([listMembers(c.env, c.team.id), listInvites(c.env, c.team.id)]);
   const admin = atLeast(c.role, 'admin');
   const owner = c.role === 'owner';
-  const plan = planFor(c.env, c.team);
   return shell(c, 'members', 'Members', html`
-<div class="head"><div><h1>Members</h1><p class="muted">${members.length}${Number.isFinite(plan.members) ? ` of ${plan.members}` : ''} members. Members render and edit templates; admins also manage projects, keys and invites; owners manage billing.</p></div></div>
+<div class="head"><div><h1>Members</h1><p class="muted">${members.length} ${members.length === 1 ? 'member' : 'members'}, no per-seat fee. Members render and edit templates; admins also manage projects, keys and invites; owners manage billing.</p></div></div>
 ${errorBox(opts.error)}
 ${opts.inviteLink ? html`<div class="notice"><strong>Invite link created.</strong> Send it to your teammate; it works once and expires in 7 days.<div class="secret" style="margin-top:10px"><code>${opts.inviteLink}</code><button class="btn sm" onclick="navigator.clipboard.writeText('${opts.inviteLink}')">Copy</button></div></div>` : ''}
 <table style="margin-bottom:28px"><tr><th>Member</th><th>Role</th><th>Joined</th><th></th></tr>
@@ -356,29 +353,47 @@ ${invites.length ? html`<table><tr><th>Pending</th><th>Role</th><th>Expires</th>
 }
 
 async function billingPage(c: Ctx, notice?: string): Promise<Response> {
-  const use = await usage(c.env, c.team.id);
-  const plan = planFor(c.env, c.team);
+  const [use, grants] = await Promise.all([usage(c.env, c.team.id), recentGrants(c.env, c.team.id)]);
+  const plan = planFor(c.team);
   const owner = c.role === 'owner';
-  const enabled = billingEnabled(c.env);
+  const base = PLANS.base;
+  const sixSecondVideo = formatUsd(20 * PRICING.perRenderSecond);
+  if (!billingEnabled(c.env)) {
+    return shell(c, 'billing', 'Usage & billing', html`
+<div class="head"><div><h1>Usage</h1></div></div>
+<div class="card" style="margin-bottom:20px"><div class="muted small">This month</div><div class="stat">${use.renders} renders</div>
+<div class="dim small">${use.cached} cached · ${use.renderSeconds}s render time · ${formatBytes(use.bytes)}</div></div>
+<div class="card"><h2>Self-hosted</h2><p class="muted" style="margin:0">Billing is off on this server (no STRIPE_SECRET_KEY), so usage is unlimited.</p></div>`);
+  }
+  const included = c.team.included_micros ?? 0;
+  const topup = c.team.topup_micros ?? 0;
   return shell(c, 'billing', 'Usage & billing', html`
-<div class="head"><div><h1>Usage & billing</h1><p class="muted">Renders that start a container count toward your plan. Serving or re-requesting an existing render is free.</p></div></div>
+<div class="head"><div><h1>Usage & billing</h1><p class="muted">Renders are billed by render time, about ${sixSecondVideo} for a 6-second 1080p video. Cached renders, hosting and plays are free.</p></div></div>
 ${okBox(notice)}
-<div class="card" style="margin-bottom:20px"><div class="spread"><div><div class="muted small">This month</div><div class="stat">${use.renders} renders</div></div>
-  <div class="dim small" style="text-align:right">${use.cached} cached · ${use.renderSeconds}s render time · ${formatBytes(use.bytes)}</div></div>
-  ${Number.isFinite(plan.renders) ? html`<div class="meter"><i style="width:${Math.min(100, (use.renders / plan.renders) * 100)}%"></i></div><div class="dim small">${plan.renders - use.renders > 0 ? `${plan.renders - use.renders} left` : 'Limit reached'} · resets on the 1st (UTC)</div>` : ''}
+<div class="grid" style="margin-bottom:20px">
+  <div class="card"><div class="muted small">Credit left</div><div class="stat">${formatBalance(balance(c.team))}</div>
+    ${plan.id === 'base' ? html`<div class="meter"><i style="width:${Math.min(100, (included / base.includedMicros) * 100)}%"></i></div>` : ''}
+    <div class="dim small">${formatBalance(included)} ${plan.id === 'base' ? 'included this cycle' : 'trial'}${topup ? ` + ${formatBalance(topup)} top-up` : ''}</div></div>
+  <div class="card"><div class="muted small">Spent this month</div><div class="stat">${formatUsd(use.spentMicros)}</div>
+    <div class="dim small">${use.renders} renders · ${use.renderSeconds}s · ${use.cached} cached (free)</div></div>
 </div>
-${!enabled ? html`<div class="card"><h2>Self-hosted</h2><p class="muted" style="margin:0">Billing is off on this server (no STRIPE_SECRET_KEY), so every team is unlimited.</p></div>` : html`
-<div class="grid">
-  ${Object.values(PLANS).map((p) => html`<div class="card stack" style="${p.id === c.team.plan ? 'border-color:#5a4512' : ''}">
-    <div class="spread"><h2 style="margin:0">${p.name}</h2>${p.id === c.team.plan ? html`<span class="pill warm">Current</span>` : ''}</div>
-    <div class="stat">${p.priceMonthly ? `$${p.priceMonthly}` : '$0'}<span class="dim" style="font-size:14px"> / month</span></div>
-    <div class="muted small">${p.renders.toLocaleString('en-US')} renders / month<br>${p.projects} projects · ${p.members} members<br>Unlimited hosting and plays</div>
-    ${p.id === 'pro' && c.team.plan !== 'pro' ? (owner ? html`<form method="post" action="/platform/${c.team.slug}/billing/checkout"><button class="btn warm" style="width:100%">Upgrade to Pro</button></form>` : html`<span class="dim small">Ask a team owner to upgrade.</span>`) : ''}
-  </div>`)}
+<div class="grid" style="margin-bottom:20px">
+  <div class="card stack" style="${plan.id === 'base' ? 'border-color:#5a4512' : ''}">
+    <div class="spread"><h2 style="margin:0">Base</h2>${plan.id === 'base' ? html`<span class="pill warm">Current</span>` : ''}</div>
+    <div class="stat">$${base.priceMonthly}<span class="dim" style="font-size:14px"> / month</span></div>
+    <div class="muted small">Includes ${formatUsd(base.includedMicros)} of usage every month (about ${Math.round(base.includedMicros / (20 * PRICING.perRenderSecond)).toLocaleString('en-US')} short videos)<br>
+    Unlimited projects, no per-seat fee<br>Hosting and plays included<br>Top up any time; top-ups never expire</div>
+    ${plan.id !== 'base' ? (owner ? html`<form method="post" action="/platform/${c.team.slug}/billing/checkout"><button class="btn warm" style="width:100%">Subscribe</button></form>` : html`<span class="dim small">Ask a team owner to subscribe.</span>`) : ''}
+  </div>
+  ${plan.id === 'base' ? html`<div class="card stack"><h2 style="margin:0">Top up</h2>
+    <div class="muted small">Extra usage on top of your plan. Used after the included credit, and never expires.</div>
+    ${owner ? html`<form method="post" action="/platform/${c.team.slug}/billing/topup" class="row">${PRICING.topups.map((d) => html`<button class="btn" name="amount" value="${d}">$${d}</button>`)}</form>` : html`<span class="dim small">Ask a team owner to top up.</span>`}
+  </div>` : html`<div class="card stack"><h2 style="margin:0">Free trial</h2><div class="muted small">New accounts get ${formatUsd(PRICING.trial)} of credit, no card needed: about ${Math.round(PRICING.trial / (20 * PRICING.perRenderSecond))} short videos.</div></div>`}
 </div>
-${c.team.stripe_customer_id && owner ? html`<div class="card spread" style="margin-top:20px"><div><strong>Subscription</strong><div class="muted small">${c.team.subscription_status ?? '—'}${c.team.current_period_end ? ` · renews ${new Date(c.team.current_period_end).toISOString().slice(0, 10)}` : ''}</div></div>
-<form method="post" action="/platform/${c.team.slug}/billing/portal"><button class="btn">Manage billing</button></form></div>` : ''}
-`}`);
+${c.team.stripe_customer_id && owner ? html`<div class="card spread" style="margin-bottom:20px"><div><strong>Subscription</strong><div class="muted small">${c.team.subscription_status ?? '—'}${c.team.current_period_end ? ` · renews ${new Date(c.team.current_period_end).toISOString().slice(0, 10)}` : ''}</div></div>
+<form method="post" action="/platform/${c.team.slug}/billing/portal"><button class="btn">Invoices & payment</button></form></div>` : ''}
+${grants.length ? html`<h2>Credit history</h2><table><tr><th>Added</th><th>Amount</th><th>When</th></tr>${grants.map((g) => html`<tr><td>${{ trial: 'Free trial', plan: 'Monthly usage (Base)', topup: 'Top-up', adjustment: 'Adjustment' }[g.kind] ?? g.kind}</td><td>${formatUsd(g.amount_micros)}</td><td class="dim">${timeAgo(g.created_at)}</td></tr>`)}</table>` : ''}
+`);
 }
 
 function settingsPage(c: Ctx): Response {
@@ -686,7 +701,15 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
     return redirect(`${base}/members`);
   }
 
-  if (rest === '/billing' && !post) return billingPage(c, c.url.searchParams.get('upgraded') ? 'Thanks! Your team is on Pro (it can take a few seconds to show).' : undefined);
+  if (rest === '/billing' && !post) {
+    const q = c.url.searchParams;
+    return billingPage(c, q.get('subscribed') ? 'Thanks! Your team is on Base (it can take a few seconds to show).'
+      : q.get('topup') ? `Thanks! $${q.get('topup')} of credit is on its way (it can take a few seconds to show).` : undefined);
+  }
+  if (rest === '/billing/topup' && post) {
+    requireRole(c.role, 'owner');
+    return redirect(await topupUrl(env, c.team, c.url.origin, c.user.email, Number(field('amount'))));
+  }
   if (rest === '/billing/checkout' && post) {
     requireRole(c.role, 'owner');
     return redirect(await checkoutUrl(env, c.team, c.url.origin, c.user.email));

@@ -27,7 +27,8 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Renderer"] }]
   // Secrets (wrangler secret put …):
   //   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET   dashboard sign-in (callback: <origin>/auth/github/callback)
-  //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_PRO   billing (webhook: <origin>/stripe/webhook); omit to self-host unlimited
+  //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_BASE ($10/month)   billing; webhook: <origin>/platform/stripe/webhook
+  //     (checkout.session.completed, invoice.paid, customer.subscription.*); omit to self-host unlimited
   //   ADMIN_TOKEN   optional, for /admin/* scripts
   // Local: DEV_LOGIN=1 in .dev.vars enables email-only sign-in.
 }

@@ -37,16 +37,22 @@ unprefixed API paths working.
   templates it embeds.
 - MCP tools: search_templates, get_template, get_template_guide (SKILL.md), list_projects, create_project,
   list_templates, use_template, save_template, delete_template, render, list_renders. Stateless JSON responses.
-- Billing (Stripe Checkout + Customer Portal + webhook, no SDK). Plans in src/lib/billing.ts: Free 100 renders/mo,
-  2 projects, 3 members; Pro $19, 3,000 renders, 50 projects, 25 members. Only renders that start a container
-  count; cached renders and plays are free. Without `STRIPE_SECRET_KEY` every team is unlimited (self-hosting).
+- Billing like OpenSEO (2026-12-02): usage credits in dollars, not render counts. **Base $10/month includes $10 of
+  usage** each billing cycle (resets on every paid invoice); **top-ups** ($10/$25/$50, Base only) never expire;
+  **free trial $0.50** once per person, no card; unlimited projects and members. A render costs
+  $0.0001 per render-second, minimum $0.001 (≈ $0.002 for a 6s 1080p video, ≈ 2.8× raw container cost, which
+  covers the idle tail, R2 and Stripe fees). Cached renders, hosting and plays are free. Plan credit is spent
+  before top-ups; the render that crosses zero finishes, the next is refused (402). Grants are idempotent by
+  Stripe id (`credit_grants.ref`). Without `STRIPE_SECRET_KEY` there's no metering (self-hosting).
+  When Takumi lands, renders get faster and therefore cheaper automatically.
 
 ### To switch on in production
 - [ ] GitHub OAuth app → `wrangler secret put GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`
       (callback `https://loopwind.dev/platform/auth/github/callback`).
-- [ ] Stripe: product + monthly price → `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PRO`; webhook to
-      `https://loopwind.dev/platform/stripe/webhook` (checkout.session.completed, customer.subscription.*) →
-      `STRIPE_WEBHOOK_SECRET`. Enable the Customer Portal.
+- [ ] Stripe: product "loopwind Base" with a $10/month price → `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BASE`; webhook to
+      `https://loopwind.dev/platform/stripe/webhook` (checkout.session.completed, invoice.paid,
+      customer.subscription.*) → `STRIPE_WEBHOOK_SECRET`. Enable the Customer Portal.
+- [ ] Later: auto-reload (top up automatically below a threshold, up to a monthly limit), yearly plan (2 months free).
 - [ ] Add yourself as owner of the existing `loopwind` team after first sign-in (it was created by script).
 - [ ] Point the /platform page's buttons at `/platform/app` once sign-in works.
 

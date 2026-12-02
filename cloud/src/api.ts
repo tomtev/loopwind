@@ -8,7 +8,7 @@ import { type Env, HttpError, json, readJson } from './lib/env';
 import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
 import { listTemplates, updateBundle, validateFiles, loadBundle } from './lib/project';
 import { templateInfo } from './lib/template-meta';
-import { planFor, usage } from './lib/billing';
+import { balance, billingEnabled, planFor, usage } from './lib/billing';
 import {
   type RenderInput, deleteTemplate, describeTemplates, getTemplate, recentRenders, renderJson, renderTemplate, saveTemplate, useLibraryTemplate,
 } from './render';
@@ -44,11 +44,13 @@ export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, o
   const team = await authenticateApiKey(req, env, ctx);
 
   if (path === '/me' && method === 'GET') {
-    const plan = planFor(env, team);
+    const plan = planFor(team);
+    const use = await usage(env, team.id);
     return json({
       team: { id: team.id, name: team.name, slug: team.slug },
-      plan: { id: plan.id, name: plan.name, rendersPerMonth: Number.isFinite(plan.renders) ? plan.renders : null },
-      usage: await usage(env, team.id),
+      plan: billingEnabled(env) ? { id: plan.id, name: plan.name } : { id: 'self-hosted', name: 'Self-hosted' },
+      creditUsd: billingEnabled(env) ? balance(team) / 1e6 : null,
+      thisMonth: { renders: use.renders, cached: use.cached, renderSeconds: use.renderSeconds, spentUsd: use.spentMicros / 1e6 },
     });
   }
 

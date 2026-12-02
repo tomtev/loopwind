@@ -19,10 +19,11 @@ export interface Env {
   /** Billing. Without STRIPE_SECRET_KEY every team is unlimited (self-hosting). */
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
-  STRIPE_PRICE_PRO?: string;
+  /** Monthly price of the Base plan ($10, includes $10 of usage). */
+  STRIPE_PRICE_BASE?: string;
 }
 
-export type PlanId = 'free' | 'pro';
+export type PlanId = 'free' | 'base';
 export type Role = 'owner' | 'admin' | 'member';
 
 export interface Team {
@@ -34,6 +35,10 @@ export interface Team {
   stripe_subscription_id: string | null;
   subscription_status: string | null;
   current_period_end: number | null;
+  /** Usage credit included with the plan this cycle, in micro-dollars (resets each cycle). */
+  included_micros: number;
+  /** Top-up credit, in micro-dollars (never expires). */
+  topup_micros: number;
 }
 
 export interface Project {
@@ -81,5 +86,6 @@ export function slugify(text: string): string {
   return text.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-').slice(0, 40) || 'team';
 }
 
-export const TEAM_SELECT =
-  'SELECT id, name, slug, plan, stripe_customer_id, stripe_subscription_id, subscription_status, current_period_end FROM teams';
+export const TEAM_COLUMNS =
+  'id, name, slug, plan, stripe_customer_id, stripe_subscription_id, subscription_status, current_period_end, included_micros, topup_micros';
+export const TEAM_SELECT = `SELECT ${TEAM_COLUMNS} FROM teams`;
