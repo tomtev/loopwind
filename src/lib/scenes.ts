@@ -38,6 +38,8 @@ export interface SceneContext {
   durationMs: number;
   /** Scene index */
   index: number;
+  /** Smooth counter timed from the scene start: count(12400, { duration: 1500, suffix: '+' }) */
+  count: (to: number, opts?: any) => any;
 }
 
 export interface Scene {
@@ -224,6 +226,8 @@ interface ScenesRuntime {
   width: number;
   height: number;
   makeTw: (ctx: { frame: number; totalFrames: number; durationMs: number; progress: number }) => (classes: string) => CSSProperties;
+  /** Smooth counter helper, evaluated at a given frame */
+  count?: (to: number, opts?: any) => any;
 }
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -342,7 +346,7 @@ export function createScenes(runtime: ScenesRuntime) {
         }
         return style;
       };
-      const content = expand(scene.render({ tw: sceneTw, frame: Math.floor(frame), progress, durationMs, index: i }));
+      const content = expand(scene.render({ tw: sceneTw, frame: Math.floor(frame), progress, durationMs, index: i, count: (to: number, opts: any = {}) => runtime.count?.(to, { frame, ...opts }) }));
       return { content, tracker, morphNames };
     };
 

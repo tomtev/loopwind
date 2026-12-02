@@ -16,6 +16,7 @@ import { tw } from './tailwind.js';
 import { qr, image } from './helpers.js';
 import { followLine, followQuadratic, followCubic, followCircle, followEllipse, followArc } from './path-helpers.js';
 import * as textHelpers from './text-helpers.js';
+import { count as countHelper, counter as counterHelper } from './counter.js';
 import { ensureResvgWasm } from './resvg-init.js';
 import type { TemplateProps } from '../types/template.js';
 
@@ -317,6 +318,8 @@ export async function renderToSVG(
         qr: qrHelper,
         image: imageHelper,
         template: createTemplateHelper(cached.templatePath), // Allow nested templates with proper context
+        count: (to: number, opts: any = {}) => countHelper(to, cached.meta.video?.fps || 30, embeddedFrame || 0, opts),
+        counter: counterHelper,
         config: loopwindConfig,
         path: embeddedPath,
         textPath: {
@@ -363,10 +366,12 @@ export async function renderToSVG(
     scenes: (list: any[]) =>
       Array.isArray(list)
         ? list.map((scene, index) =>
-            scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index })
+            scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index, count: () => null })
           )
         : null,
     qr: () => '',
+    count: () => null,
+    counter: () => null,
     image: imageHelper,
     template: templateHelper,
     config: loopwindConfig,
@@ -490,6 +495,7 @@ export async function renderToSVG(
     width: finalWidth,
     height: finalHeight,
     makeTw: (ctx) => (classes: string) => tw(classes, null, loopwindConfig, ctx),
+    count: (to: number, opts: any = {}) => countHelper(to, fps, frame, opts),
   });
 
   const fullProps = {
@@ -502,6 +508,9 @@ export async function renderToSVG(
     qr: qrHelper, // QR code generator (cached)
     image: imageHelper, // Image loader (cached)
     template: templateHelper, // Template embedder (cached)
+    // Smooth number counters (odometer roll, crossfade, motion blur, smooth width)
+    count: (to: number, opts: any = {}) => countHelper(to, fps, frame, opts),
+    counter: counterHelper,
     // Path following helpers for animations
     path: mainPath,
     // Text on path helpers

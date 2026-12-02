@@ -141,6 +141,8 @@ const RESERVED_PROPS = [
   'template',  // Template embedder
   'path',      // Path following helpers
   'textPath',  // Text on path helpers
+  'count',     // Smooth number counter
+  'counter',   // Smooth number counter (manual value)
   'config',    // User configuration
   'frame',     // Video frame number
   'progress',  // Video progress (0-1)

@@ -98,6 +98,7 @@ All templates receive these props:
 | `image(propKey)` | Load image prop as data URI |
 | `video(propKey)` | Load video frame synced to animation (video only) |
 | `template(name, props)` | Embed another template |
+| `count(to, opts)` | Smooth number counter: odometer roll, crossfade, motion blur, no width jitter (video only) |
 | `config` | Access loopwind.json config |
 | `frame` | Current frame number (video only) |
 | `progress` | Animation progress 0-1 (video only) |
@@ -116,6 +117,9 @@ All templates receive these props:
 
 // video() - Embed video frames (prop value: "./video.mp4")
 <img src={video('background')} style={tw('absolute inset-0')} />
+
+// count() - Smooth counter (use the scene ctx's count inside scenes())
+<div style={tw('flex text-8xl font-bold')}>{count(12400, { start: 300, duration: 1800, suffix: '+' })}</div>
 
 // template() - Compose templates
 {template('banner-hero', { title: 'Nested', subtitle: 'Template' })}
