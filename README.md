@@ -28,12 +28,6 @@ Give your AI coding agent expertise in loopwind:
 npx skills add https://github.com/tomtev/loopwind
 ```
 
-Or install via OpenClaw:
-
-```bash
-npx clawhub@latest install loopwind
-```
-
 ### Install a Template
 
 #### 1. Officials
