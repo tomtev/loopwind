@@ -24,6 +24,11 @@ For image embedding, see the [Images](/images) page.
 
 `count()` animates a number and renders it as a smooth odometer:
 
+<figure class="not-prose my-6">
+  <video src="/examples/demo-count.mp4" poster="/examples/demo-count.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>count()</code>: odometer digits with motion blur, and the width grows smoothly from 90 to 1,000.</figcaption>
+</figure>
+
 - Every digit sits in a fixed-width slot, so centered numbers don't wobble as digits change.
 - Each digit slides up and crossfades into the next one, and fast-moving digits get a motion blur.
 - New leading digits and separators grow in smoothly: going from 99 to 100 widens gradually instead of snapping.
@@ -70,6 +75,11 @@ If you calculate the value yourself, pass it to `counter(value, options)` instea
 
 `split()` breaks text into characters, words or lines and animates them in one after another. The pieces inherit the font, size and color of their parent.
 
+<figure class="not-prose my-6">
+  <video src="/examples/demo-split.mp4" poster="/examples/demo-split.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>split()</code> using the <code>rise</code>, <code>blur</code> and <code>drop</code> presets.</figcaption>
+</figure>
+
 ```tsx
 export default function Title({ tw, split }) {
   return (
@@ -107,6 +117,11 @@ Text still wraps at spaces. Inside [scenes](/scenes), use the `split` from the s
 ## Pointer
 
 `pointer()` draws a mouse pointer that glides between positions, presses when it clicks and leaves a ripple. Use it for product demos and UI walkthroughs.
+
+<figure class="not-prose my-6">
+  <video src="/examples/demo-pointer.mp4" poster="/examples/demo-pointer.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>pointer()</code>: the toggles switch on at each click time.</figcaption>
+</figure>
 
 ```tsx
 export default function Demo({ tw, pointer }) {

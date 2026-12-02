@@ -1,0 +1,19 @@
+export const meta = {
+  name: 'demo-video',
+  type: 'video',
+  size: { width: 1200, height: 500 },
+  video: { fps: 30, duration: 4 },
+};
+
+// video(): a clip playing inside a template, here at 1.5x speed in a card
+export default function DemoVideo({ tw, video }) {
+  return (
+    <div style={{ ...tw('flex w-full h-full items-center px-16 gap-14'), backgroundColor: '#f5f5f4' }}>
+      <img src={video('./clip.mp4', { speed: 1.5, width: 600 })} style={{ width: 600, height: 315, borderRadius: 18, objectFit: 'cover', boxShadow: '0 16px 40px rgba(0,0,0,0.18)' }} />
+      <div style={{ ...tw('flex flex-col'), flex: 1 }}>
+        <span style={{ fontSize: 16, color: '#78716c', fontFamily: 'monospace' }}>{"video('./clip.mp4', { speed: 1.5 })"}</span>
+        <span style={{ fontSize: 42, fontWeight: 700, color: '#0a0a0a', letterSpacing: -1.5, marginTop: 14, lineHeight: 1.05 }}>A clip, playing inside your template</span>
+      </div>
+    </div>
+  );
+}
