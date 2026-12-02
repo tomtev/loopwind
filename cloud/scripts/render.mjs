@@ -40,5 +40,9 @@ if (!res.ok) {
   console.error(`HTTP ${res.status}`, await res.text());
   process.exit(1);
 }
-await fs.writeFile(out, Buffer.from(await res.arrayBuffer()));
-console.log(`Saved ${out} (render ${res.headers.get('x-render-ms')}ms in container, ${Date.now() - started}ms total)`);
+const result = await res.json();
+console.log(result.cached ? 'Already rendered (no container used):' : `Rendered in ${result.renderMs}ms:`, result.url);
+if (result.log) console.log(`  ${result.log}`);
+const file = await fetch(result.url);
+await fs.writeFile(out, Buffer.from(await file.arrayBuffer()));
+console.log(`Saved ${out} (${result.bytes} bytes, ${Date.now() - started}ms total)`);

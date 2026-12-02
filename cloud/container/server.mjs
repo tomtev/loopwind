@@ -91,7 +91,9 @@ async function handleRender(req, res) {
 
     const outFile = path.join(work, `out.${format}`);
     const started = Date.now();
-    const { code, output } = await run(['render', template, JSON.stringify(props), '--format', format, '--out', outFile], work);
+    const args = ['render', template, JSON.stringify(props), '--format', format, '--out', outFile];
+    if (format === 'mp4') args.push('--ffmpeg'); // ffmpeg is installed in the image
+    const { code, output } = await run(args, work);
     const renderMs = Date.now() - started;
 
     let data;
@@ -102,6 +104,8 @@ async function handleRender(req, res) {
       'content-type': FORMATS[format],
       'content-length': data.length,
       'x-render-ms': String(renderMs),
+      // Which encoder ran and how long frames took, from the CLI log (for cost tuning).
+      'x-render-log': encodeURIComponent(output.split('\n').filter((l) => /encoder|SVG \+ RGBA|ms$/i.test(l)).join(' | ').slice(0, 500)),
     });
     res.end(data);
   } catch (e) {

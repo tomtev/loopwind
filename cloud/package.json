@@ -1,6 +1,7 @@
 {
   "name": "loopwind-cloud",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "pack": "bash scripts/pack.sh",

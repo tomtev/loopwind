@@ -2,3 +2,4 @@ node_modules/
 .wrangler/
 container/loopwind.tgz
 .dev.vars
+.dev.vars.prod
