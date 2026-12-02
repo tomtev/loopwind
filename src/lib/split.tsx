@@ -82,33 +82,44 @@ function orderIndex(i: number, n: number, order: SplitOrder): number {
   }
 }
 
-/** Style for a piece at eased progress p (0 = hidden, 1 = in place) */
-function presetStyle(preset: SplitPreset, p: number, distance: number, blur: number): React.CSSProperties {
+/**
+ * Style for a piece at eased progress p (0 = hidden, 1 = in place).
+ * Movement uses transforms, not top/left: layout positions snap to whole pixels, which makes slow
+ * movement stutter, while transforms render at sub-pixel precision.
+ */
+function presetStyle(preset: SplitPreset, p: number, distance: number, blur: number, lineHeight: number): React.CSSProperties {
   const q = 1 - p;
+  const t = (y: number, extra = '') => {
+    const parts = [] as string[];
+    // Satori transforms don't take em: convert to a percentage of the piece's height (one line)
+    if (Math.abs(y) > 0.0005) parts.push(`translateY(${((y / lineHeight) * 100).toFixed(3)}%)`);
+    if (extra) parts.push(extra);
+    return parts.length ? { transform: parts.join(' ') } : {};
+  };
   switch (preset) {
     case 'fade':
       return { opacity: clamp01(p) };
     case 'fade-down':
-      return { opacity: clamp01(p), top: `${-q * distance}em` };
+      return { opacity: clamp01(p), ...t(-q * distance) };
     case 'blur':
-      return { opacity: clamp01(p), top: `${q * distance * 0.4}em`, ...(q > 0.01 ? { filter: `blur(${(q * blur).toFixed(2)}px)` } : {}) };
+      return { opacity: clamp01(p), ...t(q * distance * 0.4), ...(q > 0.01 ? { filter: `blur(${(q * blur).toFixed(2)}px)` } : {}) };
     case 'scale':
       return { opacity: clamp01(p * 1.5), ...(Math.abs(p - 1) > 0.002 ? { transform: `scale(${(0.4 + 0.6 * p).toFixed(4)})` } : {}) };
     case 'rotate': {
       // Finish the rotation before the rise settles: tiny angles render with uneven glyph baselines
       // (letters wobble), so pass through them quickly and land exactly on 0deg.
       const r = clamp01((q - 0.12) / 0.88);
-      return { opacity: clamp01(p), top: `${q * distance}em`, ...(r > 0 ? { transform: `rotate(${(r * 14).toFixed(2)}deg)` } : {}) };
+      return { opacity: clamp01(p), ...t(q * distance, r > 0 ? `rotate(${(r * 14).toFixed(2)}deg)` : '') };
     }
     case 'drop':
-      return { opacity: clamp01(p * 2), top: `${-q * distance * 1.6}em` };
+      return { opacity: clamp01(p * 2), ...t(-q * distance * 1.6) };
     case 'rise':
-      return { opacity: clamp01(p * 3), top: `${q * distance * 2.2}em` };
+      return { opacity: clamp01(p * 3), ...t(q * distance * 2.2) };
     case 'typewriter':
       return { opacity: p > 0 ? 1 : 0 };
     case 'fade-up':
     default:
-      return { opacity: clamp01(p), top: `${q * distance}em` };
+      return { opacity: clamp01(p), ...t(q * distance) };
   }
 }
 
@@ -127,6 +138,9 @@ export function split(text: string, ms: number, options: SplitOptions = {}) {
     pieceStyle,
   } = options;
   const stagger = options.stagger ?? (by === 'chars' ? 30 : by === 'lines' ? 160 : 80);
+  // Line height (in em) of each piece, used to express em distances as transform percentages
+  const lhRaw = (pieceStyle as any)?.lineHeight ?? (style as any)?.lineHeight;
+  const lineHeight = typeof lhRaw === 'number' && lhRaw > 0 && lhRaw < 4 ? lhRaw : 1.2;
   const ease = EASES[options.ease ?? (preset === 'drop' ? 'out-back' : 'out-cubic')];
 
   // Lines → words → pieces. Pieces keep their word together so text still wraps at spaces.
@@ -167,7 +181,7 @@ export function split(text: string, ms: number, options: SplitOptions = {}) {
 
   const renderPiece = (piece: Piece, key: string) => {
     const { p, exitPreset, ep } = pieceProgress(piece.index);
-    const s = exitPreset ? presetStyle(exitPreset, 1 - ep, distance, blur) : presetStyle(preset, p, distance, blur);
+    const s = exitPreset ? presetStyle(exitPreset, 1 - ep, distance, blur, lineHeight) : presetStyle(preset, p, distance, blur, lineHeight);
     return (
       <span key={key} style={{ display: 'flex', position: 'relative', whiteSpace: 'pre', ...pieceStyle, ...s }}>
         {piece.text}

@@ -105,7 +105,10 @@ function digitCell(
         display: 'flex',
         position: 'absolute',
         left: `${offset}em`,
-        top: `${top.toFixed(4)}em`,
+        top: 0,
+        // Transform, not top: layout snaps to whole pixels and would make slow rolls stutter
+        // (Satori transforms don't take em, so it's a percentage of the cell height)
+        ...(Math.abs(top) > 0.0005 ? { transform: `translateY(${((top / CELL_H) * 100).toFixed(3)}%)` } : {}),
         width: `${width}em`,
         height: `${CELL_H}em`,
         alignItems: 'center',

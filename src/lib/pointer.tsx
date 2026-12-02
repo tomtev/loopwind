@@ -259,8 +259,9 @@ export function pointer(stops: PointerStop[], ms: number, options: PointerOption
         style={{
           display: 'flex',
           position: 'absolute',
-          left: state.x - d / 2,
-          top: state.y - d / 2,
+          left: 0,
+          top: 0,
+          transform: `translate(${(state.x - d / 2).toFixed(2)}px, ${(state.y - d / 2).toFixed(2)}px)`,
           width: d,
           height: d,
           borderRadius: d / 2,
@@ -276,7 +277,8 @@ export function pointer(stops: PointerStop[], ms: number, options: PointerOption
     cursor = (
       <div
         key="c"
-        style={{ display: 'flex', position: 'absolute', left: state.x - s * 0.13, top: state.y - s * 0.08, width: s, height: s, opacity: state.opacity ?? 1 }}
+        // Positioned with a transform: left/top snap to whole pixels, which makes slow moves stutter
+        style={{ display: 'flex', position: 'absolute', left: 0, top: 0, transform: `translate(${(state.x - s * 0.13).toFixed(2)}px, ${(state.y - s * 0.08).toFixed(2)}px)`, width: s, height: s, opacity: state.opacity ?? 1 }}
       >
         <svg width={s} height={s} viewBox="0 0 24 24">
           <path d="M3.4 2.2 L3.4 19 L7.9 14.8 L11 21.2 L13.8 19.9 L10.7 13.6 L17 13.6 Z" fill="#000000" fillOpacity="0.12" stroke="#000000" strokeOpacity="0.12" strokeWidth="3.2" strokeLinejoin="round" transform="translate(0.6 1.1)" />

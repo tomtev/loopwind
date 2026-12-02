@@ -189,6 +189,8 @@ function snapshot(tagged: Tagged, natural: MorphBox, box: MorphBox, opacity: num
   // When the aspect ratio changes (e.g. text re-wrapping), scale uniformly so text isn't stretched
   if (Math.abs(Math.log(sx / sy)) > 0.08) sx = sy;
 
+  const x = box.left + box.width / 2 - natural.width / 2;
+  const y = box.top + box.height / 2 - natural.height / 2;
   return React.createElement(
     'div',
     {
@@ -197,12 +199,14 @@ function snapshot(tagged: Tagged, natural: MorphBox, box: MorphBox, opacity: num
         ...inherited,
         position: 'absolute',
         display: 'flex',
-        left: box.left + box.width / 2 - natural.width / 2,
-        top: box.top + box.height / 2 - natural.height / 2,
+        // Whole pixels in left/top (layout snaps to them), the sub-pixel rest in the transform,
+        // so slow morphs glide instead of stepping
+        left: Math.floor(x),
+        top: Math.floor(y),
         width: natural.width,
         height: natural.height,
         opacity,
-        transform: `scaleX(${sx}) scaleY(${sy})`,
+        transform: `translate(${(x - Math.floor(x)).toFixed(3)}px, ${(y - Math.floor(y)).toFixed(3)}px) scaleX(${sx}) scaleY(${sy})`,
         transformOrigin: '50% 50%',
       } as CSSProperties,
     },
