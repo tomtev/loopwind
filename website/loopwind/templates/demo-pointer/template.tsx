@@ -1,8 +1,10 @@
 export const meta = {
   name: 'demo-pointer',
+  description: 'Demo of the pointer() helper: a cursor toggling settings switches',
   type: 'video',
   size: { width: 1200, height: 500 },
   video: { fps: 30, duration: 5 },
+  props: {},
 };
 
 // pointer(): glides between stops and clicks with a ripple. The UI reacts to the click times.

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'quote-card',
+  description: 'Dark square quote with a series name and number, a large quote and attribution',
   type: 'image',
   size: { width: 1080, height: 1080 },
   props: {

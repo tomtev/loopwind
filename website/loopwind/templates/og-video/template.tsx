@@ -1,5 +1,6 @@
 export const meta = {
   name: 'og-video',
+  description: 'The Open Graph layout with staggered entrance animations',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 60, duration: 3 },

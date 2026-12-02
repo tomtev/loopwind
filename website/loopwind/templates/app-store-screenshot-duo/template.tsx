@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot-duo',
+  description: 'Two overlapping phones with depth from scale and shadow, each showing one of your screenshots',
   type: 'image',
   size: { width: 1290, height: 2796 },
   props: {

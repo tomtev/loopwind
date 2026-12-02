@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot',
+  description: 'A light App Store screenshot with a tight two-line headline over a phone showing a realistic daily task list',
   type: 'image',
   size: { width: 1290, height: 2796 },
   props: {

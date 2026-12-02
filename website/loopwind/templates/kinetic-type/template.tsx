@@ -1,5 +1,6 @@
 export const meta = {
   name: 'kinetic-type',
+  description: 'Big bold words rise in from a blur and drift out one after another, with a segmented progress indicator',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 4 },

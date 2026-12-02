@@ -1,5 +1,6 @@
 export const meta = {
   name: 'blog-post-og',
+  description: 'Light blog post image with a large title and a meta strip for author, role, date and reading time',
   type: 'image',
   size: { width: 1200, height: 630 },
   props: {

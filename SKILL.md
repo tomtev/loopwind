@@ -60,6 +60,22 @@ export default function Template({ title, subtitle, tw }) {
 }
 ```
 
+### Props and repeatable lists
+
+`meta.props` values are a type string (`'string'`, `'string?'`, `'number'`, `'boolean'`, `'string[]'`)
+or an object: `{ type: 'color' | 'select' | 'text' | 'image' | 'list', label?, optional?, options?, min?, max?, item? }`.
+Use `type: 'list'` for repeatable content such as changelog items, features or speakers. The dashboard
+shows it as a group of fields per item with add, remove and reorder:
+
+```tsx
+props: {
+  version: 'string',
+  items: { type: 'list', label: 'Changes', min: 1, max: 6, item: { title: 'string', tag: { type: 'select', options: ['new', 'fixed'] } } },
+}
+```
+
+`loopwind render` validates props against these declarations (item counts, field types, select options).
+
 ## Video template
 
 ```tsx

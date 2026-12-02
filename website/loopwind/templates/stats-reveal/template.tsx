@@ -1,5 +1,6 @@
 export const meta = {
   name: 'stats-reveal',
+  description: 'Big count-up stats push in one by one, then morph into a row of summary cards',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2200 + 2200 + 2200 + 2800 - 600 - 600 - 600 (transition overlaps) = 7600ms

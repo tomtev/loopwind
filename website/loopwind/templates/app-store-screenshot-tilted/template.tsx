@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot-tilted',
+  description: 'Tilted phone over a bold two-tone colour block with big headline type. The screen is your screenshot image',
   type: 'image',
   size: { width: 1290, height: 2796 },
   props: {

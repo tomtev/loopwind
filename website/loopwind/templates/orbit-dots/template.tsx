@@ -1,5 +1,6 @@
 export const meta = {
   name: 'orbit-dots',
+  description: 'Dots orbit a glowing core on concentric rings that turn in alternating directions, in a seamless loop',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },

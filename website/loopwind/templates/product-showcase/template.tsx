@@ -1,5 +1,6 @@
 export const meta = {
   name: 'product-showcase',
+  description: 'A dashboard card morphs out of a grid of cards to fill the frame, gets callouts, then flies back into place',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2600 + 3600 + 2600 - 700 - 700 (transition overlaps) = 7400ms

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot-panorama',
+  description: 'A three-panel panorama with phones straddling the panel seams and a route line running across. Slice into three 1290px screenshots',
   type: 'image',
   // Three 1290x2796 App Store panels side by side. Slice at x=1290 and x=2580 to upload.
   size: { width: 3870, height: 2796 },

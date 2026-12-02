@@ -1,5 +1,6 @@
 export const meta = {
   name: 'customer-story-video',
+  description: 'Case study loop: customer logo, the problem in one line, a big result metric, a quote and a link',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2600 + (3200 − 700) + (3400 − 600) + (3600 − 600) + (2800 − 700) = 13000ms
@@ -9,7 +10,7 @@ export const meta = {
     customer: 'string?',
     industry: 'string?',
     problem: 'string?',
-    context: '{label: string, value: string}[]?',
+    context: { type: 'list', label: 'Context', optional: true, min: 1, max: 6, item: { label: 'string', value: 'string' } },
     metric: 'number?',
     metricSuffix: 'string?',
     metricLabel: 'string?',

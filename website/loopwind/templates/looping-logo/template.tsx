@@ -1,5 +1,6 @@
 export const meta = {
   name: 'looping-logo',
+  description: 'Logo mark and wordmark with a seamless looping animation',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 60, duration: 3 },

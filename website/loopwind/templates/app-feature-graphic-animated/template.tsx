@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-feature-graphic-animated',
+  description: 'An animated Play Store feature graphic: the icon and headline fade in, a phone rises into view, and tasks get checked off as the progress bar fills',
   type: 'video',
   size: { width: 1024, height: 500 },
   video: { fps: 30, duration: 6 },

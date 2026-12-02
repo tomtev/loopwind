@@ -1,5 +1,6 @@
 export const meta = {
   name: 'social-card',
+  description: 'Light editorial card with a tag, issue number, headline, author and reading time',
   type: 'image',
   size: { width: 1200, height: 676 },
   props: {

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'text-edges-in',
+  description: 'Letters come in from both ends towards the middle',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3.6 },

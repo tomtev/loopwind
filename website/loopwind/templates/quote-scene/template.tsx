@@ -1,11 +1,12 @@
 export const meta = {
   name: 'quote-scene',
+  description: 'Customer quotes in sequence with blur transitions, the author avatar and pager morphing from one quote to the next',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 3 x 3000 - 2 x 700 (transition overlaps) = 7600ms
   video: { fps: 30, duration: 7.6 },
   props: {
-    quotes: 'array?',
+    quotes: { type: 'list', label: 'Quotes', optional: true, min: 1, max: 6, item: { quote: { type: 'text' }, name: 'string', role: 'string', color: { type: 'color' } } },
   },
 };
 

@@ -1,6 +1,7 @@
 import { loadTemplate } from './renderer.js';
 import { loadTemplateMeta } from './utils.js';
 import type { TemplateMeta } from '../types/template.js';
+import { checkProp, exampleValue, isRequired, type PropSpec } from './prop-spec.js';
 
 interface ValidationError {
   field: string;
@@ -66,66 +67,19 @@ export async function validateTemplateForRendering(
       }
     }
 
-    // Validate required props
+    // Validate required props and types (type strings or prop-spec objects, including repeatable lists)
     if (meta.props) {
-      const requiredProps = Object.entries(meta.props)
-        .filter(([, type]) => !type.endsWith('?')) // Not optional
-        .map(([name]) => name);
-
-      for (const requiredProp of requiredProps) {
-        if (!(requiredProp in props)) {
+      for (const [propName, spec] of Object.entries(meta.props)) {
+        if (isRequired(spec as PropSpec) && !(propName in props)) {
           errors.push({
             field: 'props',
-            message: `Missing required prop: "${requiredProp}"`,
-            suggestion: `Add "${requiredProp}" to your props: --props '{"${requiredProp}":"value"}'`,
+            message: `Missing required prop: "${propName}"`,
+            suggestion: `Add "${propName}" to your props: '${JSON.stringify({ [propName]: exampleValue(propName, spec as PropSpec) })}'`,
           });
+          continue;
         }
-      }
-
-      // Validate prop types
-      for (const [propName, propType] of Object.entries(meta.props)) {
-        const actualValue = props[propName];
-        if (actualValue !== undefined) {
-          const expectedType = propType.replace('?', '').trim();
-          const actualType = Array.isArray(actualValue)
-            ? 'array'
-            : typeof actualValue;
-
-          // Basic type checking
-          if (expectedType.startsWith('array') && !Array.isArray(actualValue)) {
-            errors.push({
-              field: 'props',
-              message: `Prop "${propName}" should be an array, got ${actualType}`,
-              suggestion: `Change "${propName}" to an array: "${propName}": [...]`,
-            });
-          } else if (
-            expectedType === 'string' &&
-            actualType !== 'string'
-          ) {
-            errors.push({
-              field: 'props',
-              message: `Prop "${propName}" should be a string, got ${actualType}`,
-              suggestion: `Change "${propName}" to a string: "${propName}": "value"`,
-            });
-          } else if (
-            expectedType === 'number' &&
-            actualType !== 'number'
-          ) {
-            errors.push({
-              field: 'props',
-              message: `Prop "${propName}" should be a number, got ${actualType}`,
-              suggestion: `Change "${propName}" to a number: "${propName}": 123`,
-            });
-          } else if (
-            expectedType === 'boolean' &&
-            actualType !== 'boolean'
-          ) {
-            errors.push({
-              field: 'props',
-              message: `Prop "${propName}" should be a boolean, got ${actualType}`,
-              suggestion: `Change "${propName}" to a boolean: "${propName}": true`,
-            });
-          }
+        for (const message of checkProp(propName, spec as PropSpec, props[propName])) {
+          errors.push({ field: 'props', message: `Prop ${message}` });
         }
       }
     }

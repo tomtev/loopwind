@@ -1,5 +1,6 @@
 export const meta = {
   name: 'text-center-out',
+  description: 'Letters appear from the middle outwards',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3.6 },

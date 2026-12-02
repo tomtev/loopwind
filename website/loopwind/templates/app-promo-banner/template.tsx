@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-promo-banner',
+  description: 'A wide dark promo banner: the headline fades in word by word, UI cards slide in with live typing and checking, and download buttons appear',
   type: 'video',
   size: { width: 1500, height: 500 },
   video: { fps: 30, duration: 6 },

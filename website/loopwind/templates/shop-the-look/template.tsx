@@ -1,5 +1,6 @@
 export const meta = {
   name: 'shop-the-look',
+  description: 'A 2:3 Pinterest pin: a styled room with pulsing hotspots, where each piece in turn lifts out into a product card while the rest dims, then everything gathers into a shopping list with a total and a call to action',
   type: 'video',
   size: { width: 1000, height: 1500 },
   // 2400 + 3 x 2100 + 2900 - 4 x 600 (transition overlaps) = 9200ms

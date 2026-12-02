@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-banner',
+  description: 'A dark, wide app banner with a glossy icon, headline, store buttons and rating beside three finance-app phone screens',
   type: 'image',
   size: { width: 1500, height: 500 },
   props: {

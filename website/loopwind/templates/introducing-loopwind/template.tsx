@@ -1,11 +1,12 @@
 export const meta = {
   name: 'introducing-loopwind',
+  description: 'Headline plus a grid of feature cards animating in',
   type: 'video',
   size: { width: 1200, height: 676 },
   video: { fps: 60, duration: 5 },
   props: {
     title: 'string[]?',
-    features: 'array?',
+    features: { type: 'list', label: 'Features', optional: true, min: 1, max: 8, item: { icon: 'string', title: 'string', subtitle: 'string', color: { type: 'color' } } },
     brandName: 'string?',
     brandUrl: 'string?',
   },

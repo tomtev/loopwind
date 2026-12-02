@@ -1,5 +1,6 @@
 export const meta = {
   name: 'cart-reminder',
+  description: 'A product card beside "Still thinking about it?" morphs into a line item in a cart drawer, a coupon code flies into the discount row while the total counts down, and a pointer taps checkout',
   type: 'video',
   size: { width: 1200, height: 628 },
   // 2600 + 2400 + 2300 + 3500 - 3 x 600 (transition overlaps) = 9000ms

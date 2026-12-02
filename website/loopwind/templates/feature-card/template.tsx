@@ -1,5 +1,6 @@
 export const meta = {
   name: 'feature-card',
+  description: 'Dark changelog card with the feature name, version and date, and a small product UI beside it',
   type: 'image',
   size: { width: 1200, height: 676 },
   props: {
@@ -8,7 +9,7 @@ export const meta = {
     version: 'string?',
     brand: 'string?',
     date: 'string?',
-    schedules: 'array?',
+    schedules: { type: 'list', label: 'Schedules', optional: true, min: 1, max: 6, item: { name: 'string', when: 'string', to: 'string', on: { type: 'boolean' } } },
     accent: 'string?',
   },
 };

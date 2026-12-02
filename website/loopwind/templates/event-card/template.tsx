@@ -1,5 +1,6 @@
 export const meta = {
   name: 'event-card',
+  description: 'Light webinar or event card with the title, speakers and a calendar column with date, time and place',
   type: 'image',
   size: { width: 1200, height: 630 },
   props: {
@@ -10,7 +11,7 @@ export const meta = {
     weekday: 'string?',
     time: 'string?',
     location: 'string?',
-    speakers: 'array?',
+    speakers: { type: 'list', label: 'Speakers', optional: true, min: 1, max: 6, item: { name: 'string', role: 'string' } },
     host: 'string?',
     accent: 'string?',
   },

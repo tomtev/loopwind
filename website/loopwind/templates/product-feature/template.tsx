@@ -1,5 +1,6 @@
 export const meta = {
   name: 'product-feature',
+  description: 'A light feature spotlight that pairs a headline and checklist with a desktop reports dashboard: stats, area chart and project table',
   type: 'image',
   size: { width: 1600, height: 1000 },
   props: {

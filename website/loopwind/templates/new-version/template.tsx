@@ -1,5 +1,6 @@
 export const meta = {
   name: 'new-version',
+  description: 'A centered “New version” intro that pushes into a bullet list of what\'s new, built with scenes',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 6 },

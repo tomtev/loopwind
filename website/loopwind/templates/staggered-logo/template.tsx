@@ -1,5 +1,6 @@
 export const meta = {
   name: 'staggered-logo',
+  description: 'Wordmark letters spring in one after another',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 60, duration: 3 },

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'wave-bars',
+  description: 'Audio-equaliser bars rise and fall in moving sine waves, with accent-tinted peaks',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },

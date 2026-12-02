@@ -1,5 +1,6 @@
 export const meta = {
   name: 'display-banner',
+  description: 'A medium-rectangle sale banner at 2x: the product moves aside for a bursting Up to 30% off badge, the badge shrinks onto the product while the price counts down, then the logo grows above a pulsing Shop now button',
   type: 'video',
   // 300 x 250 medium rectangle, rendered at 2x
   size: { width: 600, height: 500 },

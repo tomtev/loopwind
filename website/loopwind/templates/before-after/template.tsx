@@ -1,5 +1,6 @@
 export const meta = {
   name: 'before-after',
+  description: 'A plain card is wiped away by its polished redesign, then both morph into a side-by-side comparison',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2400 + 2600 + 3200 - 700 - 700 (transition overlaps) = 6800ms

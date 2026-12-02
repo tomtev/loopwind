@@ -1,5 +1,6 @@
 export const meta = {
   name: 'team-intro',
+  description: 'One scene per team member, with avatars that swap and morph into a final group row',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2200 * 3 + 3000 - 600 * 3 (transition overlaps) = 7800ms

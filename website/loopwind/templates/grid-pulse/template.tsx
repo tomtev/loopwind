@@ -1,5 +1,6 @@
 export const meta = {
   name: 'grid-pulse',
+  description: 'A dot grid with ripples of size, opacity and accent colour moving outward from the centre',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },

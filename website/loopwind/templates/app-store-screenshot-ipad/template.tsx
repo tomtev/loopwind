@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot-ipad',
+  description: '13-inch iPad screenshot on a dark premium background with feature chips; the tablet shows your screenshot',
   type: 'image',
   // 13" iPad App Store size (portrait)
   size: { width: 2048, height: 2732 },

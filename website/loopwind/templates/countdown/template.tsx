@@ -1,5 +1,6 @@
 export const meta = {
   name: 'countdown',
+  description: 'A 3-2-1 countdown where each number springs in inside a draining progress ring',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },

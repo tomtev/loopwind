@@ -7,9 +7,41 @@
 
 export type PropKind = 'string' | 'number' | 'boolean' | 'array' | 'object' | 'any';
 
+/** One field of a form: a plain prop, or a field of a list item */
+export type FieldType = 'string' | 'text' | 'number' | 'boolean' | 'color' | 'image' | 'select' | 'any';
+
+export interface FieldInfo {
+  name: string;
+  type: FieldType;
+  required: boolean;
+  label?: string;
+  options?: (string | number)[];
+}
+
+/**
+ * A repeatable prop (`{ type: 'list', item: {...} }` or `'string[]'` in meta.props): the form shows
+ * one group of fields per item, with add, remove and reorder.
+ */
+export interface ListInfo {
+  min?: number;
+  max?: number;
+  /** Fields of each item, for lists of objects */
+  fields?: FieldInfo[];
+  /** The single field, for lists of plain values (strings, numbers, colors, ...) */
+  item?: FieldInfo;
+}
+
 export interface PropInfo {
   name: string;
   type: PropKind;
+  /** From an object declaration in meta.props */
+  label?: string;
+  description?: string;
+  /** The field to show for this prop (string, text, color, select, ...) */
+  field?: FieldType;
+  options?: (string | number)[];
+  /** Set for repeatable props */
+  list?: ListInfo;
   /** The type string as written in meta.props, e.g. "array?" or "string". */
   declared: string | null;
   required: boolean;
@@ -134,6 +166,44 @@ function entries(obj: string): Map<string, string> {
   return map;
 }
 
+const FIELD_TYPES: FieldType[] = ['string', 'text', 'number', 'boolean', 'color', 'image', 'select', 'any'];
+
+/** A field from a meta.props declaration: 'string?' or { type, label, options, optional } */
+function fieldFrom(name: string, spec: unknown): FieldInfo {
+  if (typeof spec === 'string') {
+    const t = spec.replace('?', '').trim();
+    return { name, type: (FIELD_TYPES.includes(t as FieldType) ? t : 'any') as FieldType, required: !spec.trim().endsWith('?') };
+  }
+  const o = (spec && typeof spec === 'object' ? spec : {}) as Record<string, any>;
+  const t = typeof o.type === 'string' && FIELD_TYPES.includes(o.type as FieldType) ? (o.type as FieldType) : 'any';
+  return {
+    name,
+    type: t,
+    required: !o.optional,
+    ...(typeof o.label === 'string' ? { label: o.label } : {}),
+    ...(Array.isArray(o.options) ? { options: o.options } : {}),
+  };
+}
+
+/** List details from a declaration, or undefined when it isn't a repeatable prop */
+function listFrom(spec: unknown): ListInfo | undefined {
+  if (typeof spec === 'string') {
+    const t = spec.replace('?', '').trim();
+    if (!t.endsWith('[]') || t.startsWith('{')) return undefined;
+    return { item: fieldFrom('value', t.slice(0, -2)) };
+  }
+  const o = spec as Record<string, any> | null;
+  if (!o || typeof o !== 'object' || o.type !== 'list') return undefined;
+  const list: ListInfo = {};
+  if (typeof o.min === 'number') list.min = o.min;
+  if (typeof o.max === 'number') list.max = o.max;
+  const item = o.item;
+  if (typeof item === 'string' || (item && typeof item === 'object' && typeof item.type === 'string')) list.item = fieldFrom('value', item);
+  else if (item && typeof item === 'object') list.fields = Object.entries(item).map(([k, v]) => fieldFrom(k, v));
+  else list.item = fieldFrom('value', 'any');
+  return list;
+}
+
 function kindOf(declared: string | null, value: unknown): PropKind {
   const t = declared?.replace('?', '').trim().toLowerCase() ?? '';
   if (t.startsWith('array') || t.endsWith('[]')) return 'array';
@@ -199,11 +269,18 @@ export function templateInfo(source: string): TemplateInfo {
   }
 
   const declared = new Map<string, string>();
+  // Object declarations ({ type: 'list', ... }, { type: 'select', options }, ...) by name
+  const specs = new Map<string, Record<string, any>>();
   const propsObj = metaEntries.get('props');
   if (propsObj?.startsWith('{')) {
     for (const [k, v] of entries(propsObj)) {
       const t = literal(v);
-      declared.set(k, typeof t === 'string' ? t : 'any');
+      if (typeof t === 'string') declared.set(k, t);
+      else if (t && typeof t === 'object' && !Array.isArray(t) && typeof (t as any).type === 'string') {
+        const o = t as Record<string, any>;
+        specs.set(k, o);
+        declared.set(k, `${o.type === 'list' ? 'array' : o.type === 'select' || o.type === 'text' || o.type === 'color' || o.type === 'image' ? 'string' : o.type}${o.optional ? '?' : ''}`);
+      } else declared.set(k, 'any');
     }
   }
 
@@ -224,6 +301,18 @@ export function templateInfo(source: string): TemplateInfo {
     };
     if (value !== undefined && value !== NOT_LITERAL) prop.default = value;
     else if (raw !== null) prop.defaultSource = raw;
+    const spec = specs.get(name);
+    const list = listFrom(spec ?? decl);
+    if (list) prop.list = list;
+    if (spec) {
+      if (typeof spec.label === 'string') prop.label = spec.label;
+      if (typeof spec.description === 'string') prop.description = spec.description;
+      if (spec.type !== 'list') {
+        const f = fieldFrom(name, spec);
+        prop.field = f.type;
+        if (f.options) prop.options = f.options;
+      }
+    }
     info.props.push(prop);
   }
   return info;

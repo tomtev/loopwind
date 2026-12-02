@@ -1,5 +1,6 @@
 export const meta = {
   name: 'product-launch-gallery',
+  description: 'A clean launch-gallery image with a centered headline above a browser window showing an invoicing app\'s table and status pills',
   type: 'image',
   size: { width: 1270, height: 760 },
   props: {

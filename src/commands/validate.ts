@@ -1,3 +1,4 @@
+import { checkPropSpecs } from '../lib/prop-spec.js';
 import chalk from 'chalk';
 import { getInstalledTemplates, loadTemplateMeta, isTemplateInstalled } from '../lib/utils.js';
 import type { TemplateMeta } from '../types/template.js';
@@ -23,6 +24,9 @@ function validateMeta(meta: any, templateName: string): string[] {
   // Check props
   if (!meta.props || typeof meta.props !== 'object') {
     errors.push('Missing or invalid field: props (must be an object)');
+  }
+  if (meta.props && typeof meta.props === 'object') {
+    errors.push(...checkPropSpecs(meta.props));
   }
 
   // Check type (optional, defaults to "image")

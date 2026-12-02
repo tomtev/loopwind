@@ -1,5 +1,6 @@
 export const meta = {
   name: 'feature-highlight',
+  description: 'A product-demo micro-interaction: a cursor glides to Send invoice, presses it, a spinner resolves to Sent and a confirmation toast appears',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 6 },

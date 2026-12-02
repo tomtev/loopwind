@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-feature-graphic',
+  description: 'A dark Play Store feature graphic with a glossy app icon, a confident tagline and a running-app phone mockup with a floating achievement card',
   type: 'image',
   size: { width: 1024, height: 500 },
   props: {

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot-review',
+  description: 'Award badge, star rating and a five-star review card overlapping the phone',
   type: 'image',
   size: { width: 1290, height: 2796 },
   props: {

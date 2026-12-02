@@ -1,5 +1,6 @@
 export const meta = {
   name: 'instagram-story',
+  description: 'An event story with a live-ticking countdown, an animated poll and a ticket call to action',
   type: 'video',
   // 1080 x 1920 aspect, rendered at 720 x 1280
   size: { width: 720, height: 1280 },
@@ -12,7 +13,7 @@ export const meta = {
     countdown: 'object?',
     seatsLeft: 'string?',
     question: 'string?',
-    options: 'array?',
+    options: { type: 'list', label: 'Options', optional: true, min: 1, max: 6, item: { label: 'string', votes: { type: 'number' } } },
     cta: 'string?',
     url: 'string?',
     accent: 'string?',

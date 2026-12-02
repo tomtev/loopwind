@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-icon',
+  description: 'A 1024px app icon with Dock-style gloss (rim highlight, top sheen, soft shadow), in dark, light or brand-colour variants with a bold geometric glyph',
   type: 'image',
   size: { width: 1024, height: 1024 },
   props: {

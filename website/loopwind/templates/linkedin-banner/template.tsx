@@ -1,12 +1,13 @@
 export const meta = {
   name: 'linkedin-banner',
+  description: 'A light company banner pairing a confident headline with a small reconciled-payouts card, clear of the profile photo',
   type: 'image',
   size: { width: 1584, height: 396 },
   props: {
     brand: 'string?',
     headline: 'string?',
     facts: 'string[]?',
-    rows: 'array?',
+    rows: { type: 'list', label: 'Rows', optional: true, min: 1, max: 6, item: { id: 'string', amount: 'string' } },
     accent: 'string?',
   },
 };

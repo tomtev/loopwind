@@ -1,5 +1,6 @@
 export const meta = {
   name: 'launch-announcement',
+  description: 'A launch-day reveal with a live badge, a large product name, a tagline and a launch date',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 4 },

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'text-scale-pop',
+  description: 'Words pop in from small with a springy overshoot',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3.6 },

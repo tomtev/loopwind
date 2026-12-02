@@ -1,5 +1,6 @@
 export const meta = {
   name: 'logo-pulse',
+  description: 'A logo mark that breathes with a soft glow while staggered rings ripple outward in a seamless loop',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },

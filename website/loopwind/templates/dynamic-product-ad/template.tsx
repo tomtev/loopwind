@@ -1,5 +1,6 @@
 export const meta = {
   name: 'dynamic-product-ad',
+  description: 'A catalog grid opens up as one product morphs into a big hero card, then the product and its price tag morph through every item in turn before everything settles back into the grid with Shop now',
   type: 'video',
   size: { width: 1080, height: 1080 },
   // 2200 (grid) + n x hero + 2800 (grid) - (n + 1) x 700 (transition overlaps) = 10000ms.
@@ -9,7 +10,7 @@ export const meta = {
     brand: 'string?',
     headline: 'string?',
     subline: 'string?',
-    products: 'array?',
+    products: { type: 'list', label: 'Products', optional: true, min: 1, max: 8, item: { name: 'string', kind: 'string', price: { type: 'number' }, oldPrice: { type: 'number', optional: true }, rating: { type: 'number' }, reviews: { type: 'number' }, color: { type: 'color' } } },
     cta: 'string?',
     url: 'string?',
     shipping: 'string?',

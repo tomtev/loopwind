@@ -1,5 +1,6 @@
 export const meta = {
   name: 'testimonial-card',
+  description: 'Light customer quote with company, star rating and a headline result',
   type: 'image',
   size: { width: 1200, height: 630 },
   props: {

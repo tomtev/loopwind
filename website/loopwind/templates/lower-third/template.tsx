@@ -1,12 +1,13 @@
 export const meta = {
   name: 'lower-third',
+  description: 'Speaker intros over placeholder footage, with a name plate that glides across the frame to the next speaker and a running timecode',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 3600 + 3600 - 700 (transition overlap) = 6500ms
   video: { fps: 30, duration: 6.5 },
   props: {
     show: 'string?',
-    speakers: 'array?',
+    speakers: { type: 'list', label: 'Speakers', optional: true, min: 1, max: 6, item: { name: 'string', role: 'string', from: { type: 'color' }, to: { type: 'color' }, accent: { type: 'color' } } },
   },
 };
 

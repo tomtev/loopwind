@@ -1,5 +1,6 @@
 export const meta = {
   name: 'launch-recap-video',
+  description: 'Five days, five launches: one launch per day with a week strip, the week in numbers and a CTA',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2600 + (8600 − 600) + (3200 − 600) + (2800 − 600) = 15400ms

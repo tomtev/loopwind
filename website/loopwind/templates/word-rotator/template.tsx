@@ -1,5 +1,6 @@
 export const meta = {
   name: 'word-rotator',
+  description: 'A headline where the last word rolls through a list like a slot machine and wraps seamlessly back to the start',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 4 },

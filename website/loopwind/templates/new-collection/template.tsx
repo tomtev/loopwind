@@ -1,5 +1,6 @@
 export const meta = {
   name: 'new-collection',
+  description: 'An editorial 4:5 home-goods launch: each product lifts from a grid into a large arch with its material, colour swatches and a counting price, then the collection lines up on a shelf and a finger taps Shop the collection',
   type: 'video',
   size: { width: 1080, height: 1350 },
   // 2500 + 2300 + 2300 + 2300 + 2700 - 4 x 700 (transition overlaps) = 8900ms

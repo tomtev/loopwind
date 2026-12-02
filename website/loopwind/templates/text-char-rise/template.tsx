@@ -1,5 +1,6 @@
 export const meta = {
   name: 'text-char-rise',
+  description: 'Letters rise into place with a quick, confident ease',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3.6 },

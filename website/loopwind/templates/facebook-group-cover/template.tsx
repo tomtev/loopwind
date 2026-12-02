@@ -1,12 +1,13 @@
 export const meta = {
   name: 'facebook-group-cover',
+  description: 'A dark community group cover with a bold title, member stats and a hairline route elevation profile',
   type: 'image',
   size: { width: 1640, height: 856 },
   props: {
     eyebrow: 'string?',
     title: 'string?',
     description: 'string?',
-    stats: 'array?',
+    stats: { type: 'list', label: 'Stats', optional: true, min: 1, max: 6, item: { value: 'string', label: 'string' } },
     peak: 'string?',
     accent: 'string?',
   },

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot-callouts',
+  description: 'Phone with three numbered callout cards pointing at parts of your screenshot',
   type: 'image',
   size: { width: 1290, height: 2796 },
   props: {

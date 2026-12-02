@@ -1,4 +1,5 @@
 import type { DesignConfig } from './config.js';
+import type { PropSpec } from '../lib/prop-spec.js';
 
 export type TemplateType = "image" | "video" | "website";
 
@@ -11,7 +12,11 @@ export interface TemplateMeta {
     height: number;
     scale?: number; // Render scale for high-resolution output (default: 2, e.g. 2 = 2x resolution)
   };
-  props: Record<string, string>; // e.g., { title: "string", subtitle: "string?" }
+  /**
+   * Prop declarations: a type string ({ title: "string", subtitle: "string?", tags: "string[]" })
+   * or an object with labels, options and repeatable lists. See src/lib/prop-spec.ts.
+   */
+  props: Record<string, PropSpec>;
   layout?: string; // Layout template to wrap this template (receives children prop)
 
   // Embedded templates (optional - for backward compatibility)

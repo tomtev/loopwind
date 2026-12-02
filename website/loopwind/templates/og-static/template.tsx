@@ -1,12 +1,13 @@
 export const meta = {
   name: 'og-static',
+  description: 'Dark site-wide share image with an oversized wordmark, tagline and a short spec list',
   type: 'image',
   size: { width: 1200, height: 630 },
   props: {
     brand: 'string?',
     tagline: 'string?',
     url: 'string?',
-    specs: 'array?',
+    specs: { type: 'list', label: 'Specs', optional: true, min: 1, max: 6, item: { label: 'string', value: 'string' } },
   },
 };
 

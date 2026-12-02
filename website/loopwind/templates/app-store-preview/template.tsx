@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-store-preview',
+  description: 'A portrait App Store preview in three scenes: the phone stays put while the headline and screen change from today list to week plan to insights',
   type: 'video',
   size: { width: 886, height: 1920 },
   // 3 scenes × 2700ms − 2 transitions × 500ms = 7100ms

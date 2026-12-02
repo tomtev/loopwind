@@ -1,15 +1,22 @@
 import chalk from 'chalk';
 import { getInstalledTemplates, loadTemplateMeta } from '../lib/utils.js';
+import { exampleValue, type PropSpec } from '../lib/prop-spec.js';
 
 /**
  * Generate example prop values based on prop type definitions
  */
-function generateExampleProps(props: Record<string, string> | undefined): Record<string, any> {
+function generateExampleProps(props: Record<string, PropSpec> | undefined): Record<string, any> {
   if (!props) return {};
 
   const examples: Record<string, any> = {};
 
-  for (const [key, type] of Object.entries(props)) {
+  for (const [key, spec] of Object.entries(props)) {
+    if (typeof spec !== 'string') {
+      // Object specs (select, color, repeatable lists, ...)
+      examples[key] = exampleValue(key, spec);
+      continue;
+    }
+    const type = spec;
     const isOptional = type.endsWith('?');
     const baseType = type.replace('?', '').trim();
 
@@ -32,6 +39,8 @@ function generateExampleProps(props: Record<string, string> | undefined): Record
       examples[key] = 42;
     } else if (baseType === 'boolean') {
       examples[key] = true;
+    } else if (baseType.endsWith('[]') || baseType === 'list') {
+      examples[key] = exampleValue(key, type);
     } else if (baseType.startsWith('array')) {
       examples[key] = ['Item 1', 'Item 2'];
     } else {

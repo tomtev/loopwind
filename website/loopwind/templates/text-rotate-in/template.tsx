@@ -1,5 +1,6 @@
 export const meta = {
   name: 'text-rotate-in',
+  description: 'Words swing up into place with a slight rotation',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3.6 },

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'logo-intro',
+  description: 'A logo draws itself, flies into the header, code types in and morphs into the rendered result, then the logo returns for the outro. Built with scenes and morphing',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2400 + 3200 + 3200 + 2600 - 3 × 600 (transition overlaps) = 9600ms

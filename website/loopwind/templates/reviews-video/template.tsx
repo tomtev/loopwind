@@ -1,5 +1,6 @@
 export const meta = {
   name: 'reviews-video',
+  description: 'Star rating that counts up, cycling review cards, customer wordmarks and a CTA',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 3000 + (9100 − 700) + (3000 − 600) + (3200 − 600) = 16400ms (reviews scene: 700 + 3 × 2800)
@@ -8,7 +9,7 @@ export const meta = {
     product: 'string?',
     rating: 'number?',
     reviewCount: 'number?',
-    reviews: '{quote: string, name: string, role: string, company: string}[]?',
+    reviews: { type: 'list', label: 'Reviews', optional: true, min: 1, max: 6, item: { quote: { type: 'text' }, name: 'string', role: 'string', company: 'string' } },
     logos: 'string[]?',
     logosTitle: 'string?',
     cta: 'string?',

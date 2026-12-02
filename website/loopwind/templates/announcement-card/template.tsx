@@ -1,5 +1,6 @@
 export const meta = {
   name: 'announcement-card',
+  description: 'Dark release announcement with version, headline, three numbered highlights and a call to action',
   type: 'image',
   size: { width: 1200, height: 630 },
   props: {
@@ -7,7 +8,7 @@ export const meta = {
     version: 'string?',
     title: 'string?',
     description: 'string?',
-    highlights: 'array?',
+    highlights: 'string[]?',
     cta: 'string?',
     brand: 'string?',
     date: 'string?',

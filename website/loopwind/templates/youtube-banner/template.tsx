@@ -1,5 +1,6 @@
 export const meta = {
   name: 'youtube-banner',
+  description: 'Dark channel art with the channel name and upload schedule inside the safe area that shows on every device',
   type: 'image',
   size: { width: 2048, height: 1152 },
   props: {

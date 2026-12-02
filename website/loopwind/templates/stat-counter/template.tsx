@@ -1,5 +1,6 @@
 export const meta = {
   name: 'stat-counter',
+  description: 'Key metrics count up inside clean cards to show traction at a glance',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 4 },

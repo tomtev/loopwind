@@ -1,5 +1,6 @@
 export const meta = {
   name: 'text-blur-in',
+  description: 'Words sharpen out of a soft blur',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3.6 },

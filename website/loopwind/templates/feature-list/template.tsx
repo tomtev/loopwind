@@ -1,5 +1,6 @@
 export const meta = {
   name: 'feature-list',
+  description: 'Product features slide in one by one, each with an animated check mark',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 4 },

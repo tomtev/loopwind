@@ -1,5 +1,6 @@
 export const meta = {
   name: 'black-friday',
+  description: 'A bold BLACK FRIDAY wordmark rises in and shrinks into a header, spend tiers deal in and the 40% tier morphs up big, sale products scroll past, and the wordmark morphs into a headline over a ticking countdown, promo code and CTA',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2000 + 2300 + 1900 + 2400 + 2900 - 4 x 600 (transition overlaps) = 9100ms
@@ -8,9 +9,9 @@ export const meta = {
     brand: 'string?',
     title: 'string[]?',
     dates: 'string?',
-    tiers: 'array?',
+    tiers: { type: 'list', label: 'Tiers', optional: true, min: 1, max: 6, item: { spend: { type: 'number' }, off: { type: 'number' } } },
     highlight: 'number?',
-    products: 'array?',
+    products: { type: 'list', label: 'Products', optional: true, min: 1, max: 8, item: { name: 'string', price: { type: 'number' }, oldPrice: { type: 'number' }, color: { type: 'color' }, kind: 'string' } },
     endsIn: 'string?',
     code: 'string?',
     cta: 'string?',

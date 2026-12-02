@@ -1,5 +1,6 @@
 export const meta = {
   name: 'snap-ad',
+  description: 'A playful vertical ad with sticker labels, a menu of dishes, a discount sticker and a swipe-up call to action',
   type: 'video',
   size: { width: 720, height: 1280 },
   // 1900 + 2500 + 2000 + 2400 - 3 x 400 (transition overlaps) = 7600ms
@@ -7,7 +8,7 @@ export const meta = {
   props: {
     brand: 'string?',
     hook: 'string?',
-    dishes: 'array?',
+    dishes: { type: 'list', label: 'Dishes', optional: true, min: 1, max: 6, item: { name: 'string', meta: 'string', tag: 'string', tone: { type: 'color' } } },
     discount: 'string?',
     discountNote: 'string?',
     cta: 'string?',

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'og-image',
+  description: 'Light docs-style share image with a title, description and a small product panel on the right. Pass a cover image to replace the panel',
   type: 'image',
   size: { width: 1200, height: 630 },
   props: {

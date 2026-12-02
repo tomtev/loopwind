@@ -1,5 +1,6 @@
 export const meta = {
   name: 'tiktok-ad',
+  description: 'A punchy vertical product ad with bold caption blocks, a big-number payoff, a product card and a Shop now button',
   type: 'video',
   size: { width: 720, height: 1280 },
   // 1700 + 1800 + 2700 + 2200 - 3 x 400 (transition overlaps) = 7200ms

@@ -12,7 +12,8 @@ import {
   listInvites, listMembers, listProjects, membership, removeMember, renameTeam, requireRole, revokeApiKey, revokeInvite, setRole,
   teamsForUser,
 } from './lib/teams';
-import { type PropInfo, templateInfo } from './lib/template-meta';
+import { templateInfo } from './lib/template-meta';
+import { propsForm, propsFromForm } from './lib/props-form';
 import { currentUser, endSession, githubCallback, githubEnabled, githubRedirect, safeNext, startSession, upsertUser } from './lib/users';
 import { type RenderResult, copyProjectTemplate, saveProjectConfig, deleteTemplate, describeTemplates, parseProps, recentRenders, renderTemplate, useLibraryTemplate, type RenderRow } from './render';
 
@@ -122,91 +123,6 @@ function mediaTag(url: string, format: string, controls = true): Raw {
   return ['mp4'].includes(format)
     ? html`<video src="${url}" autoplay loop muted playsinline ${controls ? 'controls' : ''}></video>`
     : html`<img src="${url}" alt="">`;
-}
-
-// ── Props form (generated from the template's meta.props and defaults) ──────
-
-type FieldKind = 'text' | 'longtext' | 'color' | 'number' | 'boolean' | 'lines' | 'json';
-
-function fieldKind(p: PropInfo): FieldKind {
-  const d = p.default;
-  if (p.type === 'boolean') return 'boolean';
-  if (p.type === 'number') return 'number';
-  if (p.type === 'string') {
-    if (typeof d === 'string' && /^#[0-9a-f]{6}$/i.test(d)) return 'color';
-    if ((typeof d === 'string' && d.length > 60) || /description|body|quote|text|message|subtitle/i.test(p.name)) return 'longtext';
-    return 'text';
-  }
-  if (p.type === 'array' && (d === undefined || (Array.isArray(d) && d.every((x) => typeof x === 'string')))) {
-    if (!/object/i.test(p.declared ?? '')) return 'lines';
-  }
-  return 'json';
-}
-
-const asText = (p: PropInfo, v: unknown): string => {
-  const k = fieldKind(p);
-  if (v === undefined) return '';
-  if (k === 'lines') return Array.isArray(v) ? v.join('\n') : '';
-  if (k === 'json') return JSON.stringify(v, null, 2);
-  return String(v);
-};
-
-/** Form values → props. Values equal to the default are left out, so the request stays canonical (and cached). */
-function propsFromForm(info: PropInfo[], form: FormData): { props: Record<string, unknown>; errors: string[] } {
-  const props: Record<string, unknown> = {};
-  const errors: string[] = [];
-  for (const p of info) {
-    const k = fieldKind(p);
-    const raw = form.get(`prop:${p.name}`);
-    let value: unknown;
-    if (k === 'boolean') value = raw === 'on';
-    else {
-      const text = typeof raw === 'string' ? raw.replace(/\r\n/g, '\n') : '';
-      if (!text.trim()) {
-        if (p.required) errors.push(`${p.name} is required`);
-        continue;
-      }
-      if (k === 'number') {
-        value = Number(text);
-        if (!Number.isFinite(value as number)) errors.push(`${p.name} must be a number`);
-      } else if (k === 'lines') value = text.split('\n').map((s) => s.trim()).filter(Boolean);
-      else if (k === 'json') {
-        try {
-          value = JSON.parse(text);
-        } catch {
-          errors.push(`${p.name} is not valid JSON`);
-          continue;
-        }
-      } else value = text;
-    }
-    if (p.default !== undefined && JSON.stringify(value) === JSON.stringify(p.default)) continue;
-    props[p.name] = value;
-  }
-  return { props, errors };
-}
-
-function propsForm(info: PropInfo[], values: Record<string, unknown>): Raw {
-  if (!info.length) return html`<p class="muted small">This template has no props.</p>`;
-  return html`<div class="props-form">${info.map((p) => {
-    const k = fieldKind(p);
-    const v = p.name in values ? values[p.name] : p.default;
-    const name = `prop:${p.name}`;
-    const hint = html`<span class="hint">${p.declared ?? p.type}${p.required ? ' · required' : ''}</span>`;
-    const label = html`<span>${p.name} ${hint}</span>`;
-    if (k === 'boolean') {
-      return html`<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="${name}" ${v ? 'checked' : ''}> ${p.name} ${hint}</label>`;
-    }
-    if (k === 'color') {
-      return html`<label>${label}<div class="row" style="flex-wrap:nowrap"><input type="color" value="${String(v ?? '#000000')}" oninput="this.nextElementSibling.value=this.value"><input name="${name}" value="${String(v ?? '')}" oninput="if(/^#[0-9a-f]{6}$/i.test(this.value))this.previousElementSibling.value=this.value"></div></label>`;
-    }
-    if (k === 'number') return html`<label>${label}<input type="number" step="any" name="${name}" value="${asText(p, v)}"></label>`;
-    if (k === 'text') {
-      return html`<label>${label}<input name="${name}" value="${asText(p, v)}" ${p.required ? 'required' : ''} placeholder="${p.defaultSource ?? ''}"></label>`;
-    }
-    const rows = Math.min(12, Math.max(3, asText(p, v).split('\n').length + 1));
-    const style = k === 'longtext' ? 'font-family:inherit;font-size:14px' : '';
-    return html`<label class="wide">${label}${k === 'lines' ? html`<span class="hint">one per line</span>` : ''}<textarea name="${name}" rows="${rows}" style="${style}">${asText(p, v)}</textarea></label>`;
-  })}</div>`;
 }
 
 // ── Pages ────────────────────────────────────────────────────────────────────

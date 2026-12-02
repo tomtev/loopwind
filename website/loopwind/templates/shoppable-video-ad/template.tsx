@@ -1,5 +1,6 @@
 export const meta = {
   name: 'shoppable-video-ad',
+  description: 'A vertical social-commerce ad: a bold caption hook, the product zooms in with a sold counter, stars and review bubbles, a finger taps Add to cart, the product flies into the cart as its badge ticks up, and an offer ends with Shop now',
   type: 'video',
   size: { width: 720, height: 1280 },
   // 1700 + 2400 + 2400 + 2500 - 3 x 400 (transition overlaps) = 7800ms
@@ -11,7 +12,7 @@ export const meta = {
     sold: 'number?',
     rating: 'number?',
     reviewCount: 'string?',
-    reviews: '{text: string, author: string}[]?',
+    reviews: { type: 'list', label: 'Reviews', optional: true, min: 1, max: 6, item: { text: 'string', author: 'string' } },
     offer: 'string?',
     offerNote: 'string?',
     cta: 'string?',

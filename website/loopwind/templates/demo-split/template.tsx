@@ -1,8 +1,10 @@
 export const meta = {
   name: 'demo-split',
+  description: 'Demo of the split() helper: staggered text presets',
   type: 'video',
   size: { width: 1200, height: 500 },
   video: { fps: 30, duration: 4 },
+  props: {},
 };
 
 // split(): the same helper with three presets, each animating in and back out

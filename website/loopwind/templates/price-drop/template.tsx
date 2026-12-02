@@ -1,5 +1,6 @@
 export const meta = {
   name: 'price-drop',
+  description: 'A price drop alert appears beside the product, the old price shrinks into a struck-through tag while the new price counts down, then a savings badge and CTA pop in before everything morphs into a compact end card',
   type: 'video',
   size: { width: 1280, height: 720 },
   // 2200 + 2800 + 2700 + 2900 - 3 x 600 (transition overlaps) = 8800ms

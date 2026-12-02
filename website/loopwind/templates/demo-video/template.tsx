@@ -1,8 +1,10 @@
 export const meta = {
   name: 'demo-video',
+  description: 'Demo of the video() helper: a clip playing inside a template',
   type: 'video',
   size: { width: 1200, height: 500 },
   video: { fps: 30, duration: 4 },
+  props: {},
 };
 
 // video(): a clip playing inside a template, here at 1.5x speed in a card

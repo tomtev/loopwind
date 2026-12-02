@@ -1,8 +1,10 @@
 export const meta = {
   name: 'demo-count',
+  description: 'Demo of the count() helper: odometer counters with smooth width',
   type: 'video',
   size: { width: 1200, height: 500 },
   video: { fps: 30, duration: 4.5 },
+  props: {},
 };
 
 // count(): odometer digits, motion blur, and smooth width when the number grows (90 → 1,000)

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot-bleed',
+  description: 'Editorial layout with an oversized phone cropped by the frame edge under a huge headline',
   type: 'image',
   size: { width: 1290, height: 2796 },
   props: {

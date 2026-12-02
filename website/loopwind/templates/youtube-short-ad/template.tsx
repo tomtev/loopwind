@@ -1,5 +1,6 @@
 export const meta = {
   name: 'youtube-short-ad',
+  description: 'A vertical app ad that moves from a hook question through three quick benefit scenes to Learn more and Subscribe buttons',
   type: 'video',
   size: { width: 720, height: 1280 },
   // 1900 + 3 x 2000 + 2600 - 4 x 400 (transition overlaps) = 8900ms

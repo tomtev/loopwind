@@ -1,5 +1,6 @@
 export const meta = {
   name: 'text-typewriter',
+  description: 'Characters appear one by one like typing',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3.6 },

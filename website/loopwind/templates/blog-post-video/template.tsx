@@ -1,5 +1,6 @@
 export const meta = {
   name: 'blog-post-video',
+  description: 'New blog post title card, the post with an animated cover, author and reading time, then where to read it',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2400 + (4400 − 700) + (3200 − 700) + (3000 − 700) = 10900ms

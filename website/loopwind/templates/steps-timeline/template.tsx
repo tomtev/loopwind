@@ -1,5 +1,6 @@
 export const meta = {
   name: 'steps-timeline',
+  description: 'A how-it-works walkthrough where the active step circle morphs along a timeline',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2400 * 3 + 2800 - 600 * 3 (transition overlaps) = 8200ms
@@ -7,7 +8,7 @@ export const meta = {
   props: {
     eyebrow: 'string?',
     finale: 'string?',
-    steps: '{title: string, description: string}[]?',
+    steps: { type: 'list', label: 'Steps', optional: true, min: 1, max: 6, item: { title: 'string', description: 'string' } },
   },
 };
 

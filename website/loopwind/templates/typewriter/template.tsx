@@ -1,5 +1,6 @@
 export const meta = {
   name: 'typewriter',
+  description: 'A line of text types out character by character in a minimal editor window, with a blinking cursor, then deletes and loops',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 4 },

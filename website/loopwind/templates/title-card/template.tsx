@@ -1,5 +1,6 @@
 export const meta = {
   name: 'title-card',
+  description: 'Classic video opener: eyebrow, big title and subtitle, then the title morphs into a header as a short intro paragraph appears',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2800 + 3800 - 600 (transition overlap) = 6000ms

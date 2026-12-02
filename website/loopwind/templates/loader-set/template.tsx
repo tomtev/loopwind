@@ -1,5 +1,6 @@
 export const meta = {
   name: 'loader-set',
+  description: 'Four looping loading indicators: spinner, bouncing dots, pulse ring and indeterminate progress bar',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },

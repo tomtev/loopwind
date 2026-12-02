@@ -43,7 +43,9 @@ projects; each project is a folder of templates that can embed each other with \
 2. **Read it.** \`get_template\` returns the source, its props (name, type, default), size and duration.
 3. **Make it yours.** \`use_template\` copies a gallery template (and the templates it embeds) into a project.
    Edit with \`save_template\` (pass \`source\` for template.tsx). Keep \`meta.props\` and the destructured
-   defaults up to date: the dashboard builds its form from them.
+   defaults up to date: the dashboard builds its form from them. For repeatable content (changelog items,
+   features, speakers) declare \`{ type: 'list', label, min, max, item: { title: 'string', ... } }\`: the form
+   shows a group of fields per item with add, remove and reorder.
 4. **Render.** \`render\` with \`props\` returns a permanent URL. Video: mp4 (default) or gif; image: png
    (default), jpg, webp or svg. Omitted props use the template's defaults.
 5. **Iterate.** When a render fails, the error includes the CLI log: fix the template and render again.

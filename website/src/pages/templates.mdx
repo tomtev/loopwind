@@ -98,6 +98,66 @@ loopwind render banner-hero props.json
 
 ---
 
+## Props
+
+Declare props in `meta.props`. Each prop is a type string, or an object when you want a label, a
+dropdown or a repeatable list. The loopwind dashboard builds its render form from these declarations,
+and `loopwind validate` and `loopwind render` check props against them.
+
+```tsx
+export const meta = {
+  name: 'changelog',
+  type: 'video',
+  size: { width: 1200, height: 630 },
+  video: { fps: 30, duration: 6 },
+  props: {
+    version: 'string',                     // required
+    subtitle: 'string?',                   // optional
+    tags: 'string[]?',                     // list of strings
+    accent: { type: 'color', label: 'Accent color' },
+    layout: { type: 'select', options: ['left', 'center'] },
+    items: {
+      type: 'list',                        // repeatable: an array of items
+      label: 'Changes',
+      min: 1,
+      max: 6,
+      item: {
+        title: 'string',
+        description: { type: 'text', optional: true },
+        tag: { type: 'select', options: ['new', 'improved', 'fixed'] },
+      },
+    },
+  },
+};
+
+export default function Changelog({ tw, version, items = [{ title: 'Faster renders', tag: 'improved' }] }) {
+  return (
+    <div style={tw('flex flex-col w-full h-full p-16 bg-background')}>
+      {items.map((item, i) => (
+        <div key={i} style={tw('flex gap-3 text-3xl')}>{item.title}</div>
+      ))}
+    </div>
+  );
+}
+```
+
+| Type | Value | Form field |
+|------|-------|------------|
+| `string` | text | text input |
+| `text` | longer text | textarea |
+| `number` | number | number input |
+| `boolean` | `true` / `false` | checkbox |
+| `color` | `#rrggbb` | color picker |
+| `image` | path or URL | text input |
+| `select` | one of `options` | dropdown |
+| `list` | array of `item` | repeatable group with add, remove and reorder |
+
+Add `?` to a type string, or `optional: true` to an object, for optional props. A list's `item` is an
+object of fields (each a type string or object), or a single type for lists of plain values:
+`{ type: 'list', item: 'string' }` is the same as `'string[]'`. Lists can't contain lists.
+
+Give list props a default in the component (`items = [...]`): it fills the form and the gallery preview.
+
 ## Video Templates
 
 ### Basic Structure

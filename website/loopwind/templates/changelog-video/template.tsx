@@ -1,11 +1,12 @@
 export const meta = {
   name: 'changelog-video',
+  description: 'Version number and release items revealed in sequence',
   type: 'video',
   size: { width: 1200, height: 676 },
   video: { fps: 60, duration: 4 },
   props: {
     version: 'string',
-    items: '{title: string, subtitle: string}[]',
+    items: { type: 'list', label: 'Changes', min: 1, max: 6, item: { title: 'string', subtitle: { type: 'string', optional: true } } },
   },
 };
 

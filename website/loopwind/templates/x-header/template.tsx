@@ -1,5 +1,6 @@
 export const meta = {
   name: 'x-header',
+  description: 'A light, editorial X/Twitter profile header with a headline column and a product note card, keeping the profile-photo corner clear',
   type: 'image',
   size: { width: 1500, height: 500 },
   props: {

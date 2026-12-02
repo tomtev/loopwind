@@ -1,5 +1,6 @@
 export const meta = {
   name: 'bundle-deal',
+  description: 'Three skincare products appear one by one with their prices, join with plus signs into a $147 sum, then morph into a single bundle box as the total is struck and the price counts down to $109 with a Save 25% badge, ending on a tapped add-to-bag CTA',
   type: 'video',
   size: { width: 1080, height: 1080 },
   // 2700 + 2500 + 2900 + 2800 - 3 x 700 (transition overlaps) = 8800ms
@@ -8,7 +9,7 @@ export const meta = {
     brand: 'string?',
     headline: 'string?',
     joinHeadline: 'string?',
-    products: 'array?',
+    products: { type: 'list', label: 'Products', optional: true, min: 1, max: 6, item: { name: 'string', step: 'string', price: { type: 'number' }, color: { type: 'color' }, kind: 'string' } },
     bundleName: 'string?',
     bundlePrice: 'number?',
     cta: 'string?',

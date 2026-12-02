@@ -1,12 +1,13 @@
 export const meta = {
   name: 'section-divider',
+  description: 'Numbered chapter cards that push in one after another, with a pinned series label and a progress bar that fills as each section arrives',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 3 x 2400 - 2 x 600 (push transitions overlap) = 6000ms
   video: { fps: 30, duration: 6 },
   props: {
     series: 'string?',
-    sections: 'array?',
+    sections: { type: 'list', label: 'Sections', optional: true, min: 1, max: 6, item: { title: 'string', description: 'string', color: { type: 'color' } } },
   },
 };
 

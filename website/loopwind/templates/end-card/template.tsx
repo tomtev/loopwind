@@ -1,5 +1,6 @@
 export const meta = {
   name: 'end-card',
+  description: 'Closing card: logo and thanks, then the logo morphs into a header above a CTA button, URL and social handles',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2400 + 4400 - 700 (transition overlap) = 6100ms
@@ -10,7 +11,7 @@ export const meta = {
     headline: 'string?',
     cta: 'string?',
     url: 'string?',
-    handles: 'array?',
+    handles: { type: 'list', label: 'Handles', optional: true, min: 1, max: 6, item: { icon: 'string', label: 'string' } },
   },
 };
 

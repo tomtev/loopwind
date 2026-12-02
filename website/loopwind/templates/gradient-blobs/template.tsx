@@ -1,5 +1,6 @@
 export const meta = {
   name: 'gradient-blobs',
+  description: 'Soft coloured gradient blobs drift behind a headline, made for ambient hero backgrounds',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },

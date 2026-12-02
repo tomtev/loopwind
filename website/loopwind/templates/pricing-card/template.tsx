@@ -1,5 +1,6 @@
 export const meta = {
   name: 'pricing-card',
+  description: 'Pricing tiers slide in with a highlighted most-popular plan and staggered feature lists',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 4 },

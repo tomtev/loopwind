@@ -1,5 +1,6 @@
 export const meta = {
   name: 'showcase-video',
+  description: 'Title card, then a product screenshot with camera zooms into details, callout labels and a results summary',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2600 + (2600 − 700 push) + 3 × 2600 + 4200 = 16500ms
@@ -13,7 +14,7 @@ export const meta = {
     url: 'string?',
     headline: 'string?',
     details: '{x: number, y: number, w: number, h: number, title: string, text?: string}[]?',
-    results: '{value: string, label: string}[]?',
+    results: { type: 'list', label: 'Results', optional: true, min: 1, max: 6, item: { value: 'string', label: 'string' } },
   },
 };
 

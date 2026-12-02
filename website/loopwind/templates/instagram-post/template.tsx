@@ -1,5 +1,6 @@
 export const meta = {
   name: 'instagram-post',
+  description: 'A monochrome 4:5 carousel cover with an editorial headline, a pricing-table sketch and a swipe cue',
   type: 'image',
   size: { width: 1080, height: 1350 },
   props: {

@@ -1,5 +1,6 @@
 export const meta = {
   name: 'flash-sale-story',
+  description: 'A FLASH SALE hook counts the discount up in a starburst, the badge shrinks into a corner sticker as three products drop to their sale prices, then a ticking countdown appears and a finger taps Shop the sale',
   type: 'video',
   size: { width: 720, height: 1280 },
   // 2600 + 3400 + 3800 - 2 x 600 (transition overlaps) = 8600ms
@@ -9,7 +10,7 @@ export const meta = {
     headline: 'string?',
     discount: 'number?',
     tagline: 'string?',
-    products: 'array?',
+    products: { type: 'list', label: 'Products', optional: true, min: 1, max: 6, item: { name: 'string', kind: 'string', price: { type: 'number' }, oldPrice: { type: 'number' }, color: { type: 'color' }, rating: { type: 'number' } } },
     endsIn: 'string?',
     code: 'string?',
     cta: 'string?',

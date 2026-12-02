@@ -1,5 +1,6 @@
 export const meta = {
   name: 'testimonial-video',
+  description: 'A customer quote fades in a few words at a time, followed by the author\'s initials, name and role',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 5 },
