@@ -23,7 +23,7 @@ const { code, videoSrc, title } = Astro.props;
       <div class="relative bg-muted border border-border rounded-lg overflow-hidden aspect-video">
         <video 
           src={videoSrc} 
-          autoplay 
+          data-inview 
           loop 
           muted 
           playsinline

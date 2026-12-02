@@ -63,12 +63,12 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
     {mediaType === 'video' ? (
       <video
         src={mediaSrc}
-        autoplay
+        data-inview
         loop
         muted
         playsinline
         controls
-        class="w-full"
+        class="w-full max-h-[70vh] object-contain"
       />
     ) : (
       <img src={mediaSrc} alt={title} class="w-full max-h-[70vh] object-contain" />

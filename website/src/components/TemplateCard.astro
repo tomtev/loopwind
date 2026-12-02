@@ -18,12 +18,13 @@ const fit = isOffAspect(template) ? 'object-contain p-3' : 'object-cover';
     {template.type === 'video' ? (
       <video
         src={template.mediaSrc}
-        autoplay
+        data-inview
         loop
         muted
         playsinline
         preload="metadata"
-        class="w-full h-full object-cover"
+        poster={`/posters/${template.name}.jpg`}
+        class={`w-full h-full ${fit}`}
       />
     ) : (
       <img src={template.mediaSrc} alt={template.title} loading="lazy" class={`w-full h-full ${fit}`} />

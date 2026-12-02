@@ -351,7 +351,29 @@ if (Astro.url.pathname !== '/') {
       </aside>
     )}
   </div>
-  </body>
+    <script>
+    // Play videos only while they're on screen (all site videos use data-inview instead of autoplay)
+    const videos = document.querySelectorAll<HTMLVideoElement>('video[data-inview]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if ('IntersectionObserver' in window && !reduceMotion) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const video = entry.target as HTMLVideoElement;
+            if (entry.isIntersecting) {
+              video.muted = true;
+              video.play().catch(() => {});
+            } else {
+              video.pause();
+            }
+          }
+        },
+        { rootMargin: '100px 0px', threshold: 0.01 }
+      );
+      videos.forEach((video) => observer.observe(video));
+    }
+  </script>
+</body>
 </html>
 
 <style>

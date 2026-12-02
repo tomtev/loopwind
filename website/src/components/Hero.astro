@@ -31,7 +31,7 @@ Then ask me what image or video I want to create, build the template in loopwind
           {[...column, ...column].map((t, i) => (
             <div class="hero-marquee-item">
               {t.type === 'video' ? (
-                <video src={t.mediaSrc} poster={`/posters/${t.name}.jpg`} autoplay loop muted playsinline preload="auto" />
+                <video src={t.mediaSrc} poster={`/posters/${t.name}.jpg`} data-inview loop muted playsinline preload="metadata" />
               ) : (
                 <img src={t.mediaSrc} alt="" loading="lazy" decoding="async" />
               )}
@@ -296,19 +296,6 @@ Then ask me what image or video I want to create, build the template in loopwind
     .hero-marquee-col { animation: none; }
   }
 </style>
-
-<script>
-  // Keep marquee videos looping: browsers sometimes pause muted background videos
-  document.querySelectorAll<HTMLVideoElement>('.hero-marquee video').forEach((video) => {
-    video.addEventListener('pause', () => {
-      if (!document.hidden) video.play().catch(() => {});
-    });
-    video.addEventListener('ended', () => {
-      video.currentTime = 0;
-      video.play().catch(() => {});
-    });
-  });
-</script>
 
 <script>
   document.querySelectorAll(".copy-btn").forEach((btn) => {
