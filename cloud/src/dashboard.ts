@@ -64,16 +64,29 @@ function rendersBadge(c: Ctx, base: string): Raw {
   return html`<span class="badge" id="jobs-badge" data-src="${base}/jobs/active" ${active ? '' : 'hidden'}><span class="spinner"></span><span id="jobs-count">${active}</span></span>
 <script>
 (() => {
-  const badge = document.getElementById('jobs-badge'), count = document.getElementById('jobs-count');
-  async function tick() {
+  // Runs on every page (also when swapped in without a reload): one poller and listener per tab.
+  const el = (id) => document.getElementById(id);
+  const tick = window.__lwBadgeTick ??= async () => {
+    clearTimeout(window.__lwBadgeTimer);
+    const badge = el('jobs-badge'), count = el('jobs-count');
+    if (!badge) return;
     let n = Number(count.textContent);
     try { n = (await (await fetch(badge.dataset.src, { cache: 'no-store' })).json()).active; } catch {}
-    count.textContent = n; badge.hidden = !n;
-    window.dispatchEvent(new CustomEvent('lw:jobs', { detail: n }));
-    if (n) setTimeout(tick, 2000);
+    const b = el('jobs-badge'), c = el('jobs-count');
+    if (!b) return;
+    c.textContent = n; b.hidden = !n;
+    if (n) window.__lwBadgeTimer = setTimeout(tick, 2000);
+  };
+  if (!window.__lwBadgeListen) {
+    window.__lwBadgeListen = true;
+    window.addEventListener('lw:job', () => {
+      const b = el('jobs-badge'), c = el('jobs-count');
+      if (b) { b.hidden = false; c.textContent = Math.max(1, Number(c.textContent)); }
+      clearTimeout(window.__lwBadgeTimer); window.__lwBadgeTimer = setTimeout(tick, 1500);
+    });
   }
-  if (!badge.hidden) setTimeout(tick, 2000);
-  window.addEventListener('lw:job', () => { badge.hidden = false; count.textContent = Math.max(1, Number(count.textContent)); setTimeout(tick, 1500); });
+  clearTimeout(window.__lwBadgeTimer);
+  if (!el('jobs-badge').hidden) window.__lwBadgeTimer = setTimeout(tick, 2000);
 })();
 </script>`;
 }
@@ -205,6 +218,7 @@ async function rendersPage(c: Ctx): Promise<Response> {
   const list = document.getElementById('jobs-list');
   const live = () => list.querySelector('.job-queued, .job-running');
   async function tick() {
+    if (!list.isConnected) return; // navigated away
     try { const r = await fetch(list.dataset.src, { cache: 'no-store' }); if (r.ok) list.innerHTML = await r.text(); } catch {}
     if (live()) setTimeout(tick, 1500);
   }
@@ -285,14 +299,15 @@ function jobCard(c: Ctx, j: JobRow): Raw {
   });
   window.dispatchEvent(new Event('lw:job'));
   async function tick() {
+    if (!card.isConnected) return; // navigated away
     let j;
     try { j = await (await fetch(card.dataset.src)).json(); } catch { return setTimeout(tick, 2000); }
     card.className = 'card small stack job-' + j.status;
     set('job-label', j.label);
     const pct = Math.round(j.progress * 100);
     document.getElementById('job-bar').style.width = pct + '%';
-    if (j.status === 'done') { location.replace(location.pathname + '?r=' + encodeURIComponent(j.renderKey)); return; }
-    if (j.status === 'failed' || j.status === 'cancelled') { location.reload(); return; }
+    if (j.status === 'done') { const u = location.pathname + '?r=' + encodeURIComponent(j.renderKey); window.lwNavigate ? lwNavigate(u, { replace: true, scroll: false }) : location.replace(u); return; }
+    if (j.status === 'failed' || j.status === 'cancelled') { window.lwNavigate ? lwNavigate(location.href, { replace: true, scroll: false }) : location.reload(); return; }
     set('job-pct', pct + '%');
     set('job-note', j.status === 'queued' ? 'Waiting for a renderer…' : 'You can leave this page: the render keeps going and shows up in the sidebar.');
     setTimeout(tick, 1000);
@@ -323,12 +338,21 @@ ${opts.log ? html`<pre style="margin-bottom:18px;max-height:220px">${opts.log}</
   <form method="post" action="${base}/t/${name}/render" class="card stack">
     <div class="spread"><h2 style="margin:0">Props</h2><span class="dim small">from meta.props and defaults</span></div>
     ${propsForm(info.props, opts.values ?? {})}
-    <div class="row" style="justify-content:flex-end">
+    <div class="row render-bar" style="justify-content:flex-end">
 ${info.type !== 'video' ? html`<label class="check small muted" title="Re-compress the image with Cloudflare Images: smaller file, same size"><input type="checkbox" name="optimize" value="1" ${opts.optimize ? 'checked' : ''}> Optimize</label>` : ''}
       <select name="format" style="width:auto">${formats.map((f) => html`<option ${f === opts.format ? 'selected' : ''}>${f}</option>`)}</select>
       <button class="btn warm" onclick="this.textContent='Rendering…'">Render</button>
     </div>
+    <span class="render-bar-end" aria-hidden="true"></span>
   </form>
+  <script>
+    // The Render bar sticks to the bottom of the window; fade the fields above it while more are below.
+    (() => {
+      const bar = document.querySelector('.render-bar'), end = document.querySelector('.render-bar-end');
+      if (!bar || !end) return;
+      new IntersectionObserver(([e]) => bar.classList.toggle('stuck', !e.isIntersecting)).observe(end);
+    })();
+  </script>
   <div class="stack preview-col">
     <div class="media">${shown ? mediaTag(shown.url, shown.format) : html`<span class="dim small">Render to see a preview</span>`}</div>
     ${opts.job ? jobCard(c, opts.job) : ''}

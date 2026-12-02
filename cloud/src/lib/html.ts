@@ -26,6 +26,89 @@ export function html(strings: TemplateStringsArray, ...values: unknown[]): Raw {
   return new Raw(out);
 }
 
+/**
+ * Dashboard navigation without page reloads (like Hotwire Turbo): links and forms inside the team
+ * dashboard fetch the next page and swap in its .shell, so work running in this tab (browser renders,
+ * pollers) survives moving around. Anything else (sign-in, downloads, media, other sites) navigates
+ * normally, and any failure falls back to a normal navigation.
+ */
+const NAV_SCRIPT = raw(`<script>
+(() => {
+  if (window.lwNavigate || !document.querySelector('.shell')) return;
+  const SKIP = /^[/]platform[/](v|api|mcp|oauth|authorize|auth|login|logout|stripe)([/]|$)|[/]download$|[.]json$/;
+  const handles = (url) => url.origin === location.origin && url.pathname.startsWith('/platform/') && !SKIP.test(url.pathname) && !url.pathname.endsWith('/');
+  let seq = 0;
+
+  function runScripts(root) {
+    root.querySelectorAll('script').forEach((old) => {
+      const s = document.createElement('script');
+      for (const a of old.attributes) s.setAttribute(a.name, a.value);
+      s.textContent = old.textContent;
+      old.replaceWith(s);
+    });
+  }
+
+  async function navigate(href, { method = 'GET', body, replace = false, scroll = true } = {}) {
+    const id = ++seq;
+    document.documentElement.classList.add('lw-loading');
+    let res;
+    try {
+      res = await fetch(href, { method, body, credentials: 'same-origin', headers: { 'x-lw-nav': '1' } });
+    } catch { location.assign(href); return; }
+    if (id !== seq) return; // a newer navigation won
+    const finalUrl = new URL(res.url);
+    const type = res.headers.get('content-type') || '';
+    if (!type.includes('text/html') || !handles(finalUrl)) { location.assign(res.url); return; }
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const next = doc.querySelector('.shell');
+    if (!next) { location.assign(res.url); return; }
+    const url = finalUrl.pathname + finalUrl.search + (method === 'GET' ? new URL(href, location.href).hash : '');
+    if (replace) history.replaceState({ lw: true }, '', url); else history.pushState({ lw: true }, '', url);
+    document.title = doc.title;
+    // Keep the sidebar's scroll position; swap everything else.
+    const sideScroll = document.querySelector('.side')?.scrollTop ?? 0;
+    document.querySelector('.shell').replaceWith(next);
+    document.querySelector('.side') && (document.querySelector('.side').scrollTop = sideScroll);
+    runScripts(next);
+    document.documentElement.classList.remove('lw-loading');
+    if (scroll) window.scrollTo(0, 0);
+    window.dispatchEvent(new Event('lw:navigate'));
+  }
+  window.lwNavigate = (href, opts) => navigate(href, opts);
+
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href]');
+    if (!a || a.target || a.hasAttribute('download')) return;
+    const url = new URL(a.href, location.href);
+    if (!handles(url)) return;
+    if (url.pathname === location.pathname && url.search === location.search && url.hash) return; // in-page anchor
+    e.preventDefault();
+    navigate(url.href);
+  });
+
+  document.addEventListener('submit', (e) => {
+    if (e.defaultPrevented) return;
+    const form = e.target;
+    if (form.target || form.hasAttribute('data-reload')) return;
+    const url = new URL(form.getAttribute('action') || location.href, location.href);
+    if (!handles(url)) return;
+    e.preventDefault();
+    const method = (form.getAttribute('method') || 'get').toUpperCase();
+    const data = new FormData(form, e.submitter);
+    if (method === 'GET') {
+      url.search = new URLSearchParams(data).toString();
+      navigate(url.href);
+    } else {
+      navigate(url.href, { method, body: data });
+    }
+  });
+
+  window.addEventListener('popstate', () => navigate(location.href, { replace: true, scroll: false }));
+  history.replaceState({ lw: true }, '', location.href);
+})();
+</script>`);
+
 export function page(body: Raw, opts: { title?: string; status?: number; headers?: HeadersInit } = {}): Response {
   const doc = html`<!doctype html>
 <html lang="en">
@@ -39,7 +122,7 @@ export function page(body: Raw, opts: { title?: string; status?: number; headers
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>${raw(CSS)}</style>
 </head>
-<body>${body}</body>
+<body>${body}${NAV_SCRIPT}</body>
 </html>`;
   const headers = new Headers(opts.headers);
   headers.set('content-type', 'text/html; charset=utf-8');
@@ -119,9 +202,10 @@ p{margin:0 0 12px}
 .agent-row{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted)}
 .agent-chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
 .agent-chip svg{width:15px;height:15px}
+.lw-loading .main{opacity:.55;transition:opacity .15s .1s}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--fg);background:var(--card2);border:1px solid var(--border);border-radius:999px;padding:1px 8px 1px 6px}
 .badge[hidden]{display:none}
-.spinner{width:10px;height:10px;border-radius:50%;border:2px solid rgb(245 158 11/.25);border-top-color:#f59e0b;animation:lw-spin .8s linear infinite}
+.spinner{flex:none;box-sizing:border-box;width:10px;height:10px;border-radius:50%;border:2px solid rgb(245 158 11/.25);border-top-color:#f59e0b;animation:lw-spin .8s linear infinite}
 @keyframes lw-spin{to{transform:rotate(360deg)}}
 .job-card{padding:10px;display:flex;gap:14px;align-items:center}
 .job-thumb{flex:0 0 128px;aspect-ratio:16/10;border-radius:8px;overflow:hidden;background:var(--card2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;text-decoration:none}
@@ -214,6 +298,13 @@ td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
 .btn-icon:disabled,[data-list-add]:disabled{opacity:.35;cursor:default}
 .list-field>[data-list-add]{align-self:flex-start}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+/* Template editor: the Render bar follows the window; a fade above it says more fields are below */
+.render-bar{position:sticky;bottom:0;z-index:5;background:var(--card);margin:0 -18px -18px;padding:12px 18px 18px;border-radius:0 0 12px 12px}
+.render-bar::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:48px;background:linear-gradient(to bottom,transparent,var(--card));pointer-events:none;opacity:0;transition:opacity .2s}
+.render-bar.stuck{border-top:1px solid var(--border)}
+.render-bar.stuck::before{opacity:1}
+.render-bar-end{position:absolute;left:0;right:0;bottom:0;height:1px;pointer-events:none}
+.card:has(> .render-bar){position:relative}
 /* Template editor: the preview, progress and history follow long props forms */
 .preview-col{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow-y:auto;scrollbar-width:thin}
 .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}

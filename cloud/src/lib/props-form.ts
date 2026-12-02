@@ -196,7 +196,8 @@ const LIST_SCRIPT = raw(`<script>
     rows.forEach((r) => (r.querySelector('[data-list-remove]').disabled = rows.length <= min));
   };
   document.querySelectorAll('.list-field').forEach(renumber);
-  document.addEventListener('click', (e) => {
+  // Once per tab: pages can be swapped in without a reload (see NAV_SCRIPT in lib/html.ts)
+  window.__lwListClick || (window.__lwListClick = true, document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-list-add],[data-list-remove],[data-list-move]');
     if (!t) return;
     const field = t.closest('.list-field');
@@ -212,7 +213,7 @@ const LIST_SCRIPT = raw(`<script>
     else if (t.dataset.listMove === '-1' && row.previousElementSibling) row.previousElementSibling.before(row);
     else if (t.dataset.listMove === '1' && row.nextElementSibling) row.nextElementSibling.after(row);
     renumber(field);
-  });
+  }));
 })();
 </script>`);
 
