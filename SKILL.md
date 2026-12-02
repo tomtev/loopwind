@@ -97,7 +97,7 @@ All templates receive these props:
 | `qr(text)` | Generate QR code as data URI |
 | `image(propKey)` | Load image prop as data URI |
 | `video(propKey, opts)` | Embed a video clip: returns the frame for the current time (video only, needs ffmpeg). Options: start, speed, loop, width |
-| `pointer(stops, opts)` | Animated mouse pointer: glides between `{x, y, at, click}` stops, presses and ripples on click (video only) |
+| `pointer(stops, opts)` | Animated mouse cursor: glides between `{x, y, at, click}` stops with smooth easing (`ease`: 'smooth', 'in-out-cubic', 'out-expo', 'natural' or a cubic-bezier array), bounces and ripples on click (video only) |
 | `split(text, opts)` | Stagger-animate text by chars/words/lines. Presets: fade, fade-up, blur, rise, drop, scale, rotate, typewriter; `exit: { at }` to animate out (video only) |
 | `template(name, props)` | Embed another template |
 | `count(to, opts)` | Smooth number counter: odometer roll, crossfade, motion blur, no width jitter (video only) |

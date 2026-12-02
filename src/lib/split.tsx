@@ -93,9 +93,13 @@ function presetStyle(preset: SplitPreset, p: number, distance: number, blur: num
     case 'blur':
       return { opacity: clamp01(p), top: `${q * distance * 0.4}em`, ...(q > 0.01 ? { filter: `blur(${(q * blur).toFixed(2)}px)` } : {}) };
     case 'scale':
-      return { opacity: clamp01(p * 1.5), transform: `scale(${0.4 + 0.6 * p})` };
-    case 'rotate':
-      return { opacity: clamp01(p), top: `${q * distance}em`, transform: `rotate(${q * 14}deg)` };
+      return { opacity: clamp01(p * 1.5), ...(Math.abs(p - 1) > 0.002 ? { transform: `scale(${(0.4 + 0.6 * p).toFixed(4)})` } : {}) };
+    case 'rotate': {
+      // Finish the rotation before the rise settles: tiny angles render with uneven glyph baselines
+      // (letters wobble), so pass through them quickly and land exactly on 0deg.
+      const r = clamp01((q - 0.12) / 0.88);
+      return { opacity: clamp01(p), top: `${q * distance}em`, ...(r > 0 ? { transform: `rotate(${(r * 14).toFixed(2)}deg)` } : {}) };
+    }
     case 'drop':
       return { opacity: clamp01(p * 2), top: `${-q * distance * 1.6}em` };
     case 'rise':

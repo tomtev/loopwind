@@ -144,10 +144,13 @@ Put it inside a `relative` container, last, so it is drawn on top. `x` and `y` a
 | Option | Default | Description |
 |--------|---------|-------------|
 | `type` | `'arrow'` | `'arrow'` (mouse) or `'touch'` (finger dot for mobile demos) |
-| `size` | `28` | Pointer size in px |
+| `size` | `32` | Pointer size in px |
 | `color` / `outline` | `'#0a0a0a'` / `'#ffffff'` | Fill and outline |
-| `move` | `700` | How long each move takes (ms); moves end at the stop's `at` |
-| `curve` | `0.12` | Arc of the path (`0` = straight line) |
+| `ease` | `'smooth'` | `smooth`, `linear`, `in-out-cubic`, `in-out-quart`, `out-cubic`, `out-expo`, `natural` (hand-like speed curve), or a cubic-bezier `[x1, y1, x2, y2]` |
+| `move` | auto | How long each move takes (ms); by default longer moves take a bit longer. Moves end at the stop's `at` |
+| `curve` | `0.08` | Arc of the path (`0` = straight line) |
+| `overshoot` | `false` | Overshoot the target slightly on long moves and settle back |
+| `bounce` | `true` | Springy bounce on click (squeeze, overshoot, settle) |
 | `ripple` | `true` | Ripple on click |
 | `rippleColor` | outline colour | Ripple colour |
 | `rippleSize` | `34` | Ripple radius in px |
