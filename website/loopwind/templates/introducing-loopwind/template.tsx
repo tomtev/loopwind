@@ -12,7 +12,7 @@ export const meta = {
 };
 
 const defaultFeatures = [
-  { icon: '{ }', title: 'React + Tailwind', subtitle: 'Write code, get visuals', color: '#2dd4bf' },
+  { icon: '{ }', title: 'React + Tailwind', subtitle: 'Write code, get visuals', color: '#fafafa' },
   { icon: '60', title: 'WASM-Powered', subtitle: 'Blazing fast rendering', color: '#a78bfa' },
   { icon: 'AI', title: 'Agent Ready', subtitle: 'Built for automation', color: '#f472b6' },
   { icon: '0', title: 'Zero Config', subtitle: 'Works out of the box', color: '#fbbf24' },
@@ -81,7 +81,7 @@ export default function IntroducingLoopwind({
           <svg width="200" height="200" viewBox="0 0 100 100" fill="none">
             <path
               d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42"
-              stroke="#2dd4bf"
+              stroke="#fafafa"
               strokeWidth="8"
               strokeLinecap="round"
               fill="none"

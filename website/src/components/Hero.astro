@@ -1,35 +1,41 @@
 ---
 // Hero component for home page
+
+// Prompt users paste into their local AI agent (Claude Code, Codex, Cursor, …)
+const agentPrompt = `Set up loopwind (https://loopwind.dev) in this project — a fast CLI for generating images and looping videos from React + Tailwind CSS templates.
+
+1. Install the CLI (requires Node.js 18+):
+   curl -fsSL https://loopwind.dev/install.sh | bash
+2. Install the loopwind agent skill:
+   npx skills add https://github.com/tomtev/loopwind -y
+3. Read https://loopwind.dev/llm.txt for the full docs.
+4. Run \`loopwind init\` in this project.
+
+Then ask me what image or video I want to create, build the template in loopwind/templates/, and render it (output goes to loopwind/out/) with \`loopwind render\`.`;
 ---
 
-<div
-  class="hero relative overflow-hidden bg-linear-to-br from-background to-primary/10 border-b border-border mb-0 md:mb-8"
->
-  <div class="px-4 md:px-12 py-8 md:py-16">
-    <div class="max-w-3xl mb-4">
-      <!-- Badge -->
-    </div>
-
+<div class="hero">
+  <div class="px-4 md:px-12 pt-10 md:pt-24 pb-4 md:pb-8">
     <!-- Title -->
     <h1
-      class="text-2xl md:text-4xl font-bold text-foreground mb-4 leading-tight text-balance max-w-3xl"
+      class="text-3xl md:text-5xl font-semibold tracking-tight text-foreground mb-5 leading-[1.1] text-balance max-w-3xl"
     >
       Design & marketing CLI tool for AI agents
     </h1>
 
     <!-- Description -->
     <p
-      class="text-base md:text-lg max-w-2xl text-muted-foreground mb-6 leading-relaxed text-balance"
+      class="text-base md:text-lg max-w-xl text-muted-foreground mb-8 leading-relaxed text-balance"
     >
       Generate template-based images, videos, and presentations with React,
       Tailwind CSS, and shadcn-like semantic classes.
     </p>
 
     <!-- CTA Buttons -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-4">
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mb-6">
       <a
         href="/getting-started"
-        class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors no-underline"
+        class="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/85 transition-colors no-underline"
       >
         <span>Get Started</span>
         <svg
@@ -46,12 +52,46 @@
         </svg>
       </a>
 
+      <!-- Copy agent prompt -->
+      <button
+        class="copy-btn inline-flex items-center justify-center gap-2 h-9 px-4 rounded-full border border-border text-sm font-medium text-foreground hover:bg-accent transition-colors"
+        data-cmd={agentPrompt}
+        aria-label="Copy setup prompt for your AI agent"
+      >
+        <svg
+          class="copy-icon w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+          ></path>
+        </svg>
+        <svg
+          class="check-icon w-4 h-4 hidden text-primary"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span class="copy-label">Copy prompt</span>
+      </button>
+
       <!-- GitHub link -->
       <a
         href="https://github.com/tomtev/loopwind"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex items-center justify-center px-3 py-2 rounded-md border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-accent transition-colors no-underline"
+        class="inline-flex items-center justify-center h-9 w-9 rounded-full border border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors no-underline"
         aria-label="View on GitHub"
       >
         <svg
@@ -71,11 +111,11 @@
     <!-- Install commands -->
     <div class="flex flex-col items-start gap-2">
       <div
-        class="inline-flex items-center bg-card border border-border rounded-md overflow-hidden max-w-full"
+        class="inline-flex items-center border border-border rounded-lg overflow-hidden max-w-full"
       >
-        <span class="shrink-0 px-3 py-2 text-xs font-semibold text-muted-foreground/70 border-r border-border bg-muted/30">CLI</span>
+        <span class="shrink-0 w-24 px-3 py-2 text-xs font-medium text-muted-foreground/70 border-r border-border">CLI</span>
         <code
-          class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent whitespace-nowrap"
+          class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent border-0 rounded-none whitespace-nowrap"
           >curl -fsSL https://loopwind.dev/install.sh | bash</code
         >
         <button
@@ -111,11 +151,11 @@
         </button>
       </div>
       <div
-        class="inline-flex items-center bg-card border border-border rounded-md overflow-hidden max-w-full"
+        class="inline-flex items-center border border-border rounded-lg overflow-hidden max-w-full"
       >
-        <span class="shrink-0 px-3 py-2 text-xs font-semibold text-muted-foreground/70 border-r border-border bg-muted/30">Agent Skill</span>
+        <span class="shrink-0 w-24 px-3 py-2 text-xs font-medium text-muted-foreground/70 border-r border-border">Agent Skill</span>
         <code
-          class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent whitespace-nowrap"
+          class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent border-0 rounded-none whitespace-nowrap"
           >npx skills add https://github.com/tomtev/loopwind</code
         >
         <button
@@ -154,22 +194,6 @@
   </div>
 </div>
 
-<!-- Subtle gradient orbs -->
-<div
-  class="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -z-10"
->
-</div>
-<div
-  class="absolute bottom-0 left-0 w-64 h-64 bg-accent/5 rounded-full blur-3xl -z-10"
->
-</div>
-
-<style>
-  .hero {
-    position: relative;
-  }
-</style>
-
 <script>
   document.querySelectorAll(".copy-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -177,14 +201,18 @@
       if (!cmd) return;
       const copyIcon = btn.querySelector(".copy-icon");
       const checkIcon = btn.querySelector(".check-icon");
+      const label = btn.querySelector(".copy-label");
+      const originalLabel = label?.textContent;
       try {
         await navigator.clipboard.writeText(cmd);
         copyIcon?.classList.add("hidden");
         checkIcon?.classList.remove("hidden");
+        if (label) label.textContent = "Copied!";
 
         setTimeout(() => {
           copyIcon?.classList.remove("hidden");
           checkIcon?.classList.add("hidden");
+          if (label) label.textContent = originalLabel ?? "";
         }, 2000);
       } catch (err) {
         console.error("Failed to copy:", err);

@@ -144,6 +144,9 @@ if (Astro.url.pathname !== '/') {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonicalURL} />
 
@@ -193,9 +196,9 @@ if (Astro.url.pathname !== '/') {
     <meta name="twitter:site" content="@loopwind" />
     
     <!-- Theme Color -->
-    <meta name="theme-color" content="#141a19" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141a19" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5faf9" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0a0a0a" />
     
     <!-- Additional SEO -->
     <meta name="robots" content="index, follow" />
@@ -218,7 +221,7 @@ if (Astro.url.pathname !== '/') {
   <body class="antialiased">
   <div class="min-h-screen">
     <!-- Mobile Header -->
-    <header class="mobile-header fixed top-0 left-0 right-0 h-16 bg-card border-b border-border z-50 md:hidden">
+    <header class="mobile-header fixed top-0 left-0 right-0 h-16 bg-background/80 backdrop-blur border-b border-border z-50 md:hidden">
       <div class="flex items-center justify-between h-full px-4">
         <Logo size="sm" />
         <button id="mobile-menu-button" class="p-2 text-foreground hover:bg-accent rounded-md transition-colors" aria-label="Toggle menu">
@@ -231,7 +234,7 @@ if (Astro.url.pathname !== '/') {
 
     <!-- Mobile Menu Overlay -->
     <div id="mobile-menu" class="mobile-menu fixed inset-0 bg-background/80 backdrop-blur-sm z-40 md:hidden hidden">
-      <div class="fixed top-0 left-0 h-screen w-64 bg-card border-r border-border overflow-y-auto">
+      <div class="fixed top-0 left-0 h-screen w-64 bg-background border-r border-border overflow-y-auto">
         <div class="p-6 pt-20">
           <nav>
             <ul class="space-y-1">
@@ -256,9 +259,9 @@ if (Astro.url.pathname !== '/') {
     </div>
 
     <!-- Desktop Sidebar -->
-    <aside class="desktop-sidebar fixed top-0 left-0 h-screen w-64 border-r border-border bg-card overflow-y-auto z-10">
+    <aside class="desktop-sidebar fixed top-0 left-0 h-screen w-64 border-r border-border bg-background overflow-y-auto z-10">
       <div class="p-6">
-        <div class="block mb-3">
+        <div class="block mb-6 px-3">
           <Logo size="lg" />
         </div>
         <nav>
@@ -290,7 +293,7 @@ if (Astro.url.pathname !== '/') {
         {!showHero && (
           <button 
             id="copy-to-llm-btn"
-            class="mb-6 px-4 py-2 bg-accent hover:bg-accent/80 text-accent-foreground rounded-md text-sm font-medium transition-colors flex items-center gap-2"
+            class="mb-6 px-3 py-1.5 border border-border hover:bg-accent text-muted-foreground hover:text-foreground rounded-md text-xs font-medium transition-colors flex items-center gap-2"
             aria-label="Copy raw markdown to clipboard"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

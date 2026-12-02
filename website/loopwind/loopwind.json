@@ -1,18 +1,18 @@
 {
   "$schema": "https://loopwind.dev/schema.json",
   "colors": {
-    "background": "#141a19",
-    "foreground": "#f5faf9",
-    "card": "#1a2422",
-    "card-foreground": "#f5faf9",
-    "primary": "#2dd4bf",
-    "primary-foreground": "#141a19",
-    "secondary": "#222d2b",
-    "secondary-foreground": "#f5faf9",
-    "muted": "#222d2b",
-    "muted-foreground": "#9ea8a6",
-    "accent": "#283532",
-    "accent-foreground": "#f5faf9",
-    "border": "#2e3d3a"
+    "background": "#0a0a0a",
+    "foreground": "#ededed",
+    "card": "#111111",
+    "card-foreground": "#ededed",
+    "primary": "#fafafa",
+    "primary-foreground": "#0a0a0a",
+    "secondary": "#1a1a1a",
+    "secondary-foreground": "#ededed",
+    "muted": "#161616",
+    "muted-foreground": "#a1a1a1",
+    "accent": "#1f1f1f",
+    "accent-foreground": "#fafafa",
+    "border": "#262626"
   }
 }
