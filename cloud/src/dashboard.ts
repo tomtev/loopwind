@@ -408,7 +408,7 @@ function connectPage(c: Ctx): Response {
     <div class="spread"><div><h2 style="margin:0">Give your agent this prompt</h2>
       <p class="muted small" style="margin:4px 0 0">It connects the loopwind MCP server for ${c.team.name} and gets started.</p></div>
       <button class="btn warm" id="copy-prompt" type="button">Copy prompt</button></div>
-    <pre id="agent-prompt" style="margin:0;white-space:pre-wrap">${agentPrompt(c, mcp)}</pre>
+    <details><summary>Show prompt</summary><pre id="agent-prompt" style="margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">${agentPrompt(c, mcp)}</pre></details>
     <div class="agent-row">${AGENT_LOGOS.map((l) => html`<span class="agent-chip" title="${l.name}">${raw(l.svg)}<span>${l.name}</span></span>`)}</div>
   </div>
   <script>

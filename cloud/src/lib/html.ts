@@ -92,9 +92,9 @@ h1{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
 h2{font-size:15px;font-weight:600;margin:0 0 12px}
 p{margin:0 0 12px}
 .muted{color:var(--muted)}.dim{color:var(--dim)}.small{font-size:12.5px}
-.shell{display:grid;grid-template-columns:288px 1fr;min-height:100vh}
+.shell{display:grid;grid-template-columns:288px minmax(0,1fr);min-height:100vh}
 .side{border-right:1px solid var(--border);padding:24px;display:flex;flex-direction:column;gap:20px;position:sticky;top:0;height:100vh;overflow-y:auto}
-.main{padding:32px 40px 80px;max-width:1080px;width:100%}
+.main{padding:32px 40px 80px;max-width:1080px;width:100%;min-width:0}
 .logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:18px;letter-spacing:-.01em;text-decoration:none;padding:0 12px}
 .site-tabs{display:flex;flex-direction:column;gap:2px;padding:4px;border:1px solid var(--border);border-radius:8px;background:rgb(17 17 17/.5)}
 .site-tabs a{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:6px;text-decoration:none;color:var(--muted);font-weight:500}
@@ -113,6 +113,8 @@ p{margin:0 0 12px}
 .nav-team + .user{margin-top:0}
 .check{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .check input{width:auto;margin:0}
+.prompt-card .spread{flex-wrap:wrap}
+.prompt-card details summary{cursor:pointer;color:var(--muted);font-size:12.5px;width:fit-content}
 .prompt-card{border-color:rgb(245 158 11/.35);background:linear-gradient(180deg,rgb(245 158 11/.06),transparent 60%),var(--card)}
 .agent-row{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted)}
 .agent-chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
