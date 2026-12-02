@@ -18,6 +18,7 @@ const fit = isOffAspect(template) ? 'object-contain p-3' : 'object-cover';
     {template.type === 'video' ? (
       <video
         src={template.mediaSrc}
+        aria-label={`${template.title} template preview video`}
         data-inview
         loop
         muted

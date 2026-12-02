@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Embedding Images & Videos - loopwind
-description: Using the image() and video() helpers to embed images and video clips in templates
+title: "Embedding Images & Videos in Templates | loopwind"
+description: "Use the image() and video() helpers to embed photos, logos, screenshots and silent video clips in loopwind templates, from local files, URLs or props."
 ---
 
 # Embedding Images & Videos
@@ -158,7 +158,7 @@ convert large-image.jpg -resize 1600x900 optimized.jpg
 Video templates can embed video clips with `video()`. It works like `image()`, but returns the clip's frame for the current moment, so the clip plays inside your template. Sound is ignored.
 
 <figure class="not-prose my-6">
-  <video src="/examples/demo-video.mp4" poster="/examples/demo-video.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <video aria-label="demo video example video" src="/examples/demo-video.mp4" poster="/examples/demo-video.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
   <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>video()</code>: a clip playing at 1.5× speed inside a card.</figcaption>
 </figure>
 

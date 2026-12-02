@@ -22,6 +22,7 @@ const { code, videoSrc, title } = Astro.props;
     <div>
       <div class="relative bg-muted border border-border rounded-lg overflow-hidden aspect-video">
         <video 
+          aria-label={title ? `${title} video` : 'Rendered example video'}
           src={videoSrc} 
           data-inview 
           loop 

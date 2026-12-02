@@ -133,6 +133,9 @@ const SCENE_BY_NAME: Record<string, string> = {
   'new-version': 'release announcement video',
 };
 
+/** Format names too vague to put in a title */
+const GENERIC_FORMATS = new Set(['image', 'video', 'banner', 'banner video', 'wide banner', 'wide banner video', 'product ad', 'video ad', '16:9 image', '16:9 video', 'square video', 'square social image']);
+
 export function formatName(t: GalleryTemplate, f = templateFacts(t.name)): string {
   if (FORMAT_BY_NAME[t.name]) return FORMAT_BY_NAME[t.name];
   if (t.name.startsWith('app-store-screenshot')) return 'App Store screenshot';
@@ -165,7 +168,7 @@ export function formatName(t: GalleryTemplate, f = templateFacts(t.name)): strin
     if (near(2 / 3)) return 'Pinterest pin ad';
     if (near(1)) return video ? 'square product video ad' : 'square product ad';
     if (near(4 / 5)) return '4:5 feed ad';
-    if (near(1.91)) return video ? 'link video ad' : 'Facebook link ad';
+    if (near(1.91)) return video ? 'landscape video ad' : 'Facebook link ad';
     return video ? 'video ad' : 'product ad';
   }
 
@@ -210,9 +213,9 @@ const GENERAL_FAQ = [
 
 export const categorySeo: Record<string, CategorySeo> = {
   social: {
-    metaTitle: 'Open Graph Image & Social Media Templates for React + Tailwind | loopwind',
+    metaTitle: 'Open Graph Image & Social Media Templates | loopwind',
     metaDescription:
-      'Free Open Graph (OG) image, social card, banner and short-form video ad templates built with React and Tailwind CSS. Generate a PNG or MP4 for every page or post from the command line.',
+      'Free Open Graph image, social card, banner and short video ad templates built with React and Tailwind CSS. Render a PNG or MP4 for every page or post.',
     phrase: 'Open Graph image and social media templates',
     intro: [
       'Open Graph images are the previews shown when a link is shared on X, LinkedIn, Slack, iMessage or Facebook. These templates give you a designed 1200×630 OG image, blog post card or announcement card that you fill with props such as a title, author or date, so every page gets its own preview instead of one generic image.',
@@ -239,9 +242,9 @@ export const categorySeo: Record<string, CategorySeo> = {
     ],
   },
   ecommerce: {
-    metaTitle: 'eCommerce Ad Templates: Dynamic Product, Sale & Story Ads | loopwind',
+    metaTitle: 'eCommerce Ad Templates: Product, Sale & Story Ads | loopwind',
     metaDescription:
-      'Free eCommerce ad templates in React + Tailwind: dynamic product ads, flash sale Stories, price drops, bundles, cart reminders and display banners. Render a PNG or MP4 per product from your catalog.',
+      'Free eCommerce ad templates in React + Tailwind: dynamic product ads, flash sale Stories, price drops, bundles and cart reminders, rendered per product.',
     phrase: 'eCommerce ad templates',
     intro: [
       'These ad templates are driven by product props: name, price, sale price, image and brand colors. Render one ad per product from your catalog feed and you have dynamic product ads for Instagram and TikTok Stories, Facebook and Pinterest feeds, YouTube and display networks without designing each one by hand.',
@@ -263,9 +266,9 @@ export const categorySeo: Record<string, CategorySeo> = {
     ],
   },
   app: {
-    metaTitle: 'App Store Screenshot, App Icon & Feature Graphic Templates | loopwind',
+    metaTitle: 'App Store Screenshot & App Icon Templates | loopwind',
     metaDescription:
-      'Free App Store and Google Play screenshot templates, app icons, feature graphics and App Store preview videos, built with React + Tailwind. Drop in your screenshots and render every size.',
+      'Free App Store and Google Play screenshot templates, app icons and feature graphics in React + Tailwind. Drop in your screenshots and render every size.',
     phrase: 'App Store screenshot and app marketing templates',
     intro: [
       'App Store screenshots and Google Play feature graphics sell your app before anyone opens it. These templates place your real screenshots in a device frame with a headline, callouts, reviews or a panorama that runs across several screenshots, at the sizes the stores expect, including 1290×2796 iPhone and 2048×2732 iPad.',
@@ -291,9 +294,9 @@ export const categorySeo: Record<string, CategorySeo> = {
     ],
   },
   scenes: {
-    metaTitle: 'Video Scene Templates: Intros, Text Animations & Product Videos | loopwind',
+    metaTitle: 'Video Scene Templates: Intros & Text Animations | loopwind',
     metaDescription:
-      'Free multi-scene video templates in React + Tailwind: logo intros, kinetic text animations, lower thirds, product showcases, reviews and customer story videos. Render MP4s from code.',
+      'Free video templates in React + Tailwind: logo intros, text animations, lower thirds, product showcases, reviews and customer stories. Render MP4s from code.',
     phrase: 'video scene templates',
     intro: [
       'Scene templates are short videos made of several scenes with transitions between them, and elements that morph from one scene to the next. They cover intros and outros, text animations, lower thirds, product showcases, launch recaps, reviews and customer stories.',
@@ -315,9 +318,9 @@ export const categorySeo: Record<string, CategorySeo> = {
     ],
   },
   marketing: {
-    metaTitle: 'Product & Marketing Video Templates for React + Tailwind | loopwind',
+    metaTitle: 'Product & Marketing Video Templates | loopwind',
     metaDescription:
-      'Free marketing video templates: launch announcements, changelogs, stat counters, feature lists, pricing and testimonials. Built with React + Tailwind and rendered to MP4 or GIF.',
+      'Free marketing video templates for launches, changelogs, stat counters, feature lists, pricing and testimonials. React + Tailwind, rendered to MP4 or GIF.',
     phrase: 'product and marketing video templates',
     intro: [
       'Short product videos for launches, changelogs, feature highlights, pricing and testimonials. Pass in your version number, features or numbers as props and render an MP4 or GIF that is ready for social posts, landing pages and release notes.',
@@ -333,9 +336,9 @@ export const categorySeo: Record<string, CategorySeo> = {
     faq: GENERAL_FAQ,
   },
   text: {
-    metaTitle: 'Animated Logo & Text Loop Templates (MP4, GIF) | loopwind',
+    metaTitle: 'Animated Logo & Text Loop Templates | loopwind',
     metaDescription:
-      'Free animated logo and typography loops: kinetic type, typewriter text, word rotators, countdowns and logo animations. React + Tailwind templates that render to seamless MP4 or GIF loops.',
+      'Free animated logo and text loops: kinetic type, typewriter text, word rotators, countdowns and logo animations, rendered to seamless MP4 or GIF loops.',
     phrase: 'animated logo and text loop templates',
     intro: [
       'Seamless loops of animated logos and typography: kinetic type, typewriter effects, rotating words, pulsing logos and countdowns. They loop cleanly, so they work as GIFs in emails and READMEs, as hero videos on landing pages, or as social posts.',
@@ -346,9 +349,9 @@ export const categorySeo: Record<string, CategorySeo> = {
     faq: GENERAL_FAQ,
   },
   backgrounds: {
-    metaTitle: 'Animated Background Loops & Motion Graphics | loopwind',
+    metaTitle: 'Animated Background Loop Templates | loopwind',
     metaDescription:
-      'Free animated background loops: gradient blobs, grid pulses, orbiting dots, wave bars and loaders. React + Tailwind templates that render to seamless MP4 or GIF loops.',
+      'Free animated background loops: gradient blobs, grid pulses, orbiting dots, wave bars and loaders. React + Tailwind templates rendered to seamless MP4 or GIF.',
     phrase: 'animated background loops',
     intro: [
       'Abstract, seamlessly looping motion for website heroes, banners, presentations and video backgrounds: gradient blobs, grid pulses, orbiting dots, wave bars and loaders.',
@@ -424,13 +427,16 @@ export function seoForTemplate(t: GalleryTemplate, categoryTitle: string): Templ
   const words = (x: string) => x.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2);
   const fmtWords = new Set(words(short));
   const overlap = words(t.title).filter((w) => fmtWords.has(w)).length;
-  const head = overlap >= Math.min(2, words(t.title).length) ? `${t.title} Template` : `${t.title}: ${formatTitle} Template`;
-  const full = `${head} for React & Tailwind`;
-  const metaTitle = (full.length <= 62 ? full : clip(head, 62)) + ' | loopwind';
-  const metaDescription = clip(
-    `${t.description} Free ${format} template built with React and Tailwind CSS. Render a ${sizeLabel ? `${sizeLabel} ` : ''}${video ? 'MP4' : 'PNG'} with the loopwind CLI.`,
-    300
-  );
+  const generic = GENERIC_FORMATS.has(short);
+  const head = generic || overlap >= Math.min(2, words(t.title).length) ? `${t.title} Template` : `${t.title}: ${formatTitle} Template`;
+  // Search results show about 60 characters: use the longest form that fits
+  const SUFFIX = ' | loopwind';
+  const candidates = [`${head} for React & Tailwind`, head, `${t.title} Template for React & Tailwind`, `${t.title} Template`];
+  const metaTitle = (candidates.find((c) => c.length + SUFFIX.length <= 60) ?? clip(`${t.title} Template`, 60 - SUFFIX.length)) + SUFFIX;
+
+  // About 155-160 characters: the template's own description first, then what it is
+  const tail = ` Free ${generic ? (video ? 'video' : 'image') : short} template for React + Tailwind.`;
+  const metaDescription = t.description.length + tail.length <= 160 ? t.description + tail : clip(t.description, 158 - tail.length) + tail;
 
   const cat = categorySeo[t.category];
   const first = cat?.useCases[0];

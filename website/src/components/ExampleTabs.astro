@@ -63,6 +63,7 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
     {mediaType === 'video' ? (
       <video
         src={mediaSrc}
+        aria-label={`${title} rendered video`}
         data-inview
         loop
         muted
