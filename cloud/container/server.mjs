@@ -35,17 +35,36 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-function run(args, cwd) {
+// Running renders by job id, so they can be cancelled; finished outputs wait here until fetched.
+const running = new Map();
+const results = new Map();
+
+function run(args, cwd, { jobId, onProgress } = {}) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [CLI, ...args], {
       cwd,
-      env: { ...process.env, LOOPWIND_DIR: path.join(cwd, 'loopwind'), FORCE_COLOR: '0', CI: '1' },
+      env: { ...process.env, LOOPWIND_DIR: path.join(cwd, 'loopwind'), FORCE_COLOR: '0', CI: '1', LOOPWIND_PROGRESS: onProgress ? '1' : '0' },
     });
+    if (jobId) running.set(jobId, child);
     let output = '';
+    let pending = '';
     child.stdout.on('data', (d) => { output += d; });
-    child.stderr.on('data', (d) => { output += d; });
+    child.stderr.on('data', (d) => {
+      pending += d;
+      const lines = pending.split('\n');
+      pending = lines.pop();
+      for (const line of lines) {
+        if (line.startsWith('@@progress ')) {
+          try { onProgress?.(JSON.parse(line.slice(11))); } catch {}
+        } else output += line + '\n';
+      }
+    });
     const timer = setTimeout(() => { child.kill('SIGKILL'); output += '\nRender timed out'; }, RENDER_TIMEOUT_MS);
-    child.on('close', (code) => { clearTimeout(timer); resolve({ code, output: output.slice(-8000) }); });
+    child.on('close', (code, signal) => {
+      clearTimeout(timer);
+      if (jobId) running.delete(jobId);
+      resolve({ code, cancelled: signal === 'SIGTERM', output: output.slice(-8000) });
+    });
   });
 }
 
@@ -66,7 +85,7 @@ async function handleRender(req, res) {
 
   // files: { "templates/<name>/template.tsx": "<source>", "loopwind.json": "...", "templates/x/logo.png": "base64:..." }
   // Without files, the CLI's built-in starter templates are used ("video-template", "image-template").
-  const { files, template = 'video-template', props = {}, format = 'mp4' } = body;
+  const { files, template = 'video-template', props = {}, format = 'mp4', jobId, stream = false } = body;
   if (!FORMATS[format]) return json(res, 400, { error: `Unsupported format: ${format}` });
   if (typeof template !== 'string' || !/^[\w.-]+$/.test(template)) return json(res, 400, { error: 'Invalid template name' });
 
@@ -93,7 +112,30 @@ async function handleRender(req, res) {
     const started = Date.now();
     const args = ['render', template, JSON.stringify(props), '--format', format, '--out', outFile];
     if (format === 'mp4') args.push('--ffmpeg'); // ffmpeg is installed in the image
-    const { code, output } = await run(args, work);
+    const summary = (output) => output.split('\n').filter((l) => /encoder|SVG \+ RGBA|ms$/i.test(l)).join(' | ').slice(0, 500);
+
+    if (stream) {
+      // NDJSON: {"type":"progress",…} lines while rendering, then {"type":"done"|"error"|"cancelled",…}.
+      // The output is then fetched with GET /result/<jobId>.
+      res.writeHead(200, { 'content-type': 'application/x-ndjson' });
+      const send = (event) => res.write(JSON.stringify(event) + '\n');
+      res.on('close', () => { if (!res.writableEnded) running.get(jobId)?.kill('SIGTERM'); }); // caller went away
+      send({ type: 'progress', stage: 'Starting' });
+      const { code, cancelled, output } = await run(args, work, { jobId, onProgress: (p) => send({ type: 'progress', ...p }) });
+      const renderMs = Date.now() - started;
+      let data;
+      try { data = await fs.readFile(outFile); } catch { data = null; }
+      if (cancelled) send({ type: 'cancelled' });
+      else if (code !== 0 || !data) send({ type: 'error', error: 'Render failed', exitCode: code, log: output });
+      else {
+        results.set(jobId, data);
+        setTimeout(() => results.delete(jobId), 5 * 60 * 1000).unref();
+        send({ type: 'done', renderMs, bytes: data.length, log: summary(output) });
+      }
+      return res.end();
+    }
+
+    const { code, output } = await run(args, work, { jobId });
     const renderMs = Date.now() - started;
 
     let data;
@@ -105,7 +147,7 @@ async function handleRender(req, res) {
       'content-length': data.length,
       'x-render-ms': String(renderMs),
       // Which encoder ran and how long frames took, from the CLI log (for cost tuning).
-      'x-render-log': encodeURIComponent(output.split('\n').filter((l) => /encoder|SVG \+ RGBA|ms$/i.test(l)).join(' | ').slice(0, 500)),
+      'x-render-log': encodeURIComponent(summary(output)),
     });
     res.end(data);
   } catch (e) {
@@ -120,5 +162,18 @@ http.createServer((req, res) => {
     return json(res, 200, { ok: true, node: process.version, cli: CLI });
   }
   if (req.method === 'POST' && req.url === '/render') return handleRender(req, res);
+  const m = req.url.match(/^\/(result|cancel)\/([\w-]+)$/);
+  if (m && m[1] === 'result' && req.method === 'GET') {
+    const data = results.get(m[2]);
+    if (!data) return json(res, 404, { error: 'No result' });
+    results.delete(m[2]);
+    res.writeHead(200, { 'content-length': data.length });
+    return res.end(data);
+  }
+  if (m && m[1] === 'cancel' && req.method === 'POST') {
+    const child = running.get(m[2]);
+    child?.kill('SIGTERM');
+    return json(res, 200, { cancelled: !!child });
+  }
   json(res, 404, { error: 'Not found' });
 }).listen(PORT, () => console.log(`loopwind render container on :${PORT}`));

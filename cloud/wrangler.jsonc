@@ -20,6 +20,11 @@
   // Served on the website at /platform/* (website/worker/index.js forwards it over a service binding).
   "vars": { "PUBLIC_URL": "https://loopwind.dev" },
   "r2_buckets": [{ "binding": "RENDERS", "bucket_name": "loopwind-cloud-renders" }],
+  // Render jobs: the dashboard, API and MCP queue renders; this Worker consumes them (src/jobs.ts).
+  "queues": {
+    "producers": [{ "binding": "RENDER_JOBS", "queue": "loopwind-render-jobs" }],
+    "consumers": [{ "queue": "loopwind-render-jobs", "max_batch_size": 1, "max_batch_timeout": 0, "max_retries": 3, "max_concurrency": 20 }]
+  },
   "d1_databases": [{ "binding": "DB", "database_name": "loopwind-cloud", "database_id": "6fa9500e-1995-4c80-9ba3-1b3f38fcf2e1" }],
   // OAuth clients, grants and tokens for the MCP server (@cloudflare/workers-oauth-provider).
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "5b56f621065649fca8b29828a369a260" }],

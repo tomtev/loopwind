@@ -3,6 +3,7 @@
  * Auth: an OAuth token from our own authorization server (the user picked a team on the consent
  * page), or a team API key for headless clients. ctx.props carries { teamId, userId? }.
  */
+import { cancelJob, getJob, jobJson, renderAndWait } from './jobs';
 import { type Env, type Team, HttpError, TEAM_SELECT } from './lib/env';
 import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
 import { loadBundle } from './lib/project';
@@ -127,7 +128,7 @@ const TOOLS = [
   },
   {
     name: 'render',
-    description: 'Render a project template to a hosted file and return its URL. Video: mp4 (default) or gif; image: png (default), jpg, webp or svg. Takes ~5–30s for a new video; identical requests return the existing URL instantly.',
+    description: 'Render a project template to a hosted file and return its URL. Video: mp4 (default) or gif; image: png (default), jpg, webp or svg. New renders run as jobs: if one takes longer than ~50s this returns a job id to follow with get_render_job. Identical requests return the existing URL instantly.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -138,6 +139,16 @@ const TOOLS = [
       },
       required: ['template'],
     },
+  },
+  {
+    name: 'get_render_job',
+    description: 'Progress of a render that was still running when render returned (status, stage, progress 0–1, and the URL once done).',
+    inputSchema: { type: 'object', properties: { job: { type: 'string', description: 'Job id from render' } }, required: ['job'] },
+  },
+  {
+    name: 'cancel_render_job',
+    description: 'Cancel a queued or running render.',
+    inputSchema: { type: 'object', properties: { job: { type: 'string' } }, required: ['job'] },
   },
   {
     name: 'list_renders',
@@ -235,8 +246,20 @@ async function callTool(env: Env, team: Team, origin: string, name: string, a: A
 
     case 'render': {
       const p = await proj();
-      const r = await renderTemplate(env, team, p, origin, { template: a.template, props: a.props ?? {}, format: a.format, source: 'mcp' });
-      return { ...r, log: undefined, costMicros: undefined, cost: formatUsd(r.costMicros) };
+      // Wait up to ~50s (MCP clients time out); longer renders return the job to check with get_render_job.
+      const r = await renderAndWait(env, team, p, origin, { template: a.template, props: a.props ?? {}, format: a.format, source: 'mcp' }, 50_000);
+      if (!r.done) return { status: 'running', job: r.job.id, progress: r.job.progress, stage: r.job.stage, next: 'Call get_render_job with this job id until it is done.' };
+      return { ...r.result, costMicros: undefined, cost: formatUsd(r.result.costMicros) };
+    }
+
+    case 'get_render_job': {
+      const j = jobJson(origin, await getJob(env, team.id, String(a.job)));
+      return { id: j.id, status: j.status, stage: j.stage, progress: j.progress, url: j.url, error: j.error, log: j.status === 'failed' ? j.log : undefined, template: j.template, project: j.project };
+    }
+
+    case 'cancel_render_job': {
+      const j = jobJson(origin, await cancelJob(env, team.id, String(a.job)));
+      return { id: j.id, status: j.status, stage: j.stage };
     }
 
     case 'list_renders': {

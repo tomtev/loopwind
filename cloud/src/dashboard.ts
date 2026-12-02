@@ -1,4 +1,5 @@
 /** The dashboard (server-rendered HTML): sign-in, teams, projects, templates, keys, members, billing, MCP consent. */
+import { type JobRow, cancelJob, createJob, getJob, jobJson, jobProgress, stageLabel, teamJobs } from './jobs';
 import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-provider';
 import { PLANS, PRICING, balance, formatBalance, billingEnabled, checkoutUrl, formatUsd, planFor, portalUrl, recentGrants, topupUrl, usage } from './lib/billing';
 import { type Env, type Project, type Role, type Team, type User, HttpError } from './lib/env';
@@ -23,13 +24,14 @@ interface Ctx {
   teams: (Team & { role: Role })[];
   team: Team;
   role: Role;
+  /** Sidebar data: the 5 most recently used projects and recent render jobs. */
+  side: { projects: { slug: string; name: string }[]; jobs: JobRow[] };
 }
 
 // ── Layout ───────────────────────────────────────────────────────────────────
 
-const NAV = [
-  { id: 'projects', label: 'Projects', href: '' },
-  { id: 'library', label: 'Template gallery', href: '/library' },
+// Team-wide pages, below the projects.
+const TEAM_NAV = [
   { id: 'connect', label: 'Connect (MCP & API)', href: '/connect' },
   { id: 'keys', label: 'API keys', href: '/keys' },
   { id: 'members', label: 'Members', href: '/members' },
@@ -37,8 +39,47 @@ const NAV = [
   { id: 'settings', label: 'Settings', href: '/settings' },
 ];
 
+async function sideData(env: Env, teamId: string): Promise<Ctx['side']> {
+  const [projects, jobs] = await Promise.all([
+    env.DB.prepare(`SELECT p.slug, p.name FROM projects p
+      LEFT JOIN (SELECT project_id, MAX(created_at) AS last FROM renders WHERE team_id = ? GROUP BY project_id) r ON r.project_id = p.id
+      WHERE p.team_id = ? ORDER BY COALESCE(r.last, p.created_at) DESC LIMIT 5`).bind(teamId, teamId).all<{ slug: string; name: string }>(),
+    teamJobs(env, teamId, { recentMs: 0, limit: 100 }), // active jobs only, for the Renders badge
+  ]);
+  return { projects: projects.results, jobs };
+}
+
+function jobRow(base: string, j: JobRow): Raw {
+  const pct = Math.round(jobProgress(j) * 100);
+  return html`<a class="job job-${j.status}" data-job="${j.id}" href="${base}/p/${j.project_slug ?? 'default'}/t/${j.template}?${j.status === 'done' && j.render_key ? `r=${encodeURIComponent(j.render_key)}` : `job=${j.id}`}">
+    <span class="spread"><span class="job-name">${j.template}</span><span class="dim job-stage">${stageLabel(j)}</span></span>
+    <span class="bar"><span style="width:${j.status === 'running' || j.status === 'done' ? pct : 0}%"></span></span></a>`;
+}
+
+/** Sidebar "Renders" badge: spinner + count while jobs are queued or running; polls until they finish. */
+function rendersBadge(c: Ctx, base: string): Raw {
+  const active = c.side.jobs.filter((j) => j.status === 'queued' || j.status === 'running').length;
+  return html`<span class="badge" id="jobs-badge" data-src="${base}/jobs/active" ${active ? '' : 'hidden'}><span class="spinner"></span><span id="jobs-count">${active}</span></span>
+<script>
+(() => {
+  const badge = document.getElementById('jobs-badge'), count = document.getElementById('jobs-count');
+  async function tick() {
+    let n = Number(count.textContent);
+    try { n = (await (await fetch(badge.dataset.src, { cache: 'no-store' })).json()).active; } catch {}
+    count.textContent = n; badge.hidden = !n;
+    window.dispatchEvent(new CustomEvent('lw:jobs', { detail: n }));
+    if (n) setTimeout(tick, 2000);
+  }
+  if (!badge.hidden) setTimeout(tick, 2000);
+  window.addEventListener('lw:job', () => { badge.hidden = false; count.textContent = Math.max(1, Number(count.textContent)); setTimeout(tick, 1500); });
+})();
+</script>`;
+}
+
+
 function shell(c: Ctx, active: string, title: string, body: Raw, status = 200): Response {
   const base = `/platform/${c.team.slug}`;
+  const currentProject = c.url.pathname.match(/^\/platform\/[\w-]+\/p\/([\w-]+)/)?.[1];
   return page(html`
 <div class="shell">
   <aside class="side">
@@ -53,7 +94,12 @@ function shell(c: Ctx, active: string, title: string, body: Raw, status = 200): 
       </div>
     </details>
     <nav class="nav">
-      ${NAV.map((n) => html`<a href="${base}${n.href}" class="${n.id === active ? 'on' : ''}">${n.label}</a>`)}
+      <a href="${base}/renders" class="spread ${active === 'renders' ? 'on' : ''}"><span>Renders</span>${rendersBadge(c, base)}</a>
+      <a href="${base}" class="${active === 'projects' && !currentProject ? 'on' : ''}">Projects</a>
+      ${c.side.projects.map((p) => html`<a href="${base}/p/${p.slug}" class="sub ${p.slug === currentProject ? 'on' : ''}">${p.name}</a>`)}
+    </nav>
+    <nav class="nav nav-team">
+      ${TEAM_NAV.map((n) => html`<a href="${base}${n.href}" class="${n.id === active ? 'on' : ''}">${n.label}</a>`)}
     </nav>
     <div class="user">
       ${c.user.avatar_url ? html`<img src="${c.user.avatar_url}" alt="">` : ''}
@@ -206,6 +252,45 @@ ${rendersTable(c, renders)}
 `);
 }
 
+function jobsList(c: Ctx, jobs: JobRow[]): Raw {
+  const base = `/platform/${c.team.slug}`;
+  if (!jobs.length) return html`<p class="muted">No renders in the last 24 hours.</p>`;
+  return html`${jobs.map((j) => {
+    const live = j.status === 'queued' || j.status === 'running';
+    return html`<div class="card job-card job-${j.status}">
+      <div class="spread">${jobRow(base, j)}
+        ${live && !j.cancel_requested ? html`<form method="post" action="${base}/jobs/${j.id}/cancel"><button class="btn sm">Cancel</button></form>` : html`<span class="dim small">${timeAgo(j.finished_at ?? j.created_at)}</span>`}</div>
+      ${j.status === 'failed' && j.error ? html`<div class="small" style="color:#f87171">${j.error}</div>` : ''}
+    </div>`;
+  })}`;
+}
+
+async function rendersPage(c: Ctx): Promise<Response> {
+  const base = `/platform/${c.team.slug}`;
+  const [jobs, renders] = await Promise.all([
+    teamJobs(c.env, c.team.id, { recentMs: 24 * 60 * 60 * 1000, limit: 30 }),
+    recentRenders(c.env, { teamId: c.team.id }, 30),
+  ]);
+  return shell(c, 'renders', 'Renders', html`
+<div class="head"><div><h1>Renders</h1><p class="muted">Renders run in the background: leave any page and they keep going.</p></div></div>
+<h2>Jobs <span class="dim small">last 24 hours</span></h2>
+<div class="stack" id="jobs-list" data-src="${base}/renders/list" style="gap:8px;margin-bottom:32px">${jobsList(c, jobs)}</div>
+<script>
+(() => {
+  const list = document.getElementById('jobs-list');
+  const live = () => list.querySelector('.job-queued, .job-running');
+  async function tick() {
+    try { const r = await fetch(list.dataset.src, { cache: 'no-store' }); if (r.ok) list.innerHTML = await r.text(); } catch {}
+    if (live()) setTimeout(tick, 1500);
+  }
+  if (live()) setTimeout(tick, 1500);
+})();
+</script>
+<h2>Recent renders</h2>
+${rendersTable(c, renders)}
+`);
+}
+
 function rendersTable(c: Ctx, rows: RenderRow[]): Raw {
   if (!rows.length) return html`<p class="muted">No renders yet. Render from a template page, the API or an agent over MCP.</p>`;
   return html`<table><tr><th>Template</th><th>Project</th><th>Format</th><th>Time</th><th>Size</th><th>Via</th><th>When</th><th></th></tr>
@@ -253,7 +338,46 @@ ${atLeast(c.role, 'admin') && project.slug !== 'default' ? html`<form method="po
 `);
 }
 
-async function templatePage(c: Ctx, project: Project, name: string, opts: { values?: Record<string, unknown>; result?: RenderResult; error?: string; log?: string; format?: string; shownKey?: string; projects?: Project[] } = {}): Promise<Response> {
+/** Live progress for one job (template page). Polls the job; on success shows the render. */
+function jobCard(c: Ctx, j: JobRow): Raw {
+  const base = `/platform/${c.team.slug}`;
+  const pct = Math.round(jobProgress(j) * 100);
+  const failed = j.status === 'failed' || j.status === 'cancelled';
+  return html`<div class="card small stack job-${j.status}" id="job-card" data-src="${base}/jobs/${j.id}.json" data-cancel="${base}/jobs/${j.id}/cancel">
+  <div class="spread"><strong id="job-label">${stageLabel(j)}</strong><span class="dim" id="job-pct">${failed ? '' : `${pct}%`}</span></div>
+  <span class="bar"><span id="job-bar" style="width:${pct}%"></span></span>
+  <div class="spread"><span class="dim small" id="job-note">${j.status === 'queued' ? 'Waiting for a renderer…' : failed ? (j.error ?? '') : 'You can leave this page: the render keeps going and shows up in the sidebar.'}</span>
+    ${failed ? '' : html`<button type="button" class="btn sm" id="job-cancel">Cancel</button>`}</div>
+  ${j.log && j.status === 'failed' ? html`<pre style="max-height:220px;margin:0">${j.log}</pre>` : ''}
+</div>
+<script>
+(() => {
+  const card = document.getElementById('job-card');
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  document.getElementById('job-cancel')?.addEventListener('click', async (e) => {
+    e.target.disabled = true; e.target.textContent = 'Cancelling…';
+    await fetch(card.dataset.cancel, { method: 'POST', headers: { accept: 'application/json' } });
+  });
+  window.dispatchEvent(new Event('lw:job'));
+  async function tick() {
+    let j;
+    try { j = await (await fetch(card.dataset.src)).json(); } catch { return setTimeout(tick, 2000); }
+    card.className = 'card small stack job-' + j.status;
+    set('job-label', j.label);
+    const pct = Math.round(j.progress * 100);
+    document.getElementById('job-bar').style.width = pct + '%';
+    if (j.status === 'done') { location.replace(location.pathname + '?r=' + encodeURIComponent(j.renderKey)); return; }
+    if (j.status === 'failed' || j.status === 'cancelled') { location.reload(); return; }
+    set('job-pct', pct + '%');
+    set('job-note', j.status === 'queued' ? 'Waiting for a renderer…' : 'You can leave this page: the render keeps going and shows up in the sidebar.');
+    setTimeout(tick, 1000);
+  }
+  if (${raw(String(j.status === 'queued' || j.status === 'running'))}) setTimeout(tick, 800);
+})();
+</script>`;
+}
+
+async function templatePage(c: Ctx, project: Project, name: string, opts: { values?: Record<string, unknown>; result?: RenderResult; error?: string; log?: string; format?: string; shownKey?: string; projects?: Project[]; job?: JobRow } = {}): Promise<Response> {
   const [{ files }, projects] = await Promise.all([loadBundle(c.env, project.id), listProjects(c.env, c.team.id)]);
   opts.projects = projects;
   const source = files[`templates/${name}/template.tsx`];
@@ -281,6 +405,7 @@ ${opts.log ? html`<pre style="margin-bottom:18px;max-height:220px">${opts.log}</
   </form>
   <div class="stack">
     <div class="media">${shown ? mediaTag(shown.url, shown.format) : html`<span class="dim small">Render to see a preview</span>`}</div>
+    ${opts.job ? jobCard(c, opts.job) : ''}
     ${opts.result ? html`<div class="card small"><div class="spread"><span>${opts.result.cached ? html`<span class="pill ok">cached</span> Already rendered, no container used.` : `Rendered in ${((opts.result.renderMs ?? 0) / 1000).toFixed(1)}s${opts.result.costMicros ? ` · ${formatUsd(opts.result.costMicros)}` : ''}`}</span><span class="dim">${formatBytes(opts.result.bytes)}</span></div>
       <div class="secret" style="margin-top:10px"><code>${opts.result.url}</code><button type="button" class="btn sm" onclick="navigator.clipboard.writeText('${esc(opts.result.url)}')">Copy</button></div></div>` : ''}
     ${renders.length ? html`<div class="card small"><h2>History</h2>${renders.map((r) => {
@@ -607,7 +732,7 @@ ${inv.email && inv.email !== user.email ? errorBox(`This invite is for ${inv.ema
     if (!m || RESERVED.has(m[1])) throw new HttpError(404, 'Not found');
     const mem = await membership(env, user.id, m[1]);
     if (!mem) throw new HttpError(404, 'Team not found');
-    const c: Ctx = { req, env, url, user, teams, team: mem.team, role: mem.role };
+    const c: Ctx = { req, env, url, user, teams, team: mem.team, role: mem.role, side: await sideData(env, mem.team.id) };
     const rest = m[2] ?? '';
     const base = `/platform/${c.team.slug}`;
 
@@ -669,6 +794,12 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
     if (tm) {
       const name = tm[1];
       if (!tm[2] && !post) {
+        const jobId = c.url.searchParams.get('job');
+        if (jobId) {
+          const job = await getJob(env, c.team.id, jobId);
+          if (job.status === 'done' && job.render_key) return redirect(`${base}/p/${project.slug}/t/${name}?r=${encodeURIComponent(job.render_key)}`);
+          return templatePage(c, project, name, { values: parseProps(job.props), format: job.format ?? undefined, job });
+        }
         // ?r=<render> loads that render's props and format into the form.
         const key = c.url.searchParams.get('r');
         const row = key ? await env.DB.prepare('SELECT format, props FROM renders WHERE project_id = ? AND template = ? AND render_key = ? LIMIT 1').bind(project.id, name, key).first<{ format: string; props: string | null }>() : null;
@@ -693,14 +824,35 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
         const format = field('format') || undefined;
         if (errors.length) return templatePage(c, project, name, { values: props, error: errors.join(' · '), format });
         try {
-          const result = await renderTemplate(env, c.team, project, c.url.origin, { template: name, props, format, source: 'dashboard' });
-          return templatePage(c, project, name, { values: props, result, format });
+          // Rendering runs as a job: show its progress (the page can be left; the job keeps going).
+          const job = await createJob(env, c.team, project, c.url.origin, { template: name, props, format, source: 'dashboard' }, c.user.id);
+          return redirect(`${base}/p/${project.slug}/t/${name}?${job.status === 'done' && job.render_key ? `r=${encodeURIComponent(job.render_key)}` : `job=${job.id}`}`);
         } catch (e) {
           if (e instanceof HttpError) return templatePage(c, project, name, { values: props, error: e.message, log: e.details?.log as string, format });
           throw e;
         }
       }
     }
+  }
+
+  if (rest === '/jobs/active' && !post) {
+    const active = c.side.jobs.filter((j) => j.status === 'queued' || j.status === 'running').length;
+    return Response.json({ active }, { headers: { 'cache-control': 'no-store' } });
+  }
+  if (rest === '/renders' && !post) return rendersPage(c);
+  if (rest === '/renders/list' && !post) {
+    const jobs = await teamJobs(env, c.team.id, { recentMs: 24 * 60 * 60 * 1000, limit: 30 });
+    return new Response(String(jobsList(c, jobs)), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
+  const jm = rest.match(/^\/jobs\/([\w-]+)(\.json|\/cancel)$/);
+  if (jm && jm[2] === '.json' && !post) {
+    const job = await getJob(env, c.team.id, jm[1]);
+    return Response.json({ ...jobJson(c.url.origin, job), label: stageLabel(job) }, { headers: { 'cache-control': 'no-store' } });
+  }
+  if (jm && jm[2] === '/cancel' && post) {
+    const job = await cancelJob(env, c.team.id, jm[1]);
+    if ((c.req.headers.get('accept') ?? '').includes('application/json')) return Response.json(jobJson(c.url.origin, job));
+    return redirect(c.req.headers.get('referer') ?? base);
   }
 
   if (rest === '/library' && !post) return libraryPage(c);

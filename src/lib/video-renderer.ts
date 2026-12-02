@@ -387,6 +387,9 @@ export async function renderVideo(
   // Process frames in batches, converting SVG→RGBA and freeing memory as we go
   const batchSize = 50; // Process 50 frames at a time
   const rgbaFrames: Uint8Array[] = new Array(totalFrames);
+  // Progress: each frame is two steps (SVG, then RGBA)
+  let stepsDone = 0;
+  const step = () => onFrameProgress?.(Math.floor(++stepsDone / 2), totalFrames, 'svg');
 
   for (let batchStart = 0; batchStart < totalFrames; batchStart += batchSize) {
     const batchEnd = Math.min(batchStart + batchSize, totalFrames);
@@ -401,6 +404,7 @@ export async function renderVideo(
       svgPromises.push(
         renderToSVG(templateName, frameProps, { config, debug, sharedCache }).then(svg => {
           batchSvgs[localIndex] = svg;
+          step();
         })
       );
     }
@@ -418,6 +422,7 @@ export async function renderVideo(
           .toBuffer({ resolveWithObject: true })
           .then(({ data }) => {
             rgbaFrames[globalIndex] = data;
+            step();
           })
       );
     }
@@ -497,6 +502,7 @@ export async function renderVideoToGif(
   const batchSize = 50; // Process 50 frames at a time
   const rgbaBuffers: Uint8Array[] = new Array(totalFrames);
 
+  let svgDone = 0;
   for (let batchStart = 0; batchStart < totalFrames; batchStart += batchSize) {
     const batchEnd = Math.min(batchStart + batchSize, totalFrames);
 
@@ -510,6 +516,7 @@ export async function renderVideoToGif(
       svgPromises.push(
         renderToSVG(templateName, frameProps, { config, debug, sharedCache }).then(svg => {
           batchSvgs[localIndex] = svg;
+          onFrameProgress?.(++svgDone, totalFrames, 'svg');
         })
       );
     }

@@ -59,6 +59,24 @@ export async function renderCommand(
     color: 'magenta'
   }).start();
 
+  // Machine-readable progress for the cloud renderer: "@@progress {"stage":…,"done":…,"total":…}" on stderr.
+  if (process.env.LOOPWIND_PROGRESS === '1') {
+    let last = 0;
+    const descriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(spinner), 'text');
+    Object.defineProperty(spinner, 'text', {
+      configurable: true,
+      get() { return descriptor?.get?.call(spinner); },
+      set(value: string) {
+        descriptor?.set?.call(spinner, value);
+        const m = /^(.*?):\s*(\d+)\/(\d+)/.exec(value ?? '');
+        const now = Date.now();
+        if (m && now - last < 250 && m[2] !== m[3]) return;
+        last = now;
+        process.stderr.write(`@@progress ${JSON.stringify(m ? { stage: m[1].trim(), done: +m[2], total: +m[3] } : { stage: String(value).replace(/\.\.\.$/, '') })}\n`);
+      },
+    });
+  }
+
   try {
     // Check if template exists
     const installed = await isTemplateInstalled(templateName);

@@ -1,3 +1,4 @@
+import { type JobMessage, runJob } from './jobs';
 import { Container } from '@cloudflare/containers';
 import { OAuthProvider } from '@cloudflare/workers-oauth-provider';
 import { handleApi, isApiPath } from './api';
@@ -123,5 +124,14 @@ export default {
       return Promise.resolve(Response.redirect(origin + url.pathname + url.search, 302));
     }
     return providerFor(origin).fetch(req, env, ctx);
+  },
+
+  /** Render jobs (src/jobs.ts): one message per job; failures are recorded on the job, never retried. */
+  async queue(batch: MessageBatch<JobMessage>, env: Env): Promise<void> {
+    const origin = env.PUBLIC_URL ?? 'https://loopwind.dev';
+    await Promise.all(batch.messages.map(async (m) => {
+      if ((await runJob(env, m.body.jobId, origin, m.attempts)) === 'retry') m.retry({ delaySeconds: 3 });
+      else m.ack();
+    }));
   },
 };

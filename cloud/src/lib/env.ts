@@ -5,6 +5,8 @@ export interface Env {
   RENDERER: DurableObjectNamespace<Renderer>;
   RENDERS: R2Bucket;
   DB: D1Database;
+  /** Render jobs (see src/jobs.ts). */
+  RENDER_JOBS: Queue<{ jobId: string }>;
   OAUTH_KV: KVNamespace;
   /** Set by OAuthProvider for every non-API request. */
   OAUTH_PROVIDER: OAuthHelpers;

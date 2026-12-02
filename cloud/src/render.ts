@@ -19,7 +19,18 @@ export interface RenderInput {
   /** Render these files instead of the project's stored templates (one-off renders). */
   files?: Files;
   source?: 'api' | 'mcp' | 'dashboard';
+  /** Set when running as a job: progress is streamed from the container, and the job can be cancelled. */
+  /** Return the cached render if there is one, else throw NotCached (after validating and checking credit). */
+  cacheOnly?: boolean;
+  job?: { id: string; onProgress: (p: RenderProgress) => Promise<boolean | void> | boolean | void };
 }
+
+/** From the CLI: a stage name, and frames done/total while rendering video. */
+export interface RenderProgress { stage: string; done?: number; total?: number }
+
+export class RenderCancelled extends Error {}
+/** Thrown with `cacheOnly` when the render isn't cached yet (after every check that it could run). */
+export class NotCached extends Error {}
 
 export interface RenderResult {
   url: string;
@@ -72,11 +83,14 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
   }
 
   await assertCanRender(env, team);
+  if (input.cacheOnly) throw new NotCached();
 
   // One container per team: a team's templates sit side by side, and teams are isolated
   // from each other (the container runs customer code and holds no credentials).
   const container = getContainer(env.RENDERER, `team:${team.id}`);
   const started = Date.now();
+  if (input.job) return finishStreamed(env, team, project, container, input.job, { files, template, props, format, url, key, id, log, started });
+
   const res = await container.fetch(new Request('http://container/render', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -97,6 +111,68 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
     url, cached: false, bytes: bytes.byteLength, format, renderMs, totalMs: Date.now() - started, costMicros,
     log: decodeURIComponent(res.headers.get('x-render-log') ?? '') || undefined,
   };
+}
+
+type Stub = ReturnType<typeof getContainer>;
+
+/** Render in the container with an NDJSON progress stream; onProgress returning true cancels. */
+async function finishStreamed(
+  env: Env, team: Team, project: Project, container: Stub, job: NonNullable<RenderInput['job']>,
+  r: { files: Files; template: string; props: Record<string, unknown>; format: string; url: string; key: string; id: string; started: number;
+    log: (bytes: number | null, renderMs: number | null, cached: boolean, cost?: number | null) => Promise<unknown> },
+): Promise<RenderResult> {
+  const res = await container.fetch(new Request('http://container/render', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ files: r.files, template: r.template, props: r.props, format: r.format, jobId: job.id, stream: true }),
+  }));
+  if (!res.ok || !res.body) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string; log?: string };
+    throw new HttpError(res.status === 422 ? 422 : 502, body.error ?? `Render failed (${res.status})`, body.log ? { log: body.log } : undefined);
+  }
+  if (!(res.headers.get('content-type') ?? '').includes('ndjson')) {
+    // A container from before progress streaming (during a deploy rollout): it answered with the file.
+    const bytes = await res.arrayBuffer();
+    await env.RENDERS.put(r.key, bytes, { httpMetadata: { contentType: EXT_TYPES[r.format] } });
+    const renderMs = Number(res.headers.get('x-render-ms')) || null;
+    const costMicros = await chargeRender(env, team.id, renderMs ?? Date.now() - r.started);
+    await r.log(bytes.byteLength, renderMs, false, costMicros || null);
+    return { url: r.url, cached: false, bytes: bytes.byteLength, format: r.format, renderMs, totalMs: Date.now() - r.started, costMicros };
+  }
+
+  type Event = { type: string; stage?: string; done?: number; total?: number; renderMs?: number; bytes?: number; log?: string; error?: string };
+  let final: Event | null = null;
+  let cancelRequested = false;
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const event = JSON.parse(line) as Event;
+      if (event.type === 'progress') {
+        if (!cancelRequested && (await job.onProgress({ stage: event.stage ?? '', done: event.done, total: event.total })) === true) {
+          cancelRequested = true;
+          await container.fetch(new Request(`http://container/cancel/${job.id}`, { method: 'POST' })).catch(() => {});
+        }
+      } else final = event;
+    }
+  }
+  if (!final || final.type === 'cancelled' || cancelRequested) throw new RenderCancelled('Cancelled');
+  if (final.type === 'error') throw new HttpError(422, final.error ?? 'Render failed', final.log ? { log: final.log } : undefined);
+
+  const out = await container.fetch(new Request(`http://container/result/${job.id}`));
+  if (!out.ok) throw new HttpError(502, 'Render finished but the output was lost');
+  const bytes = await out.arrayBuffer();
+  await env.RENDERS.put(r.key, bytes, { httpMetadata: { contentType: EXT_TYPES[r.format] } });
+  const renderMs = final.renderMs ?? null;
+  const costMicros = await chargeRender(env, team.id, renderMs ?? Date.now() - r.started);
+  await r.log(bytes.byteLength, renderMs, false, costMicros || null);
+  return { url: r.url, cached: false, bytes: bytes.byteLength, format: r.format, renderMs, totalMs: Date.now() - r.started, costMicros, log: final.log || undefined };
 }
 
 export interface RenderRow {

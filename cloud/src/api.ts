@@ -3,6 +3,7 @@
  * Project routes live under /projects/<slug>/...; the unprefixed ones (/templates, /render, ...)
  * use the team's "default" project, so older clients keep working.
  */
+import { cancelJob, getJob, jobJson, renderAndWait, teamJobs } from './jobs';
 import { projectZipResponse } from './lib/zip';
 import { createProject, getProject, listProjects, authenticateApiKey, createTeam, createApiKey, requireAdmin } from './lib/teams';
 import { type Env, HttpError, json, readJson } from './lib/env';
@@ -70,6 +71,15 @@ export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, o
     return json({ ...summarize(t), info: templateInfo(t.source), exampleProps: t.exampleProps, uses: t.uses, files: t.files, source: t.source });
   }
 
+  // Render jobs (team-wide).
+  if (path === '/jobs' && method === 'GET') {
+    const jobs = await teamJobs(env, team.id, { recentMs: 24 * 60 * 60 * 1000, limit: Math.min(Number(url.searchParams.get('limit')) || 20, 100) });
+    return json({ jobs: jobs.map((j) => jobJson(origin, j)) });
+  }
+  const jobPath = path.match(/^\/jobs\/([\w-]+)(\/cancel)?$/);
+  if (jobPath && method === 'GET' && !jobPath[2]) return json(jobJson(origin, await getJob(env, team.id, jobPath[1])));
+  if (jobPath && method === 'POST' && jobPath[2]) return json(jobJson(origin, await cancelJob(env, team.id, jobPath[1])));
+
   if (path === '/projects' && method === 'GET') {
     return json({ projects: (await listProjects(env, team.id)).map((p) => ({ slug: p.slug, name: p.name })) });
   }
@@ -114,8 +124,12 @@ export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, o
     if (method === 'DELETE') return json(await deleteTemplate(env, project, name));
   }
   if (rest === '/render' && method === 'POST') {
-    const body = await readJson<RenderInput>(req);
-    return json(await renderTemplate(env, team, project, origin, { ...body, source: 'api' }));
+    // Renders run as jobs. By default this waits for the result (up to 10 minutes); with
+    // "wait": false it answers 202 with the job right away: poll GET /jobs/<id>, or cancel it.
+    const body = await readJson<RenderInput & { wait?: boolean }>(req);
+    if (body.files !== undefined) return json(await renderTemplate(env, team, project, origin, { ...body, source: 'api', job: undefined, cacheOnly: false }));
+    const r = await renderAndWait(env, team, project, origin, { template: body.template, props: body.props, format: body.format, source: 'api' }, body.wait === false ? 0 : 10 * 60 * 1000);
+    return r.done ? json(r.result) : json({ job: r.job }, 202);
   }
   if (rest === '/renders' && method === 'GET') {
     const limit = Number(url.searchParams.get('limit')) || 20;

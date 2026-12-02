@@ -107,6 +107,31 @@ p{margin:0 0 12px}
 .nav a{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:7px;text-decoration:none;color:var(--muted)}
 .nav a:hover{color:var(--fg);background:var(--card)}
 .nav a.on{color:var(--fg);background:var(--card2);box-shadow:inset 0 0 0 1px var(--border)}
+.nav a.sub{padding-left:26px;font-size:13px;position:relative}
+.nav a.sub::before{content:'';position:absolute;left:14px;top:4px;bottom:4px;width:1px;background:var(--border)}
+.nav-team{margin-top:auto}
+.nav-team + .user{margin-top:0}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--fg);background:var(--card2);border:1px solid var(--border);border-radius:999px;padding:1px 8px 1px 6px}
+.badge[hidden]{display:none}
+.spinner{width:10px;height:10px;border-radius:50%;border:2px solid rgb(245 158 11/.25);border-top-color:#f59e0b;animation:lw-spin .8s linear infinite}
+@keyframes lw-spin{to{transform:rotate(360deg)}}
+.job-card{padding:10px 14px}
+.job-card .job{flex:1;padding:0}
+.job-card .job:hover{background:none}
+.jobs{display:flex;flex-direction:column;gap:4px}
+.jobs .label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);padding:0 12px 2px}
+.job{display:flex;flex-direction:column;gap:5px;padding:7px 12px;border-radius:7px;text-decoration:none;color:var(--muted);font-size:12.5px}
+.job:hover{background:var(--card)}
+.job-name{color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.job-stage{font-size:11.5px;white-space:nowrap}
+.job-failed .job-stage{color:#f87171}
+.job-cancelled .job-name{color:var(--muted)}
+.bar{display:block;height:4px;border-radius:4px;background:var(--card2);overflow:hidden}
+.bar>span{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ea580c);border-radius:4px;transition:width .6s ease}
+.job-queued .bar>span{width:30%!important;animation:lw-indet 1.2s ease-in-out infinite}
+.job-done .bar>span{background:#34d399}
+.job-failed .bar>span,.job-cancelled .bar>span{width:0!important}
+@keyframes lw-indet{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
 .nav .label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);padding:10px 12px 4px}
 .history-row{padding:7px 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:2px}
 .history-row:first-of-type{border-top:0}
