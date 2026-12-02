@@ -22,3 +22,6 @@ website/.astro/
 
 # Default render output
 loopwind/out/
+
+# Release tarballs are copied into the site at release time, not committed
+website/public/releases/

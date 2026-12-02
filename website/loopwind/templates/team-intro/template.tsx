@@ -95,7 +95,8 @@ export default function TeamIntro({
 }) {
   const personScenes = members.map((_, index) => ({
     duration: 2200,
-    transition: 'push-left',
+    transition: 'fade',
+    morphDuration: 800,
     render: ({ tw }) => <PersonScene tw={tw} members={members} index={index} eyebrow={eyebrow} />,
   }));
 

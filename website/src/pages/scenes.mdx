@@ -128,6 +128,8 @@ Tips:
 - Morph elements that keep roughly the same shape (logos, avatars, badges, cards). When the aspect ratio changes a lot, the snapshots scale evenly instead of stretching, so a bar that only grows wider won't animate nicely; animate its width with `progress` instead.
 - With `loop: true`, the first scene's morph targets shouldn't have `enter-*` animations: the loop morph lands on them at the very start of the video, where they're still invisible. The loop morph then acts as their entrance.
 - Morphing elements are drawn above everything while they move. Start text that sits on top of a morph target after `morphDuration`.
+- Morphs pair elements in **consecutive** scenes only. To carry something further, keep it in every scene in between (it stays put when its position doesn't change).
+- `fade` is the best transition to pair with morphs: with `slide-*` / `push-*`, the rest of the scene moves while the morphing element flies straight to its final spot.
 
 ## Overlapping exits
 

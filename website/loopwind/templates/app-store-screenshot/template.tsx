@@ -125,6 +125,7 @@ export default function AppStoreScreenshot({
           borderRadius: 160,
           padding: 22,
           backgroundColor: c.bezel,
+          backgroundImage: `linear-gradient(180deg, ${light ? '#4a4a4c' : '#4d4d4f'} 0%, ${c.bezel} 3%, ${c.bezel} 100%)`,
           boxShadow: '0 2px 6px rgba(0,0,0,0.08), 0 30px 60px rgba(0,0,0,0.10)',
         }}
       >

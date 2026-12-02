@@ -21,15 +21,64 @@ const C = {
   faint: '#5c5c5c',
 };
 
+// Mix two hex colours: t=0 → a, t=1 → b
+function mix(a, b, t) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+// App icon with a Dock-style finish: bright rim at the top fading down, soft top sheen,
+// slightly darker bottom edge, small drop shadow.
+function GlossIcon({ size, color, children }) {
+  const r = size * 0.225;
+  const rim = Math.max(1, Math.round(size * 0.02));
+  const inner = size - rim * 2;
+  return (
+    <div
+      style={{
+        display: 'flex',
+        position: 'relative',
+        width: size,
+        height: size,
+        flexShrink: 0,
+        borderRadius: r,
+        backgroundImage: `linear-gradient(180deg, ${mix(color, '#ffffff', 0.55)} 0%, ${mix(color, '#ffffff', 0.1)} 22%, ${mix(color, '#000000', 0.12)} 78%, ${mix(color, '#000000', 0.4)} 100%)`,
+        boxShadow: `0 ${Math.round(size * 0.03)}px ${Math.round(size * 0.06)}px rgba(0,0,0,0.16), 0 ${Math.round(size * 0.08)}px ${Math.round(size * 0.16)}px rgba(0,0,0,0.12)`,
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          position: 'absolute',
+          top: rim,
+          left: rim,
+          width: inner,
+          height: inner,
+          borderRadius: r - rim,
+          overflow: 'hidden',
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundImage: `linear-gradient(180deg, ${mix(color, '#ffffff', 0.1)} 0%, ${mix(color, '#000000', 0.12)} 100%)`,
+        }}
+      >
+        {children}
+        <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: inner, height: inner * 0.46, backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.06) 55%, rgba(255,255,255,0) 100%)' }} />
+        <div style={{ display: 'flex', position: 'absolute', bottom: 0, left: 0, width: inner, height: inner * 0.14, backgroundImage: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.1) 100%)' }} />
+      </div>
+    </div>
+  );
+}
+
 function AppMark({ size, accent }) {
   return (
-    <div style={{ display: 'flex', width: size, height: size, borderRadius: size * 0.225, backgroundColor: accent, alignItems: 'center', justifyContent: 'center' }}>
+    <GlossIcon size={size} color={accent}>
       <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 100 100" fill="none">
         <rect x="16" y="54" width="16" height="30" rx="5" fill="#fff" opacity="0.55" />
         <rect x="42" y="36" width="16" height="48" rx="5" fill="#fff" opacity="0.8" />
         <rect x="68" y="16" width="16" height="68" rx="5" fill="#fff" />
       </svg>
-    </div>
+    </GlossIcon>
   );
 }
 
@@ -66,6 +115,7 @@ function Phone({ left, top, children }) {
         borderRadius: 34,
         padding: 6,
         backgroundColor: '#262626',
+        backgroundImage: 'linear-gradient(180deg, #4d4d4d 0%, #2a2a2a 5%, #262626 100%)',
         border: '1px solid #333',
       }}
     >

@@ -40,7 +40,14 @@ gh release create v<version> ./loopwind-<os>-<arch>.tar.gz \
   --notes "Release notes here"
 ```
 
-The tarball must be attached to the release — `install.sh` downloads from `https://github.com/tomtev/loopwind/releases/latest/download/`.
+Then copy the tarball into the website so it is served at `https://loopwind.dev/releases/latest/` (this is where `install.sh` downloads from, because the GitHub repo is private):
+
+```bash
+mkdir -p website/public/releases/latest
+cp loopwind-<os>-<arch>.tar.gz website/public/releases/latest/
+```
+
+`website/public/releases/` is gitignored. It is only deployed, never committed. Deploy the website (step 4) after every release. Cloudflare's per-file limit is 25 MiB, so keep the tarball under that.
 
 ### 4. Deploy the website
 

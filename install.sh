@@ -41,7 +41,8 @@ case "$ARCH" in
 esac
 
 TARBALL="loopwind-${OS}-${ARCH}.tar.gz"
-URL="https://github.com/${REPO}/releases/latest/download/${TARBALL}"
+# Release tarballs are hosted on loopwind.dev (the GitHub repo is private)
+URL="${LOOPWIND_DOWNLOAD_BASE:-https://loopwind.dev/releases/latest}/${TARBALL}"
 
 echo ""
 printf "${BOLD}loopwind installer${NC}\n"
