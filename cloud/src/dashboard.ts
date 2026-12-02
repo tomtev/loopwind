@@ -43,10 +43,14 @@ function shell(c: Ctx, active: string, title: string, body: Raw, status = 200): 
   <aside class="side">
     ${logo}
     ${siteTabs}
-    <div class="team-switch">
-      ${c.teams.map((t) => html`<a href="/platform/${t.slug}" class="${t.id === c.team.id ? 'on' : ''}"><span>${t.name}</span><span class="dim small">${t.plan === 'base' ? 'Base' : ''}</span></a>`)}
-      <a href="/platform/new" class="dim">+ New team</a>
-    </div>
+    <details class="team-switch">
+      <summary><span class="team-name">${c.team.name}</span><span class="dim small">${c.team.plan === 'base' ? 'Base' : ''}</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></summary>
+      <div class="team-menu">
+        ${c.teams.map((t) => html`<a href="/platform/${t.slug}" class="${t.id === c.team.id ? 'on' : ''}"><span>${t.name}</span>${t.id === c.team.id ? html`<span aria-hidden="true">✓</span>` : ''}</a>`)}
+        <a href="/platform/new" class="dim">+ New team</a>
+      </div>
+    </details>
     <nav class="nav">
       ${NAV.map((n) => html`<a href="${base}${n.href}" class="${n.id === active ? 'on' : ''}">${n.label}</a>`)}
     </nav>

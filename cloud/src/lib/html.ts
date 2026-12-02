@@ -61,7 +61,7 @@ export const logo = html`<a class="logo" href="/"><svg width="22" height="22" vi
 export const siteTabs = html`<div class="site-tabs">
   <a href="/"><span class="tile" style="background:linear-gradient(145deg,#60a5fa,#4f46e5)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z" fill="white" fill-opacity="0.25"/><path d="M14 3v3.5A1.5 1.5 0 0 0 15.5 8H19"/><path d="M9 12.5h6M9 16h4"/></svg></span>Docs</a>
   <a href="/gallery"><span class="tile" style="background:linear-gradient(145deg,#f472b6,#9333ea)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="7.5" rx="2" fill="white" fill-opacity="0.35"/><rect x="3.5" y="14" width="7.5" height="6.5" rx="2"/><rect x="14" y="14" width="6.5" height="6.5" rx="3.25"/></svg></span>Templates</a>
-  <a href="/platform" class="on"><span class="tile" style="background:linear-gradient(145deg,#fbbf24,#ea580c)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 3.5 8 12 12.5 20.5 8z" fill="white" fill-opacity="0.35"/><path d="M3.5 12 12 16.5 20.5 12"/><path d="M3.5 16 12 20.5 20.5 16"/></svg></span>Platform &amp; MCP</a>
+  <a href="/platform?about" class="on"><span class="tile" style="background:linear-gradient(145deg,#fbbf24,#ea580c)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 3.5 8 12 12.5 20.5 8z" fill="white" fill-opacity="0.35"/><path d="M3.5 12 12 16.5 20.5 12"/><path d="M3.5 16 12 20.5 20.5 16"/></svg></span>Platform &amp; MCP</a>
 </div>`;
 
 export function formatBytes(n: number | null | undefined): string {
@@ -108,9 +108,16 @@ p{margin:0 0 12px}
 .nav a:hover{color:var(--fg);background:var(--card)}
 .nav a.on{color:var(--fg);background:var(--card2);box-shadow:inset 0 0 0 1px var(--border)}
 .nav .label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);padding:10px 12px 4px}
-.team-switch{display:flex;flex-direction:column;gap:2px;border:1px solid var(--border);border-radius:10px;padding:4px;background:var(--card)}
-.team-switch a{padding:5px 8px;border-radius:6px;text-decoration:none;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
-.team-switch a.on{color:var(--fg);background:var(--card2)}
+.team-switch{position:relative}
+.team-switch summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--fg)}
+.team-switch summary::-webkit-details-marker{display:none}
+.team-switch summary:hover,.team-switch[open] summary{background:var(--card2)}
+.team-switch .team-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.team-switch summary svg{color:var(--muted);flex-shrink:0}
+.team-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;display:flex;flex-direction:column;gap:2px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--card);box-shadow:0 12px 32px rgb(0 0 0/.45)}
+.team-menu a{padding:6px 8px;border-radius:6px;text-decoration:none;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
+.team-menu a:hover{background:var(--card2);color:var(--fg)}
+.team-menu a.on{color:var(--fg)}
 .user{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
 .user img{width:24px;height:24px;border-radius:50%}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}

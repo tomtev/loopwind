@@ -6,7 +6,7 @@ main = "worker/index.js"
 directory = "dist"
 binding = "ASSETS"
 # Only these paths run the Worker; everything else is served straight from dist/.
-run_worker_first = ["/platform/*", "/.well-known/oauth-*"]
+run_worker_first = ["/platform", "/platform/*", "/.well-known/oauth-*"]
 
 # The hosted platform (cloud/ in this repo).
 [[services]]

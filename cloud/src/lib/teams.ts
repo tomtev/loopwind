@@ -3,7 +3,7 @@ import { grantTrial } from './billing';
 import { type Env, type Project, type Role, type Team, HttpError, TEAM_COLUMNS, TEAM_SELECT, randomHex, sha256, slugify } from './env';
 
 // Paths under /platform/ that a team slug would collide with.
-const RESERVED_SLUGS = new Set(['app', 'api', 'auth', 'authorize', 'invite', 'login', 'logout', 'mcp', 'new', 'oauth', 'stripe', 'v', 'docs', 'dashboard']);
+const RESERVED_SLUGS = new Set(['app', 'api', 'auth', 'authorize', 'invite', 'login', 'logout', 'mcp', 'new', 'oauth', 'stripe', 'v', 'docs', 'dashboard', 'pricing']);
 
 const T_COLUMNS = TEAM_COLUMNS.split(', ').map((c) => `t.${c}`).join(', ');
 

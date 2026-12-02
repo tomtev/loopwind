@@ -103,7 +103,12 @@ const templatesNavigation = [
 ];
 
 type NavItem = { title: string; href: string; count?: number; children?: NavItem[] };
-const platformNavigation: NavItem[] = [{ title: 'Overview', href: '/platform' }];
+// /platform sends signed-in people to their team, so this page is for visitors: pricing and sign-in.
+const platformNavigation: NavItem[] = [
+  { title: 'Overview', href: '/platform' },
+  { title: 'Pricing', href: '/platform/pricing' },
+  { title: 'Sign in', href: '/platform/app' },
+];
 
 const navigation: NavItem[] =
   section === 'templates' ? templatesNavigation : section === 'platform' ? platformNavigation : docsNavigation;

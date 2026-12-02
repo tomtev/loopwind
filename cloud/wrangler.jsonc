@@ -12,7 +12,9 @@
       "class_name": "Renderer",
       "image": "./container/Dockerfile",
       "instance_type": "standard-2",
-      "max_instances": 10
+      "max_instances": 10,
+      // Replace every instance on deploy (default is gradual): a team's container otherwise keeps the old CLI for a while.
+      "rollout_step_percentage": 100
     }
   ],
   // Served on the website at /platform/* (website/worker/index.js forwards it over a service binding).
