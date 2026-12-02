@@ -2,6 +2,7 @@
 import DocsLayout from '../../../layouts/DocsLayout.astro';
 import TemplateCard from '../../../components/TemplateCard.astro';
 import { categories, templatesIn } from '../../../data/templates';
+import { seoForCategory, SITE } from '../../../data/seo';
 
 export function getStaticPaths() {
   return categories.map((category) => ({ params: { category: category.slug }, props: { category } }));
@@ -9,6 +10,32 @@ export function getStaticPaths() {
 
 const { category } = Astro.props;
 const items = templatesIn(category.slug);
+const seo = seoForCategory(category.slug, category.title, category.description);
+const first = items.find((t) => t.type === 'image') ?? items[0];
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: category.title,
+    description: seo.metaDescription,
+    url: `${SITE}/gallery/${category.slug}/`,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: items.length,
+      itemListElement: items.map((t, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: t.title,
+        url: `${SITE}/gallery/${category.slug}/${t.name}/`,
+      })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: seo.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
 
 // Categories with subcategories are shown as sections; anything without a subcategory goes last
 const groups = category.subcategories
@@ -20,13 +47,18 @@ const groups = category.subcategories
 ---
 
 <DocsLayout
-  title={`${category.title} templates - loopwind`}
-  description={category.description}
+  title={seo.metaTitle}
+  description={seo.metaDescription}
+  image={first ? (first.type === 'image' ? first.mediaSrc : `/posters/${first.name}.jpg`) : undefined}
+  imageWidth={first?.type === 'image' ? first.width : undefined}
+  imageHeight={first?.type === 'image' ? first.height : undefined}
+  keywords={seo.keywords}
+  jsonLd={jsonLd}
   toc={false}
 >
   <p class="text-sm"><a href="/gallery">Templates</a> / {category.title}</p>
   <h1>{category.title}</h1>
-  <p>{category.description}</p>
+  <p>{seo.intro[0]}</p>
 
   {groups ? (
     groups.map((group) => (
@@ -43,4 +75,27 @@ const groups = category.subcategories
       {items.map((template) => <TemplateCard template={template} />)}
     </div>
   )}
+
+  <section class="mt-6">
+    <h2>About these {seo.phrase}</h2>
+    {seo.intro.slice(1).map((para) => <p>{para}</p>)}
+    {seo.useCases.length > 0 && (
+      <>
+        <p>Common uses:</p>
+        <ul>{seo.useCases.map((u) => <li>{u}</li>)}</ul>
+      </>
+    )}
+    <p>
+      Install any template with <code>loopwind add &lt;name&gt;</code> and render it with <code>loopwind render &lt;name&gt;</code>.
+      New to loopwind? Start with <a href="/getting-started">Getting Started</a>.
+    </p>
+
+    <h2>FAQ</h2>
+    {seo.faq.map((item) => (
+      <>
+        <h3>{item.q}</h3>
+        <p>{item.a}</p>
+      </>
+    ))}
+  </section>
 </DocsLayout>

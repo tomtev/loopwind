@@ -3,6 +3,7 @@ import DocsLayout from '../../../layouts/DocsLayout.astro';
 import ExampleTabs from '../../../components/ExampleTabs.astro';
 import TemplateCard from '../../../components/TemplateCard.astro';
 import { templates, categoryOf, templatesIn } from '../../../data/templates';
+import { seoForTemplate, seoForCategory, SITE } from '../../../data/seo';
 
 export function getStaticPaths() {
   return templates.map((template) => ({
@@ -14,12 +15,57 @@ export function getStaticPaths() {
 const { template } = Astro.props;
 const category = categoryOf(template.category)!;
 const related = templatesIn(template.category).filter((t) => t.name !== template.name).slice(0, 3);
+const seo = seoForTemplate(template, category.title);
+const catSeo = seoForCategory(category.slug, category.title, category.description);
+const isVideo = template.type === 'video';
+const poster = `/posters/${template.name}.jpg`;
+const socialImage = isVideo ? poster : template.mediaSrc;
+const w = seo.facts.width ?? template.width;
+const h = seo.facts.height ?? template.height;
+const pageUrl = `${SITE}/gallery/${category.slug}/${template.name}/`;
+const media = isVideo
+  ? {
+      '@type': 'VideoObject',
+      name: template.title,
+      description: template.description,
+      thumbnailUrl: SITE + poster,
+      contentUrl: SITE + template.mediaSrc,
+      uploadDate: '2026-12-01',
+      ...(seo.facts.duration ? { duration: `PT${Math.round(seo.facts.duration)}S` } : {}),
+      ...(w && h ? { width: w, height: h } : {}),
+    }
+  : {
+      '@type': 'ImageObject',
+      contentUrl: SITE + template.mediaSrc,
+      ...(w && h ? { width: w, height: h } : {}),
+    };
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CreativeWork',
+    name: `${template.title} template`,
+    description: seo.metaDescription,
+    url: pageUrl,
+    genre: seo.format,
+    keywords: seo.keywords.join(', '),
+    isAccessibleForFree: true,
+    programmingLanguage: ['TypeScript', 'React', 'Tailwind CSS'],
+    isPartOf: { '@type': 'CollectionPage', name: catSeo.phrase, url: `${SITE}/gallery/${category.slug}/` },
+    ...(isVideo ? { video: media } : { image: media }),
+  },
+];
+const faq = catSeo.faq.slice(0, 3);
 ---
 
 <DocsLayout
-  title={`${template.title} - loopwind template`}
-  description={template.description}
-  image={template.type === 'image' ? template.mediaSrc : undefined}
+  title={seo.metaTitle}
+  description={seo.metaDescription}
+  image={socialImage}
+  imageWidth={isVideo ? w : w}
+  imageHeight={isVideo ? h : h}
+  video={isVideo ? { src: template.mediaSrc, width: w ?? 1200, height: h ?? 630 } : false}
+  keywords={seo.keywords}
+  jsonLd={jsonLd}
   toc={false}
 >
   <p class="text-sm">
@@ -27,6 +73,9 @@ const related = templatesIn(template.category).filter((t) => t.name !== template
   </p>
   <h1>{template.title}</h1>
   <p>{template.description}</p>
+  <p class="text-sm text-muted-foreground -mt-2">
+    {seo.format.charAt(0).toUpperCase() + seo.format.slice(1)} template · React + Tailwind CSS{seo.sizeLabel ? ` · ${seo.sizeLabel}` : ''}{isVideo && seo.facts.duration ? ` · ${seo.facts.duration} s` : ''}
+  </p>
 
   <div class="not-prose mt-8">
     <ExampleTabs
@@ -37,6 +86,46 @@ const related = templatesIn(template.category).filter((t) => t.name !== template
       props={template.props}
     />
   </div>
+
+  <section class="mt-12">
+    <h2>About this {seo.format} template</h2>
+    {seo.about.map((para) => <p set:html={para.replace(/`([^`]+)`/g, '<code>$1</code>')} />)}
+
+    <h2>How to use it</h2>
+    <ol>
+      <li>Install loopwind: <code>curl -fsSL https://loopwind.dev/install.sh | bash</code></li>
+      <li>Add the template to your project: <code>loopwind add {template.name}</code></li>
+      <li>Render it with your own content: <code>loopwind render {template.name}{seo.exampleProps}</code></li>
+    </ol>
+    <p>
+      The output goes to <code>loopwind/out/</code>. Use <code>--out</code> to choose the file and <code>--format</code> for {isVideo ? 'GIF instead of MP4' : 'WebP, JPG or SVG instead of PNG'}.
+      Read <a href="/templates">Writing Templates</a> to change the design, or <a href="/agents">Agent Skills</a> to let Claude Code and other agents render it for you.
+    </p>
+
+    <h2>Details</h2>
+    <table>
+      <tbody>
+        <tr><th>Format</th><td>{seo.format.charAt(0).toUpperCase() + seo.format.slice(1)}</td></tr>
+        {seo.sizeLabel && <tr><th>Size</th><td>{seo.sizeLabel} px</td></tr>}
+        <tr><th>Output</th><td>{seo.output}</td></tr>
+        {seo.facts.props.length > 0 && <tr><th>Props</th><td>{seo.facts.props.map((p, i) => <>{i > 0 && ', '}<code>{p}</code></>)}</td></tr>}
+        <tr><th>Built with</th><td>React, Tailwind CSS, loopwind</td></tr>
+        <tr><th>Category</th><td><a href={`/gallery/${category.slug}`}>{category.title}</a></td></tr>
+      </tbody>
+    </table>
+
+    {faq.length > 0 && (
+      <>
+        <h2>FAQ</h2>
+        {faq.map((item) => (
+          <>
+            <h3>{item.q}</h3>
+            <p>{item.a}</p>
+          </>
+        ))}
+      </>
+    )}
+  </section>
 
   {related.length > 0 && (
     <section class="not-prose mt-12">

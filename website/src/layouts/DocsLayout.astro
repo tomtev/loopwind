@@ -6,6 +6,7 @@ import Logo from '../components/Logo.astro';
 import SidebarTabs from '../components/SidebarTabs.astro';
 import SidebarFooter from '../components/SidebarFooter.astro';
 import { categories, templatesIn } from '../data/templates';
+import pkg from '../../../package.json';
 
 interface Props {
   frontmatter?: {
@@ -24,6 +25,15 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
+  /** Social image size (default 1200×630) */
+  imageWidth?: number;
+  imageHeight?: number;
+  /** Page-specific og:video, or false for none (default: the site video) */
+  video?: { src: string; width: number; height: number } | false;
+  /** Page-specific meta keywords */
+  keywords?: string[];
+  /** Extra JSON-LD objects for this page */
+  jsonLd?: object[];
   type?: string;
   toc?: boolean;
   article?: {
@@ -42,6 +52,12 @@ const description = frontmatter.description || Astro.props.description || 'CLI-b
 const image = frontmatter.image || Astro.props.image;
 const type = frontmatter.type || Astro.props.type || 'website';
 const article = frontmatter.article || Astro.props.article;
+const imageWidth = Astro.props.imageWidth ?? 1200;
+const imageHeight = Astro.props.imageHeight ?? 630;
+const pageVideo = Astro.props.video === undefined ? { src: '/og-video.mp4', width: 1200, height: 630 } : Astro.props.video;
+const defaultKeywords = 'loopwind, image generation, video generation, React, Tailwind CSS, Satori, CLI tool, templates, AI agents, Open Graph image, social media images, video templates';
+const keywords = Astro.props.keywords?.length ? Astro.props.keywords.join(', ') : defaultKeywords;
+const extraJsonLd = Astro.props.jsonLd ?? [];
 
 const currentPath = Astro.url.pathname;
 
@@ -125,8 +141,7 @@ const structuredData = {
     price: '0',
     priceCurrency: 'USD'
   },
-  softwareVersion: '0.11.0',
-  releaseNotes: 'https://github.com/loopwind/loopwind/releases',
+  softwareVersion: pkg.version,
   screenshot: socialImage.toString(),
   featureList: [
     'Image generation from React templates',
@@ -146,10 +161,6 @@ const organizationData = {
   name: 'loopwind',
   url: Astro.site?.toString(),
   logo: new URL('/favicon.svg', Astro.site).toString(),
-  sameAs: [
-    'https://github.com/loopwind/loopwind',
-    'https://www.npmjs.com/package/loopwind'
-  ]
 };
 
 // Breadcrumb structured data
@@ -196,7 +207,7 @@ if (Astro.url.pathname !== '/') {
     <title>{title}</title>
     <meta name="title" content={title} />
     <meta name="description" content={description} />
-    <meta name="keywords" content="loopwind, image generation, video generation, React, Tailwind CSS, Satori, CLI tool, templates, shadcn/ui, AI agents, Cursor, automation, serverless, WASM, Open Graph, social media, marketing automation" />
+    <meta name="keywords" content={keywords} />
     <meta name="author" content="loopwind" />
     
     <!-- Open Graph / Facebook -->
@@ -205,13 +216,17 @@ if (Astro.url.pathname !== '/') {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={socialImage} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image:width" content={String(imageWidth)} />
+    <meta property="og:image:height" content={String(imageHeight)} />
     <meta property="og:image:alt" content={title} />
-    <meta property="og:video" content={new URL('/og-video.mp4', Astro.site)} />
-    <meta property="og:video:type" content="video/mp4" />
-    <meta property="og:video:width" content="1200" />
-    <meta property="og:video:height" content="630" />
+    {pageVideo && (
+      <>
+        <meta property="og:video" content={new URL(pageVideo.src, Astro.site)} />
+        <meta property="og:video:type" content="video/mp4" />
+        <meta property="og:video:width" content={String(pageVideo.width)} />
+        <meta property="og:video:height" content={String(pageVideo.height)} />
+      </>
+    )}
     <meta property="og:site_name" content="loopwind" />
     <meta property="og:locale" content="en_US" />
     {article && (
@@ -227,13 +242,18 @@ if (Astro.url.pathname !== '/') {
     )}
     
     <!-- Twitter -->
-    <meta name="twitter:card" content="player" />
+    <meta name="twitter:card" content={pageVideo ? 'player' : 'summary_large_image'} />
+    <meta name="twitter:image" content={socialImage} />
     <meta name="twitter:url" content={canonicalURL} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:player" content={new URL('/og-video.mp4', Astro.site)} />
-    <meta name="twitter:player:width" content="1200" />
-    <meta name="twitter:player:height" content="630" />
+    {pageVideo && (
+      <>
+        <meta name="twitter:player" content={new URL(pageVideo.src, Astro.site)} />
+        <meta name="twitter:player:width" content={String(pageVideo.width)} />
+        <meta name="twitter:player:height" content={String(pageVideo.height)} />
+      </>
+    )}
     <meta name="twitter:creator" content="@loopwind" />
     <meta name="twitter:site" content="@loopwind" />
     
@@ -259,6 +279,7 @@ if (Astro.url.pathname !== '/') {
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     <script type="application/ld+json" set:html={JSON.stringify(organizationData)} />
     <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
+    {extraJsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
   </head>
   <body class="antialiased">
   <div class="min-h-screen">

@@ -1,37 +1,30 @@
-export async function GET() {
-  const pages = [
-    { url: '', priority: '1.0', changefreq: 'weekly' },
-    { url: '/getting-started', priority: '0.9', changefreq: 'weekly' },
-    { url: '/templates', priority: '0.8', changefreq: 'weekly' },
-    { url: '/layouts', priority: '0.7', changefreq: 'weekly' },
-    { url: '/images', priority: '0.7', changefreq: 'weekly' },
-    { url: '/animation', priority: '0.7', changefreq: 'monthly' },
-    { url: '/scenes', priority: '0.8', changefreq: 'monthly' },
-    { url: '/helpers', priority: '0.7', changefreq: 'monthly' },
-    { url: '/styling', priority: '0.7', changefreq: 'monthly' },
-    { url: '/fonts', priority: '0.6', changefreq: 'monthly' },
-    { url: '/agents', priority: '0.7', changefreq: 'monthly' },
-    { url: '/vs-remotion', priority: '0.6', changefreq: 'monthly' },
-    { url: '/gallery', priority: '0.8', changefreq: 'weekly' },
-    { url: '/llm.txt', priority: '0.5', changefreq: 'monthly' }
+import type { APIRoute } from 'astro';
+import { categories, templates, templatesIn } from '../data/templates';
+
+const SITE = 'https://loopwind.dev';
+
+// Top-level docs pages (index, *.mdx, *.astro), except error pages and endpoints
+const pageFiles = Object.keys(import.meta.glob('./*.{mdx,md,astro}'));
+const docs = pageFiles
+  .map((f) => f.replace(/^\.\//, '').replace(/\.(mdx|md|astro)$/, ''))
+  .filter((slug) => !['404', '500'].includes(slug))
+  .map((slug) => (slug === 'index' ? '/' : `/${slug}/`));
+
+export const GET: APIRoute = () => {
+  const urls: { loc: string; priority: string }[] = [
+    ...docs.map((loc) => ({ loc, priority: loc === '/' ? '1.0' : '0.8' })),
+    { loc: '/gallery/', priority: '0.9' },
+    ...categories
+      .filter((c) => templatesIn(c.slug).length > 0)
+      .map((c) => ({ loc: `/gallery/${c.slug}/`, priority: '0.8' })),
+    ...templates.map((t) => ({ loc: `/gallery/${t.category}/${t.name}/`, priority: '0.6' })),
   ];
-
-  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  ${pages.map(page => `
-  <url>
-    <loc>https://loopwind.dev${page.url}</loc>
-    <lastmod>${new Date().toISOString()}</lastmod>
-    <changefreq>${page.changefreq}</changefreq>
-    <priority>${page.priority}</priority>
-  </url>`).join('')}
-</urlset>`;
-
-  return new Response(sitemap, {
-    headers: {
-      'Content-Type': 'application/xml',
-      'Cache-Control': 'public, max-age=3600'
-    }
+  const seen = new Set<string>();
+  const body = urls
+    .filter((u) => !seen.has(u.loc) && seen.add(u.loc))
+    .map((u) => `  <url><loc>${SITE}${u.loc}</loc><priority>${u.priority}</priority></url>`)
+    .join('\n');
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`, {
+    headers: { 'Content-Type': 'application/xml' },
   });
-}
-
+};
