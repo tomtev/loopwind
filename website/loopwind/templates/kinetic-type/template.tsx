@@ -37,7 +37,6 @@ export default function KineticType({
   const y = (1 - enter) * 70 - exit * 70;
   const scale = 0.88 + enter * 0.12 + exit * 0.06;
   const blur = (1 - enter) * 12 + exit * 12;
-  const tracking = (1 - enter) * 0.12 - 0.04;
 
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-background relative')}>
@@ -52,7 +51,8 @@ export default function KineticType({
             opacity,
             transform: `translateY(${y}px) scale(${scale})`,
             filter: `blur(${blur}px)`,
-            letterSpacing: `${tracking}em`,
+            // Fixed tracking: animating letter-spacing re-lays out the text every frame and makes it jitter
+            letterSpacing: '-0.04em',
           }}
         >
           {words[index]}
