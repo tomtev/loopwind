@@ -35,6 +35,12 @@ export const categories: TemplateCategory[] = [
     description: 'App icons, store screenshots, feature graphics and product page images.',
   },
   {
+    slug: 'scenes',
+    navTitle: 'Scenes',
+    title: 'Scenes',
+    description: 'Multi-scene videos with transitions and morphing elements: intros, dividers, lower thirds, end cards and more.',
+  },
+  {
     slug: 'social',
     navTitle: 'Social & OG',
     title: 'Social & OG images',
@@ -188,8 +194,8 @@ export const templates: GalleryTemplate[] = [
   {"name": "launch-announcement", "title": "Launch Announcement", "description": "A launch-day reveal with a live badge, a large product name, a tagline and a launch date.", "category": "marketing", "type": "video", "mediaSrc": "/templates/launch-announcement.mp4", "props": {}},
   {"name": "pricing-card", "title": "Pricing Cards", "description": "Pricing tiers slide in with a highlighted most-popular plan and staggered feature lists.", "category": "marketing", "type": "video", "mediaSrc": "/templates/pricing-card.mp4", "props": {}},
   {"name": "testimonial-video", "title": "Testimonial Video", "description": "A customer quote fades in a few words at a time, followed by the author's initials, name and role.", "category": "marketing", "type": "video", "mediaSrc": "/templates/testimonial-video.mp4", "props": {}},
-  {"name": "new-version", "title": "New Version", "description": "A centered “New version” intro that pushes into a bullet list of what's new, built with scenes.", "category": "marketing", "type": "video", "mediaSrc": "/templates/new-version.mp4", "props": {"product": "Acme", "version": "v2.4", "items": ["Faster renders with a new cache", "Dark mode for every template", "Export straight to GIF", "Smarter text wrapping"]}},
-  {"name": "logo-intro", "title": "Logo Intro", "description": "A big centered logo morphs into the header as the headline and features animate in, then an install command slides in. Built with scenes and morphing.", "category": "marketing", "type": "video", "mediaSrc": "/templates/logo-intro.mp4", "props": {"name": "loopwind", "headline": "Dynamic images & video loops from code", "subline": "React + Tailwind templates, rendered by a fast CLI.", "features": ["Images", "Video loops", "Scenes", "Morphing"], "command": "curl -fsSL https://loopwind.dev/install.sh | bash"}},
+  {"name": "new-version", "title": "New Version", "description": "A centered “New version” intro that pushes into a bullet list of what's new, built with scenes.", "category": "scenes", "type": "video", "mediaSrc": "/templates/new-version.mp4", "props": {"product": "Acme", "version": "v2.4", "items": ["Faster renders with a new cache", "Dark mode for every template", "Export straight to GIF", "Smarter text wrapping"]}},
+  {"name": "logo-intro", "title": "Logo Intro", "description": "A big centered logo morphs into the header as the headline and features animate in, then an install command slides in. Built with scenes and morphing.", "category": "scenes", "type": "video", "mediaSrc": "/templates/logo-intro.mp4", "props": {"name": "loopwind", "headline": "Dynamic images & video loops from code", "subline": "React + Tailwind templates, rendered by a fast CLI.", "features": ["Images", "Video loops", "Scenes", "Morphing"], "command": "curl -fsSL https://loopwind.dev/install.sh | bash"}},
   // @@marketing
 
   // Backgrounds & motion loops
@@ -208,6 +214,9 @@ export const templates: GalleryTemplate[] = [
   {"name": "product-launch-gallery", "title": "Product Launch Gallery", "description": "A launch-site gallery image with product icon, name and tagline above a browser window showing a project board app.", "category": "app", "type": "image", "mediaSrc": "/templates/product-launch-gallery.png", "props": {"productName": "Trackline", "tagline": "The project board your whole team will actually use", "url": "app.trackline.io", "accent": "#f97316", "accent2": "#ef4444"}, "width": 1270, "height": 760},
   {"name": "app-banner", "title": "App Banner", "description": "A wide app promo banner with icon, star rating, tagline, download buttons and a stack of app notifications.", "category": "app", "type": "image", "mediaSrc": "/templates/app-banner.png", "props": {"appName": "Nimbo", "tagline": "Your day, beautifully planned.", "rating": "4.9", "accent": "#8b5cf6", "accent2": "#ec4899"}, "width": 1500, "height": 500},
   // @@app
+
+  // Scenes
+  // @@scenes
 ];
 
 export function templatesIn(category: string): GalleryTemplate[] {

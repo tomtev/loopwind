@@ -5,7 +5,7 @@ import { templates as allTemplates, isOffAspect } from '../data/templates';
 const templates = allTemplates.filter((t) => !isOffAspect(t));
 
 // Background 3D marquee: spread template previews over 4 columns
-const COLUMNS = 7;
+const COLUMNS = 6;
 const marqueeColumns: (typeof templates)[] = Array.from({ length: COLUMNS }, () => []);
 templates.forEach((t, i) => marqueeColumns[i % COLUMNS].push(t));
 
@@ -30,11 +30,10 @@ Then ask me what image or video I want to create, build the template in loopwind
         <div class={`hero-marquee-col ${ci % 2 === 1 ? 'reverse' : ''}`} style={`--duration: ${48 + (ci % 4) * 8}s`}>
           {[...column, ...column].map((t, i) => (
             <div class="hero-marquee-item">
-              {/* Only the first copy plays; repeats use a still poster to keep the page light */}
-              {t.type === 'video' && i < column.length ? (
-                <video src={t.mediaSrc} autoplay loop muted playsinline preload="metadata" />
+              {t.type === 'video' ? (
+                <video src={t.mediaSrc} poster={`/posters/${t.name}.jpg`} autoplay loop muted playsinline preload="auto" />
               ) : (
-                <img src={t.type === 'video' ? `/posters/${t.name}.jpg` : t.mediaSrc} alt="" loading="lazy" decoding="async" />
+                <img src={t.mediaSrc} alt="" loading="lazy" decoding="async" />
               )}
             </div>
           ))}
@@ -249,7 +248,7 @@ Then ask me what image or video I want to create, build the template in loopwind
     right: -95%;
     width: 250%;
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 18px;
     transform: rotateX(48deg) rotateZ(-34deg);
     transform-style: preserve-3d;
@@ -297,6 +296,19 @@ Then ask me what image or video I want to create, build the template in loopwind
     .hero-marquee-col { animation: none; }
   }
 </style>
+
+<script>
+  // Keep marquee videos looping: browsers sometimes pause muted background videos
+  document.querySelectorAll<HTMLVideoElement>('.hero-marquee video').forEach((video) => {
+    video.addEventListener('pause', () => {
+      if (!document.hidden) video.play().catch(() => {});
+    });
+    video.addEventListener('ended', () => {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    });
+  });
+</script>
 
 <script>
   document.querySelectorAll(".copy-btn").forEach((btn) => {
