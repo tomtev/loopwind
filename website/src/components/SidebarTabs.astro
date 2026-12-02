@@ -22,15 +22,18 @@ const tabs = [
       aria-current={section === tab.id ? 'page' : undefined}
     >
       {tab.id === 'docs' ? (
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.5C10.5 5.3 8.4 4.5 6 4.5c-1.1 0-2.1.2-3 .5v13c.9-.3 1.9-.5 3-.5 2.4 0 4.5.8 6 2m0-13c1.5-1.2 3.6-2 6-2 1.1 0 2.1.2 3 .5v13c-.9-.3-1.9-.5-3-.5-2.4 0-4.5.8-6 2m0-13v13" />
+        <!-- Docs: page with a folded corner and text lines (duotone) -->
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z" fill="currentColor" fill-opacity="0.12" />
+          <path d="M14 3v3.5A1.5 1.5 0 0 0 15.5 8H19" />
+          <path d="M9 12.5h6M9 16h4" />
         </svg>
       ) : (
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
-          <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
-          <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
-          <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+        <!-- Templates: layout with a hero block and two tiles (duotone) -->
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="17" height="7.5" rx="2" fill="currentColor" fill-opacity="0.12" />
+          <rect x="3.5" y="14" width="7.5" height="6.5" rx="2" />
+          <rect x="14" y="14" width="6.5" height="6.5" rx="3.25" />
         </svg>
       )}
       <span>{tab.label}</span>
