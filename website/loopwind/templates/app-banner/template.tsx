@@ -6,171 +6,218 @@ export const meta = {
     appName: 'string?',
     tagline: 'string?',
     rating: 'string?',
+    ratingCount: 'string?',
     accent: 'string?',
-    accent2: 'string?',
   },
 };
 
-function AppMark({ size, from, to }) {
+const C = {
+  bg: '#0a0a0a',
+  screen: '#111111',
+  card: '#1a1a1a',
+  line: '#232323',
+  text: '#f5f5f5',
+  muted: '#8a8a8a',
+  faint: '#5c5c5c',
+};
+
+function AppMark({ size, accent }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        width: size,
-        height: size,
-        borderRadius: size * 0.225,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundImage: `linear-gradient(145deg, ${from}, ${to})`,
-      }}
-    >
-      <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 100 100" fill="none">
-        <path d="M50 8c3 22 12 31 34 34-22 3-31 12-34 34-3-22-12-31-34-34 22-3 31-12 34-34z" fill="#fff" transform="translate(0 8)" />
-        <path d="M80 10c1.2 7 4 9.8 11 11-7 1.2-9.8 4-11 11-1.2-7-4-9.8-11-11 7-1.2 9.8-4 11-11z" fill="#fff" opacity="0.7" />
+    <div style={{ display: 'flex', width: size, height: size, borderRadius: size * 0.225, backgroundColor: accent, alignItems: 'center', justifyContent: 'center' }}>
+      <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 100 100" fill="none">
+        <rect x="16" y="54" width="16" height="30" rx="5" fill="#fff" opacity="0.55" />
+        <rect x="42" y="36" width="16" height="48" rx="5" fill="#fff" opacity="0.8" />
+        <rect x="68" y="16" width="16" height="68" rx="5" fill="#fff" />
       </svg>
     </div>
   );
 }
 
-function StoreBadge({ icon, small, big, primary }) {
+function Star() {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 14,
-        padding: '12px 24px 12px 18px',
-        borderRadius: 14,
-        backgroundColor: primary ? '#fafafa' : '#18181b',
-        border: primary ? '1px solid #fafafa' : '1px solid #3f3f46',
-      }}
-    >
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+      <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="#e5e5e5" />
+    </svg>
+  );
+}
+
+function StoreButton({ label, small, icon }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 50, padding: '0 18px 0 14px', borderRadius: 12, border: '1px solid #333', backgroundColor: '#141414' }}>
       {icon}
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <span style={{ fontSize: 13, color: primary ? '#52525b' : '#a1a1aa', lineHeight: 1.2 }}>{small}</span>
-        <span style={{ fontSize: 22, fontWeight: 700, color: primary ? '#0a0a0a' : '#fafafa', lineHeight: 1.2 }}>{big}</span>
+        <span style={{ fontSize: 10, color: C.muted, letterSpacing: 0.2 }}>{small}</span>
+        <span style={{ fontSize: 17, fontWeight: 700, color: C.text, letterSpacing: -0.3, marginTop: -1 }}>{label}</span>
       </div>
     </div>
   );
 }
 
-function PhoneIcon({ color }) {
-  return (
-    <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
-      <rect x="6" y="2" width="12" height="20" rx="3" stroke={color} strokeWidth="2" />
-      <path d="M10 18.5h4" stroke={color} strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function DownloadIcon({ color }) {
-  return (
-    <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
-      <path d="M12 3v12M7 10.5l5 5 5-5" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M4 19.5h16" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function Star() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24">
-      <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z" fill="#fbbf24" />
-    </svg>
-  );
-}
-
-function Notif({ title, body, time, color, top, left, opacity, from, to }) {
+function Phone({ left, top, children }) {
   return (
     <div
       style={{
         display: 'flex',
         position: 'absolute',
-        top,
         left,
-        width: 440,
-        alignItems: 'center',
-        gap: 16,
-        padding: '18px 22px',
-        borderRadius: 22,
-        backgroundColor: '#17171b',
-        border: '1px solid #2a2a30',
-        opacity,
+        top,
+        width: 210,
+        height: 520,
+        borderRadius: 34,
+        padding: 6,
+        backgroundColor: '#262626',
+        border: '1px solid #333',
       }}
     >
-      <AppMark size={48} from={from} to={to} />
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ fontSize: 18, fontWeight: 700, color: '#fafafa' }}>{title}</span>
-          <span style={{ fontSize: 14, color: '#71717a' }}>{time}</span>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, borderRadius: 29, backgroundColor: C.screen, padding: '0 14px', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 30, padding: '0 4px' }}>
+          <span style={{ fontSize: 9, fontWeight: 700, color: C.text }}>9:41</span>
+          <div style={{ display: 'flex', width: 54, height: 15, borderRadius: 8, backgroundColor: '#000' }} />
+          <div style={{ display: 'flex', width: 14, height: 6, borderRadius: 2, border: '1px solid #8a8a8a' }} />
         </div>
-        <span style={{ fontSize: 16, color: '#a1a1aa', marginTop: 2 }}>{body}</span>
+        {children}
       </div>
-      <div style={{ display: 'flex', width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+    </div>
+  );
+}
+
+function Label({ children, color = C.muted, mt = 0 }) {
+  return <span style={{ fontSize: 8, fontWeight: 700, color, letterSpacing: 0.5, marginTop: mt }}>{children}</span>;
+}
+
+function Budget({ name, spent, total, pct, accent }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', padding: '9px 0', borderBottom: `1px solid ${C.line}` }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <span style={{ fontSize: 10, color: C.text }}>{name}</span>
+        <span style={{ fontSize: 9, color: C.muted }}>{spent} / {total}</span>
+      </div>
+      <div style={{ display: 'flex', height: 4, borderRadius: 2, backgroundColor: '#262626', marginTop: 6 }}>
+        <div style={{ display: 'flex', width: `${pct}%`, height: 4, borderRadius: 2, backgroundColor: pct > 90 ? '#e5e5e5' : accent }} />
+      </div>
+    </div>
+  );
+}
+
+function Txn({ name, cat, amount, income }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: `1px solid ${C.line}` }}>
+      <div style={{ display: 'flex', width: 24, height: 24, borderRadius: 7, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontSize: 9, fontWeight: 700, color: C.muted }}>{name[0]}</span>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+        <span style={{ fontSize: 10, color: C.text }}>{name}</span>
+        <span style={{ fontSize: 8, color: C.faint }}>{cat}</span>
+      </div>
+      <span style={{ fontSize: 10, fontWeight: 700, color: income ? '#4ade80' : C.text }}>{amount}</span>
     </div>
   );
 }
 
 export default function AppBanner({
   tw,
-  appName = 'Nimbo',
-  tagline = 'Your day, beautifully planned.',
+  appName = 'Ledgerly',
+  tagline = 'Money, minus the spreadsheet.',
   rating = '4.9',
-  accent = '#8b5cf6',
-  accent2 = '#ec4899',
+  ratingCount = '12K ratings',
+  accent = '#16a34a',
 }) {
-  return (
-    <div style={{ display: 'flex', width: '100%', height: '100%', position: 'relative', overflow: 'hidden', backgroundColor: '#0a0a0c' }}>
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          top: -500,
-          left: 750,
-          width: 1300,
-          height: 1300,
-          backgroundImage: `radial-gradient(circle, ${accent}50 0%, ${accent}00 60%)`,
-        }}
-      />
-      <div
-        style={{
-          display: 'flex',
-          position: 'absolute',
-          top: 0,
-          left: 1050,
-          width: 900,
-          height: 900,
-          backgroundImage: `radial-gradient(circle, ${accent2}3a 0%, ${accent2}00 60%)`,
-        }}
-      />
+  const spend = [30, 52, 41, 66, 48, 74, 58, 62, 45, 80, 70, 54];
 
-      {/* Left copy */}
-      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 110, width: 800 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-          <AppMark size={96} from={accent} to={accent2} />
+  return (
+    <div style={{ display: 'flex', width: '100%', height: '100%', position: 'relative', overflow: 'hidden', backgroundColor: C.bg }}>
+      {/* Copy */}
+      <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 96, width: 760 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <AppMark size={52} accent={accent} />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: 60, fontWeight: 800, color: '#fafafa', letterSpacing: -2, lineHeight: 1.05 }}>{appName}</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 6 }}>
-              <Star />
-              <Star />
-              <Star />
-              <Star />
-              <Star />
-              <span style={{ fontSize: 18, fontWeight: 600, color: '#d4d4d8', marginLeft: 8 }}>{rating}</span>
-            </div>
+            <span style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: -0.4 }}>{appName}</span>
+            <span style={{ fontSize: 14, color: C.muted }}>Personal finance</span>
           </div>
         </div>
-        <span style={{ fontSize: 34, fontWeight: 600, color: '#e4e4e7', marginTop: 32, letterSpacing: -0.5 }}>{tagline}</span>
-        <div style={{ display: 'flex', gap: 16, marginTop: 32 }}>
-          <StoreBadge primary icon={<PhoneIcon color="#0a0a0a" />} small="Download for" big="iOS" />
-          <StoreBadge icon={<DownloadIcon color="#fafafa" />} small="Get it for" big="Android" />
+        <span style={{ fontSize: 60, fontWeight: 700, color: '#fafafa', marginTop: 30, letterSpacing: -2.6, lineHeight: 1.05 }}>{tagline}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 28, marginTop: 34 }}>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <StoreButton
+              small="Download on the"
+              label="App Store"
+              icon={
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" stroke={C.text} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              }
+            />
+            <StoreButton
+              small="Get it on"
+              label="Google Play"
+              icon={
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M6 4l13 8-13 8z" stroke={C.text} strokeWidth="2" strokeLinejoin="round" />
+                </svg>
+              }
+            />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ display: 'flex', gap: 2 }}>
+              <Star /><Star /><Star /><Star /><Star />
+            </div>
+            <span style={{ fontSize: 13, color: C.muted }}>{rating} · {ratingCount}</span>
+          </div>
         </div>
       </div>
 
-      {/* Right: notification stack */}
-      <Notif title={appName} body="Design sync starts in 10 min" time="now" color={accent2} top={88} left={900} opacity={1} from={accent} to={accent2} />
-      <Notif title={appName} body="5 of 8 tasks done. Keep going!" time="2m" color={accent} top={200} left={980} opacity={0.85} from={accent} to={accent2} />
-      <Notif title={appName} body="Weekly review is ready" time="1h" color="#34d399" top={312} left={920} opacity={0.6} from={accent} to={accent2} />
+      {/* Phone 1: overview */}
+      <Phone left={846} top={96}>
+        <Label mt={10}>MARCH SPENDING</Label>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginTop: 3 }}>
+          <span style={{ fontSize: 26, fontWeight: 700, color: C.text, letterSpacing: -1 }}>$2,418</span>
+          <span style={{ fontSize: 10, color: C.muted }}>.60</span>
+        </div>
+        <span style={{ fontSize: 9, color: '#4ade80', marginTop: 2 }}>$382 under budget</span>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 70, marginTop: 14 }}>
+          {spend.map((h, i) => (
+            <div key={i} style={{ display: 'flex', flex: 1, height: `${h}%`, borderRadius: 2, backgroundColor: i === spend.length - 1 ? accent : '#333' }} />
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: '8px 10px', borderRadius: 10, backgroundColor: C.card }}>
+            <Label>INCOME</Label>
+            <span style={{ fontSize: 13, fontWeight: 700, color: C.text, marginTop: 2 }}>$6,200</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: '8px 10px', borderRadius: 10, backgroundColor: C.card }}>
+            <Label>SAVED</Label>
+            <span style={{ fontSize: 13, fontWeight: 700, color: C.text, marginTop: 2 }}>$1,140</span>
+          </div>
+        </div>
+        <Label mt={14}>UPCOMING</Label>
+        <Txn name="Rent" cat="Due Apr 1" amount="$1,650" />
+        <Txn name="Phone plan" cat="Due Apr 4" amount="$38" />
+      </Phone>
+
+      {/* Phone 2: budgets */}
+      <Phone left={1080} top={44}>
+        <span style={{ fontSize: 18, fontWeight: 700, color: C.text, marginTop: 10, letterSpacing: -0.5 }}>Budgets</span>
+        <span style={{ fontSize: 9, color: C.muted, marginTop: 2 }}>12 days left in March</span>
+        <div style={{ display: 'flex', flexDirection: 'column', marginTop: 8 }}>
+          <Budget name="Groceries" spent="$412" total="$500" pct={82} accent={accent} />
+          <Budget name="Eating out" spent="$188" total="$200" pct={94} accent={accent} />
+          <Budget name="Transport" spent="$64" total="$150" pct={43} accent={accent} />
+          <Budget name="Home" spent="$120" total="$250" pct={48} accent={accent} />
+          <Budget name="Fun" spent="$35" total="$120" pct={29} accent={accent} />
+        </div>
+      </Phone>
+
+      {/* Phone 3: transactions */}
+      <Phone left={1314} top={128}>
+        <span style={{ fontSize: 18, fontWeight: 700, color: C.text, marginTop: 10, letterSpacing: -0.5 }}>Activity</span>
+        <Label mt={10}>TODAY</Label>
+        <Txn name="Corner Market" cat="Groceries" amount="−$23.40" />
+        <Txn name="Metro card" cat="Transport" amount="−$12.00" />
+        <Label mt={10}>YESTERDAY</Label>
+        <Txn name="Salary" cat="Income" amount="+$3,100" income />
+        <Txn name="Juniper Café" cat="Eating out" amount="−$8.75" />
+        <Txn name="Bookshop" cat="Fun" amount="−$19.90" />
+      </Phone>
     </div>
   );
 }

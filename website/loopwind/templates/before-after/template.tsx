@@ -16,11 +16,22 @@ const W = 540;
 const H = 380;
 const SMALL = 0.82;
 
+// Check mark drawn with borders (inline SVG can drop out while a scene is mid-transition)
 function Check({ size = 18, color = '#34d399' }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <path d="M5 12.5l4.5 4.5L19 7.5" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <div style={{ display: 'flex', width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <div
+        style={{
+          display: 'flex',
+          width: size * 0.32,
+          height: size * 0.6,
+          marginTop: -size * 0.12,
+          borderRight: `${size * 0.15}px solid ${color}`,
+          borderBottom: `${size * 0.15}px solid ${color}`,
+          transform: 'rotate(45deg)',
+        }}
+      />
+    </div>
   );
 }
 

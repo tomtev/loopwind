@@ -89,12 +89,12 @@ export default function ProductLaunchGallery({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', height: '100%', backgroundColor: C.page, overflow: 'hidden' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 52 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 52, flexShrink: 0 }}>
         <Mark size={28} color={accent} />
         <span style={{ fontSize: 19, fontWeight: 700, color: C.ink, letterSpacing: -0.3 }}>{productName}</span>
       </div>
-      <span style={{ fontSize: 56, fontWeight: 700, color: C.ink, marginTop: 26, letterSpacing: -2.4 }}>{tagline}</span>
-      <span style={{ fontSize: 21, color: C.muted, marginTop: 22, letterSpacing: -0.2 }}>{subhead}</span>
+      <span style={{ fontSize: 56, fontWeight: 700, color: C.ink, marginTop: 26, letterSpacing: -2.4, lineHeight: 1.1, flexShrink: 0 }}>{tagline}</span>
+      <span style={{ fontSize: 21, color: C.muted, marginTop: 16, letterSpacing: -0.2, flexShrink: 0 }}>{subhead}</span>
 
       {/* Browser window, cropped by the bottom edge */}
       <div
@@ -103,6 +103,7 @@ export default function ProductLaunchGallery({
           flexDirection: 'column',
           width: 1060,
           height: 560,
+          flexShrink: 0,
           marginTop: 44,
           borderRadius: 14,
           backgroundColor: '#ffffff',

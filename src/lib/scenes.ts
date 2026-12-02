@@ -65,7 +65,7 @@ export interface ScenesOptions {
    * Shared background drawn once behind every scene (Tailwind classes, or a render function).
    * Keep scenes transparent and put the background here so exits can overlap the next scene.
    */
-  background?: string | ((ctx: { tw: (classes: string) => CSSProperties }) => any);
+  background?: string | ((ctx: { tw: (classes: string) => CSSProperties; frame: number; progress: number }) => any);
 }
 
 /** Parse an animation time: 500, [500ms] or [0.5s] → ms */
@@ -108,6 +108,15 @@ const INHERITED_STYLES = [
   'textAlign', 'textTransform', 'textDecoration', 'textShadow', 'whiteSpace', 'wordBreak', 'textWrap',
 ] as const;
 
+/** createElement with children passed the way JSX does (separate args, so static children need no keys) */
+function rebuild(node: any, props: any, children: any) {
+  const nextProps = { ...props, key: node.key ?? undefined };
+  delete nextProps.children;
+  return Array.isArray(children)
+    ? React.createElement(node.type, nextProps, ...children)
+    : React.createElement(node.type, nextProps, children);
+}
+
 /** Expand function components and fragments into plain elements so they can be inspected */
 function expand(node: any): any {
   if (node == null || typeof node !== 'object') return node;
@@ -117,7 +126,7 @@ function expand(node: any): any {
   if (typeof type === 'function') return expand(type(props));
   if (type === React.Fragment) return expand(props.children);
   if (props.children === undefined) return node;
-  return React.createElement(type, { ...props, key: (node as any).key ?? undefined }, expand(props.children));
+  return rebuild(node, props, expand(props.children));
 }
 
 interface Tagged {
@@ -154,7 +163,7 @@ function hideMorphs(node: any, names: Map<object, string>, hidden: Set<string>):
   const name = morphNameOf(props.style);
   const style = name && hidden.has(name) ? { ...props.style, opacity: 0 } : props.style;
   if (style === props.style && props.children === undefined) return node;
-  return React.createElement((node as any).type, { ...props, style, key: (node as any).key ?? undefined }, hideMorphs(props.children, names, hidden));
+  return rebuild(node, { ...props, style }, hideMorphs(props.children, names, hidden));
 }
 
 /** A morph snapshot: the element drawn at its natural size, scaled and moved onto `box` */
@@ -469,7 +478,7 @@ export function createScenes(runtime: ScenesRuntime) {
       const bgTw = makeTw({ frame: (timeMs / 1000) * fps, totalFrames: Math.max(1, (cursor / 1000) * fps), durationMs: cursor, progress: clamp01(timeMs / cursor) });
       const bgContent =
         typeof options.background === 'function'
-          ? options.background({ tw: bgTw })
+          ? options.background({ tw: bgTw, frame: Math.floor((timeMs / 1000) * fps), progress: clamp01(timeMs / cursor) })
           : React.createElement('div', { style: { display: 'flex', width, height, ...bgTw(options.background) } as CSSProperties });
       background = layer('scenes-background', bgContent, {});
     }

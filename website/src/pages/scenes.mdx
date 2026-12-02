@@ -125,6 +125,9 @@ Tips:
 
 - Morph what's in the element's own box. A `w-40 h-40` image or a badge morphs best. Text morphs best when its box hugs the text (use `items-start` / `self-start` in a column, so it isn't stretched to full width).
 - If a morphing element sits inside a parent with `enter-*` animations, that parent is still invisible when the morph lands. Put the entrance animations on siblings instead.
+- Morph elements that keep roughly the same shape (logos, avatars, badges, cards). When the aspect ratio changes a lot, the snapshots scale evenly instead of stretching, so a bar that only grows wider won't animate nicely; animate its width with `progress` instead.
+- With `loop: true`, the first scene's morph targets shouldn't have `enter-*` animations: the loop morph lands on them at the very start of the video, where they're still invisible. The loop morph then acts as their entrance.
+- Morphing elements are drawn above everything while they move. Start text that sits on top of a morph target after `morphDuration`.
 
 ## Overlapping exits
 
@@ -154,8 +157,8 @@ Put the background in the `background` option instead of on each scene. It's dra
 ```tsx
 scenes(list, { background: 'bg-gradient-to-br from-gray-950 to-gray-900' });
 
-// Or a render function, for anything more complex (its tw counts from the start of the video)
-scenes(list, { background: ({ tw }) => <div style={tw('flex w-full h-full bg-black')} /> });
+// Or a render function, for anything more complex. Its tw, frame and progress count from the start of the video.
+scenes(list, { background: ({ tw, progress }) => <div style={tw('flex w-full h-full bg-black')} /> });
 ```
 
 ## Timing
