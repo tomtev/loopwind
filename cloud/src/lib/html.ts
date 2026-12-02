@@ -214,11 +214,13 @@ td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
 .btn-icon:disabled,[data-list-add]:disabled{opacity:.35;cursor:default}
 .list-field>[data-list-add]{align-self:flex-start}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+/* Template editor: the preview, progress and history follow long props forms */
+.preview-col{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow-y:auto;scrollbar-width:thin}
 .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 .auth{width:100%;max-width:380px;display:flex;flex-direction:column;gap:16px}
 .auth .logo{padding:0;margin-bottom:8px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px}
 .tabs a{padding:8px 12px;text-decoration:none;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs a.on{color:var(--fg);border-color:var(--accent)}
-@media (max-width:820px){.shell{grid-template-columns:1fr}.side{position:static;height:auto}.main{padding:24px 18px}.split{grid-template-columns:1fr}}
+@media (max-width:820px){.preview-col{position:static;max-height:none}.shell{grid-template-columns:1fr}.side{position:static;height:auto}.main{padding:24px 18px}.split{grid-template-columns:1fr}}
 `;

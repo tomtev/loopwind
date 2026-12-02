@@ -329,7 +329,7 @@ ${info.type !== 'video' ? html`<label class="check small muted" title="Re-compre
       <button class="btn warm" onclick="this.textContent='Rendering…'">Render</button>
     </div>
   </form>
-  <div class="stack">
+  <div class="stack preview-col">
     <div class="media">${shown ? mediaTag(shown.url, shown.format) : html`<span class="dim small">Render to see a preview</span>`}</div>
     ${opts.job ? jobCard(c, opts.job) : ''}
     ${opts.result ? html`<div class="card small"><div class="spread"><span>${opts.result.cached ? html`<span class="pill ok">cached</span> Already rendered, no container used.` : `Rendered in ${((opts.result.renderMs ?? 0) / 1000).toFixed(1)}s${opts.result.costMicros ? ` · ${formatUsd(opts.result.costMicros)}` : ''}`}</span><span class="dim">${formatBytes(opts.result.bytes)}</span></div>
