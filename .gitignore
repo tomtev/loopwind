@@ -28,3 +28,7 @@ website/public/releases/
 
 # Release tarballs (uploaded to GitHub releases and loopwind.dev, never committed)
 loopwind-*.tar.gz
+
+# Website: wrangler dev state and gallery render output (generated; not used by the site)
+website/.wrangler/
+website/loopwind/out/
