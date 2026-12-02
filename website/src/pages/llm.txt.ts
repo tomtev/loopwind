@@ -10,6 +10,7 @@ export async function GET() {
     'layouts.mdx',
     'images.mdx',
     'animation.mdx',
+    'scenes.mdx',
     'helpers.mdx',
     'styling.mdx',
     'fonts.mdx',

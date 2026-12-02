@@ -16,7 +16,16 @@ export type GalleryTemplate = {
   type: 'image' | 'video';
   mediaSrc: string;
   props: Record<string, any>;
+  /** Output size; omit for the default 1200x630 */
+  width?: number;
+  height?: number;
 };
+
+/** True when a template's preview isn't roughly 1200x630 and shouldn't be cropped */
+export function isOffAspect(t: GalleryTemplate): boolean {
+  if (!t.width || !t.height) return false;
+  return Math.abs(t.width / t.height - 1200 / 630) > 0.15;
+}
 
 export const categories: TemplateCategory[] = [
   {
@@ -42,6 +51,12 @@ export const categories: TemplateCategory[] = [
     navTitle: 'Backgrounds',
     title: 'Backgrounds & motion loops',
     description: 'Abstract ambient loops for heroes, banners and backgrounds.',
+  },
+  {
+    slug: 'app',
+    navTitle: 'App & product',
+    title: 'App & product images',
+    description: 'App icons, store screenshots, feature graphics and product page images.',
   },
 ];
 
@@ -173,6 +188,7 @@ export const templates: GalleryTemplate[] = [
   {"name": "launch-announcement", "title": "Launch Announcement", "description": "A launch-day reveal with a live badge, a large product name, a tagline and a launch date.", "category": "marketing", "type": "video", "mediaSrc": "/templates/launch-announcement.mp4", "props": {}},
   {"name": "pricing-card", "title": "Pricing Cards", "description": "Pricing tiers slide in with a highlighted most-popular plan and staggered feature lists.", "category": "marketing", "type": "video", "mediaSrc": "/templates/pricing-card.mp4", "props": {}},
   {"name": "testimonial-video", "title": "Testimonial Video", "description": "A customer quote fades in a few words at a time, followed by the author's initials, name and role.", "category": "marketing", "type": "video", "mediaSrc": "/templates/testimonial-video.mp4", "props": {}},
+  {"name": "new-version", "title": "New Version", "description": "A centered “New version” intro that pushes into a bullet list of what's new, built with scenes.", "category": "marketing", "type": "video", "mediaSrc": "/templates/new-version.mp4", "props": {"product": "Acme", "version": "v2.4", "items": ["Faster renders with a new cache", "Dark mode for every template", "Export straight to GIF", "Smarter text wrapping"]}},
   // @@marketing
 
   // Backgrounds & motion loops
@@ -182,6 +198,15 @@ export const templates: GalleryTemplate[] = [
   {"name": "loader-set", "title": "Loader Set", "description": "Four looping loading indicators: spinner, bouncing dots, pulse ring and indeterminate progress bar.", "category": "backgrounds", "type": "video", "mediaSrc": "/templates/loader-set.mp4", "props": {"accent": "#a78bfa", "title": "Loading states", "showLabels": true}},
   {"name": "wave-bars", "title": "Wave Bars", "description": "Audio-equaliser bars rise and fall in moving sine waves, with accent-tinted peaks.", "category": "backgrounds", "type": "video", "mediaSrc": "/templates/wave-bars.mp4", "props": {"bars": 48, "accent": "#34d399"}},
   // @@backgrounds
+
+  // App & product images
+  {"name": "app-icon", "title": "App Icon", "description": "A 1024px app icon with gradient, soft lighting and a spark, wave, check or letter glyph, with transparent rounded corners.", "category": "app", "type": "image", "mediaSrc": "/templates/app-icon.png", "props": {"glyph": "spark", "letter": "N", "from": "#8b5cf6", "to": "#ec4899", "glyphColor": "#ffffff"}, "width": 1024, "height": 1024},
+  {"name": "app-store-screenshot", "title": "App Store Screenshot", "description": "A portrait App Store marketing screenshot with a bold headline above a phone frame showing a mock task app.", "category": "app", "type": "image", "mediaSrc": "/templates/app-store-screenshot.png", "props": {"headline": "Your day, beautifully planned", "subhead": "Smart lists that sort themselves, so you can focus on what matters.", "screenTitle": "Today", "accent": "#8b5cf6", "accent2": "#ec4899"}, "width": 1290, "height": 2796},
+  {"name": "app-feature-graphic", "title": "App Feature Graphic", "description": "A Play Store feature graphic with app icon, name and tagline next to two tilted phone mockups.", "category": "app", "type": "image", "mediaSrc": "/templates/app-feature-graphic.png", "props": {"appName": "Nimbo", "tagline": "Your day, beautifully planned.", "accent": "#8b5cf6", "accent2": "#ec4899"}, "width": 1024, "height": 500},
+  {"name": "product-feature", "title": "Product Feature", "description": "A product page feature section with eyebrow, headline, bullet points and a live analytics dashboard panel.", "category": "app", "type": "image", "mediaSrc": "/templates/product-feature.png", "props": {"eyebrow": "Analytics", "headline": "Every metric that matters, live", "description": "Live dashboards that update as your customers move. No SQL, no spreadsheets, no waiting for the weekly report.", "bullets": ["Live charts that refresh every second", "Smart alerts when numbers drift", "Share dashboards with one link"], "accent": "#22c55e"}, "width": 1600, "height": 1000},
+  {"name": "product-launch-gallery", "title": "Product Launch Gallery", "description": "A launch-site gallery image with product icon, name and tagline above a browser window showing a project board app.", "category": "app", "type": "image", "mediaSrc": "/templates/product-launch-gallery.png", "props": {"productName": "Trackline", "tagline": "The project board your whole team will actually use", "url": "app.trackline.io", "accent": "#f97316", "accent2": "#ef4444"}, "width": 1270, "height": 760},
+  {"name": "app-banner", "title": "App Banner", "description": "A wide app promo banner with icon, star rating, tagline, download buttons and a stack of app notifications.", "category": "app", "type": "image", "mediaSrc": "/templates/app-banner.png", "props": {"appName": "Nimbo", "tagline": "Your day, beautifully planned.", "rating": "4.9", "accent": "#8b5cf6", "accent2": "#ec4899"}, "width": 1500, "height": 500},
+  // @@app
 ];
 
 export function templatesIn(category: string): GalleryTemplate[] {

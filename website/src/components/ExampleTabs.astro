@@ -71,7 +71,7 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
         class="w-full"
       />
     ) : (
-      <img src={mediaSrc} alt={title} class="w-full" />
+      <img src={mediaSrc} alt={title} class="w-full max-h-[70vh] object-contain" />
     )}
   </div>
 

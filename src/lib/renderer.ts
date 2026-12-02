@@ -8,6 +8,8 @@ import { pathToFileURL, fileURLToPath } from 'url';
 import { build } from 'esbuild';
 import sharp from 'sharp';
 import React from 'react';
+import { createScenes, type MorphBox } from './scenes.js';
+import { createHash } from 'crypto';
 import { getTemplatePath, getTemplatePathAsync, loadTemplateMeta } from './utils.js';
 import { loadConfig } from './config.js';
 import { tw } from './tailwind.js';
@@ -48,6 +50,9 @@ const emojiLoadingPromises = new Map<string, Promise<string>>();
  * Clear all caches to force re-loading templates and fonts from disk
  * Useful for development/preview mode when templates change
  */
+// Morph layout boxes, measured once per scene snapshot and reused across frames
+const morphBoxCache = new Map<string, Map<string, MorphBox>>();
+
 export function clearTemplateCache(): void {
   templateCache.clear();
   loadingPromises.clear();
@@ -354,6 +359,13 @@ export async function renderToSVG(
   Component({
     ...props,
     tw: firstPassTw,
+    // Render every scene once so image/template dependencies are collected
+    scenes: (list: any[]) =>
+      Array.isArray(list)
+        ? list.map((scene, index) =>
+            scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index })
+          )
+        : null,
     qr: () => '',
     image: imageHelper,
     template: templateHelper,
@@ -453,10 +465,38 @@ export async function renderToSVG(
     followArc,
   };
 
+  // Scenes: scene-relative tw/frame/progress with transitions between scenes.
+  // Morphing needs real layout boxes, which only Satori knows: scenes() asks for them with
+  // getBoxes(); missing ones are measured below and the template is rendered again.
+  const fps = meta.video?.fps ?? 30;
+  const morphRequests: { cacheKey: string; element: any; names: Map<object, string> }[] = [];
+  let morphScope = '';
+  const scenes = createScenes({
+    getBoxes: (key, element, names) => {
+      if (!morphScope) {
+        const { frame: _f, progress: _p, ...stableProps } = props;
+        morphScope = createHash('sha1')
+          .update(`${currentTemplatePath}|${finalWidth}x${finalHeight}|${JSON.stringify(stableProps)}`)
+          .digest('hex');
+      }
+      const cacheKey = `${morphScope}|${key}`;
+      const cached = morphBoxCache.get(cacheKey);
+      if (cached) return cached;
+      morphRequests.push({ cacheKey, element, names });
+      return undefined;
+    },
+    timeMs: meta.video ? (frame / fps) * 1000 : 0,
+    fps,
+    width: finalWidth,
+    height: finalHeight,
+    makeTw: (ctx) => (classes: string) => tw(classes, null, loopwindConfig, ctx),
+  });
+
   const fullProps = {
     ...props,
     frame,
     progress,
+    scenes, // Split a video into scenes with transitions
     config: loopwindConfig, // Pass the design config to the template
     tw: mainTw, // Tailwind class converter with animation context
     qr: qrHelper, // QR code generator (cached)
@@ -483,7 +523,26 @@ export async function renderToSVG(
   const fonts = await loadTemplateFonts(templateName, meta, loopwindConfig);
 
   // Render child component
-  const childElement = Component(fullProps);
+  let childElement = Component(fullProps);
+
+  // Measure morph snapshots that aren't cached yet, then render again with their boxes
+  if (morphRequests.length > 0) {
+    for (const request of morphRequests.splice(0)) {
+      const boxes = new Map<string, MorphBox>();
+      await satori(request.element, {
+        ...satoriOptions(fonts, finalWidth, finalHeight, false),
+        onNodeDetected: (node: any) => {
+          const name = node?.props?.style ? request.names.get(node.props.style) : undefined;
+          if (name && !boxes.has(name)) {
+            boxes.set(name, { left: node.left, top: node.top, width: node.width, height: node.height });
+          }
+        },
+      } as any);
+      if (morphBoxCache.size > 500) morphBoxCache.clear();
+      morphBoxCache.set(request.cacheKey, boxes);
+    }
+    childElement = Component(fullProps);
+  }
 
   // Wrap with layout if specified
   let finalElement;
@@ -507,13 +566,20 @@ export async function renderToSVG(
   if (options.debug) {
     console.log('[DEBUG] Satori debug mode enabled - bounding boxes will be shown');
   }
-  const svg = await satori(finalElement, {
-    width: finalWidth,
-    height: finalHeight,
+  const svg = await satori(finalElement, satoriOptions(fonts, finalWidth, finalHeight, options.debug || false, options.embedFont ?? true) as any);
+
+  return svg;
+}
+
+/** Satori options shared by the main render and morph measurement passes */
+function satoriOptions(fonts: any[], width: number, height: number, debug: boolean, embedFont = true) {
+  return {
+    width,
+    height,
     fonts,
     graphemeImages: {},
-    embedFont: options.embedFont ?? true,
-    debug: options.debug || false,
+    embedFont,
+    debug,
     // Disable pixel grid rounding for consistent rendering
     pointScaleFactor: 0,
     // Load Twemoji for emoji support (with caching for video performance)
@@ -562,9 +628,7 @@ export async function renderToSVG(
       }
       return '';
     },
-  });
-
-  return svg;
+  };
 }
 
 /**

@@ -184,6 +184,25 @@ Per-type: `enter-ease-*`, `exit-ease-*`, `loop-ease-*`
 
 Spring: `ease-spring` (default), `ease-spring/mass/stiffness/damping`
 
+## Scenes (video only)
+
+Split a video into scenes with transitions. Inside a scene, use the scene's own `tw`: its animation classes count from the scene start.
+
+```tsx
+export default function Video({ scenes }) {
+  return scenes([
+    { duration: 2000, render: ({ tw }) => <div style={tw('flex w-full h-full bg-background enter-fade-in/0/500')}>Intro</div> },
+    { duration: 3000, transition: 'push-left', render: ({ tw }) => <div style={tw('flex w-full h-full bg-background')}>…</div> },
+  ], { transition: 'fade', transitionDuration: 500, loop: true });
+}
+```
+
+Transitions: `fade`, `slide-{left|right|up|down}`, `push-{left|right|up|down}`, `zoom`, `blur`, `none`. Total length = sum of durations − sum of transition durations; set `meta.video.duration` to match. `render` also gets `frame`, `progress`, `durationMs`, `index` (all scene-relative).
+
+- **Morph:** give an element the same `morph-[name]` class in two consecutive scenes and it flies/resizes from one to the other with a crossfade (like View Transitions). Duration = the incoming scene's transition (override with `morphDuration`).
+- **Overlapping exits:** a scene stays until its last `exit-*` finishes, even past `duration`, drawn above the next scene.
+- **Shared background:** `scenes(list, { background: 'bg-black' })`. Keep scenes transparent so morphs and overlapping exits aren't covered.
+
 ## Satori limitations
 
 **Not supported:** backdrop filters, 3D transforms, `calc()`, `z-index`

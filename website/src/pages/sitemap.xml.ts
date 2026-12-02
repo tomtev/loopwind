@@ -6,6 +6,7 @@ export async function GET() {
     { url: '/layouts', priority: '0.7', changefreq: 'weekly' },
     { url: '/images', priority: '0.7', changefreq: 'weekly' },
     { url: '/animation', priority: '0.7', changefreq: 'monthly' },
+    { url: '/scenes', priority: '0.8', changefreq: 'monthly' },
     { url: '/helpers', priority: '0.7', changefreq: 'monthly' },
     { url: '/styling', priority: '0.7', changefreq: 'monthly' },
     { url: '/fonts', priority: '0.6', changefreq: 'monthly' },

@@ -58,6 +58,7 @@ const docsNavigation = [
   { title: 'Layouts', href: '/layouts' },
   { title: 'Embedding Images', href: '/images' },
   { title: 'Animation', href: '/animation' },
+  { title: 'Scenes', href: '/scenes' },
   { title: 'Helpers', href: '/helpers' },
   { title: 'Styling', href: '/styling' },
   { title: 'Fonts', href: '/fonts' },
@@ -285,7 +286,7 @@ if (Astro.url.pathname !== '/') {
     </div>
 
     <!-- Desktop Sidebar -->
-    <aside class="desktop-sidebar fixed top-0 left-0 h-screen w-64 border-r border-border bg-background overflow-y-auto z-10">
+    <aside class="desktop-sidebar fixed top-0 left-0 h-screen w-72 border-r border-border bg-background overflow-y-auto z-10">
       <div class="p-6 min-h-full flex flex-col">
         <div class="block mb-6 px-3">
           <Logo size="lg" />
@@ -316,7 +317,7 @@ if (Astro.url.pathname !== '/') {
     </aside>
 
     <!-- Main content -->
-    <main class={showToc ? "ml-64 mr-64" : "ml-64"}>
+    <main class={showToc ? "ml-72 mr-64" : "ml-72"}>
       {showHero && <Hero />}
       
       <div class={showHero ? "px-4 md:px-12 py-6 md:py-12 pt-0 md:pt-0" : "p-4 md:p-12"}>

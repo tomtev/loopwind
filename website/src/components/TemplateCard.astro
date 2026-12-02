@@ -1,5 +1,5 @@
 ---
-import type { GalleryTemplate } from '../data/templates';
+import { isOffAspect, type GalleryTemplate } from '../data/templates';
 
 interface Props {
   template: GalleryTemplate;
@@ -7,6 +7,7 @@ interface Props {
 
 const { template } = Astro.props;
 const href = `/gallery/${template.category}/${template.name}`;
+const fit = isOffAspect(template) ? 'object-contain p-3' : 'object-cover';
 ---
 
 <a
@@ -25,7 +26,7 @@ const href = `/gallery/${template.category}/${template.name}`;
         class="w-full h-full object-cover"
       />
     ) : (
-      <img src={template.mediaSrc} alt={template.title} loading="lazy" class="w-full h-full object-cover" />
+      <img src={template.mediaSrc} alt={template.title} loading="lazy" class={`w-full h-full ${fit}`} />
     )}
   </div>
   <div class="px-4 py-3">

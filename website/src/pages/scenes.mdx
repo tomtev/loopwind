@@ -1,0 +1,196 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: Scenes - loopwind
+description: Split a video into scenes with transitions, where animation classes count from the start of each scene
+---
+
+# Scenes
+
+Scenes split one video into parts that play back to back, with a transition between each. Inside a scene, every animation class counts time from **the start of that scene**, not the start of the video. You write each scene as if it were its own short video.
+
+<video src="/templates/new-version.mp4" autoplay loop muted playsinline style="width:100%;border-radius:12px;border:1px solid var(--color-border)"></video>
+
+## Basic usage
+
+Video templates receive a `scenes` helper. Pass it a list of scenes; each has a `duration` (ms) and a `render` function that gets a **scene-scoped `tw`**:
+
+```tsx
+export const meta = {
+  name: 'new-version',
+  type: 'video',
+  size: { width: 1200, height: 630 },
+  video: { fps: 30, duration: 6 },
+};
+
+export default function NewVersion({ scenes }) {
+  return scenes([
+    {
+      duration: 2300,
+      render: ({ tw }) => (
+        <div style={tw('flex w-full h-full items-center justify-center bg-background')}>
+          <h1 style={tw('text-8xl font-bold text-foreground ease-spring enter-scale-in/250/700')}>
+            New version
+          </h1>
+        </div>
+      ),
+    },
+    {
+      duration: 4300,
+      transition: 'push-up',
+      render: ({ tw }) => (
+        <div style={tw('flex flex-col w-full h-full justify-center px-24 bg-background')}>
+          {/* Starts 300ms after THIS scene starts */}
+          <h2 style={tw('text-5xl font-bold text-foreground enter-fade-in/300/500')}>What's new</h2>
+          <p style={tw('text-4xl text-foreground enter-slide-left/600/450')}>Faster renders</p>
+          <p style={tw('text-4xl text-foreground enter-slide-left/900/450')}>Dark mode</p>
+        </div>
+      ),
+    },
+  ], { transition: 'fade', transitionDuration: 600, loop: true });
+}
+```
+
+Always use the `tw` from `render`'s argument inside a scene. The top-level `tw` still counts from the start of the video.
+
+## What a scene gets
+
+`render` receives:
+
+| Field | Description |
+|---|---|
+| `tw` | Tailwind helper whose `enter-*`, `exit-*`, `loop-*` and `animate-*` classes are relative to the scene |
+| `frame` | Frame number within the scene (0 at scene start) |
+| `progress` | 0 → 1 through the scene |
+| `durationMs` | The scene's duration |
+| `index` | The scene's position in the list |
+
+So `exit-fade-out/3800/500` in a 4300ms scene fades out over the last 500ms of that scene, wherever the scene sits in the video.
+
+## Transitions
+
+Set a default for all scenes in the options, or per scene with `transition` and `transitionDuration`. A scene's transition is how it **comes in**.
+
+| Transition | Effect |
+|---|---|
+| `fade` (default) | Crossfade |
+| `slide-left` / `slide-right` / `slide-up` / `slide-down` | New scene slides in over the old one, which fades out |
+| `push-left` / `push-right` / `push-up` / `push-down` | New scene pushes the old one off screen |
+| `zoom` | Old scene scales up and fades; new one scales in |
+| `blur` | Blurred crossfade |
+| `none` | Hard cut |
+
+Transitions use ease-in-out and run 500ms by default.
+
+## Morphing elements between scenes
+
+Give an element the same `morph-[name]` class in two scenes, and it flies from its place in one scene to its place in the next. Its position and size are animated, and the old and new versions crossfade, like the browser's View Transitions API. Use it for logos, images, headings or badges.
+
+```tsx
+scenes([
+  {
+    duration: 2000,
+    render: ({ tw }) => (
+      <div style={tw('flex flex-col w-full h-full items-center justify-center gap-8')}>
+        <img src={logo} style={tw('w-40 h-40 rounded-[40px] morph-[logo]')} />
+        <h1 style={tw('text-7xl font-bold text-white morph-[title]')}>Acme Studio</h1>
+      </div>
+    ),
+  },
+  {
+    duration: 3000,
+    render: ({ tw }) => (
+      <div style={tw('flex flex-col w-full h-full p-16')}>
+        <div style={tw('flex items-center gap-5')}>
+          {/* Same names: the logo and title shrink into the header */}
+          <img src={logo} style={tw('w-16 h-16 rounded-2xl morph-[logo]')} />
+          <h2 style={tw('text-4xl font-bold text-white morph-[title]')}>Acme Studio</h2>
+        </div>
+        <p style={tw('text-3xl text-gray-400 mt-16 enter-fade-in/600/500')}>Everything in one place.</p>
+      </div>
+    ),
+  },
+], { background: 'bg-gray-950' });
+```
+
+How it works:
+
+- The morph starts when the next scene starts, and lasts as long as its transition. Set `morphDuration` on a scene, or in the options, to change it.
+- The element's box is measured in both scenes with the real layout. During the morph it moves along a straight line and resizes, with ease-in-out.
+- The old version fades out while the new one fades in, so colors, radius and text styles blend too.
+- While it morphs, the element is hidden in both scenes and drawn above everything else. The rest of each scene still uses the scene transition.
+- Use `morph-logo` or `morph-[logo]`. Names only need to match between consecutive scenes, and you can morph several elements at once.
+- With `loop: true`, morphs also run from the last scene back into the first.
+
+Tips:
+
+- Morph what's in the element's own box. A `w-40 h-40` image or a badge morphs best. Text morphs best when its box hugs the text (use `items-start` / `self-start` in a column, so it isn't stretched to full width).
+- If a morphing element sits inside a parent with `enter-*` animations, that parent is still invisible when the morph lands. Put the entrance animations on siblings instead.
+
+## Overlapping exits
+
+A scene stays on screen until its last `enter-*` / `exit-*` animation finishes, even after its `duration`. So a slow exit can carry on into the next scene:
+
+```tsx
+scenes([
+  {
+    duration: 2000,
+    render: ({ tw }) => (
+      // Exits from 1600 to 2400ms: overlaps the next scene by 400ms + the transition
+      <div style={tw('flex w-full h-full items-center justify-center exit-fade-out/1600/800 exit-scale-out/1600/800')}>
+        <h1 style={tw('text-8xl font-bold text-white')}>Hello</h1>
+      </div>
+    ),
+  },
+  { duration: 3000, render: ({ tw }) => <List tw={tw} /> },
+], { background: 'bg-black' });
+```
+
+A scene that uses `exit-*` classes handles its own exit: the scene transition isn't applied to it, and it's drawn above the next scene while it exits.
+
+## Shared background
+
+Put the background in the `background` option instead of on each scene. It's drawn once behind every scene, so scenes can be transparent. Morphs and overlapping exits need this: otherwise one scene's background covers the other.
+
+```tsx
+scenes(list, { background: 'bg-gradient-to-br from-gray-950 to-gray-900' });
+
+// Or a render function, for anything more complex (its tw counts from the start of the video)
+scenes(list, { background: ({ tw }) => <div style={tw('flex w-full h-full bg-black')} /> });
+```
+
+## Timing
+
+Scenes overlap during a transition: the next scene starts `transitionDuration` ms before the current one ends. The total length is:
+
+```
+sum of scene durations − sum of transition durations
+```
+
+In the example above: 2300 + 4300 − 600 = 6000ms, which matches `video.duration: 6`. Set `meta.video.duration` to that total. If the video is longer, the last scene stays on screen; if it's shorter, the end is cut off.
+
+## Seamless loops
+
+With `loop: true`, the last scene transitions back into the first one (using the first scene's transition), so the video loops without a jump. The loop transition happens at the end of the last scene, so it doesn't change the total length.
+
+Since the first scene comes back in at its very start, any `enter-*` animations in it haven't run yet. Use the shared `background` option so the transition shows the background first, then the first scene's content animates in again as the video restarts.
+
+## Options
+
+```tsx
+scenes(list, {
+  transition: 'fade',      // default transition between scenes
+  transitionDuration: 500, // default transition length in ms
+  morphDuration: 500,      // default morph length in ms (defaults to each scene's transition length)
+  background: 'bg-black',  // shared background behind every scene (classes or a render function)
+  loop: false,             // transition from the last scene back to the first
+});
+
+// Per scene
+{ duration, render, transition, transitionDuration, morphDuration }
+```
+
+## Tips
+
+- Keep each scene's content in its own component and pass `tw` down: `render: ({ tw }) => <Intro tw={tw} />`.
+- Images still use the top-level `image()` helper; it works inside scenes as normal.
+- To reuse a scene in another video, copy its component. Its timings won't change, because they're relative to the scene.

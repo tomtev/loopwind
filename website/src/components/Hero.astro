@@ -1,6 +1,8 @@
 ---
 // Hero component for home page
-import { templates } from '../data/templates';
+import { templates as allTemplates, isOffAspect } from '../data/templates';
+
+const templates = allTemplates.filter((t) => !isOffAspect(t));
 
 // Background 3D marquee: spread template previews over 4 columns
 const COLUMNS = 4;
