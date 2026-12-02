@@ -1,0 +1,107 @@
+---
+// Hero for /platform: hosted rendering + MCP. Left: pitch. Right: an agent asking for a video
+// over MCP and getting a hosted link back.
+---
+
+<div class="platform-hero not-prose relative overflow-hidden rounded-2xl border border-border mb-12">
+  <div class="platform-hero-glow" aria-hidden="true"></div>
+
+  <div class="relative grid grid-cols-1 xl:grid-cols-[1.05fr_1fr] gap-10 p-6 md:p-10">
+    <!-- Pitch -->
+    <div class="flex flex-col justify-center">
+      <span class="inline-flex w-fit items-center gap-2 h-6 px-2.5 mb-5 rounded-full border border-amber-400/30 bg-amber-400/10 text-xs font-medium text-amber-300">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+        Early access
+      </span>
+
+      <h1 class="text-3xl md:text-[2.6rem] font-semibold tracking-tight text-foreground leading-[1.1] mb-4 text-balance">
+        Your templates, rendered in the cloud
+      </h1>
+
+      <p class="text-base md:text-lg text-muted-foreground leading-relaxed mb-7 max-w-lg text-balance">
+        Give your team and its AI agents one shared library of loopwind templates. Ask for a video,
+        get back a link that's ready to share or embed.
+      </p>
+
+      <div class="flex flex-col sm:flex-row gap-2">
+        <a
+          href="#whats-possible"
+          class="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-full shine text-primary-foreground text-sm font-medium no-underline"
+        >
+          See what's possible
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+          </svg>
+        </a>
+        <a
+          href="/getting-started"
+          class="inline-flex items-center justify-center h-9 px-4 rounded-full emboss text-sm font-medium text-foreground no-underline"
+        >
+          Use the free CLI today
+        </a>
+      </div>
+    </div>
+
+    <!-- Agent → MCP → hosted video -->
+    <div class="platform-hero-demo rounded-xl border border-border bg-background/70 backdrop-blur p-4 text-sm shadow-2xl">
+      <div class="flex justify-end mb-3">
+        <div class="max-w-[85%] rounded-2xl rounded-br-md bg-card border border-border px-3.5 py-2 text-foreground">
+          Make a launch video for v2.4 with our release-notes template
+        </div>
+      </div>
+
+      <div class="rounded-lg border border-border bg-card/60 px-3 py-2.5 mb-3 font-mono text-xs leading-relaxed">
+        <div class="flex items-center gap-2 mb-1.5 text-muted-foreground">
+          <span class="inline-flex items-center justify-center w-4 h-4 rounded-[5px]" style="background: linear-gradient(145deg, #fbbf24, #ea580c);" aria-hidden="true">
+            <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3.5 3.5 8 12 12.5 20.5 8z" /><path d="M3.5 12 12 16.5 20.5 12" /><path d="M3.5 16 12 20.5 20.5 16" />
+            </svg>
+          </span>
+          loopwind · render
+        </div>
+        <div class="text-foreground/90">
+          <span class="text-sky-300">template</span>: <span class="text-emerald-300">"new-version"</span><br />
+          <span class="text-sky-300">props</span>: {'{'} <span class="text-sky-300">version</span>: <span class="text-emerald-300">"v2.4"</span>, … {'}'}
+        </div>
+        <div class="mt-1.5 text-emerald-400">✓ rendered · 1080p MP4</div>
+      </div>
+
+      <div class="overflow-hidden rounded-lg border border-border bg-black">
+        <video
+          src="/templates/new-version.mp4"
+          class="block w-full aspect-video object-cover"
+          data-inview
+          autoplay
+          loop
+          muted
+          playsinline
+          preload="metadata"
+        ></video>
+      </div>
+      <div class="mt-2 flex items-center gap-2 font-mono text-[11px] text-muted-foreground truncate">
+        <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+        </svg>
+        <span class="truncate">…/v/3f9a1c…e72b.mp4</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .platform-hero {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 60%);
+  }
+  /* Warm glow matching the Platform & MCP icon */
+  .platform-hero-glow {
+    position: absolute;
+    inset: -40% -10% auto auto;
+    width: 70%;
+    height: 120%;
+    background:
+      radial-gradient(closest-side, rgb(251 191 36 / 0.16), transparent),
+      radial-gradient(closest-side at 70% 60%, rgb(234 88 12 / 0.14), transparent);
+    filter: blur(20px);
+    pointer-events: none;
+  }
+</style>

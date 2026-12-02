@@ -1,11 +1,32 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: Platform - loopwind
-description: Hosted rendering for loopwind templates.
+title: Platform & MCP - loopwind
+description: Hosted rendering and an MCP server for loopwind templates. Shared team templates, rendered in the cloud, with links ready to share.
 ---
 
-# Platform
+import PlatformHero from '../components/PlatformHero.astro';
+import PlatformFeatures from '../components/PlatformFeatures.astro';
 
-Hosted rendering for loopwind templates: render images and videos from an API instead of your own machine, with shared team templates.
+<PlatformHero />
 
-The platform is in development. The [CLI](/getting-started) is free and runs everything locally today.
+## What's possible
+
+<PlatformFeatures />
+
+## How it works
+
+1. **Your team's templates live in the cloud.** Push your `loopwind/` folder, or let an agent save templates for you. They are the same React + Tailwind templates the CLI renders.
+2. **Ask for a render.** Name a template and pass props, from the API or from an agent over MCP.
+3. **Get a link.** The video is rendered by the same loopwind engine as your CLI and comes back as a permanent link you can share, embed or download.
+
+```bash
+curl -X POST https://<your-platform-url>/render \
+  -H "Authorization: Bearer lw_…" \
+  -d '{"template": "new-version", "props": {"version": "v2.4"}, "format": "mp4"}'
+
+# → { "url": "https://…/v/3f9a…e72b.mp4", "cached": false }
+```
+
+## Status
+
+The platform is in early access. The [CLI](/getting-started) is free and runs everything locally today, and every template you build for it works on the platform unchanged.

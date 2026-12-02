@@ -1,0 +1,58 @@
+---
+// /platform: what the hosted platform does, each marked as available (early access) or coming.
+const features = [
+  {
+    title: 'Render from an API',
+    body: 'Send a template name and props, get back a hosted MP4, GIF or image. No machine of your own needed.',
+    code: 'POST /render { template, props }',
+    status: 'available',
+  },
+  {
+    title: 'Shared team templates',
+    body: "Your team's templates live in one place. Templates can import each other, exactly like they do locally.",
+    code: "template('brand-logo')",
+    status: 'available',
+  },
+  {
+    title: 'Hosted video links',
+    body: "Every render gets a permanent link that plays and seeks in any browser. Asking for the same video again doesn't re-render it.",
+    code: 'https://…/v/3f9a…e72b.mp4',
+    status: 'available',
+  },
+  {
+    title: 'Isolated rendering',
+    body: "Each team renders in its own container, so teams never see each other's templates or files.",
+    code: 'one container per team',
+    status: 'available',
+  },
+  {
+    title: 'MCP server for agents',
+    body: 'Connect Claude, Cursor or any MCP client. Agents can write templates, save them for the team and render videos.',
+    code: 'save_template · render',
+    status: 'coming',
+  },
+  {
+    title: 'CLI cloud mode',
+    body: 'Push your local templates to your team and render in the cloud from the same CLI you already use.',
+    code: 'loopwind push · render --cloud',
+    status: 'coming',
+  },
+];
+---
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 mb-12">
+  {features.map((f) => (
+    <div class="flex flex-col gap-2 rounded-xl border border-border bg-card/40 p-5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[15px] font-medium text-foreground">{f.title}</span>
+        {f.status === 'available' ? (
+          <span class="shrink-0 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">Early access</span>
+        ) : (
+          <span class="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Coming soon</span>
+        )}
+      </div>
+      <span class="text-sm leading-relaxed text-muted-foreground">{f.body}</span>
+      <code class="mt-auto pt-3 text-xs font-mono bg-transparent p-0 border-0 text-muted-foreground/80">{f.code}</code>
+    </div>
+  ))}
+</div>
