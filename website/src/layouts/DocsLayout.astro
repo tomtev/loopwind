@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import Hero from '../components/Hero.astro';
+import PlatformHero from '../components/PlatformHero.astro';
 import Logo from '../components/Logo.astro';
 import SidebarTabs from '../components/SidebarTabs.astro';
 import SidebarFooter from '../components/SidebarFooter.astro';
@@ -46,7 +47,9 @@ const currentPath = Astro.url.pathname;
 
 // Use static OG image (dynamic OG generation removed for static deployment)
 const finalImage = image || '/og-image.png';
-const showHero = currentPath === '/';
+// Pages with a full-width hero (and no table of contents): the homepage and the Platform & MCP page
+const heroPage = currentPath === '/' ? 'home' : currentPath.replace(/\/$/, '') === '/platform' ? 'platform' : null;
+const showHero = heroPage !== null;
 
 // Sidebar sections: Docs (default) and the Templates gallery
 const section = currentPath.startsWith('/gallery') ? 'templates' : currentPath.startsWith('/platform') ? 'platform' : 'docs';
@@ -354,7 +357,8 @@ if (Astro.url.pathname !== '/') {
 
     <!-- Main content -->
     <main class={showToc ? "ml-72 mr-64" : "ml-72"}>
-      {showHero && <Hero />}
+      {heroPage === 'home' && <Hero />}
+      {heroPage === 'platform' && <PlatformHero />}
       
       <div class={showHero ? "px-4 md:px-12 py-6 md:py-12 pt-0 md:pt-0" : "p-4 md:p-12"}>
         {!showHero && section === 'docs' && (
