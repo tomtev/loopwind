@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import fs from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
+import { LIMITS, fetchLimited } from './fetch-limited.js';
 
 /**
  * Image transform options for resizing, cropping, and format conversion
@@ -86,14 +87,8 @@ export async function image(
     let buffer: Buffer;
 
     if (isUrl) {
-      // Fetch the image from URL
-      const response = await fetch(filePathOrUrl);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch image: ${response.statusText}`);
-      }
-
-      const arrayBuffer = await response.arrayBuffer();
-      buffer = Buffer.from(arrayBuffer);
+      // Fetch the image from URL (at most 20 MB, 15 s)
+      buffer = await fetchLimited(filePathOrUrl, LIMITS.file);
     } else {
       // Read local file
       buffer = await fs.readFile(filePathOrUrl);

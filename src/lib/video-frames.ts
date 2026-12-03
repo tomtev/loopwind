@@ -7,6 +7,7 @@ import { createHash } from 'crypto';
 import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
+import { LIMITS, downloadLimited } from './fetch-limited.js';
 
 export interface VideoOptions {
   /** Start offset into the source video, in ms (default 0) */
@@ -64,11 +65,17 @@ export function decodeVideo(source: string, fps: number, width: number): Promise
     const dir = path.join(os.tmpdir(), `loopwind-video-${createHash('sha1').update(key).digest('hex').slice(0, 16)}`);
     await fs.rm(dir, { recursive: true, force: true });
     await fs.mkdir(dir, { recursive: true });
+    // URLs are downloaded first (at most 200 MB, 60 s) rather than streamed by ffmpeg, which has no limits.
+    let input = source;
+    if (/^https?:\/\//i.test(source)) {
+      input = path.join(dir, 'source');
+      await downloadLimited(source, input, LIMITS.video);
+    }
 
     await new Promise<void>((resolve, reject) => {
       const ff = spawn('ffmpeg', [
         '-loglevel', 'error',
-        '-i', source,
+        '-i', input,
         '-an',
         '-vf', `fps=${fps},scale=${Math.round(width / 2) * 2}:-2:flags=lanczos`,
         '-q:v', '3',

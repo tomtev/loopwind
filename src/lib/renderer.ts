@@ -19,6 +19,7 @@ import { split as splitHelper } from './split.js';
 import { decodeVideo, frameAt, getDecodedVideo, videoCacheKey, type VideoOptions } from './video-frames.js';
 import { measureMorphs, renderElement, renderElementSvg, type RasterFormat } from './takumi.js';
 import type { TemplateProps } from '../types/template.js';
+import { LIMITS, fetchLimited } from './fetch-limited.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -786,12 +787,8 @@ async function loadFontsFromConfig(config: any): Promise<any[]> {
 
             // Check if path is a URL
             if (fileDef.path.startsWith('http://') || fileDef.path.startsWith('https://')) {
-              // Fetch from URL
-              const response = await fetch(fileDef.path);
-              if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-              }
-              fontData = await response.arrayBuffer();
+              // Fetch from URL (at most 20 MB, 15 s)
+              fontData = await fetchLimited(fileDef.path, LIMITS.file);
             } else {
               // Resolve path relative to CWD (where loopwind.json is)
               const fontPath = path.resolve(fileDef.path);
