@@ -263,12 +263,13 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
 
   // Image helper - supports both prop keys and relative file paths
   const imageHelper = (keyOrPath: string) => {
-    // Check if it's a file path (contains image extension)
-    const isFilePath = /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(keyOrPath);
+    // A URL, or a file path (has an image extension); anything else is a prop key
+    const isUrl = /^(https?:\/\/|data:)/i.test(keyOrPath);
+    const isFilePath = isUrl || /\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i.test(keyOrPath);
 
     if (isFilePath) {
-      // Resolve relative to template directory
-      const resolvedPath = path.isAbsolute(keyOrPath)
+      // URLs are fetched as they are; files resolve relative to the template directory
+      const resolvedPath = isUrl || path.isAbsolute(keyOrPath)
         ? keyOrPath
         : path.resolve(templateDir, keyOrPath);
 
@@ -413,14 +414,39 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
   };
   const firstPassTw = () => ({});
 
-  Component({
+  // Sub-components (<ProductCard/>) only run when the element tree is rendered, so walk the tree and
+  // call them too: image() and template() calls inside them get collected. Output is thrown away, and
+  // a component that fails with the first pass's stub helpers is skipped.
+  const expandComponents = (node: any, depth = 0): void => {
+    if (!node || typeof node !== 'object' || depth > 200) return;
+    if (Array.isArray(node)) {
+      for (const child of node) expandComponents(child, depth + 1);
+      return;
+    }
+    if (!React.isValidElement(node)) return;
+    const el = node as React.ReactElement<any>;
+    if (typeof el.type === 'function' && !(el.type as any).prototype?.isReactComponent) {
+      let out: any;
+      try {
+        out = (el.type as any)(el.props ?? {});
+      } catch {
+        return;
+      }
+      expandComponents(out, depth + 1);
+      return;
+    }
+    expandComponents(el.props?.children, depth + 1);
+  };
+  const firstPassScenes: any[] = [];
+
+  const firstPassTree = Component({
     ...props,
     tw: firstPassTw,
     // Render every scene once so image/template dependencies are collected
     scenes: (list: any[]) =>
       Array.isArray(list)
         ? list.map((scene, index) =>
-            scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index, count: () => null, video: requestVideo, pointer: () => null, split: () => null })
+            firstPassScenes[firstPassScenes.push(null) - 1] = scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index, count: () => null, video: requestVideo, pointer: () => null, split: () => null })
           )
         : null,
     qr: () => '',
@@ -446,6 +472,8 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
         textHelpers.onArc(text, cx, cy, radius, startAngle, endAngle, firstPassPath, options, firstPassTw),
     },
   });
+  expandComponents(firstPassTree);
+  expandComponents(firstPassScenes);
 
   // Load all requested images in parallel
   const imageLoadPromises: Promise<void>[] = [];
