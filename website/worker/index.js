@@ -31,7 +31,7 @@ async function signedInRedirect(request, env) {
 }
 
 /**
- * Rendered files (/platform/v/<content hash>.<ext>) never change, so they're cached at the edge:
+ * Rendered and uploaded files (/platform/v/ and /platform/a/<content hash>.<ext>) never change, so they're cached at the edge:
  * plays and seeks (Range requests, which the cache answers from the full file) don't reach R2.
  * The first request fills the cache with the whole file; a Range request that misses is answered
  * by the platform and fills the cache in the background.
@@ -58,7 +58,7 @@ async function serveMedia(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
-    if (request.method === 'GET' && /^\/platform\/v\/[\w.-]+$/.test(path)) return serveMedia(request, env, ctx);
+    if (request.method === 'GET' && /^\/platform\/[va]\/[\w.-]+$/.test(path)) return serveMedia(request, env, ctx);
     if (isPlatformPage(path) && (request.method === 'GET' || request.method === 'HEAD')) {
       const redirect = await signedInRedirect(request, env);
       if (redirect) return redirect;

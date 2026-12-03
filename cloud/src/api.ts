@@ -3,6 +3,7 @@
  * Project routes live under /projects/<slug>/...; the unprefixed ones (/templates, /render, ...)
  * use the team's "default" project, so older clients keep working.
  */
+import { ASSET_LIMITS, assetJson, assetUsage, createUploadLink, deleteAsset, listAssets, readLimited, storeAsset } from './lib/assets';
 import { effectiveFiles, withoutTeamTheme } from './lib/theme';
 import { cancelJob, getJob, jobJson, renderAndWait, teamJobs } from './jobs';
 import { projectZipResponse } from './lib/zip';
@@ -20,7 +21,7 @@ import {
 const LEGACY = /^\/(project|templates(?:\/[^/]+)?|render|renders)$/;
 
 export const isApiPath = (path: string) =>
-  path === '/me' || path === '/teams' || path.startsWith('/cli/') || path.startsWith('/projects') || path.startsWith('/library') || path.startsWith('/admin/') || LEGACY.test(path);
+  path === '/me' || path === '/teams' || path.startsWith('/assets') || path.startsWith('/cli/') || path.startsWith('/projects') || path.startsWith('/library') || path.startsWith('/admin/') || LEGACY.test(path);
 
 export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, origin: string): Promise<Response> {
   const url = new URL(req.url);
@@ -126,6 +127,16 @@ async function teamRoutes(req: Request, env: Env, url: URL, origin: string, team
   const jobPath = path.match(/^\/jobs\/([\w-]+)(\/cancel)?$/);
   if (jobPath && method === 'GET' && !jobPath[2]) return json(jobJson(origin, await getJob(env, team.id, jobPath[1])));
   if (jobPath && method === 'POST' && jobPath[2]) return json(jobJson(origin, await cancelJob(env, team.id, jobPath[1])));
+
+  // Assets: upload images/videos to use as props (POST the raw file, ?name=photo.png), list, delete.
+  if (path === '/assets' && method === 'GET') return json({ assets: (await listAssets(env, team.id)).map((a) => assetJson(origin, a)), usage: await assetUsage(env, team.id) });
+  if (path === '/assets' && method === 'POST') {
+    const row = await storeAsset(env, team.id, await readLimited(req.body, ASSET_LIMITS.videoBytes), url.searchParams.get('name'));
+    return json(assetJson(origin, row), 201);
+  }
+  if (path === '/assets/upload-url' && method === 'POST') return json(await createUploadLink(env, team.id, origin, url.searchParams.get('name') ?? undefined));
+  const assetDel = path.match(/^\/assets\/([a-f0-9]{64})$/);
+  if (assetDel && method === 'DELETE') return json(await deleteAsset(env, team.id, assetDel[1]));
 
   if (path === '/projects' && method === 'GET') {
     return json({ projects: (await listProjects(env, team.id)).map((p) => ({ slug: p.slug, name: p.name })) });

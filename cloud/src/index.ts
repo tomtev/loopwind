@@ -4,6 +4,7 @@ import { OAuthProvider } from '@cloudflare/workers-oauth-provider';
 import { handleApi, isApiPath } from './api';
 import { handleDashboard, isDashboardPath } from './dashboard';
 import { stripeWebhook } from './lib/billing';
+import { receiveUpload } from './lib/assets';
 import { type Env, HttpError, json } from './lib/env';
 import { teamForApiKey } from './lib/teams';
 import { type McpProps, handleMcp } from './mcp';
@@ -16,7 +17,7 @@ export class Renderer extends Container {
 }
 
 // Serve a stored render, with Range support so <video> can seek.
-async function serveRender(req: Request, env: Env, key: string): Promise<Response> {
+async function serveRender(req: Request, env: Env, key: string, extra: Record<string, string> = {}): Promise<Response> {
   const object = await env.RENDERS.get(key, { range: req.headers, onlyIf: req.headers });
   if (!object) return new Response('Not found', { status: 404 });
 
@@ -27,6 +28,7 @@ async function serveRender(req: Request, env: Env, key: string): Promise<Respons
   headers.set('access-control-allow-origin', '*');
   // Keys are content hashes: the bytes behind a URL never change.
   headers.set('cache-control', 'public, max-age=31536000, immutable');
+  for (const [k, v] of Object.entries(extra)) headers.set(k, v);
 
   if (!('body' in object)) return new Response(null, { status: 304, headers });
 
@@ -57,6 +59,13 @@ const defaultHandler = {
       // Media: /platform/v/<sha>.<ext> (and /v/… for links from before the move to /platform).
       const media = path.match(/^(?:\/platform)?\/v\/([a-f0-9]{64}\.(mp4|gif|png|jpg|webp|svg))$/);
       if (media && (req.method === 'GET' || req.method === 'HEAD')) return await serveRender(req, env, `renders/${media[1]}`);
+      // Uploaded assets: only images and MP4s are stored, and browsers are told never to treat them as anything else.
+      const asset = path.match(/^\/platform\/a\/([a-f0-9]{64}\.(mp4|gif|png|jpg|webp))$/);
+      if (asset && (req.method === 'GET' || req.method === 'HEAD')) {
+        return await serveRender(req, env, `assets/${asset[1]}`, { 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox" });
+      }
+      const upload = path.match(/^\/platform\/upload\/([a-f0-9]{48})$/);
+      if (upload && req.method === 'PUT') return await receiveUpload(req, env, upload[1], publicOrigin(env, req));
       if (path === '/platform/stripe/webhook' && req.method === 'POST') return await stripeWebhook(req, env);
       if (isDashboardPath(path)) return await handleDashboard(req, env, ctx);
       // JSON API: /platform/api/… (the unprefixed paths still work on the workers.dev URL).

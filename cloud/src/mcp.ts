@@ -8,6 +8,7 @@ import { cancelJob, getJob, jobJson, renderAndWait } from './jobs';
 import { type Env, type Team, HttpError, TEAM_SELECT } from './lib/env';
 import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
 import { loadBundle } from './lib/project';
+import { ASSET_LIMITS, assetJson, assetUsage, createUploadLink, deleteAsset, listAssets, storeAsset } from './lib/assets';
 import { loadTeamConfig, mergeConfig, parseObject, saveTeamConfig } from './lib/theme';
 import { balance, formatBalance, formatUsd, isMetered, planFor, usage } from './lib/billing';
 import { createProject, getProject, listProjects, membershipById } from './lib/teams';
@@ -41,6 +42,8 @@ Most tools take an optional "project" (default: "default").
 Brand colors and fonts: set them once for the team with set_theme (scope "team"); every project uses them, as
 bg-primary, text-foreground, bg-brand… A project can override single values (scope "project"). get_theme shows them.
 If the connection covers several teams, list_teams shows them and every tool takes an optional "team" (slug; default: the first).
+Images and video clips for templates (screenshots, logos, photos): upload_asset gives a permanent URL to pass as
+an image or video prop. Public https URLs work as props too, without uploading.
 For many rounds of edits, if you can run shell commands: the loopwind CLI renders locally in about a second for free
 (loopwind pull, edit, loopwind render, then loopwind push). The skill shows how.
 The full guide is the loopwind skill (skill://loopwind/SKILL.md), or the get_template_guide tool.`;
@@ -73,6 +76,29 @@ const TOOLS_BASE = [
         fonts: { type: 'object', description: 'key → font definition, or null to remove' },
       },
     },
+  },
+  {
+    name: 'upload_asset',
+    description: `Upload an image (PNG, JPEG, GIF, WebP) or MP4 video to use in templates; returns a permanent URL to pass as an image or video prop (e.g. { "screenshot": "<url>" }). Small files (up to ${ASSET_LIMITS.inlineBytes / 1024 / 1024} MB): pass the bytes as base64 in "data". Bigger files, or if you can run shell commands: leave out "data" to get a one-time upload link, then run the returned curl command (curl -T <file> <uploadUrl>); the URL of the file comes back from curl. Up to 20 MB per image, 40 MB per video. URLs are public but unguessable: don't upload anything secret.`,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        filename: { type: 'string', description: 'e.g. "home-screenshot.png" (shown in the dashboard)' },
+        data: { type: 'string', description: 'The file as base64 (no data: prefix needed). Leave out to get an upload link.' },
+      },
+    },
+  },
+  {
+    name: 'list_assets',
+    description: 'Files uploaded for this team, newest first, with their URLs.',
+    inputSchema: { type: 'object', properties: { limit: { type: 'number' } } },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'delete_asset',
+    description: 'Delete an uploaded file (pass its URL). Renders that already used it are not affected.',
+    inputSchema: { type: 'object', properties: { asset: { type: 'string' } }, required: ['asset'] },
+    annotations: { destructiveHint: true },
   },
   {
     name: 'list_teams',
@@ -338,6 +364,23 @@ async function callTool(env: Env, team: Team, origin: string, name: string, a: A
       await saveTeamConfig(env, team.id, patch(parseObject(await loadTeamConfig(env, team.id))));
       return { saved: 'team', team: team.slug, theme: parseObject(await loadTeamConfig(env, team.id)) };
     }
+
+    case 'upload_asset': {
+      if (typeof a.data !== 'string' || !a.data) return { ...(await createUploadLink(env, team.id, origin, a.filename)), next: 'Run the example command with your file path; it prints the asset URL as JSON.' };
+      const b64 = a.data.replace(/^data:[^;,]+;base64,/, '').replace(/\s+/g, '');
+      if (b64.length > Math.ceil(ASSET_LIMITS.inlineBytes / 3) * 4) throw new HttpError(413, `Too big to send inline (max ${ASSET_LIMITS.inlineBytes / 1024 / 1024} MB). Call upload_asset without "data" to get an upload link.`);
+      let bytes: Uint8Array;
+      try { bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch { throw new HttpError(400, '"data" is not valid base64'); }
+      return assetJson(origin, await storeAsset(env, team.id, bytes, a.filename));
+    }
+
+    case 'list_assets': {
+      const rows = await listAssets(env, team.id, Number(a.limit) || 50);
+      return { assets: rows.map((r) => assetJson(origin, r)), usage: await assetUsage(env, team.id) };
+    }
+
+    case 'delete_asset':
+      return deleteAsset(env, team.id, String(a.asset ?? ''));
 
     case 'list_renders': {
       const p = await proj();

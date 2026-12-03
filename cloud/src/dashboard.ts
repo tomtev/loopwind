@@ -1,4 +1,5 @@
 /** The dashboard (server-rendered HTML): sign-in, teams, projects, templates, keys, members, billing, MCP consent. */
+import { ASSET_LIMITS, assetUrl, assetUsage, deleteAsset, listAssets, storeAsset } from './lib/assets';
 import agentLogos from '../../website/src/data/agent-logos.json';
 import { type JobRow, cancelJob, createJob, getJob, jobJson, jobProgress, stageLabel, teamJobs } from './jobs';
 import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-provider';
@@ -37,6 +38,7 @@ interface Ctx {
 
 // Team-wide pages, below the projects.
 const TEAM_NAV = [
+  { id: 'assets', label: 'Assets', href: '/assets' },
   { id: 'connect', label: 'Connect (MCP & API)', href: '/connect' },
   { id: 'keys', label: 'API keys', href: '/keys' },
   { id: 'members', label: 'Members', href: '/members' },
@@ -493,6 +495,31 @@ function connectPage(c: Ctx): Response {
 </div>`);
 }
 
+async function assetsPage(c: Ctx, notice?: string, error?: string): Promise<Response> {
+  const [rows, use] = await Promise.all([listAssets(c.env, c.team.id), assetUsage(c.env, c.team.id)]);
+  const origin = c.url.origin;
+  const base = `/platform/${c.team.slug}`;
+  return shell(c, 'assets', 'Assets', html`
+<div class="head"><div><h1>Assets</h1><p class="muted" style="margin:6px 0 0">Images and video clips to use in templates. Paste a file's URL into an image or video prop.</p></div></div>
+${okBox(notice)}${errorBox(error)}
+<form method="post" action="${base}/assets" enctype="multipart/form-data" class="card row" style="flex-wrap:wrap;gap:12px;margin-bottom:24px">
+  <input type="file" name="file" multiple accept="image/png,image/jpeg,image/gif,image/webp,video/mp4" required style="flex:1;min-width:220px">
+  <button class="btn warm">Upload</button>
+  <span class="dim small" style="flex-basis:100%">PNG, JPEG, GIF, WebP up to 20 MB · MP4 up to 40 MB · ${use.files} of ${ASSET_LIMITS.teamFiles} files, ${formatBytes(use.bytes)} of 1 GB used. URLs are public but unguessable.</span>
+</form>
+${rows.length ? html`<div class="grid assets">${rows.map((a) => {
+    const u = assetUrl(origin, a);
+    return html`<div class="card stack" style="gap:10px;padding:12px">
+      <a class="media" href="${u}" target="_blank" style="aspect-ratio:4/3">${a.ext === 'mp4' ? html`<video src="${u}" muted loop playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause()"></video>` : html`<img src="${u}" alt="" loading="lazy">`}</a>
+      <div class="spread" style="gap:8px"><strong class="small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${a.name}">${a.name}</strong><span class="dim small" style="flex:none">${formatBytes(a.bytes)}</span></div>
+      <div class="row" style="gap:6px">
+        <button type="button" class="btn sm" style="flex:1" onclick="navigator.clipboard.writeText('${u}');this.textContent='Copied'">Copy URL</button>
+        <form method="post" action="${base}/assets/delete" onsubmit="return confirm('Delete ${esc(a.name)}? Renders that used it keep working.')"><input type="hidden" name="hash" value="${a.hash}"><button class="btn sm danger">Delete</button></form>
+      </div>
+    </div>`;
+  })}</div>` : html`<p class="dim">No uploads yet. Agents can upload too, with the upload_asset tool.</p>`}`);
+}
+
 async function keysPage(c: Ctx, newKey?: string): Promise<Response> {
   const keys = await listApiKeys(c.env, c.team.id);
   const admin = atLeast(c.role, 'admin');
@@ -731,7 +758,7 @@ ${d.redirectIsLoopback ? html`<div class="notice">This sends access to an app on
 }
 
 // Paths under /platform/ that can't be team slugs (teams.ts refuses them as slugs too).
-export const RESERVED = new Set(['app', 'api', 'auth', 'authorize', 'cli', 'invite', 'login', 'logout', 'mcp', 'new', 'oauth', 'stripe', 'v', 'docs', 'dashboard']);
+export const RESERVED = new Set(['a', 'upload', 'app', 'api', 'auth', 'authorize', 'cli', 'invite', 'login', 'logout', 'mcp', 'new', 'oauth', 'stripe', 'v', 'docs', 'dashboard']);
 
 // ── Router ───────────────────────────────────────────────────────────────────
 
@@ -746,7 +773,7 @@ function assertSameOrigin(req: Request, url: URL): void {
 
 /** Everything under /platform/ except the API, media, MCP, OAuth and webhook paths. (/platform itself is the website's page.) */
 export const isDashboardPath = (path: string) =>
-  path.startsWith('/platform/') && !/^\/platform\/(api|v|mcp|oauth|stripe)(\/|$)/.test(path);
+  path.startsWith('/platform/') && !/^\/platform\/(api|v|a|upload|mcp|oauth|stripe)(\/|$)/.test(path);
 
 export async function handleDashboard(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(req.url);
@@ -1050,6 +1077,22 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
     return redirect(await portalUrl(env, c.team, c.url.origin));
   }
 
+  if (rest === '/assets' && !post) return assetsPage(c, c.url.searchParams.get('uploaded') ? `Uploaded ${c.url.searchParams.get('uploaded')} file${c.url.searchParams.get('uploaded') === '1' ? '' : 's'}` : undefined);
+  if (rest === '/assets' && post) {
+    const files = (form?.getAll('file') ?? []).filter((f): f is File => typeof f !== 'string' && f.size > 0);
+    if (!files.length) return assetsPage(c, undefined, 'Pick a file to upload');
+    try {
+      for (const f of files) await storeAsset(env, c.team.id, new Uint8Array(await f.arrayBuffer()), f.name);
+    } catch (e) {
+      if (e instanceof HttpError) return assetsPage(c, undefined, e.message);
+      throw e;
+    }
+    return redirect(`${base}/assets?uploaded=${files.length}`);
+  }
+  if (rest === '/assets/delete' && post) {
+    await deleteAsset(env, c.team.id, field('hash'));
+    return redirect(`${base}/assets`);
+  }
   if (rest === '/settings' && !post) return settingsPage(c, c.url.searchParams.get('saved') ? 'Saved the brand theme' : undefined);
   if (rest === '/settings/theme' && post) {
     try {
