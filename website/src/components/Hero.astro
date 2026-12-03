@@ -1,19 +1,14 @@
 ---
 // Hero component for home page
 import AgentLogos from './AgentLogos.astro';
+import agentLogos from '../data/agent-logos.json';
+import { agentPrompt } from '../data/agent-prompt';
+
+// Agents cycled in the hero title; the first one is what crawlers and screen readers get
+const agentNames = ['Claude', 'Codex', 'ChatGPT', 'Grok', 'Cursor', 'Gemini CLI', 'Claude Code'];
+const agents = agentNames.map((name) => ({ name, svg: agentLogos.find((l) => l.name === name)?.svg ?? '' }));
 
 
-// Prompt users paste into their local AI agent (Claude Code, Codex, Cursor, …)
-const agentPrompt = `Set up loopwind (https://loopwind.dev) in this project — a fast CLI for generating images and looping videos from React + Tailwind CSS templates.
-
-1. Install the CLI (requires Node.js 18+):
-   curl -fsSL https://loopwind.dev/install.sh | bash
-2. Install the loopwind agent skill:
-   npx skills add https://github.com/tomtev/loopwind -y
-3. Read https://loopwind.dev/llm.txt for the full docs.
-4. Run \`loopwind init\` in this project.
-
-Then ask me what image or video I want to create, build the template in loopwind/templates/, and render it (output goes to loopwind/out/) with \`loopwind render\`.`;
 ---
 
 <div class="hero relative overflow-hidden">
@@ -29,16 +24,23 @@ Then ask me what image or video I want to create, build the template in loopwind
     <h1
       class="text-3xl md:text-5xl font-semibold tracking-tight text-foreground mb-5 leading-[1.1] text-balance max-w-3xl"
     >
-      Dynamic graphics & video loops from code
+      Create dynamic images, ads and videos on autopilot with
+      <span class="agent-rotator" data-agent-rotator>
+        {agents.map((a, i) => (
+          <span class:list={["agent-word", i === 0 && "is-active"]} aria-hidden={i === 0 ? undefined : "true"}>
+            <span class="agent-word-logo" set:html={a.svg} />{a.name}
+          </span>
+        ))}
+      </span>
     </h1>
 
     <!-- Description -->
     <p
       class="text-base md:text-lg max-w-xl text-muted-foreground mb-8 leading-relaxed text-balance"
     >
-      A fast CLI that turns React + Tailwind templates into reusable dynamic
-      images and looping videos. Built for AI agents, with ultra-fast
-      rendering powered by Takumi (Rust).
+      A fast CLI with optional API and MCP support that turns React + Tailwind
+      templates into reusable dynamic images and looping videos. Built for AI
+      agents, with ultra-fast rendering powered by Takumi (Rust).
     </p>
 
     <!-- CTA Buttons -->
@@ -251,6 +253,36 @@ Then ask me what image or video I want to create, build the template in loopwind
     mask-composite: intersect;
   }
 
+  /* All names share one grid cell, so the line never reflows as they swap */
+  .agent-rotator {
+    display: inline-grid;
+    vertical-align: bottom;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+  }
+  .agent-word {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25em;
+    white-space: nowrap;
+    color: var(--color-primary, currentColor);
+    opacity: 0;
+    transform: translateY(0.6em);
+    transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .agent-word-logo { display: inline-flex; width: 0.8em; height: 0.8em; flex-shrink: 0; }
+  .agent-word-logo :global(svg) { width: 100%; height: 100%; }
+  .agent-word.is-active { opacity: 1; transform: none; }
+  /* Logo leads the word in, the name follows a beat later */
+  .agent-word.is-active .agent-word-logo { animation: agent-logo-in 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes agent-logo-in { from { transform: scale(0.4) rotate(-20deg); opacity: 0; } }
+  .agent-word.is-leaving { opacity: 0; transform: translateY(-0.6em); }
+  @media (prefers-reduced-motion: reduce) {
+    .agent-word { transition: opacity 0.3s ease; transform: none !important; }
+    .agent-word.is-active .agent-word-logo { animation: none; }
+  }
+
   @media (max-width: 768px) {
     .hero-marquee { width: 100%; opacity: 0.35; }
   }
@@ -258,6 +290,21 @@ Then ask me what image or video I want to create, build the template in loopwind
 </style>
 
 <script>
+  document.querySelectorAll<HTMLElement>("[data-agent-rotator]").forEach((rotator) => {
+    const words = Array.from(rotator.querySelectorAll<HTMLElement>(".agent-word"));
+    if (words.length < 2) return;
+    let i = 0;
+    setInterval(() => {
+      if (document.hidden) return;
+      const prev = words[i];
+      i = (i + 1) % words.length;
+      prev.classList.remove("is-active");
+      prev.classList.add("is-leaving");
+      setTimeout(() => prev.classList.remove("is-leaving"), 500);
+      words[i].classList.add("is-active");
+    }, 2200);
+  });
+
   document.querySelectorAll(".copy-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const cmd = btn.getAttribute("data-cmd");

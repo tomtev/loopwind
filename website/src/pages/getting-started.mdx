@@ -4,19 +4,17 @@ title: "Install loopwind and Render Your First Image | loopwind"
 description: "Install the loopwind CLI with one command, add a template and render your first PNG image or MP4 video from a React + Tailwind component in a few minutes."
 ---
 
+import InstallTabs from '../components/InstallTabs.astro';
+
 # Getting Started
 
 ## Quick Start
 
 loopwind is a CLI for generating images and videos from React and Tailwind CSS templates. It's designed to be used by you and by AI agents such as Claude Code, Codex and Cursor.
 
-### Installation
+<InstallTabs />
 
-```bash
-curl -fsSL https://loopwind.dev/install.sh | bash
-```
-
-This installs loopwind to `~/.loopwind/` and adds the `loopwind` command to your PATH. Requires Node.js 18+.
+The installer puts loopwind in `~/.loopwind/` and adds the `loopwind` command to your PATH.
 
 ### Initialize in Your Project
 
@@ -48,19 +46,9 @@ loopwind init brand-assets   # creates brand-assets/loopwind.json
 
 loopwind finds the folder automatically: it uses `loopwind/` if it exists, otherwise any top-level folder that contains a `loopwind.json`. To point at a nested folder, pass `--dir` (or set `LOOPWIND_DIR`) on any command, e.g. `loopwind --dir assets/loopwind list`.
 
-### Install AI Skill
-
-Give your AI agent expertise in loopwind:
-
-```bash
-npx skills add https://github.com/tomtev/loopwind
-```
-
-This installs a skill that teaches Claude Code (or other AI agents) how to create templates, use animation classes, and render images/videos.
-
 ### Use with Claude Code
 
-With the loopwind skill installed, Claude has deep knowledge of template structure, animation classes, and Tailwind CSS patterns that render well. Just ask:
+With the loopwind skill installed (`npx skills add https://github.com/tomtev/loopwind`), Claude has deep knowledge of template structure, animation classes, and Tailwind CSS patterns that render well. Just ask:
 
 ```
 Create an OG image for my blog post about TypeScript tips
