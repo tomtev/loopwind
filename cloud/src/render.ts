@@ -2,6 +2,7 @@
 import { getContainer } from '@cloudflare/containers';
 import { assertCanRender, chargeRender } from './lib/billing';
 import { type Env, type Project, type Team, HttpError, sha256 } from './lib/env';
+import { effectiveFiles } from './lib/theme';
 import { libraryFiles, withDependencies } from './lib/library';
 import {
   type Files, assertTemplateName, listTemplates, loadBundle, templateFiles, updateBundle, validateFiles, withoutTemplate,
@@ -60,8 +61,10 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
     filesText = JSON.stringify({ files });
   } else {
     const bundle = await loadBundle(env, project.id);
-    files = bundle.files;
-    filesText = bundle.text;
+    // The team's brand theme, with this project's overrides, becomes loopwind.json.
+    const eff = await effectiveFiles(env, team.id, bundle.files);
+    files = eff.files;
+    filesText = eff.changed ? JSON.stringify({ files }) : bundle.text;
   }
   const src = files[`templates/${template}/template.tsx`];
   if (!src) throw new HttpError(404, `Template not found: ${template}`);

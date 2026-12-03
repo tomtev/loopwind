@@ -29,10 +29,10 @@ export function parseConfig(text: string | undefined): Config {
   }
 }
 
-const colorRow = (name: string, value: string, isDefault: boolean): Raw => html`<div class="theme-row">
+const colorRow = (name: string, value: string, isDefault: boolean, resetTo = DEFAULT_COLORS[name]): Raw => html`<div class="theme-row">
   ${colorField('color.value', value, { label: name || 'color' })}
   ${isDefault
-    ? html`<input type="hidden" name="color.name" value="${name}"><span class="theme-name mono">${name}</span><button type="button" class="btn-icon" data-theme-reset="${DEFAULT_COLORS[name]}" title="Reset to ${DEFAULT_COLORS[name]}" aria-label="Reset ${name}">↺</button>`
+    ? html`<input type="hidden" name="color.name" value="${name}"><span class="theme-name mono">${name}</span><button type="button" class="btn-icon" data-theme-reset="${resetTo}" title="Reset to ${resetTo}" aria-label="Reset ${name}">↺</button>`
     : html`<input name="color.name" value="${name}" class="mono theme-name" placeholder="brand" pattern="[a-z][a-z0-9-]*"><button type="button" class="btn-icon" data-theme-remove title="Remove" aria-label="Remove">✕</button>`}
 </div>`;
 
@@ -54,39 +54,55 @@ const fontBlock = (i: number | '__f__', key: string, family: string, files: Font
   <button type="button" class="btn small" style="align-self:flex-start" data-theme-add-file>+ Add file</button>
 </div>`;
 
-export function themeForm(action: string, configText: string | undefined, error?: string, open = false): Raw {
-  const config = parseConfig(configText);
-  const saved = (config.colors ?? {}) as Record<string, unknown>;
-  const colors = { ...DEFAULT_COLORS, ...Object.fromEntries(Object.entries(saved).filter(([, v]) => typeof v === 'string')) } as Record<string, string>;
+const stringColors = (c: Config) => Object.fromEntries(Object.entries(c.colors ?? {}).filter(([, v]) => typeof v === 'string')) as Record<string, string>;
+/** The colors a form starts from: the defaults, plus the team theme when editing a project. */
+const baseColorsOf = (baseText?: string) => ({ ...DEFAULT_COLORS, ...stringColors(parseConfig(baseText)) });
+
+/**
+ * `baseText`: the team theme, when this form edits a project. The project then shows the team's
+ * values, and saves only what differs from them.
+ */
+export function themeForm(action: string, configText: string | undefined, error?: string, open = false, baseText?: string): Raw {
+  const base = parseConfig(baseText);
+  const own = parseConfig(configText);
+  const config: Config = { ...base, ...own, colors: { ...(base.colors ?? {}), ...(own.colors ?? {}) }, fonts: { ...(base.fonts ?? {}), ...(own.fonts ?? {}) } };
+  const baseColors = baseColorsOf(baseText);
+  const colors = { ...baseColors, ...stringColors(own) };
+  const inherits = baseText !== undefined;
+  const overrides = Object.keys(stringColors(own)).filter((n) => baseColors[n]?.toLowerCase() !== colors[n].toLowerCase()).length + Object.keys(own.fonts ?? {}).length;
   const fonts = Object.entries(config.fonts ?? {}).flatMap(([key, def]) => {
     if (!def) return [];
     if (Array.isArray(def)) return [{ key, family: def[0] ?? '', files: [] as FontFile[] }];
     return [{ key, family: def.family?.[0] ?? '', files: def.files ?? [] }];
   }).filter((f) => f.files.length); // only fonts with files change the output
-  const custom = Object.keys(colors).filter((n) => !(n in DEFAULT_COLORS));
+  // Team colors beyond the defaults (brand…) come right after the main ones, with reset like the defaults.
+  const teamExtra = Object.keys(baseColors).filter((n) => !(n in DEFAULT_COLORS));
+  const custom = Object.keys(colors).filter((n) => !(n in baseColors));
   // Rarely changed defaults (foreground pairs, card, popover, ring…): still in the form, just tucked away.
   const more = Object.keys(DEFAULT_COLORS).filter((n) => !MAIN_COLORS.includes(n));
-  const moreChanged = more.filter((n) => colors[n].toLowerCase() !== DEFAULT_COLORS[n].toLowerCase()).length;
+  const moreChanged = more.filter((n) => colors[n].toLowerCase() !== baseColors[n].toLowerCase()).length;
+  const row = (n: string) => colorRow(n, colors[n], true, baseColors[n]);
 
   return html`<details class="card theme" style="margin-bottom:28px" ${open || error ? 'open' : ''}>
   <summary class="spread" style="cursor:pointer;list-style:none">
     <span class="row" style="gap:14px;flex-wrap:wrap;min-width:0"><strong>Theme</strong>
-      <span class="theme-chips" aria-label="Theme colors">${MAIN_COLORS.concat(custom).map((n) => html`<span class="theme-chip" style="--c:${colors[n]}" title="${n} ${colors[n]}"></span>`)}</span>
+      <span class="theme-chips" aria-label="Theme colors">${MAIN_COLORS.concat(teamExtra, custom).map((n) => html`<span class="theme-chip" style="--c:${colors[n]}" title="${n} ${colors[n]}"></span>`)}</span>
       ${fonts.length ? html`<span class="dim small">${fonts.map((f) => f.family).join(', ')}</span>` : ''}
     </span>
-    <span class="dim small">Colors and fonts for every template</span>
+    <span class="dim small">${inherits ? (overrides ? `Team theme · ${overrides} change${overrides > 1 ? 's' : ''} in this project` : 'Team theme') : 'Colors and fonts for every template'}</span>
   </summary>
+  ${inherits ? html`<p class="dim small" style="margin:12px 0 0">Starts from the team theme in <a href="${action.replace(/\/p\/.*$/, '/settings')}">Settings</a>. Changes here apply to this project only; ↺ goes back to the team's value.</p>` : ''}
   ${error ? html`<div class="notice err" style="margin:12px 0 0">${error}</div>` : ''}
   <form method="post" action="${action}" class="stack" style="margin-top:14px">
     <div class="stack" style="gap:8px">
       <div class="spread"><h3 style="margin:0">Colors</h3><span class="dim small">Use as <code>bg-primary</code>, <code>text-foreground</code>, <code>border-brand/50</code></span></div>
       <div class="theme-colors">
-        ${MAIN_COLORS.map((n) => colorRow(n, colors[n], true))}
+        ${MAIN_COLORS.concat(teamExtra).map(row)}
         ${custom.map((n) => colorRow(n, colors[n], false))}
       </div>
       <details class="theme-more">
         <summary class="dim small" style="cursor:pointer;width:fit-content">${more.length} more colors${moreChanged ? ` (${moreChanged} changed)` : ''}: ${more.slice(0, 4).join(', ')}…</summary>
-        <div class="theme-colors" style="margin-top:8px">${more.map((n) => colorRow(n, colors[n], true))}</div>
+        <div class="theme-colors" style="margin-top:8px">${more.map(row)}</div>
       </details>
       <template data-theme="color">${colorRow('', '#6366f1', false)}</template>
       <div><button type="button" class="btn small" data-theme-add="color">+ Add color</button></div>
@@ -148,9 +164,14 @@ const THEME_SCRIPT = raw(`<script>
 })();
 </script>`);
 
-/** Form → config text. Colors equal to the defaults are left out; keys the form doesn't cover are kept. */
-export function configFromThemeForm(form: FormData, currentText: string | undefined): string {
+/**
+ * Form → config text. Colors equal to the defaults (or to the team theme, `baseText`) are left out,
+ * and so are fonts the same as the team's; keys the form doesn't cover are kept.
+ */
+export function configFromThemeForm(form: FormData, currentText: string | undefined, baseText?: string): string {
   const config = parseConfig(currentText);
+  const base = parseConfig(baseText);
+  const baseColors = baseColorsOf(baseText);
   const s = (v: FormDataEntryValue) => (typeof v === 'string' ? v.trim() : '');
 
   const names = form.getAll('color.name').map(s);
@@ -162,7 +183,7 @@ export function configFromThemeForm(form: FormData, currentText: string | undefi
     if (!NAME.test(name)) throw new HttpError(400, `Color name "${name}" must start with a letter and use only a-z, 0-9 and -`);
     if (!HEX.test(value)) throw new HttpError(400, `Color ${name} must be a hex color like #1d4ed8`);
     if (name in colors) throw new HttpError(400, `Color ${name} is listed twice`);
-    if (DEFAULT_COLORS[name]?.toLowerCase() !== value.toLowerCase()) colors[name] = value.toLowerCase();
+    if (baseColors[name]?.toLowerCase() !== value.toLowerCase()) colors[name] = value.toLowerCase();
   });
 
   const keys = form.getAll('font.key').map(s);
@@ -185,6 +206,8 @@ export function configFromThemeForm(form: FormData, currentText: string | undefi
     while (key in fonts) key += '-2';
     fonts[key] = { family: [family, 'sans-serif'], files };
   });
+  // Same as the team's font: inherit it instead of copying it.
+  for (const [k, def] of Object.entries(fonts)) if (JSON.stringify(def) === JSON.stringify(base.fonts?.[k])) delete fonts[k];
 
   const next: Config = { ...config };
   // Colors outside the form's reach (shade objects) are kept.

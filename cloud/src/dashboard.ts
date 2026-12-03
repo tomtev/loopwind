@@ -9,6 +9,7 @@ import { type Raw, esc, formatBytes, html, logo, page, raw, redirect, siteTabs, 
 import { loadLibrary, search } from './lib/library';
 import { projectZipResponse } from './lib/zip';
 import { loadBundle } from './lib/project';
+import { effectiveFiles, loadTeamConfig, saveTeamConfig } from './lib/theme';
 import {
   acceptInvite, atLeast, createApiKey, createInvite, createProject, createTeam, deleteProject, findInvite, getProject, listApiKeys,
   listInvites, listMembers, listProjects, membership, removeMember, renameTeam, requireRole, revokeApiKey, revokeInvite, setRole,
@@ -246,7 +247,7 @@ function rendersTable(c: Ctx, rows: RenderRow[]): Raw {
 }
 
 async function projectPage(c: Ctx, project: Project, notice?: string, configError?: string): Promise<Response> {
-  const { files } = await loadBundle(c.env, project.id);
+  const [{ files }, teamTheme] = await Promise.all([loadBundle(c.env, project.id), loadTeamConfig(c.env, c.team.id)]);
   const templates = describeTemplates(files);
   const renders = await recentRenders(c.env, { projectId: project.id }, 50);
   const latest = new Map<string, RenderRow>();
@@ -266,7 +267,7 @@ ${templates.length ? html`<div class="grid" style="margin-bottom:32px">${templat
   })}</div>` : html`<div class="card" style="margin-bottom:28px"><h2>No templates yet</h2>
     <p class="muted">Start from the <a href="/platform/${c.team.slug}/library?project=${project.slug}">gallery</a>, ask an agent over MCP, or push a local folder:</p>
     <pre>LOOPWIND_PROJECT=${project.slug} node cloud/scripts/cloud.mjs push ./loopwind</pre></div>`}
-${themeForm(`${base}/config`, files['loopwind.json'], configError)}
+${themeForm(`${base}/config`, files['loopwind.json'], configError, false, teamTheme ?? '{}')}
 <h2>Renders</h2>
 ${rendersTable(c, renders.slice(0, 15))}
 ${atLeast(c.role, 'admin') && project.slug !== 'default' ? html`<form method="post" action="${base}/delete" style="margin-top:40px" onsubmit="return confirm('Delete this project and its templates? Rendered files stay online.')"><button class="btn danger sm">Delete project</button></form>` : ''}
@@ -574,9 +575,14 @@ ${grants.length ? html`<h2>Credit history</h2><table><tr><th>Added</th><th>Amoun
 `);
 }
 
-function settingsPage(c: Ctx): Response {
+async function settingsPage(c: Ctx, notice?: string, themeError?: string): Promise<Response> {
+  const theme = await loadTeamConfig(c.env, c.team.id);
   return shell(c, 'settings', 'Settings', html`
 <div class="head"><div><h1>Settings</h1></div></div>
+${okBox(notice)}
+<h2>Brand theme</h2>
+<p class="muted" style="margin-top:-6px">Colors and fonts every project in ${c.team.name} starts from. A project can change any of them in its own theme.</p>
+${themeForm(`/platform/${c.team.slug}/settings/theme`, theme, themeError, true)}
 <div class="card stack" style="max-width:520px"><h2 style="margin:0">Team name</h2>
 ${atLeast(c.role, 'admin') ? html`<form method="post" action="/platform/${c.team.slug}/settings" class="inline"><input name="name" value="${c.team.name}" required><button class="btn">Save</button></form>` : html`<p>${c.team.name}</p>`}
 <p class="dim small" style="margin:0">URL: /platform/${c.team.slug} · Team ID: <span class="mono">${c.team.id}</span></p></div>`);
@@ -860,8 +866,8 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
     const sub = pm[2] ?? '';
     if (sub === '/config' && post) {
       try {
-        const { files } = await loadBundle(env, project.id);
-        await saveProjectConfig(env, project, configFromThemeForm(form!, files['loopwind.json']));
+        const [{ files }, teamTheme] = await Promise.all([loadBundle(env, project.id), loadTeamConfig(env, c.team.id)]);
+        await saveProjectConfig(env, project, configFromThemeForm(form!, files['loopwind.json'], teamTheme ?? '{}'));
         return redirect(`${base}/p/${project.slug}?saved=config`);
       } catch (e) {
         if (e instanceof HttpError) return projectPage(c, project, undefined, e.message);
@@ -869,7 +875,8 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
       }
     }
     if (sub === '/download' && !post) {
-      const { files } = await loadBundle(env, project.id);
+      // With the team theme merged in, so templates render the same locally.
+      const { files } = await effectiveFiles(env, c.team.id, (await loadBundle(env, project.id)).files);
       return projectZipResponse(files, `${c.team.slug}-${project.slug}`);
     }
     if (sub === '' && !post) return projectPage(c, project, c.url.searchParams.get('added') ? `Added ${c.url.searchParams.get('added')}` : c.url.searchParams.get('saved') ? 'Saved the theme' : undefined);
@@ -1037,7 +1044,16 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
     return redirect(await portalUrl(env, c.team, c.url.origin));
   }
 
-  if (rest === '/settings' && !post) return settingsPage(c);
+  if (rest === '/settings' && !post) return settingsPage(c, c.url.searchParams.get('saved') ? 'Saved the brand theme' : undefined);
+  if (rest === '/settings/theme' && post) {
+    try {
+      await saveTeamConfig(env, c.team.id, configFromThemeForm(form!, await loadTeamConfig(env, c.team.id)));
+      return redirect(`${base}/settings?saved=theme`);
+    } catch (e) {
+      if (e instanceof HttpError) return settingsPage(c, undefined, e.message);
+      throw e;
+    }
+  }
   if (rest === '/settings' && post) {
     requireRole(c.role, 'admin');
     await renameTeam(env, c.team.id, field('name'));

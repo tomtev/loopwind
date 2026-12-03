@@ -8,12 +8,13 @@ import { cancelJob, getJob, jobJson, renderAndWait } from './jobs';
 import { type Env, type Team, HttpError, TEAM_SELECT } from './lib/env';
 import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
 import { loadBundle } from './lib/project';
+import { loadTeamConfig, mergeConfig, parseObject, saveTeamConfig } from './lib/theme';
 import { balance, formatBalance, formatUsd, isMetered, planFor, usage } from './lib/billing';
 import { createProject, getProject, listProjects, membershipById } from './lib/teams';
 import { templateInfo } from './lib/template-meta';
 import { InvalidParams, SKILLS_EXTENSION, TEMPLATE_GUIDE, handleSkillsMethod } from './skills';
 import {
-  deleteTemplate, describeTemplates, getTemplate, recentRenders, renderJson, renderTemplate, saveTemplate, useLibraryTemplate,
+  deleteTemplate, describeTemplates, getTemplate, recentRenders, renderJson, renderTemplate, saveProjectConfig, saveTemplate, useLibraryTemplate,
 } from './render';
 
 export interface McpProps {
@@ -37,6 +38,8 @@ Typical flow:
 4. render with props. You get a permanent URL (mp4/gif for video, png/jpg/webp/svg for images). Rendering the
    same template + props again is free and instant.
 Most tools take an optional "project" (default: "default").
+Brand colors and fonts: set them once for the team with set_theme (scope "team"); every project uses them, as
+bg-primary, text-foreground, bg-brand… A project can override single values (scope "project"). get_theme shows them.
 If the connection covers several teams, list_teams shows them and every tool takes an optional "team" (slug; default: the first).
 The full guide is the loopwind skill (skill://loopwind/SKILL.md), or the get_template_guide tool.`;
 
@@ -50,6 +53,25 @@ const CAPABILITIES = {
 const project = { type: 'string', description: 'Project slug (default: "default")' };
 
 const TOOLS_BASE = [
+  {
+    name: 'get_theme',
+    description: 'The brand theme: colors (used as bg-<name>, text-<name>, border-<name>) and fonts. Returns the team theme, the project\'s overrides and the effective theme templates render with.',
+    inputSchema: { type: 'object', properties: { project } },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: 'set_theme',
+    description: 'Set brand colors and fonts. scope "team" (default): every project in the team uses them. scope "project": override values for one project only. colors and fonts are merged into what is there; set a name to null to remove it. Colors are hex (#1d4ed8); main names: primary, secondary, accent, background, foreground, plus any of your own (brand, highlight…). Fonts: { "sans": { "family": ["Inter", "sans-serif"], "files": [{ "path": "https://…/Inter-Bold.woff", "weight": 700 }] } }.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        scope: { type: 'string', enum: ['team', 'project'] },
+        project,
+        colors: { type: 'object', description: 'name → hex color, or null to remove' },
+        fonts: { type: 'object', description: 'key → font definition, or null to remove' },
+      },
+    },
+  },
   {
     name: 'list_teams',
     description: 'Teams this connection can use. Pass a team\'s slug as "team" to other tools; without it they use the default team.',
@@ -278,6 +300,41 @@ async function callTool(env: Env, team: Team, origin: string, name: string, a: A
     case 'cancel_render_job': {
       const j = jobJson(origin, await cancelJob(env, team.id, String(a.job)));
       return { id: j.id, status: j.status, stage: j.stage };
+    }
+
+    case 'get_theme': {
+      const p = await proj();
+      const [teamText, { files }] = await Promise.all([loadTeamConfig(env, team.id), loadBundle(env, p.id)]);
+      return { team: parseObject(teamText), project: parseObject(files['loopwind.json']), effective: mergeConfig(teamText, files['loopwind.json']) };
+    }
+
+    case 'set_theme': {
+      const HEX = /^#[0-9a-f]{6}$/i;
+      const patch = (cur: Record<string, unknown>) => {
+        const next = { ...cur };
+        for (const field of ['colors', 'fonts'] as const) {
+          const changes = a[field];
+          if (changes === undefined) continue;
+          if (!changes || typeof changes !== 'object' || Array.isArray(changes)) throw new HttpError(400, `${field} must be an object`);
+          const merged: Record<string, unknown> = { ...((next[field] as Record<string, unknown>) ?? {}) };
+          for (const [k, v] of Object.entries(changes)) {
+            if (v === null) { delete merged[k]; continue; }
+            if (field === 'colors' && !(typeof v === 'string' && HEX.test(v)) && (typeof v !== 'object' || Array.isArray(v))) throw new HttpError(400, `Color ${k} must be a hex color like #1d4ed8`);
+            merged[k] = typeof v === 'string' ? v.toLowerCase() : v;
+          }
+          if (Object.keys(merged).length) next[field] = merged; else delete next[field];
+        }
+        return JSON.stringify(next, null, 2) + '\n';
+      };
+      if (a.scope === 'project') {
+        const p = await proj();
+        const { files } = await loadBundle(env, p.id);
+        await saveProjectConfig(env, p, patch(parseObject(files['loopwind.json'])));
+        const teamText = await loadTeamConfig(env, team.id);
+        return { saved: 'project', project: p.slug, effective: mergeConfig(teamText, (await loadBundle(env, p.id)).files['loopwind.json']) };
+      }
+      await saveTeamConfig(env, team.id, patch(parseObject(await loadTeamConfig(env, team.id))));
+      return { saved: 'team', team: team.slug, theme: parseObject(await loadTeamConfig(env, team.id)) };
     }
 
     case 'list_renders': {
