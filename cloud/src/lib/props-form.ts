@@ -3,6 +3,7 @@
  * (see template-meta.ts): text, numbers, colors, selects, JSON, and repeatable lists with add,
  * remove and reorder.
  */
+import { COLOR_PICKER_SCRIPT, colorField } from './color-picker';
 import { type Raw, html, raw } from './html';
 import type { FieldInfo, PropInfo } from './template-meta';
 
@@ -137,7 +138,7 @@ function fieldInput(f: FieldInfo, name: string, v: unknown): Raw {
     case 'number':
       return html`<label>${label}<input type="number" step="any" name="${name}" value="${val}"></label>`;
     case 'color':
-      return html`<label>${label}<div class="row" style="flex-wrap:nowrap"><input type="color" value="${/^#[0-9a-f]{6}$/i.test(val) ? val : '#000000'}" oninput="this.nextElementSibling.value=this.value"><input name="${name}" value="${val}" oninput="if(/^#[0-9a-f]{6}$/i.test(this.value))this.previousElementSibling.value=this.value"></div></label>`;
+      return html`<label>${label}${colorField(name, val, { label: f.label ?? f.name, required: f.required })}</label>`;
     case 'select':
       return html`<label>${label}<select name="${name}">${(f.options ?? []).map((o) => html`<option value="${String(o)}" ${String(o) === val ? 'selected' : ''}>${String(o)}</option>`)}</select></label>`;
     case 'text':
@@ -231,7 +232,7 @@ export function propsForm(info: PropInfo[], values: Record<string, unknown>): Ra
     }
     if (k === 'select') return fieldInput({ name: p.name, type: 'select', required: p.required, label: p.label ?? p.name, options: p.options }, name, v);
     if (k === 'color') {
-      return html`<label>${label}<div class="row" style="flex-wrap:nowrap"><input type="color" value="${String(v ?? '#000000')}" oninput="this.nextElementSibling.value=this.value"><input name="${name}" value="${String(v ?? '')}" oninput="if(/^#[0-9a-f]{6}$/i.test(this.value))this.previousElementSibling.value=this.value"></div></label>`;
+      return html`<label>${label}${colorField(name, String(v ?? ''), { label: p.label ?? p.name, required: p.required })}</label>`;
     }
     if (k === 'number') return html`<label>${label}<input type="number" step="any" name="${name}" value="${asText(p, v)}"></label>`;
     if (k === 'text') {
@@ -240,5 +241,5 @@ export function propsForm(info: PropInfo[], values: Record<string, unknown>): Ra
     const rows = Math.min(12, Math.max(3, asText(p, v).split('\n').length + 1));
     const style = k === 'longtext' ? 'font-family:inherit;font-size:14px' : '';
     return html`<label class="wide">${label}${k === 'lines' ? html`<span class="hint">one per line</span>` : ''}<textarea name="${name}" rows="${rows}" style="${style}">${asText(p, v)}</textarea></label>`;
-  })}</div>${info.some((p) => p.list) ? LIST_SCRIPT : ''}`;
+  })}</div>${info.some((p) => p.list) ? LIST_SCRIPT : ''}${COLOR_PICKER_SCRIPT}`;
 }

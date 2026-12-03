@@ -203,6 +203,30 @@ p{margin:0 0 12px}
 .agent-chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
 .agent-chip svg{width:15px;height:15px}
 .lw-loading .main{opacity:.55;transition:opacity .15s .1s}
+.theme-colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 16px}
+.theme-row{display:flex;align-items:center;gap:8px}
+.theme-row input[type=color]{width:36px;height:32px;padding:2px;flex:none}
+.theme-name{flex:1;min-width:0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+.theme-font{border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.theme-files{display:flex;flex-direction:column;gap:6px}
+/* Color field (lib/color-picker.ts) */
+.cp{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.cp-swatch{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--border);cursor:pointer;padding:0;
+  background:linear-gradient(var(--c),var(--c)),repeating-conic-gradient(#3f3f46 0 25%,#27272a 0 50%) 0 0/10px 10px}
+.cp-swatch:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}
+.cp-hex{width:96px;font-size:12.5px}
+.cp-pop{position:fixed;z-index:100;width:240px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--border);
+  box-shadow:0 12px 40px rgb(0 0 0/.5);display:flex;flex-direction:column;gap:10px}
+.cp-sv{position:relative;height:150px;border-radius:8px;cursor:crosshair;touch-action:none;
+  background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(var(--h) 100% 50%))}
+.cp-sv i,.cp-hue i{position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0/.4);transform:translate(-50%,-50%);pointer-events:none}
+.cp-hue{position:relative;height:12px;border-radius:6px;cursor:pointer;touch-action:none;
+  background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.cp-hue i{top:50%}
+.cp-presets{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.cp-presets button{aspect-ratio:1;border-radius:5px;border:1px solid rgb(255 255 255/.12);cursor:pointer;padding:0}
+.cp-row{display:flex;align-items:center;gap:6px}
+.cp-row input{flex:1;min-width:0;font-size:12.5px}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--fg);background:var(--card2);border:1px solid var(--border);border-radius:999px;padding:1px 8px 1px 6px}
 .badge[hidden]{display:none}
 .spinner{flex:none;box-sizing:border-box;width:10px;height:10px;border-radius:50%;border:2px solid rgb(245 158 11/.25);border-top-color:#f59e0b;animation:lw-spin .8s linear infinite}

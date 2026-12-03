@@ -15,6 +15,7 @@ import {
 } from './lib/teams';
 import { templateInfo } from './lib/template-meta';
 import { propsForm, propsFromForm } from './lib/props-form';
+import { configFromThemeForm, themeForm } from './lib/theme-form';
 import { currentUser, endSession, githubCallback, githubEnabled, githubRedirect, safeNext, startSession, upsertUser } from './lib/users';
 import { type RenderResult, copyProjectTemplate, saveProjectConfig, deleteTemplate, describeTemplates, parseProps, recentRenders, renderTemplate, useLibraryTemplate, type RenderRow } from './render';
 
@@ -242,7 +243,7 @@ function rendersTable(c: Ctx, rows: RenderRow[]): Raw {
   </table>`;
 }
 
-async function projectPage(c: Ctx, project: Project, notice?: string, configError?: string, configDraft?: string): Promise<Response> {
+async function projectPage(c: Ctx, project: Project, notice?: string, configError?: string): Promise<Response> {
   const { files } = await loadBundle(c.env, project.id);
   const templates = describeTemplates(files);
   const renders = await recentRenders(c.env, { projectId: project.id }, 50);
@@ -263,14 +264,7 @@ ${templates.length ? html`<div class="grid" style="margin-bottom:32px">${templat
   })}</div>` : html`<div class="card" style="margin-bottom:28px"><h2>No templates yet</h2>
     <p class="muted">Start from the <a href="/platform/${c.team.slug}/library?project=${project.slug}">gallery</a>, ask an agent over MCP, or push a local folder:</p>
     <pre>LOOPWIND_PROJECT=${project.slug} node cloud/scripts/cloud.mjs push ./loopwind</pre></div>`}
-<details class="card" style="margin-bottom:28px" ${configError ? 'open' : ''}>
-  <summary class="spread" style="cursor:pointer;list-style:none"><strong>loopwind.json</strong><span class="dim small">Theme colors, fonts and defaults for every template in this project</span></summary>
-  ${errorBox(configError)}
-  <form method="post" action="${base}/config" class="stack" style="margin-top:14px">
-    <textarea name="config" rows="14" class="mono" spellcheck="false" style="font-size:12.5px">${configDraft ?? files['loopwind.json'] ?? '{\n  "theme": {\n    "colors": {}\n  }\n}\n'}</textarea>
-    <div class="row" style="justify-content:flex-end"><button class="btn">Save loopwind.json</button></div>
-  </form>
-</details>
+${themeForm(`${base}/config`, files['loopwind.json'], configError)}
 <h2>Renders</h2>
 ${rendersTable(c, renders.slice(0, 15))}
 ${atLeast(c.role, 'admin') && project.slug !== 'default' ? html`<form method="post" action="${base}/delete" style="margin-top:40px" onsubmit="return confirm('Delete this project and its templates? Rendered files stay online.')"><button class="btn danger sm">Delete project</button></form>` : ''}
@@ -785,10 +779,11 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
     const sub = pm[2] ?? '';
     if (sub === '/config' && post) {
       try {
-        await saveProjectConfig(env, project, field('config'));
+        const { files } = await loadBundle(env, project.id);
+        await saveProjectConfig(env, project, configFromThemeForm(form!, files['loopwind.json']));
         return redirect(`${base}/p/${project.slug}?saved=config`);
       } catch (e) {
-        if (e instanceof HttpError) return projectPage(c, project, undefined, e.message, field('config'));
+        if (e instanceof HttpError) return projectPage(c, project, undefined, e.message);
         throw e;
       }
     }
@@ -796,7 +791,7 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
       const { files } = await loadBundle(env, project.id);
       return projectZipResponse(files, `${c.team.slug}-${project.slug}`);
     }
-    if (sub === '' && !post) return projectPage(c, project, c.url.searchParams.get('added') ? `Added ${c.url.searchParams.get('added')}` : c.url.searchParams.get('saved') ? 'Saved loopwind.json' : undefined);
+    if (sub === '' && !post) return projectPage(c, project, c.url.searchParams.get('added') ? `Added ${c.url.searchParams.get('added')}` : c.url.searchParams.get('saved') ? 'Saved the theme' : undefined);
     if (sub === '/delete' && post) {
       requireRole(c.role, 'admin');
       await deleteProject(env, project);
