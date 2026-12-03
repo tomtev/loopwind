@@ -10,7 +10,7 @@ export const meta = {
     headline: 'string?',
     discount: 'number?',
     tagline: 'string?',
-    products: { type: 'list', label: 'Products', optional: true, min: 1, max: 6, item: { name: 'string', kind: 'string', price: { type: 'number' }, oldPrice: { type: 'number' }, color: { type: 'color' }, rating: { type: 'number' } } },
+    products: { type: 'list', label: 'Products', optional: true, min: 1, max: 6, item: { name: 'string', image: 'string', price: { type: 'number' }, oldPrice: { type: 'number' }, rating: { type: 'number' } } },
     endsIn: 'string?',
     code: 'string?',
     cta: 'string?',
@@ -47,196 +47,6 @@ function money(n) {
 }
 
 /* ------------------------------------------------------------------ products */
-
-// Stylised vector products, drawn in a 200 x 200 box. `color` recolours the product.
-function Product({ kind, color, size = 160, uid = 'p' }) {
-  const light = shade(color, 0.35);
-  const lighter = shade(color, 0.6);
-  const dark = shade(color, -0.3);
-  const darker = shade(color, -0.55);
-  const g = `${uid}-g`;
-  const s = `${uid}-s`;
-  const defs = (
-    <defs>
-      <linearGradient id={g} x1="0" y1="0" x2="0.4" y2="1">
-        <stop offset="0" stopColor={light} />
-        <stop offset="1" stopColor={dark} />
-      </linearGradient>
-      <radialGradient id={s} cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0" stopColor="#000" stopOpacity="0.32" />
-        <stop offset="1" stopColor="#000" stopOpacity="0" />
-      </radialGradient>
-    </defs>
-  );
-
-  if (kind === 'headphones') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 200 200">
-        {defs}
-        <ellipse cx="100" cy="178" rx="70" ry="8" fill={`url(#${s})`} />
-        <path d="M44 122 C40 58 68 30 100 30 C132 30 160 58 156 122" stroke={darker} strokeWidth="13" fill="none" strokeLinecap="round" />
-        <path d="M60 66 C72 46 86 40 100 40 C114 40 128 46 140 66" stroke={light} strokeWidth="7" fill="none" strokeLinecap="round" opacity="0.6" />
-        <rect x="38" y="96" width="12" height="30" rx="5" fill="#d4d4d8" />
-        <rect x="150" y="96" width="12" height="30" rx="5" fill="#d4d4d8" />
-        <rect x="22" y="112" width="48" height="64" rx="22" fill={`url(#${g})`} />
-        <rect x="130" y="112" width="48" height="64" rx="22" fill={`url(#${g})`} />
-        <rect x="60" y="118" width="18" height="52" rx="9" fill="#27272a" />
-        <rect x="122" y="118" width="18" height="52" rx="9" fill="#27272a" />
-        <rect x="30" y="120" width="8" height="40" rx="4" fill="#ffffff" opacity="0.35" />
-        <rect x="138" y="120" width="8" height="40" rx="4" fill="#ffffff" opacity="0.35" />
-        <circle cx="46" cy="144" r="6" fill={lighter} opacity="0.7" />
-        <circle cx="154" cy="144" r="6" fill={lighter} opacity="0.7" />
-      </svg>
-    );
-  }
-
-  if (kind === 'watch') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 200 200">
-        {defs}
-        <defs>
-          <linearGradient id={`${uid}-m`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#fafafa" />
-            <stop offset="0.5" stopColor="#d4d4d8" />
-            <stop offset="1" stopColor="#8b8b93" />
-          </linearGradient>
-        </defs>
-        <ellipse cx="100" cy="186" rx="52" ry="6" fill={`url(#${s})`} />
-        <path d="M76 14 L124 14 L120 66 L80 66 Z" fill={`url(#${g})`} />
-        <path d="M80 134 L120 134 L124 184 L76 184 Z" fill={`url(#${g})`} />
-        <rect x="74" y="160" width="52" height="9" rx="3" fill={darker} />
-        <rect x="78" y="56" width="44" height="18" rx="5" fill={`url(#${uid}-m)`} />
-        <rect x="78" y="126" width="44" height="18" rx="5" fill={`url(#${uid}-m)`} />
-        <rect x="143" y="92" width="10" height="16" rx="3" fill={`url(#${uid}-m)`} />
-        <circle cx="100" cy="100" r="48" fill={`url(#${uid}-m)`} />
-        <circle cx="100" cy="100" r="41" fill="#18181b" />
-        <circle cx="100" cy="100" r="36" fill={shade(color, -0.62)} />
-        {Array.from({ length: 12 }).map((_, i) => {
-          const a = (i / 12) * Math.PI * 2;
-          const r1 = i % 3 === 0 ? 26 : 29;
-          return (
-            <line
-              key={i}
-              x1={100 + Math.sin(a) * r1}
-              y1={100 - Math.cos(a) * r1}
-              x2={100 + Math.sin(a) * 33}
-              y2={100 - Math.cos(a) * 33}
-              stroke="#ffffff"
-              strokeWidth={i % 3 === 0 ? 3 : 1.6}
-              strokeLinecap="round"
-            />
-          );
-        })}
-        <line x1="100" y1="100" x2="86" y2="84" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
-        <line x1="100" y1="100" x2="122" y2="88" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
-        <line x1="100" y1="108" x2="100" y2="72" stroke={lighter} strokeWidth="1.6" strokeLinecap="round" />
-        <circle cx="100" cy="100" r="3.5" fill={lighter} />
-        <path d="M70 80 C78 66 92 60 106 60" stroke="#ffffff" strokeWidth="5" fill="none" strokeLinecap="round" opacity="0.18" />
-      </svg>
-    );
-  }
-
-  if (kind === 'bottle') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 200 200">
-        {defs}
-        <defs>
-          <linearGradient id={`${uid}-au`} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#b08d3c" />
-            <stop offset="0.45" stopColor="#f3dc9b" />
-            <stop offset="1" stopColor="#a07a2c" />
-          </linearGradient>
-        </defs>
-        <ellipse cx="100" cy="180" rx="52" ry="7" fill={`url(#${s})`} />
-        <rect x="86" y="18" width="28" height="44" rx="14" fill="#1c1917" />
-        <rect x="92" y="24" width="5" height="28" rx="2.5" fill="#ffffff" opacity="0.25" />
-        <rect x="78" y="56" width="44" height="24" rx="5" fill={`url(#${uid}-au)`} />
-        <rect x="60" y="78" width="80" height="98" rx="20" fill={`url(#${g})`} />
-        <rect x="72" y="112" width="56" height="42" rx="5" fill="#ffffff" opacity="0.94" />
-        <rect x="80" y="122" width="40" height="6" rx="3" fill={INK} />
-        <rect x="85" y="133" width="30" height="3.5" rx="1.75" fill="#a8a29e" />
-        <rect x="89" y="141" width="22" height="3.5" rx="1.75" fill="#a8a29e" />
-        <rect x="67" y="86" width="8" height="80" rx="4" fill="#ffffff" opacity="0.38" />
-      </svg>
-    );
-  }
-
-  if (kind === 'sunglasses') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 200 200">
-        {defs}
-        <ellipse cx="100" cy="150" rx="78" ry="7" fill={`url(#${s})`} />
-        <path d="M24 82 L10 76" stroke={darker} strokeWidth="7" strokeLinecap="round" />
-        <path d="M176 82 L190 76" stroke={darker} strokeWidth="7" strokeLinecap="round" />
-        <path d="M22 78 H90 V104 C90 122 78 132 60 132 H50 C32 132 22 120 22 102 Z" fill={`url(#${g})`} stroke={darker} strokeWidth="6" strokeLinejoin="round" />
-        <path d="M110 78 H178 V102 C178 120 168 132 150 132 H140 C122 132 110 122 110 104 Z" fill={`url(#${g})`} stroke={darker} strokeWidth="6" strokeLinejoin="round" />
-        <path d="M90 88 C96 80 104 80 110 88" stroke={darker} strokeWidth="6" fill="none" strokeLinecap="round" />
-        <path d="M34 90 L52 90 L38 118 Z" fill="#ffffff" opacity="0.3" />
-        <path d="M122 90 L140 90 L126 118 Z" fill="#ffffff" opacity="0.3" />
-      </svg>
-    );
-  }
-
-  if (kind === 'candle') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 200 200">
-        {defs}
-        <defs>
-          <linearGradient id={`${uid}-f`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fde68a" />
-            <stop offset="1" stopColor="#f97316" />
-          </linearGradient>
-        </defs>
-        <ellipse cx="100" cy="176" rx="62" ry="7" fill={`url(#${s})`} />
-        <path d="M100 40 C110 54 110 66 100 72 C90 66 90 54 100 40 Z" fill={`url(#${uid}-f)`} />
-        <path d="M100 56 C104 62 104 67 100 70 C96 67 96 62 100 56 Z" fill="#ffffff" opacity="0.8" />
-        <line x1="100" y1="72" x2="100" y2="84" stroke="#292524" strokeWidth="3" strokeLinecap="round" />
-        <rect x="48" y="84" width="104" height="88" rx="20" fill={`url(#${g})`} />
-        <ellipse cx="100" cy="88" rx="52" ry="9" fill={lighter} />
-        <ellipse cx="100" cy="89" rx="44" ry="6" fill="#fdf6e3" />
-        <rect x="68" y="114" width="64" height="38" rx="5" fill="#ffffff" opacity="0.92" />
-        <rect x="80" y="124" width="40" height="5" rx="2.5" fill={INK} />
-        <rect x="86" y="135" width="28" height="3.5" rx="1.75" fill="#a8a29e" />
-        <rect x="56" y="98" width="8" height="64" rx="4" fill="#ffffff" opacity="0.3" />
-      </svg>
-    );
-  }
-
-  if (kind === 'tote') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 200 200">
-        {defs}
-        <ellipse cx="100" cy="180" rx="72" ry="7" fill={`url(#${s})`} />
-        <path d="M70 74 C70 26 130 26 130 74" stroke={darker} strokeWidth="9" fill="none" strokeLinecap="round" />
-        <path d="M42 70 H158 L168 174 H32 Z" fill={`url(#${g})`} />
-        <path d="M42 70 H158 L159 84 H41 Z" fill={dark} />
-        <rect x="78" y="112" width="44" height="30" rx="6" fill={lighter} opacity="0.9" />
-        <rect x="88" y="123" width="24" height="5" rx="2.5" fill={darker} />
-        <path d="M50 90 L46 160" stroke="#ffffff" strokeWidth="6" strokeLinecap="round" opacity="0.25" />
-      </svg>
-    );
-  }
-
-  // Default: sneaker, side view
-  return (
-    <svg width={size} height={size} viewBox="0 0 200 200">
-      {defs}
-      <ellipse cx="106" cy="168" rx="86" ry="8" fill={`url(#${s})`} />
-      <path d="M70 90 L84 72 C88 66 96 68 96 76 L98 104 Z" fill={lighter} />
-      <path d="M26 148 L28 104 C28 92 34 86 44 86 L64 86 C72 86 80 90 86 96 L104 112 C112 120 122 124 136 126 L166 130 C182 132 190 138 190 148 Z" fill={`url(#${g})`} />
-      <path d="M28 106 C28 94 34 88 44 88 L52 88 L48 148 L26 148 Z" fill={dark} />
-      <path d="M54 148 C70 122 100 112 128 126 L140 148 Z" fill={lighter} opacity="0.9" />
-      <path d="M150 130 L166 130 C182 132 190 138 190 148 L150 148 Z" fill={light} />
-      <path d="M44 89 C54 96 62 96 70 89" stroke={darker} strokeWidth="4" fill="none" strokeLinecap="round" />
-      <path d="M88 100 L97 93 M98 108 L107 101 M108 116 L117 109" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
-      <path d="M20 147 H192 C194 156 188 164 178 164 H34 C24 164 18 158 20 147 Z" fill="#fafafa" />
-      <path d="M22 156 H190" stroke="#e4e4e7" strokeWidth="2.5" />
-      <path d="M36 98 C50 96 70 100 84 106" stroke="#ffffff" strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.3" />
-    </svg>
-  );
-}
-
-/* ------------------------------------------------------------------ pieces */
 
 function Bolt({ size = 26, color }) {
   return (
@@ -335,18 +145,21 @@ function Stars({ size = 16, color }) {
   );
 }
 
+// Product photo tile; `p.src` is the image() data URI resolved in the template body
 function ProductPanel({ tw, p, i, size }) {
   return (
     <div
       style={{
-        ...tw(`flex items-center justify-center morph-[p${i}]`),
+        ...tw(`flex morph-[p${i}]`),
         width: size,
         height: size,
         borderRadius: size * 0.16,
-        backgroundImage: `linear-gradient(160deg, ${shade(p.color, 0.9)}, ${shade(p.color, 0.74)})`,
+        overflow: 'hidden',
+        backgroundColor: '#ebe8e4',
+        boxShadow: '0 8px 22px rgba(80,0,10,0.22)',
       }}
     >
-      <Product kind={p.kind} color={p.color} size={size * 0.9} uid={`p${i}`} />
+      <img src={p.src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
     </div>
   );
 }
@@ -398,14 +211,15 @@ function TimeBlock({ value, prev, p, label, accent }) {
 /* ------------------------------------------------------------------ template */
 
 const defaultProducts = [
-  { name: 'Aero Runner 2', kind: 'sneaker', price: 77.4, oldPrice: 129, color: '#2f6bff', rating: 4.8 },
-  { name: 'Pulse ANC Headphones', kind: 'headphones', price: 119.4, oldPrice: 199, color: '#26262b', rating: 4.9 },
-  { name: 'Field Watch 38mm', kind: 'watch', price: 149.4, oldPrice: 249, color: '#0f8a6c', rating: 4.7 },
+  { name: 'Clean Leather Sneaker', image: 'products/sneaker.jpg', price: 77.4, oldPrice: 129, rating: 4.8 },
+  { name: 'ANC Headphones', image: 'products/headphones.jpg', price: 119.4, oldPrice: 199, rating: 4.9 },
+  { name: 'Smartwatch', image: 'products/watch.jpg', price: 149.4, oldPrice: 249, rating: 4.7 },
 ];
 
 export default function FlashSaleStory({
   scenes,
   counter,
+  image,
   brand = 'VOLTA',
   headline = 'FLASH SALE',
   discount = 40,
@@ -419,7 +233,8 @@ export default function FlashSaleStory({
 }) {
   const words = String(headline).split(/\s+/);
   const lines = words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [headline, ''];
-  const items = products.slice(0, 3).map((p, i) => ({ kind: ['sneaker', 'headphones', 'watch'][i], ...p }));
+  // Photos resolve here: the first render pass only sees image() calls the template makes itself
+  const items = products.slice(0, 3).map((p, i) => ({ ...p, src: image(p.image || defaultProducts[i]?.image || defaultProducts[0].image) }));
   const total = parseTime(endsIn);
   const staticBadge = counter(discount, { suffix: '%' });
 

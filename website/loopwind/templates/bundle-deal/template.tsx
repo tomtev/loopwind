@@ -9,7 +9,7 @@ export const meta = {
     brand: 'string?',
     headline: 'string?',
     joinHeadline: 'string?',
-    products: { type: 'list', label: 'Products', optional: true, min: 1, max: 6, item: { name: 'string', step: 'string', price: { type: 'number' }, color: { type: 'color' }, kind: 'string' } },
+    products: { type: 'list', label: 'Products', optional: true, min: 1, max: 6, item: { name: 'string', step: 'string', price: { type: 'number' }, image: 'string' } },
     bundleName: 'string?',
     bundlePrice: 'number?',
     cta: 'string?',
@@ -46,80 +46,22 @@ const money = (n) => `$${Number(n).toFixed(2)}`;
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
 
-// ---------- product illustrations (240 x 240 viewBox, recoloured by `color`) ----------
-function Product({ kind, color, size = 240, id }) {
-  const light = mix(color, '#ffffff', 0.45);
-  const dark = mix(color, '#1d2a22', 0.35);
-  const deep = mix(color, '#1d2a22', 0.6);
-  const g = `g-${id}`;
-  const defs = (
-    <defs>
-      <linearGradient id={g} x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor={light} />
-        <stop offset="0.55" stopColor={color} />
-        <stop offset="1" stopColor={dark} />
-      </linearGradient>
-    </defs>
-  );
-  const shadow = <ellipse cx="120" cy="216" rx="70" ry="9" fill="#1d2a22" opacity="0.13" />;
-  if (kind === 'dropper') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 240 240">
-        {defs}
-        {shadow}
-        {/* bulb + collar */}
-        <rect x="104" y="28" width="32" height="54" rx="16" fill={deep} />
-        <rect x="109" y="34" width="6" height="36" rx="3" fill="#ffffff" opacity="0.22" />
-        <rect x="96" y="76" width="48" height="26" rx="5" fill={mix(deep, '#000000', 0.15)} />
-        <rect x="104" y="100" width="32" height="12" fill={dark} />
-        {/* glass body */}
-        <rect x="76" y="108" width="88" height="106" rx="22" fill={`url(#${g})`} />
-        <rect x="86" y="120" width="9" height="80" rx="4.5" fill="#ffffff" opacity="0.4" />
-        {/* label */}
-        <rect x="76" y="146" width="88" height="40" fill={C.paper} opacity="0.92" />
-        <rect x="100" y="157" width="40" height="6" rx="3" fill={C.ink} opacity="0.75" />
-        <rect x="106" y="169" width="28" height="4" rx="2" fill={C.ink} opacity="0.3" />
-      </svg>
-    );
-  }
-  if (kind === 'jar') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 240 240">
-        {defs}
-        {shadow}
-        {/* body */}
-        <rect x="52" y="124" width="136" height="90" rx="22" fill={`url(#${g})`} />
-        <rect x="64" y="134" width="10" height="66" rx="5" fill="#ffffff" opacity="0.4" />
-        {/* lid */}
-        <rect x="46" y="94" width="148" height="40" rx="12" fill={deep} />
-        <rect x="46" y="94" width="148" height="12" rx="6" fill="#ffffff" opacity="0.14" />
-        <rect x="58" y="100" width="40" height="5" rx="2.5" fill="#ffffff" opacity="0.25" />
-        {/* label */}
-        <rect x="88" y="152" width="64" height="40" rx="8" fill={C.paper} opacity="0.92" />
-        <rect x="100" y="163" width="40" height="6" rx="3" fill={C.ink} opacity="0.75" />
-        <rect x="106" y="175" width="28" height="4" rx="2" fill={C.ink} opacity="0.3" />
-      </svg>
-    );
-  }
-  // pump bottle
+// ---------- product photo: a rounded studio shot, cropped to fill its box ----------
+function Photo({ src, w, h, r }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 240 240">
-      {defs}
-      {shadow}
-      {/* pump */}
-      <rect x="112" y="22" width="16" height="30" fill={deep} />
-      <rect x="92" y="26" width="58" height="16" rx="6" fill={deep} />
-      <rect x="140" y="30" width="34" height="9" rx="4.5" fill={deep} />
-      <rect x="102" y="50" width="36" height="24" rx="5" fill={mix(deep, '#000000', 0.15)} />
-      {/* body */}
-      <rect x="80" y="70" width="80" height="146" rx="24" fill={`url(#${g})`} />
-      <rect x="89" y="84" width="9" height="116" rx="4.5" fill="#ffffff" opacity="0.4" />
-      {/* label */}
-      <rect x="96" y="120" width="48" height="62" rx="6" fill={C.paper} opacity="0.92" />
-      <rect x="104" y="134" width="32" height="6" rx="3" fill={C.ink} opacity="0.75" />
-      <rect x="108" y="146" width="24" height="4" rx="2" fill={C.ink} opacity="0.3" />
-      <rect x="110" y="164" width="20" height="8" rx="4" fill={color} opacity="0.9" />
-    </svg>
+    <div
+      style={{
+        display: 'flex',
+        width: w,
+        height: h,
+        borderRadius: r,
+        overflow: 'hidden',
+        backgroundColor: '#ece6dc',
+        boxShadow: `0 ${Math.round(h * 0.04)}px ${Math.round(h * 0.1)}px -${Math.round(h * 0.02)}px rgba(29,42,34,0.22)`,
+      }}
+    >
+      <img src={src} width={w} height={h} style={{ width: w, height: h, objectFit: 'cover' }} />
+    </div>
   );
 }
 
@@ -159,7 +101,7 @@ function Stars({ color, size = 22 }) {
 // The bundle box: the three products sitting together in one card. Drawn at any scale `k`.
 function BundleBox({ tw, products, bundleName, accent, badgeColor, save, enter, k = 1, named }) {
   const px = (n) => n * k;
-  const sizes = [210, 236, 210];
+  const sizes = [182, 214, 182];
   return (
     <div
       style={{
@@ -181,10 +123,10 @@ function BundleBox({ tw, products, bundleName, accent, badgeColor, save, enter, 
         <div style={{ display: 'flex', width: px(34), height: 2, backgroundColor: accent, opacity: 0.5 }} />
       </div>
       {/* products on a shelf */}
-      <div style={{ display: 'flex', alignItems: 'flex-end', marginTop: px(34) }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: px(16), marginTop: px(32) }}>
         {products.map((p, i) => (
-          <div key={i} style={{ ...tw(named ? `flex morph-[p${i}]` : 'flex'), marginLeft: i === 0 ? 0 : px(-20) }}>
-            <Product kind={p.kind} color={p.color} size={px(sizes[i])} id={`box${i}-${k}`} />
+          <div key={i} style={tw(named ? `flex morph-[p${i}]` : 'flex')}>
+            <Photo src={p.src} w={px(sizes[i])} h={px(sizes[i] * 1.32)} r={px(26)} />
           </div>
         ))}
       </div>
@@ -220,13 +162,14 @@ function BundleBox({ tw, products, bundleName, accent, badgeColor, save, enter, 
 }
 
 const DEFAULT_PRODUCTS = [
-  { name: 'Cloud Cleanser', step: 'Cleanse', price: 42, color: '#9fbf9c', kind: 'pump' },
-  { name: 'Vitamin C Serum', step: 'Treat', price: 58, color: '#e59a68', kind: 'dropper' },
-  { name: 'Dew Cream', step: 'Hydrate', price: 47, color: '#e8b4aa', kind: 'jar' },
+  { name: 'Foaming Cleanser', step: 'Cleanse', price: 42, image: 'cleanser.jpg' },
+  { name: 'Vitamin C Serum', step: 'Treat', price: 58, image: 'serum.jpg' },
+  { name: 'Night Cream', step: 'Hydrate', price: 47, image: 'cream.jpg' },
 ];
 
 export default function BundleDeal({
   scenes,
+  image,
   brand = 'fernly',
   headline = 'Three steps to your best skin.',
   joinHeadline = 'Better together.',
@@ -239,7 +182,11 @@ export default function BundleDeal({
   accent = '#2f5d46',
   badgeColor = '#e0794f',
 }) {
-  const items = products.slice(0, 3).map((p, i) => ({ ...DEFAULT_PRODUCTS[i], ...p }));
+  // Resolve each photo here: image() must run in the template body, not inside a component
+  const items = products.slice(0, 3).map((p, i) => {
+    const item = { ...DEFAULT_PRODUCTS[i], ...p };
+    return { ...item, src: image(item.image) };
+  });
   const total = items.reduce((s, p) => s + Number(p.price), 0);
   const save = Math.floor(((total - bundlePrice) / total) * 100);
 
@@ -274,19 +221,17 @@ export default function BundleDeal({
                   <div key={i} style={{ display: 'flex', flexDirection: 'column', width: 296 }}>
                     <div
                       style={{
-                        ...tw(`flex items-center justify-center ease-spring enter-fade-in/${d}/300 enter-slide-up/${d}/600`),
+                        ...tw(`flex ease-spring enter-fade-in/${d}/300 enter-slide-up/${d}/600`),
                         width: 296,
-                        height: 330,
-                        borderRadius: 36,
-                        backgroundColor: mix(p.color, '#ffffff', 0.72),
+                        height: 350,
                       }}
                     >
                       <div style={tw(`flex morph-[p${i}]`)}>
-                        <Product kind={p.kind} color={p.color} size={250} id={`a${i}`} />
+                        <Photo src={p.src} w={296} h={350} r={36} />
                       </div>
                     </div>
                     <div style={{ ...tw(`flex flex-col items-start ease-out enter-fade-in/${d + 200}/400 enter-slide-up/${d + 200}/400`), marginTop: 22, paddingLeft: 6 }}>
-                      <span style={{ fontSize: 17, fontWeight: 700, color: mix(p.color, C.ink, 0.55), letterSpacing: 2.5 }}>
+                      <span style={{ fontSize: 17, fontWeight: 700, color: accent, letterSpacing: 2.5 }}>
                         {`STEP 0${i + 1} · ${p.step.toUpperCase()}`}
                       </span>
                       <span style={{ fontSize: 30, fontWeight: 700, color: C.ink, letterSpacing: -1, marginTop: 6 }}>{p.name}</span>
@@ -333,7 +278,7 @@ export default function BundleDeal({
                   </div>
                 ) : null,
                 <div key={`p${i}`} style={tw(`flex morph-[p${i}]`)}>
-                  <Product kind={p.kind} color={p.color} size={260} id={`b${i}`} />
+                  <Photo src={p.src} w={240} h={284} r={32} />
                 </div>,
               ])}
             </div>

@@ -8,7 +8,7 @@ export const meta = {
   props: {
     brand: 'string?',
     domain: 'string?',
-    product: '{name: string, tagline: string, price: number, oldPrice: number, color: string, kind: string}?',
+    product: '{name: string, tagline: string, price: number, oldPrice: number, image: string}?',
     alert: 'string?',
     stock: 'string?',
     stockLeft: 'number?',
@@ -33,14 +33,6 @@ function rgb(hex) {
   const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-// amt > 0 mixes toward white, amt < 0 toward black
-function shade(hex, amt) {
-  const [r, g, b] = rgb(hex);
-  const t = amt < 0 ? 0 : 255;
-  const p = Math.abs(amt);
-  const mix = (c) => Math.round(c + (t - c) * p);
-  return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
-}
 function alpha(hex, a) {
   const [r, g, b] = rgb(hex);
   return `rgba(${r}, ${g}, ${b}, ${a})`;
@@ -49,90 +41,24 @@ const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2,
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
-// ---------- product illustrations (colour comes from props) ----------
-function Headphones({ color, size }) {
-  const dark = '#3d3445';
+// ---------- product photo ----------
+// `src` is an image() data URI resolved in the template body (the first render pass only collects
+// image() calls the template makes itself, not ones inside child components)
+function Product({ tw, src, size }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 400 400">
-      <defs>
-        <linearGradient id="cupL" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={shade(color, 0.28)} />
-          <stop offset="1" stopColor={shade(color, -0.22)} />
-        </linearGradient>
-        <linearGradient id="cupR" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={shade(color, 0.12)} />
-          <stop offset="1" stopColor={shade(color, -0.32)} />
-        </linearGradient>
-        <linearGradient id="band" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={shade(color, 0.2)} />
-          <stop offset="1" stopColor={shade(color, -0.15)} />
-        </linearGradient>
-      </defs>
-      <ellipse cx="200" cy="372" rx="150" ry="12" fill="rgba(0,0,0,0.55)" />
-      {/* headband: outer arc + padded inner band */}
-      <path d="M76 250 C70 70 330 70 324 250" stroke="url(#band)" strokeWidth="22" fill="none" strokeLinecap="round" />
-      <path d="M108 170 C118 108 282 108 292 170" stroke={dark} strokeWidth="18" fill="none" strokeLinecap="round" />
-      <path d="M72 236 C64 66 336 66 328 236" stroke="#ffffff" strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.3" />
-      {/* sliders */}
-      <rect x="70" y="214" width="16" height="44" rx="6" fill={shade(color, -0.4)} />
-      <rect x="314" y="214" width="16" height="44" rx="6" fill={shade(color, -0.4)} />
-      {/* left cup */}
-      <rect x="40" y="236" width="88" height="128" rx="42" fill="url(#cupL)" />
-      <rect x="114" y="248" width="34" height="104" rx="16" fill={dark} />
-      <rect x="56" y="256" width="10" height="70" rx="5" fill="#ffffff" opacity="0.4" />
-      {/* right cup */}
-      <rect x="272" y="236" width="88" height="128" rx="42" fill="url(#cupR)" />
-      <rect x="252" y="248" width="34" height="104" rx="16" fill={dark} />
-      <rect x="334" y="256" width="8" height="60" rx="4" fill="#ffffff" opacity="0.18" />
-      {/* details */}
-      <circle cx="316" cy="340" r="4" fill={shade(color, -0.5)} />
-      <circle cx="84" cy="300" r="14" fill="none" stroke={shade(color, -0.15)} strokeWidth="3" />
-    </svg>
-  );
-}
-
-function Watch({ color, size }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 400 400">
-      <defs>
-        <linearGradient id="strap" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={shade(color, -0.25)} />
-          <stop offset="0.5" stopColor={shade(color, 0.1)} />
-          <stop offset="1" stopColor={shade(color, -0.3)} />
-        </linearGradient>
-        <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f2ede6" />
-          <stop offset="1" stopColor="#7b737f" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="200" cy="378" rx="110" ry="10" fill="rgba(0,0,0,0.55)" />
-      <rect x="146" y="14" width="108" height="130" rx="22" fill="url(#strap)" />
-      <rect x="146" y="256" width="108" height="116" rx="22" fill="url(#strap)" />
-      <rect x="186" y="318" width="28" height="10" rx="5" fill={shade(color, -0.45)} />
-      <rect x="186" y="338" width="28" height="10" rx="5" fill={shade(color, -0.45)} />
-      <rect x="306" y="186" width="20" height="30" rx="6" fill="#b9b2bd" />
-      <circle cx="200" cy="200" r="116" fill="url(#bezel)" />
-      <circle cx="200" cy="200" r="100" fill="#121014" />
-      {[...Array(12)].map((_, i) => {
-        const a = (i / 12) * Math.PI * 2;
-        const r1 = i % 3 === 0 ? 74 : 82;
-        return (
-          <line key={i} x1={200 + Math.sin(a) * r1} y1={200 - Math.cos(a) * r1} x2={200 + Math.sin(a) * 90} y2={200 - Math.cos(a) * 90} stroke={i % 3 === 0 ? '#f5efe7' : '#6f6774'} strokeWidth={i % 3 === 0 ? 5 : 3} strokeLinecap="round" />
-        );
-      })}
-      <line x1="200" y1="200" x2="200" y2="134" stroke="#f5efe7" strokeWidth="7" strokeLinecap="round" />
-      <line x1="200" y1="200" x2="248" y2="228" stroke="#f5efe7" strokeWidth="5" strokeLinecap="round" />
-      <line x1="200" y1="214" x2="176" y2="140" stroke={shade(color, 0.2)} strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="200" cy="200" r="8" fill={shade(color, 0.2)} />
-      <path d="M118 150 C140 112 176 96 214 98" stroke="#ffffff" strokeWidth="5" fill="none" opacity="0.12" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function Product({ tw, product, size }) {
-  return (
-    <div style={{ ...tw('flex items-center justify-center morph-[product]'), width: size, height: size }}>
-      {product.kind === 'watch' ? <Watch color={product.color} size={size} /> : <Headphones color={product.color} size={size} />}
+    <div
+      style={{
+        ...tw('flex morph-[product]'),
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.075),
+        overflow: 'hidden',
+        backgroundColor: '#e7e3e6',
+        border: '1.5px solid rgba(255,255,255,0.14)',
+        boxShadow: '0 30px 70px rgba(0,0,0,0.55)',
+      }}
+    >
+      <img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
     </div>
   );
 }
@@ -197,10 +123,11 @@ function Cta({ tw, cta, accent, size = 20 }) {
 }
 
 const LEFT = 84;
-const HERO = { x: 700, y: 110, size: 500 };
+const HERO = { x: 724, y: 120, size: 480 };
 
 export default function PriceDrop({
   scenes,
+  image,
   brand = 'Halden',
   domain = 'halden.audio',
   product = {
@@ -208,8 +135,7 @@ export default function PriceDrop({
     tagline: 'Studio-grade noise cancelling. 40-hour battery.',
     price: 249,
     oldPrice: 349,
-    color: '#d9c6ad',
-    kind: 'headphones',
+    image: 'headphones.jpg',
   },
   alert = 'Price drop',
   stock = 'Ends Sunday',
@@ -219,6 +145,7 @@ export default function PriceDrop({
 }) {
   const save = product.oldPrice - product.price;
   const pct = Math.round((save / product.oldPrice) * 100);
+  const photo = image(product.image || 'headphones.jpg');
 
   // Left column shared by scenes 1–3
   const Top = ({ tw, pill }) => (
@@ -237,7 +164,7 @@ export default function PriceDrop({
 
   const Hero = ({ tw }) => (
     <div style={{ display: 'flex', position: 'absolute', left: HERO.x, top: HERO.y }}>
-      <Product tw={tw} product={product} size={HERO.size} />
+      <Product tw={tw} src={photo} size={HERO.size} />
     </div>
   );
 
@@ -316,10 +243,12 @@ export default function PriceDrop({
               {/* Savings badge */}
               <div
                 style={{
-                  ...tw('flex flex-col items-center justify-center ease-spring enter-zoom-in/150/600'),
+                  ...tw('flex flex-col items-center justify-center ease-spring enter-zoom-in/620/600'),
                   position: 'absolute',
-                  left: HERO.x + HERO.size - 150,
-                  top: HERO.y + 6,
+                  left: HERO.x + HERO.size - 112,
+                  top: HERO.y - 34,
+                  zIndex: 5,
+                  boxShadow: '0 12px 30px rgba(0,0,0,0.45)',
                   width: 150,
                   height: 150,
                   borderRadius: 75,
@@ -369,8 +298,8 @@ export default function PriceDrop({
                 backgroundImage: 'radial-gradient(circle at 25% 50%, rgba(255,236,220,0.08), rgba(255,236,220,0) 55%)',
               }}
             />
-            <div style={{ display: 'flex', position: 'absolute', left: 196, top: 160 }}>
-              <Product tw={tw} product={product} size={400} />
+            <div style={{ display: 'flex', position: 'absolute', left: 190, top: 170 }}>
+              <Product tw={tw} src={photo} size={380} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'absolute', left: 640, top: 196 }}>
               <Brand tw={tw} brand={brand} accent={accent} size={20} />

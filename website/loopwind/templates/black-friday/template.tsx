@@ -11,7 +11,7 @@ export const meta = {
     dates: 'string?',
     tiers: { type: 'list', label: 'Tiers', optional: true, min: 1, max: 6, item: { spend: { type: 'number' }, off: { type: 'number' } } },
     highlight: 'number?',
-    products: { type: 'list', label: 'Products', optional: true, min: 1, max: 8, item: { name: 'string', price: { type: 'number' }, oldPrice: { type: 'number' }, color: { type: 'color' }, kind: 'string' } },
+    products: { type: 'list', label: 'Products', optional: true, min: 1, max: 8, item: { name: 'string', price: { type: 'number' }, oldPrice: { type: 'number' }, image: 'string' } },
     endsIn: 'string?',
     code: 'string?',
     cta: 'string?',
@@ -43,88 +43,6 @@ const money = (n) => `$${Number(n).toFixed(2)}`;
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const easeOutQuart = (x) => 1 - Math.pow(1 - clamp01(x), 4);
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-
-// ---------- product illustrations (240 x 240 viewBox; colour from props) ----------
-function Product({ kind, color, accent, size = 200, id }) {
-  const light = mix(color, '#ffffff', 0.4);
-  const dark = mix(color, '#000000', 0.45);
-  const g = `bf-${id}`;
-  const defs = (
-    <defs>
-      <linearGradient id={g} x1="0" y1="0" x2="0.4" y2="1">
-        <stop offset="0" stopColor={light} />
-        <stop offset="0.6" stopColor={color} />
-        <stop offset="1" stopColor={dark} />
-      </linearGradient>
-    </defs>
-  );
-  const shadow = <ellipse cx="120" cy="214" rx="78" ry="8" fill="#000000" opacity="0.55" />;
-  if (kind === 'headphones') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 240 240">
-        {defs}
-        {shadow}
-        <path d="M54 136 C54 64 186 64 186 136" stroke={dark} strokeWidth="16" fill="none" strokeLinecap="round" />
-        <path d="M54 136 C54 70 186 70 186 136" stroke={light} strokeWidth="4" fill="none" strokeLinecap="round" opacity="0.5" />
-        <rect x="34" y="118" width="46" height="84" rx="20" fill={`url(#${g})`} />
-        <rect x="160" y="118" width="46" height="84" rx="20" fill={`url(#${g})`} />
-        <rect x="70" y="128" width="16" height="64" rx="8" fill={dark} />
-        <rect x="154" y="128" width="16" height="64" rx="8" fill={dark} />
-        <rect x="42" y="128" width="7" height="56" rx="3.5" fill="#ffffff" opacity="0.3" />
-        <rect x="168" y="128" width="7" height="56" rx="3.5" fill="#ffffff" opacity="0.3" />
-        <circle cx="183" cy="190" r="3" fill={accent} />
-      </svg>
-    );
-  }
-  if (kind === 'watch') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 240 240">
-        {defs}
-        {shadow}
-        <rect x="92" y="18" width="56" height="72" rx="10" fill={dark} />
-        <rect x="92" y="150" width="56" height="62" rx="10" fill={dark} />
-        <rect x="74" y="66" width="92" height="108" rx="30" fill={`url(#${g})`} />
-        <rect x="84" y="76" width="72" height="88" rx="22" fill="#0b0b0b" />
-        <rect x="166" y="104" width="8" height="22" rx="4" fill={light} />
-        <path d="M120 120 L120 96" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" />
-        <path d="M120 120 L138 130" stroke={accent} strokeWidth="4" strokeLinecap="round" />
-        <circle cx="120" cy="120" r="5" fill="#ffffff" />
-        <rect x="80" y="74" width="6" height="40" rx="3" fill="#ffffff" opacity="0.25" />
-      </svg>
-    );
-  }
-  if (kind === 'sunglasses') {
-    return (
-      <svg width={size} height={size} viewBox="0 0 240 240">
-        {defs}
-        {shadow}
-        <path d="M30 98 L18 92" stroke={dark} strokeWidth="8" strokeLinecap="round" />
-        <path d="M210 98 L222 92" stroke={dark} strokeWidth="8" strokeLinecap="round" />
-        <path d="M28 96 H212 V108 H28 Z" fill={`url(#${g})`} />
-        <path d="M32 104 H110 C110 142 98 162 72 162 C44 162 32 140 32 104 Z" fill={`url(#${g})`} />
-        <path d="M130 104 H208 C208 140 196 162 168 162 C142 162 130 142 130 104 Z" fill={`url(#${g})`} />
-        <path d="M40 110 H102 C102 138 94 152 72 152 C50 152 40 136 40 110 Z" fill="#101010" />
-        <path d="M138 110 H200 C200 136 190 152 168 152 C146 152 138 138 138 110 Z" fill="#101010" />
-        <path d="M48 116 L66 116 L52 140 Z" fill="#ffffff" opacity="0.18" />
-        <path d="M146 116 L164 116 L150 140 Z" fill="#ffffff" opacity="0.18" />
-      </svg>
-    );
-  }
-  // sneaker
-  return (
-    <svg width={size} height={size} viewBox="0 0 240 240">
-      {defs}
-      {shadow}
-      <path d="M26 176 C26 150 38 116 62 106 L104 100 C122 98 132 80 150 82 C170 86 196 128 212 146 C222 158 222 170 216 178 Z" fill={`url(#${g})`} />
-      <path d="M150 82 C162 84 170 96 176 106 L140 116 C134 104 138 90 150 82 Z" fill={dark} opacity="0.55" />
-      <path d="M80 146 C110 128 150 140 182 150" stroke={accent} strokeWidth="9" fill="none" strokeLinecap="round" />
-      <path d="M104 104 L112 120 M118 100 L126 116 M132 96 L140 112" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.8" />
-      <rect x="22" y="172" width="200" height="22" rx="11" fill="#f5f5f5" />
-      <rect x="22" y="186" width="200" height="8" rx="4" fill="#bdbdbd" />
-      <path d="M40 132 C46 118 56 110 70 108" stroke="#ffffff" strokeWidth="5" fill="none" strokeLinecap="round" opacity="0.35" />
-    </svg>
-  );
-}
 
 // The BLACK FRIDAY wordmark: two stacked words, drawn at any font size
 function Wordmark({ title, size, accent, revealMs }) {
@@ -223,7 +141,8 @@ function Tier({ tw, tier, index, k = 1, hot, accent, name }) {
   );
 }
 
-function ProductCard({ p, accent, i }) {
+// `src` is the product photo as an image() data URI, resolved in the template body
+function ProductCard({ p, src, accent }) {
   const off = p.oldPrice ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
   return (
     <div
@@ -240,8 +159,8 @@ function ProductCard({ p, accent, i }) {
         flexShrink: 0,
       }}
     >
-      <div style={{ display: 'flex', height: 220, alignItems: 'center', justifyContent: 'center', borderRadius: 18, backgroundImage: 'radial-gradient(circle at 50% 45%, #262626 0%, #151515 70%)' }}>
-        <Product kind={p.kind} color={p.color} accent={accent} size={200} id={`m${i}`} />
+      <div style={{ display: 'flex', height: 220, borderRadius: 18, overflow: 'hidden', backgroundColor: '#e8e6e3' }}>
+        <img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       </div>
       <span style={{ fontSize: 22, fontWeight: 700, color: '#ffffff', letterSpacing: -0.5, marginTop: 18 }}>{p.name}</span>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 8 }}>
@@ -272,15 +191,16 @@ const DEFAULT_TIERS = [
   { spend: 300, off: 40 },
 ];
 const DEFAULT_PRODUCTS = [
-  { name: 'Aero Runner', price: 89, oldPrice: 149, color: '#ededed', kind: 'sneaker' },
-  { name: 'Studio Max ANC', price: 179, oldPrice: 299, color: '#c9c0ae', kind: 'headphones' },
-  { name: 'Field Watch 40', price: 129, oldPrice: 219, color: '#a8b0b8', kind: 'watch' },
-  { name: 'Nightfall Shades', price: 59, oldPrice: 99, color: '#d9b98c', kind: 'sunglasses' },
+  { name: 'Leather Sneaker', price: 89, oldPrice: 149, image: 'products/sneaker.jpg' },
+  { name: 'ANC Headphones', price: 179, oldPrice: 299, image: 'products/headphones.jpg' },
+  { name: 'Smartwatch', price: 129, oldPrice: 219, image: 'products/watch.jpg' },
+  { name: 'Square Sunglasses', price: 59, oldPrice: 99, image: 'products/sunglasses.jpg' },
 ];
 
 export default function BlackFriday({
   scenes,
   counter,
+  image,
   brand = 'HALDEN',
   title = ['BLACK', 'FRIDAY'],
   dates = 'Nov 27 – Dec 1',
@@ -295,6 +215,8 @@ export default function BlackFriday({
 }) {
   const hi = Math.min(highlight, tiers.length - 1);
   const top = tiers[hi];
+  // Photos resolve here: the first render pass only sees image() calls the template makes itself
+  const shots = products.map((p) => image(p.image));
   const [dd, hh, mm, ss] = endsIn.split(':').map((x) => parseInt(x, 10) || 0);
 
   return scenes(
@@ -402,7 +324,7 @@ export default function BlackFriday({
         duration: 2400,
         morphDuration: 700,
         render: ({ tw, progress }) => {
-          const row = [...products, ...products, ...products];
+          const row = [...products, ...products, ...products].map((p, i) => ({ p, src: shots[i % products.length] }));
           const shift = 60 - progress * 520;
           return (
             <div style={tw('flex w-full h-full relative')}>
@@ -411,8 +333,8 @@ export default function BlackFriday({
                 <Tier tw={tw} tier={top} index={hi} k={0.16} accent={accent} name="tier" hot />
               </div>
               <div style={{ ...tw('flex ease-out enter-fade-in/300/500'), position: 'absolute', left: shift, top: 140, gap: 22 }}>
-                {row.map((p, i) => (
-                  <ProductCard key={i} p={p} i={i} accent={accent} />
+                {row.map(({ p, src }, i) => (
+                  <ProductCard key={i} p={p} src={src} accent={accent} />
                 ))}
               </div>
               <span style={{ ...tw('ease-out enter-fade-in/600/400'), position: 'absolute', left: PAD, top: 544, fontSize: 18, color: DIM }}>

@@ -8,7 +8,7 @@ export const meta = {
   props: {
     brand: 'string?',
     hook: 'string[]?',
-    product: '{name: string, price: number, oldPrice?: number, color: string, kind?: string}?',
+    product: '{name: string, price: number, oldPrice?: number, image?: string}?',
     sold: 'number?',
     rating: 'number?',
     reviewCount: 'string?',
@@ -29,18 +29,6 @@ const INK = '#111014';
 const SAFE_TOP = 168;
 const SAFE_BOTTOM = 1030;
 
-function hexToRgb(hex) {
-  const h = hex.replace('#', '');
-  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function tone(hex, k) {
-  const [r, g, b] = hexToRgb(hex);
-  const t = k > 0 ? 255 : 0;
-  const a = Math.abs(k);
-  const c = (v) => Math.round(v + (t - v) * a).toString(16).padStart(2, '0');
-  return `#${c(r)}${c(g)}${c(b)}`;
-}
 const money = (n) => `$${n.toFixed(2)}`;
 
 // Struck-through old price (a drawn line, so it fades with its parent)
@@ -54,79 +42,24 @@ function Strike({ text, size, color }) {
 }
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
-// ---------- product illustrations ----------
-const KINDS = { serum: { w: 200, h: 380 }, jar: { w: 300, h: 220 } };
-const kindOf = (k) => KINDS[k] || KINDS.serum;
-// Size of the product when fitted into a box, keeping its shape
-function fit(kind, bw, bh) {
-  const k = kindOf(kind);
-  const s = Math.min(bw / k.w, bh / k.h);
-  return { w: k.w * s, h: k.h * s };
-}
-
-function Serum({ color, id }) {
+// ---------- product photo ----------
+// A studio photo in a rounded tile, cropped to fill the box. It carries morph-[product],
+// so it glides (and resizes) from scene to scene, all the way into the cart.
+function Product({ tw, src, w, h, r = 28, shadow = true, style = {} }) {
   return (
-    <svg width="100%" height="100%" viewBox="0 0 200 380">
-      <defs>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={tone(color, -0.35)} />
-          <stop offset="0.35" stopColor={tone(color, 0.1)} />
-          <stop offset="0.6" stopColor={color} />
-          <stop offset="1" stopColor={tone(color, -0.45)} />
-        </linearGradient>
-        <linearGradient id={`${id}c`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#1d1b20" />
-          <stop offset="0.4" stopColor="#4a4750" />
-          <stop offset="1" stopColor="#141217" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="100" cy="372" rx="78" ry="8" fill="#000" opacity="0.22" />
-      {/* dropper bulb + collar */}
-      <rect x="78" y="6" width="44" height="70" rx="22" fill={`url(#${id}c)`} />
-      <rect x="86" y="14" width="8" height="46" rx="4" fill="#fff" opacity="0.25" />
-      <rect x="64" y="70" width="72" height="52" rx="8" fill={`url(#${id}c)`} />
-      <rect x="64" y="70" width="72" height="6" fill="#fff" opacity="0.12" />
-      {/* glass bottle */}
-      <path d="M78 122 L122 122 L122 140 C160 150 176 168 176 196 L176 334 C176 354 162 368 142 368 L58 368 C38 368 24 354 24 334 L24 196 C24 168 40 150 78 140 Z" fill={`url(#${id}g)`} />
-      {/* label */}
-      <rect x="40" y="220" width="120" height="104" rx="6" fill="#fbf7f0" />
-      <rect x="54" y="238" width="58" height="9" rx="4" fill={INK} />
-      <rect x="54" y="256" width="88" height="6" rx="3" fill="#bdb6ad" />
-      <rect x="54" y="268" width="70" height="6" rx="3" fill="#bdb6ad" />
-      <circle cx="132" cy="302" r="10" fill={color} />
-      {/* highlights */}
-      <path d="M40 200 C40 180 52 166 70 160" stroke="#fff" strokeWidth="7" fill="none" strokeLinecap="round" opacity="0.55" />
-      <rect x="160" y="210" width="6" height="110" rx="3" fill="#fff" opacity="0.22" />
-    </svg>
-  );
-}
-
-function Jar({ color, id }) {
-  return (
-    <svg width="100%" height="100%" viewBox="0 0 300 220">
-      <defs>
-        <linearGradient id={`${id}j`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={tone(color, -0.25)} />
-          <stop offset="0.4" stopColor={tone(color, 0.25)} />
-          <stop offset="1" stopColor={tone(color, -0.35)} />
-        </linearGradient>
-      </defs>
-      <ellipse cx="150" cy="212" rx="130" ry="8" fill="#000" opacity="0.2" />
-      <rect x="40" y="20" width="220" height="60" rx="14" fill={INK} />
-      <rect x="50" y="28" width="200" height="8" rx="4" fill="#fff" opacity="0.14" />
-      <rect x="30" y="76" width="240" height="132" rx="26" fill={`url(#${id}j)`} />
-      <rect x="80" y="112" width="140" height="64" rx="6" fill="#fbf7f0" />
-      <rect x="96" y="128" width="70" height="9" rx="4" fill={INK} />
-      <rect x="96" y="146" width="100" height="6" rx="3" fill="#bdb6ad" />
-      <rect x="44" y="92" width="10" height="90" rx="5" fill="#fff" opacity="0.4" />
-    </svg>
-  );
-}
-
-function Product({ tw, product, w, h, style = {}, id = 'p' }) {
-  return (
-    <div style={{ ...tw('flex morph-[product]'), width: w, height: h, ...style }}>
-      {product.kind === 'jar' ? <Jar color={product.color} id={id} /> : <Serum color={product.color} id={id} />}
+    <div
+      style={{
+        ...tw('flex morph-[product]'),
+        width: w,
+        height: h,
+        borderRadius: r,
+        overflow: 'hidden',
+        backgroundColor: '#efe9e1',
+        ...(shadow ? { boxShadow: `0 ${Math.round(h * 0.04)}px ${Math.round(h * 0.09)}px rgba(60,30,80,0.22)` } : {}),
+        ...style,
+      }}
+    >
+      <img src={src} width={w} height={h} style={{ width: w, height: h, objectFit: 'cover' }} />
     </div>
   );
 }
@@ -245,9 +178,10 @@ function Bubble({ tw, text, author, delay, from = 'left', style }) {
 
 export default function ShoppableVideoAd({
   scenes,
+  image,
   brand = 'Glow Theory',
   hook = ['This sold out', '3 times.'],
-  product = { name: 'Vitamin C Glow Drops', price: 28, oldPrice: 38, color: '#ff8a2a', kind: 'serum' },
+  product = { name: 'Vitamin C Serum', price: 28, oldPrice: 38, image: 'serum.jpg' },
   sold = 12480,
   rating = 4.9,
   reviewCount = '3,214 reviews',
@@ -262,9 +196,11 @@ export default function ShoppableVideoAd({
   accent = '#ffe14d',
   background = ['#e6dbff', '#ffc9de'],
 }) {
-  const hero = fit(product.kind, 240, 420);
-  const big = fit(product.kind, 300, 540);
-  const card = fit(product.kind, 300, 280);
+  // Photo tile sizes per scene (a bundled cream.jpg is included too: pass image: 'cream.jpg')
+  const src = image(product.image || 'serum.jpg');
+  const hero = { w: 330, h: 380 };
+  const big = { w: 420, h: 500 };
+  const card = { w: 296, h: 296 };
   const off = product.oldPrice ? Math.round((1 - product.price / product.oldPrice) * 100) : 0;
 
   return scenes(
@@ -291,8 +227,7 @@ export default function ShoppableVideoAd({
                   />
                 ))}
               </div>
-              <div style={{ display: 'flex', position: 'absolute', left: W / 2 - 170, top: 640, width: 340, height: 340, borderRadius: 170, backgroundColor: 'rgba(255,255,255,0.55)' }} />
-              <Product tw={tw} product={product} w={hero.w} h={hero.h} style={{ position: 'absolute', left: W / 2 - hero.w / 2, top: 990 - hero.h + float }} />
+              <Product tw={tw} src={src} w={hero.w} h={hero.h} r={32} style={{ position: 'absolute', left: W / 2 - hero.w / 2, top: 1000 - hero.h + float, transform: 'rotate(-2deg)' }} />
               <div style={{ ...tw('flex items-center ease-spring enter-scale-in/700/500 enter-fade-in/700/150'), position: 'absolute', left: 430, top: 640, gap: 8, padding: '10px 18px', borderRadius: 999, backgroundColor: '#ff3b5c', transform: 'rotate(8deg)' }}>
                 <span style={{ fontSize: 24, fontWeight: 700, color: '#fff', letterSpacing: -0.4 }}>Back in stock</span>
               </div>
@@ -321,7 +256,7 @@ export default function ShoppableVideoAd({
                 <span style={{ fontSize: 20, color: '#77717d' }}>{reviewCount}</span>
               </div>
             </div>
-            <Product tw={tw} product={product} w={big.w} h={big.h} style={{ position: 'absolute', left: W / 2 - big.w / 2, top: 1010 - big.h }} />
+            <Product tw={tw} src={src} w={big.w} h={big.h} r={36} style={{ position: 'absolute', left: W / 2 - big.w / 2, top: 1010 - big.h }} />
             {reviews[0] ? <Bubble tw={tw} text={reviews[0].text} author={reviews[0].author} delay={750} from="left" style={{ left: 36, top: 620, transform: 'rotate(-3deg)' }} /> : null}
             {reviews[1] ? <Bubble tw={tw} text={reviews[1].text} author={reviews[1].author} delay={1150} from="right" style={{ right: 70, top: 830, transform: 'rotate(2deg)' }} /> : null}
           </div>
@@ -356,7 +291,7 @@ export default function ShoppableVideoAd({
                   overflow: 'hidden',
                 }}
               >
-                <div style={{ display: 'flex', height: 340, backgroundColor: tone(product.color, 0.86) }}>
+                <div style={{ display: 'flex', height: 340, backgroundColor: '#ece7dc' }}>
                   <div style={{ display: 'flex', position: 'absolute', left: 22, top: 22, padding: '6px 14px', borderRadius: 999, backgroundColor: INK }}>
                     <span style={{ fontSize: 18, fontWeight: 700, color: accent }}>Back in stock</span>
                   </div>
@@ -402,7 +337,7 @@ export default function ShoppableVideoAd({
                   </div>
                 </div>
               </div>
-              <Product tw={tw} product={product} w={card.w} h={card.h} style={{ position: 'absolute', left: W / 2 - card.w / 2, top: 290 + 320 - card.h }} />
+              <Product tw={tw} src={src} w={card.w} h={card.h} r={24} shadow={false} style={{ position: 'absolute', left: W / 2 - card.w / 2, top: 290 + 22 }} />
               {pointer(
                 [
                   { x: 600, y: 1180 },
@@ -428,7 +363,7 @@ export default function ShoppableVideoAd({
           // Cart bumps when it lands
           const t = (ms - 650) / 400;
           const bump = t > 0 && t < 1 ? Math.sin(t * Math.PI) * 0.16 : 0;
-          const tiny = fit(product.kind, 34, 52);
+          const tiny = { w: 44, h: 44 };
           // Badge pops in with a little overshoot
           const bt = clamp01((ms - 650) / 350);
           const pop = bt <= 0 ? 0 : 1 + Math.sin(bt * Math.PI) * 0.35 * (1 - bt) + (bt < 0.3 ? -0.7 * (1 - bt / 0.3) : 0);
@@ -444,10 +379,11 @@ export default function ShoppableVideoAd({
               />
               <Product
                 tw={tw}
-                product={product}
+                src={src}
                 w={tiny.w}
                 h={tiny.h}
-                id="tiny"
+                r={12}
+                shadow={false}
                 style={{ position: 'absolute', left: W - 40 - 38 - tiny.w / 2, top: SAFE_TOP - 4 + 38 - tiny.h / 2, opacity: 1 - gone }}
               />
               <div style={{ ...tw('flex items-center ease-spring enter-fade-in/700/200 enter-slide-down/700/500'), position: 'absolute', right: 40, top: 262, gap: 10, padding: '12px 18px', borderRadius: 16, backgroundColor: INK }}>

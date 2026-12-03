@@ -37,51 +37,6 @@ function shade(hex, amt) {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }
 
-// Over-ear headphones, front view, with a ground shadow. Recolours from `color`.
-function Headphones({ color, size, id }) {
-  const light = shade(color, 0.35);
-  const dark = shade(color, -0.35);
-  const darker = shade(color, -0.6);
-  return (
-    <svg width={size} height={size} viewBox="0 0 240 240">
-      <defs>
-        <linearGradient id={`cup-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={light} />
-          <stop offset="0.55" stopColor={color} />
-          <stop offset="1" stopColor={dark} />
-        </linearGradient>
-        <linearGradient id={`band-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={light} />
-          <stop offset="1" stopColor={color} />
-        </linearGradient>
-        <radialGradient id={`shadow-${id}`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#000000" stopOpacity="0.38" />
-          <stop offset="1" stopColor="#000000" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      {/* Ground shadow */}
-      <ellipse cx="120" cy="222" rx="92" ry="11" fill={`url(#shadow-${id})`} />
-      {/* Headband: outer shell and cushion */}
-      <path d="M50 132 C46 40 194 40 190 132" fill="none" stroke={`url(#band-${id})`} strokeWidth="18" strokeLinecap="round" />
-      <path d="M62 116 C64 58 176 58 178 116" fill="none" stroke={darker} strokeWidth="9" strokeLinecap="round" opacity="0.9" />
-      <path d="M80 72 C100 54 140 54 160 72" fill="none" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.45" />
-      {/* Sliders */}
-      <rect x="44" y="118" width="12" height="30" rx="5" fill="#d9dbe6" />
-      <rect x="184" y="118" width="12" height="30" rx="5" fill="#d9dbe6" />
-      {/* Left cup */}
-      <rect x="22" y="136" width="58" height="80" rx="26" fill={`url(#cup-${id})`} />
-      <rect x="66" y="146" width="22" height="60" rx="10" fill={darker} />
-      <rect x="31" y="148" width="7" height="44" rx="3.5" fill="#ffffff" opacity="0.4" />
-      {/* Right cup */}
-      <rect x="160" y="136" width="58" height="80" rx="26" fill={`url(#cup-${id})`} />
-      <rect x="152" y="146" width="22" height="60" rx="10" fill={darker} />
-      <rect x="202" y="148" width="7" height="44" rx="3.5" fill="#ffffff" opacity="0.28" />
-      {/* Status light */}
-      <circle cx="189" cy="200" r="3" fill="#7CFFB2" />
-    </svg>
-  );
-}
-
 function Logo({ tw, brand, size = 1 }) {
   const m = 30 * size;
   return (
@@ -113,18 +68,31 @@ function At({ x, y, w, h, children, style = {} }) {
   );
 }
 
-function Product({ tw, color, size }) {
+// Product photo tile: the studio shot (a resolved image() data URI) fills a rounded card
+function Product({ tw, src, size }) {
   return (
-    <div style={{ ...tw('flex morph-[product]'), width: size, height: size }}>
-      <Headphones color={color} size={size} id={`p${size}`} />
+    <div
+      style={{
+        ...tw('flex morph-[product]'),
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.1),
+        overflow: 'hidden',
+        backgroundColor: '#e9e7e4',
+        border: '3px solid rgba(255,255,255,0.9)',
+        boxShadow: '0 18px 40px rgba(0,0,30,0.35)',
+      }}
+    >
+      <img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
     </div>
   );
 }
 
 export default function DisplayBanner({
   scenes,
+  image,
   brand = 'auralo',
-  product = { name: 'Aero Pro', price: 149, oldPrice: 199, color: '#ff6a3d' },
+  product = { name: 'Aero Pro', price: 149, oldPrice: 199, image: 'headphones.jpg' },
   tagline = 'Wireless. Weightless.',
   offer = '30%',
   offerPrefix = 'Up to',
@@ -138,6 +106,8 @@ export default function DisplayBanner({
   accent = '#ffd23f',
 }) {
   const fmt = (n) => `${currency}${Number(n).toFixed(2)}`;
+  // Resolved here, not inside Product: the first render pass only collects image() calls made by the template itself
+  const photo = image(product.image || 'headphones.jpg');
   const logoAt = (tw) => (
     <At x={26} y={24}>
       <Logo tw={tw} brand={brand} />
@@ -155,10 +125,10 @@ export default function DisplayBanner({
             <At x={W - 26 - 84} y={22} w={84} h={36} style={{ ...tw('ease-spring enter-scale-in/600/500 enter-fade-in/600/300'), borderRadius: 18, backgroundColor: accent, alignItems: 'center', justifyContent: 'center' }}>
               <span style={{ fontSize: 18, fontWeight: 700, color: INK, letterSpacing: 1.5 }}>NEW</span>
             </At>
-            <At x={150} y={46}>
-              <Product tw={tw} color={product.color} size={300} />
+            <At x={160} y={58}>
+              <Product tw={tw} src={photo} size={280} />
             </At>
-            <At x={0} y={350} w={W} style={{ flexDirection: 'column', alignItems: 'center' }}>
+            <At x={0} y={358} w={W} style={{ flexDirection: 'column', alignItems: 'center' }}>
               <span style={{ ...tw('ease-out enter-fade-in-up/650/450'), fontSize: 64, fontWeight: 700, color: '#ffffff', letterSpacing: -2.4, lineHeight: 1 }}>
                 {product.name}
               </span>
@@ -175,8 +145,8 @@ export default function DisplayBanner({
         render: ({ tw }) => (
           <div style={tw('flex w-full h-full relative')}>
             {logoAt(tw)}
-            <At x={14} y={168}>
-              <Product tw={tw} color={product.color} size={250} />
+            <At x={26} y={150}>
+              <Product tw={tw} src={photo} size={244} />
             </At>
             <At x={286} y={108}>
               <div
@@ -206,10 +176,10 @@ export default function DisplayBanner({
         render: ({ tw, count }) => (
           <div style={tw('flex w-full h-full relative')}>
             {logoAt(tw)}
-            <At x={14} y={168}>
-              <Product tw={tw} color={product.color} size={250} />
+            <At x={26} y={150}>
+              <Product tw={tw} src={photo} size={244} />
             </At>
-            <At x={196} y={136}>
+            <At x={196} y={136} style={{ zIndex: 5 }}>
               <div
                 style={{
                   ...tw('flex items-center justify-center morph-[badge]'),
@@ -253,8 +223,8 @@ export default function DisplayBanner({
         duration: 2500,
         render: ({ tw }) => (
           <div style={tw('flex w-full h-full relative')}>
-            <At x={200} y={26}>
-              <Product tw={tw} color={product.color} size={200} />
+            <At x={210} y={34}>
+              <Product tw={tw} src={photo} size={180} />
             </At>
             <At x={0} y={240} w={W} style={{ justifyContent: 'center' }}>
               <Logo tw={tw} brand={brand} size={1.7} />

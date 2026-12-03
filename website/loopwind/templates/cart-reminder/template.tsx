@@ -9,7 +9,7 @@ export const meta = {
     brand: 'string?',
     headline: 'string?',
     subline: 'string?',
-    products: '{name: string, variant: string, price: number, oldPrice?: number, color: string, kind: string}[]?',
+    products: '{name: string, variant: string, price: number, oldPrice?: number, image: string}[]?',
     code: 'string?',
     percentOff: 'number?',
     cta: 'string?',
@@ -55,120 +55,22 @@ function shade(hex, amt) {
 }
 const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// ---------- product illustrations (colour comes from props) ----------
-function Sneaker({ color, width }) {
-  const h = (width * 260) / 420;
-  return (
-    <svg width={width} height={h} viewBox="0 0 420 260">
-      <defs>
-        <linearGradient id="up" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={shade(color, 0.18)} />
-          <stop offset="1" stopColor={shade(color, -0.12)} />
-        </linearGradient>
-        <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#ece4d8" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="212" cy="240" rx="186" ry="11" fill="rgba(60,40,20,0.13)" />
-      {/* outsole */}
-      <path d="M22 204 C22 222 34 232 60 232 L370 232 C394 232 404 222 402 206 L398 196 L26 196 Z" fill={shade(color, -0.35)} />
-      {/* midsole */}
-      <path d="M22 184 L400 184 C404 196 402 206 394 210 L46 212 C30 212 20 200 22 184 Z" fill="url(#mid)" />
-      <path d="M40 200 L380 198" stroke="#ddd2c3" strokeWidth="2" />
-      {/* upper */}
-      <path d="M30 188 C24 158 30 126 48 108 C62 94 86 92 108 96 C126 100 142 98 154 88 L178 64 C186 56 198 54 208 60 L238 78 C262 94 292 112 330 128 C368 144 394 162 398 188 Z" fill="url(#up)" />
-      {/* heel counter */}
-      <path d="M30 188 C24 158 30 126 48 108 C56 100 66 98 76 98 C66 128 66 160 80 188 Z" fill={shade(color, -0.2)} />
-      {/* toe cap */}
-      <path d="M318 124 C362 140 394 160 398 188 L314 188 C320 166 320 144 318 124 Z" fill={shade(color, 0.3)} />
-      {/* side panel */}
-      <path d="M96 188 C116 150 176 124 246 118 C278 116 304 122 322 130 C276 134 226 150 196 188 Z" fill="#ffffff" opacity="0.28" />
-      {/* collar */}
-      <path d="M52 106 C66 92 92 90 112 96 C130 101 146 98 158 86 L164 92 C150 106 132 110 112 106 C90 100 70 102 56 112 Z" fill={shade(color, -0.45)} />
-      {/* laces */}
-      {[0, 1, 2, 3, 4].map((i) => {
-        const x = 188 + i * 19;
-        const y = 76 + i * 10;
-        return <path key={i} d={`M${x - 6} ${y + 10} L${x + 10} ${y - 6}`} stroke="#ffffff" strokeWidth="6" strokeLinecap="round" />;
-      })}
-      {/* pull tab + highlight */}
-      <path d="M40 112 L34 84 C33 78 40 76 44 80 L56 104 Z" fill={shade(color, -0.3)} />
-      <path d="M244 84 C276 104 306 120 340 134" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.45" fill="none" />
-    </svg>
-  );
-}
-
-function Bottle({ color, width }) {
-  const h = (width * 260) / 420;
-  return (
-    <svg width={width} height={h} viewBox="0 0 420 260">
-      <defs>
-        <linearGradient id="bt" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={shade(color, -0.2)} />
-          <stop offset="0.45" stopColor={shade(color, 0.15)} />
-          <stop offset="1" stopColor={shade(color, -0.3)} />
-        </linearGradient>
-      </defs>
-      <ellipse cx="210" cy="242" rx="70" ry="9" fill="rgba(60,40,20,0.14)" />
-      <rect x="182" y="14" width="56" height="30" rx="9" fill={shade(color, -0.45)} />
-      <path d="M196 14 C196 2 224 2 224 14" stroke={shade(color, -0.45)} strokeWidth="7" fill="none" />
-      <rect x="176" y="40" width="68" height="18" rx="5" fill="#e9e2d6" />
-      <rect x="164" y="54" width="92" height="186" rx="26" fill="url(#bt)" />
-      <rect x="164" y="122" width="92" height="46" fill="#ffffff" opacity="0.9" />
-      <rect x="180" y="138" width="60" height="6" rx="3" fill={shade(color, -0.2)} />
-      <rect x="190" y="150" width="40" height="5" rx="2.5" fill="#cfc4b4" />
-      <rect x="176" y="66" width="10" height="48" rx="5" fill="#ffffff" opacity="0.4" />
-      <rect x="176" y="176" width="10" height="50" rx="5" fill="#ffffff" opacity="0.3" />
-    </svg>
-  );
-}
-
-function Candle({ color, width }) {
-  const h = (width * 260) / 420;
-  return (
-    <svg width={width} height={h} viewBox="0 0 420 260">
-      <defs>
-        <linearGradient id="jar" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={shade(color, -0.15)} />
-          <stop offset="0.5" stopColor={shade(color, 0.2)} />
-          <stop offset="1" stopColor={shade(color, -0.25)} />
-        </linearGradient>
-      </defs>
-      <ellipse cx="210" cy="242" rx="100" ry="10" fill="rgba(60,40,20,0.14)" />
-      <path d="M210 34 C222 52 220 66 210 72 C200 66 198 52 210 34 Z" fill="#f4a63b" />
-      <path d="M210 50 C215 58 214 64 210 67 C206 64 205 58 210 50 Z" fill="#fff3d6" />
-      <rect x="208" y="70" width="4" height="22" rx="2" fill="#3b2e24" />
-      <rect x="132" y="86" width="156" height="156" rx="22" fill="url(#jar)" />
-      <rect x="132" y="86" width="156" height="18" rx="9" fill={shade(color, -0.3)} opacity="0.5" />
-      <rect x="156" y="140" width="108" height="58" rx="8" fill="#fbf6ee" />
-      <rect x="174" y="158" width="72" height="6" rx="3" fill={shade(color, -0.3)} />
-      <rect x="186" y="172" width="48" height="5" rx="2.5" fill="#cfc4b4" />
-      <rect x="146" y="110" width="10" height="110" rx="5" fill="#ffffff" opacity="0.35" />
-    </svg>
-  );
-}
-
-function Product({ kind, color, width }) {
-  if (kind === 'bottle') return <Bottle color={color} width={width} />;
-  if (kind === 'candle') return <Candle color={color} width={width} />;
-  return <Sneaker color={color} width={width} />;
-}
-
-// Tinted product tile (same aspect ratio everywhere it appears, so it morphs cleanly)
+// Product photo tile (same aspect ratio everywhere it appears, so it morphs cleanly).
+// `product.src` is resolved with image() in the template body.
 function Thumb({ tw, product, w, morph }) {
   const h = Math.round(w * 0.76);
   return (
     <div
       style={{
-        ...tw(`flex items-center justify-center ${morph ? `morph-[${morph}]` : ''}`),
+        ...tw(`flex ${morph ? `morph-[${morph}]` : ''}`),
         width: w,
         height: h,
         borderRadius: w * 0.07,
-        backgroundColor: shade(product.color, 0.86),
+        overflow: 'hidden',
+        backgroundColor: '#eceae7',
       }}
     >
-      <Product kind={product.kind} color={product.color} width={w * 0.86} />
+      <img src={product.src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
     </div>
   );
 }
@@ -368,20 +270,22 @@ function CodeChip({ tw, code, accent, small }) {
 
 export default function CartReminder({
   scenes,
+  image,
   brand = 'Stride Supply',
   headline = 'Still thinking about it?',
   subline = 'Your pick is waiting in your cart, and your size is selling fast.',
   products = [
-    { name: 'Cloudstep Runner', variant: 'Size 9 · Coral', price: 128, color: '#e8643c', kind: 'sneaker' },
-    { name: 'Trail Flask 750ml', variant: 'Sage', price: 32, color: '#5f8f7a', kind: 'bottle' },
+    { name: 'Courtside Low', variant: 'Size 9 · Charcoal suede', price: 128, image: 'sneaker-court.jpg' },
+    { name: 'Square Frame Sunglasses', variant: 'Black · Polarized', price: 85, image: 'sunglasses-square.jpg' },
   ],
   code = 'COMEBACK10',
   percentOff = 10,
   cta = 'Complete checkout',
   accent = '#e8643c',
 }) {
-  const hero = products[0];
-  const cart = products.slice(0, 3);
+  // Resolve the photos up front (image() must run in the template body, not inside a component)
+  const cart = products.slice(0, 3).map((p) => ({ ...p, src: image(p.image) }));
+  const hero = cart[0];
   const subtotal = cart.reduce((s, p) => s + p.price, 0);
   const discount = Math.round(subtotal * percentOff) / 100;
   const shared = { products: cart, accent, cta, code, discount, subtotal };

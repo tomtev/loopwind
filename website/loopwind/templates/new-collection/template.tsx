@@ -9,7 +9,7 @@ export const meta = {
     brand: 'string?',
     label: 'string?',
     collection: 'string?',
-    products: '{name: string, material: string, price: number, colors: string[], kind?: string}[]?',
+    products: '{name: string, material: string, price: number, colors: string[], image: string}[]?',
     cta: 'string?',
     shipping: 'string?',
     currency: 'string?',
@@ -34,138 +34,23 @@ function mix(a, b, t) {
   return `#${((1 << 24) | (c[0] << 16) | (c[1] << 8) | c[2]).toString(16).slice(1)}`;
 }
 
-// ---------- Product illustrations (viewBox 200 x 200, ground shadow included) ----------
+// ---------- Product photo tile (square, so morphs between scenes keep their shape) ----------
 
-function Shadow({ id }) {
+function ProductArt({ tw, product, index, size, radius = null, shadow = true }) {
+  const r = radius ?? Math.max(10, Math.round(size * 0.05));
   return (
-    <g>
-      <defs>
-        <radialGradient id={`sh-${id}`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#3a2e24" stopOpacity="0.32" />
-          <stop offset="1" stopColor="#3a2e24" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="100" cy="186" rx="66" ry="8" fill={`url(#sh-${id})`} />
-    </g>
-  );
-}
-
-function Vase({ tone, id }) {
-  const light = mix(tone, '#ffffff', 0.35);
-  const dark = mix(tone, '#000000', 0.28);
-  return (
-    <g>
-      <Shadow id={id} />
-      <defs>
-        <linearGradient id={`v-${id}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={dark} />
-          <stop offset="0.35" stopColor={light} />
-          <stop offset="0.7" stopColor={tone} />
-          <stop offset="1" stopColor={dark} />
-        </linearGradient>
-      </defs>
-      {/* Dried stems */}
-      <path d="M100 62 C98 42 90 26 76 12" fill="none" stroke="#8b7d66" strokeWidth="2" strokeLinecap="round" />
-      <path d="M101 62 C104 46 112 32 126 20" fill="none" stroke="#8b7d66" strokeWidth="2" strokeLinecap="round" />
-      <path d="M100 62 C100 46 101 30 99 10" fill="none" stroke="#8b7d66" strokeWidth="2" strokeLinecap="round" />
-      {[
-        [84, 22, -50], [79, 15, -40], [92, 36, -60], [116, 28, 45], [122, 22, 40], [108, 40, 55], [99, 14, 0], [100, 26, 10], [100, 40, -8],
-      ].map(([x, y, r], i) => (
-        <ellipse key={i} cx={x} cy={y} rx="6" ry="2.6" fill="#b5a487" transform={`rotate(${r} ${x} ${y})`} />
-      ))}
-      {/* Body */}
-      <path d="M88 64 L112 64 L111 78 C111 90 154 100 154 136 C154 162 138 178 128 184 L72 184 C62 178 46 162 46 136 C46 100 89 90 89 78 Z" fill={`url(#v-${id})`} />
-      <rect x="85" y="58" width="30" height="8" rx="4" fill={dark} />
-      {/* Speckles */}
-      {[[70, 120], [96, 108], [124, 128], [82, 150], [112, 160], [138, 146], [62, 140], [104, 134], [120, 104]].map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="1.6" fill="#3a2e24" opacity="0.28" />
-      ))}
-      <path d="M66 118 C64 136 68 156 78 170" fill="none" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" opacity="0.3" />
-    </g>
-  );
-}
-
-function Candle({ tone, id }) {
-  const light = mix(tone, '#ffffff', 0.3);
-  const dark = mix(tone, '#000000', 0.35);
-  return (
-    <g>
-      <Shadow id={id} />
-      <defs>
-        <linearGradient id={`g-${id}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={dark} />
-          <stop offset="0.3" stopColor={light} />
-          <stop offset="0.75" stopColor={tone} />
-          <stop offset="1" stopColor={dark} />
-        </linearGradient>
-        <radialGradient id={`glow-${id}`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#ffd9a0" stopOpacity="0.75" />
-          <stop offset="1" stopColor="#ffd9a0" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={`f-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffe9b8" />
-          <stop offset="0.6" stopColor="#ffb04a" />
-          <stop offset="1" stopColor="#e2702a" />
-        </linearGradient>
-      </defs>
-      <circle cx="100" cy="52" r="34" fill={`url(#glow-${id})`} />
-      {/* Glass tumbler */}
-      <rect x="54" y="76" width="92" height="108" rx="14" fill={`url(#g-${id})`} />
-      {/* Wax surface */}
-      <ellipse cx="100" cy="82" rx="40" ry="7" fill="#f3e9d8" />
-      <ellipse cx="100" cy="82" rx="40" ry="7" fill="none" stroke={dark} strokeWidth="1.5" opacity="0.5" />
-      {/* Wick + flame */}
-      <rect x="99" y="66" width="2.4" height="15" rx="1" fill="#2e2620" />
-      <path d="M100.5 34 C108 46 110 56 106 63 C103.5 67 97.5 67 95 63 C91 56 93 46 100.5 34 Z" fill={`url(#f-${id})`} />
-      {/* Label */}
-      <rect x="70" y="114" width="60" height="44" rx="3" fill="#f6efe4" />
-      <rect x="80" y="124" width="40" height="4" rx="2" fill="#3a2e24" opacity="0.75" />
-      <rect x="86" y="134" width="28" height="3" rx="1.5" fill="#3a2e24" opacity="0.35" />
-      <rect x="83" y="143" width="34" height="3" rx="1.5" fill="#3a2e24" opacity="0.35" />
-      <rect x="62" y="88" width="6" height="84" rx="3" fill="#ffffff" opacity="0.28" />
-    </g>
-  );
-}
-
-function Mug({ tone, id }) {
-  const light = mix(tone, '#ffffff', 0.3);
-  const dark = mix(tone, '#000000', 0.3);
-  return (
-    <g>
-      <Shadow id={id} />
-      <defs>
-        <linearGradient id={`m-${id}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={dark} />
-          <stop offset="0.3" stopColor={light} />
-          <stop offset="0.75" stopColor={tone} />
-          <stop offset="1" stopColor={dark} />
-        </linearGradient>
-      </defs>
-      {/* Steam */}
-      <path d="M86 58 C80 48 92 42 86 30" fill="none" stroke="#a89c8c" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
-      <path d="M106 60 C100 48 114 42 106 26" fill="none" stroke="#a89c8c" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
-      {/* Handle */}
-      <path d="M140 98 C170 96 172 146 140 148" fill="none" stroke={dark} strokeWidth="13" strokeLinecap="round" />
-      <path d="M140 98 C170 96 172 146 140 148" fill="none" stroke={tone} strokeWidth="7" strokeLinecap="round" />
-      {/* Body: unglazed clay foot, glazed upper with drips */}
-      <path d="M48 76 L148 76 L144 172 C144 180 138 184 130 184 L66 184 C58 184 52 180 52 172 Z" fill="#d9c4a6" />
-      <path d="M48 76 L148 76 L145.5 148 C140 156 134 146 128 152 C122 160 116 150 108 156 C100 164 94 150 86 156 C78 162 72 148 64 154 C58 158 54 152 51 150 Z" fill={`url(#m-${id})`} />
-      <ellipse cx="98" cy="77" rx="50" ry="6" fill={dark} />
-      <ellipse cx="98" cy="77" rx="45" ry="4" fill={mix(tone, '#000000', 0.5)} />
-      <rect x="60" y="88" width="6" height="52" rx="3" fill="#ffffff" opacity="0.3" />
-    </g>
-  );
-}
-
-const KINDS = { vase: Vase, candle: Candle, mug: Mug };
-
-function ProductArt({ tw, product, index, size }) {
-  const Art = KINDS[product.kind] || [Vase, Candle, Mug][index % 3];
-  return (
-    <div style={{ ...tw(`flex morph-[p${index}]`), width: size, height: size }}>
-      <svg width={size} height={size} viewBox="0 0 200 200">
-        <Art tone={product.colors[0]} id={`${index}-${size}`} />
-      </svg>
+    <div
+      style={{
+        ...tw(`flex morph-[p${index}]`),
+        width: size,
+        height: size,
+        borderRadius: r,
+        overflow: 'hidden',
+        backgroundColor: '#e4ddd2',
+        ...(shadow ? { boxShadow: `0 ${Math.round(size * 0.03)}px ${Math.round(size * 0.07)}px rgba(43,37,32,0.16)` } : {}),
+      }}
+    >
+      <img src={product.src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
     </div>
   );
 }
@@ -202,11 +87,16 @@ function TopBar({ brand, right, ink }) {
 
 // ---------- Layouts ----------
 
-// Grid: one tall card on the left, two stacked on the right
+// Grid: one big photo on the left, two stacked on the right, each with a label underneath
+const GAP = 20;
+const LBL = 70;
+const SMALL = 275;
+const BIG = SMALL * 2 + LBL + GAP; // 640
+const GRID_Y = 470;
 const GRID = [
-  { x: PAD, y: 420, w: 456, h: 840, art: 400 },
-  { x: PAD + 480, y: 420, w: 456, h: 408, art: 268 },
-  { x: PAD + 480, y: 852, w: 456, h: 408, art: 268 },
+  { x: PAD, y: GRID_Y, size: BIG },
+  { x: PAD + BIG + GAP, y: GRID_Y, size: SMALL },
+  { x: PAD + BIG + GAP, y: GRID_Y + SMALL + LBL + GAP, size: SMALL },
 ];
 // Thumbnail tray in the hero scenes
 const THUMB = 150;
@@ -220,13 +110,14 @@ const ROW_X = (W - (ROW * 3 + ROW_GAP * 2)) / 2;
 
 export default function NewCollection({
   scenes,
+  image,
   brand = 'Ferne Studio',
   label = 'New collection',
   collection = 'The Quiet Season',
   products = [
-    { name: 'Dune Vase', material: 'Speckled stoneware', price: 68, colors: ['#cdb89c', '#9aa28c', '#e9e1d4'], kind: 'vase' },
-    { name: 'Ember Candle', material: 'Soy wax, amber glass', price: 42, colors: ['#b5733e', '#6b5646', '#d8c0a2'], kind: 'candle' },
-    { name: 'Loam Mug', material: 'Glazed clay, set of two', price: 36, colors: ['#7f8c6e', '#c48d6c', '#ece4d8'], kind: 'mug' },
+    { name: 'Dune Vase', material: 'Matte stoneware', price: 68, colors: ['#ebe5db', '#c9b59a', '#8f8a7e'], image: 'vase.jpg' },
+    { name: 'Pillar Candle Holders', material: 'Glazed ceramic, set of two', price: 48, colors: ['#d6cabb', '#a89580', '#efe9df'], image: 'candles.jpg' },
+    { name: 'Linen Table Lamp', material: 'Linen shade, ceramic base', price: 129, colors: ['#d9cfbf', '#b8a68c', '#6f665b'], image: 'lamp.jpg' },
   ],
   cta = 'Shop the collection',
   shipping = 'Free shipping over $75',
@@ -234,7 +125,8 @@ export default function NewCollection({
   paper = '#ece6dc',
   ink = '#2b2520',
 }) {
-  const list = products.slice(0, 3);
+  // Resolve the photos up front (image() must run in the template body, not inside a component)
+  const list = products.slice(0, 3).map((p) => ({ ...p, src: image(p.image) }));
   const muted = mix(ink, paper, 0.45);
   const cardTone = (p) => mix(paper, p.colors[0], 0.16);
   const fmt = (n) => `${currency}${Number(n).toFixed(2)}`;
@@ -245,13 +137,14 @@ export default function NewCollection({
     duration: 2300,
     render: ({ tw, count }) => {
       const p = list[i];
+      const art = (q, j, size, extra = {}) => <ProductArt tw={tw} product={q} index={j} size={size} {...extra} />;
       return (
         <div style={tw('flex w-full h-full relative')}>
           <TopBar brand={brand} ink={ink} right={`${String(i + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}`} />
           {/* Arch backdrop */}
-          <Abs x={210} y={160} w={660} h={640} style={{ borderRadius: '330px 330px 20px 20px', backgroundColor: mix(paper, p.colors[0], 0.3) }} />
-          <Abs x={250} y={200}>
-            <ProductArt tw={tw} product={p} index={i} size={580} />
+          <Abs x={210} y={160} w={660} h={650} style={{ borderRadius: '330px 330px 24px 24px', backgroundColor: mix(paper, p.colors[1], 0.32) }} />
+          <Abs x={240} y={190}>
+            {art(p, i, 600, { radius: '300px 300px 16px 16px', shadow: false })}
           </Abs>
           {/* Details: start once the morph has landed */}
           <Abs x={PAD + 28} y={838} w={W - (PAD + 28) * 2} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -301,8 +194,8 @@ export default function NewCollection({
           ))}
           {list.map((q, j) =>
             j === i ? null : (
-              <Abs key={`thumb${j}`} x={TRAY_X + j * (THUMB + 30) + 10} y={TRAY_Y + 8}>
-                <ProductArt tw={tw} product={q} index={j} size={THUMB - 20} />
+              <Abs key={`thumb${j}`} x={TRAY_X + j * (THUMB + 30) + 8} y={TRAY_Y + 8}>
+                {art(q, j, THUMB - 16, { shadow: false })}
               </Abs>
             )
           )}
@@ -330,29 +223,30 @@ export default function NewCollection({
             </Abs>
             {list.map((p, i) => {
               const g = GRID[i];
-              return <Abs key={`card${i}`} x={g.x} y={g.y} w={g.w} h={g.h} style={{ borderRadius: 18, backgroundColor: cardTone(p) }} />;
-            })}
-            {list.map((p, i) => {
-              const g = GRID[i];
-              const labelH = 70;
               return (
-                <Abs key={`art${i}`} x={g.x + (g.w - g.art) / 2} y={g.y + (g.h - labelH - g.art) / 2 + 6}>
-                  <ProductArt tw={tw} product={p} index={i} size={g.art} />
+                <Abs key={`art${i}`} x={g.x} y={g.y}>
+                  <ProductArt tw={tw} product={p} index={i} size={g.size} />
                 </Abs>
               );
             })}
             {list.map((p, i) => {
               const g = GRID[i];
+              const big = i === 0;
               return (
                 <Abs
                   key={`lbl${i}`}
-                  x={g.x + 28}
-                  y={g.y + g.h - 64}
-                  w={g.w - 56}
-                  style={{ ...tw(`ease-out enter-fade-in/${500 + i * 120}/600`), justifyContent: 'space-between', alignItems: 'center' }}
+                  x={g.x + 4}
+                  y={g.y + g.size + (big ? 22 : 14)}
+                  w={g.size - 8}
+                  style={{
+                    ...tw(`ease-out enter-fade-in/${500 + i * 120}/600`),
+                    flexDirection: big ? 'row' : 'column',
+                    justifyContent: big ? 'space-between' : 'flex-start',
+                    alignItems: big ? 'center' : 'flex-start',
+                  }}
                 >
-                  <span style={{ fontSize: 26, color: ink, letterSpacing: -0.4 }}>{p.name}</span>
-                  <span style={{ fontSize: 24, color: muted }}>{fmt(p.price)}</span>
+                  <span style={{ fontSize: big ? 30 : 23, color: ink, letterSpacing: -0.4 }}>{p.name}</span>
+                  <span style={{ fontSize: big ? 26 : 21, color: muted, marginTop: big ? 0 : 4 }}>{fmt(p.price)}</span>
                 </Abs>
               );
             })}
@@ -370,8 +264,6 @@ export default function NewCollection({
               <span style={{ ...tw('ease-out enter-fade-in-up/700/700'), fontSize: 20, color: muted, letterSpacing: 6, textTransform: 'uppercase' }}>Now available</span>
               <span style={{ ...tw('ease-out enter-fade-in-up/820/700'), fontSize: 96, color: ink, letterSpacing: -4, lineHeight: 1, marginTop: 20 }}>{collection}</span>
             </Abs>
-            {/* Shelf */}
-            <Abs x={PAD} y={ROW_Y + ROW - 22} w={W - PAD * 2} h={2} style={{ backgroundColor: ink, opacity: 0.22 }} />
             {list.map((p, i) => (
               <Abs key={`row${i}`} x={ROW_X + i * (ROW + ROW_GAP)} y={ROW_Y}>
                 <ProductArt tw={tw} product={p} index={i} size={ROW} />
@@ -381,7 +273,7 @@ export default function NewCollection({
               <Abs
                 key={`rowlbl${i}`}
                 x={ROW_X + i * (ROW + ROW_GAP)}
-                y={ROW_Y + ROW + 6}
+                y={ROW_Y + ROW + 20}
                 w={ROW}
                 style={{ ...tw(`ease-out enter-fade-in/${900 + i * 100}/500`), flexDirection: 'column', alignItems: 'center' }}
               >
