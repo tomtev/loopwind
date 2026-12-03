@@ -1,6 +1,10 @@
 ---
 // Getting Started: "With an agent" (copy a setup prompt) or "Manual" (run the commands yourself)
 import { agentPrompt } from '../data/agent-prompt';
+import agentLogos from '../data/agent-logos.json';
+
+// Tiny scrolling logo strip inside the Copy prompt button, rendered twice for a seamless loop
+const marqueeLogos = agentLogos.filter((l) => l.name !== 'OpenClaw');
 
 const steps = [
   { label: 'Install the CLI (Node.js 18+)', cmd: 'curl -fsSL https://loopwind.dev/install.sh | bash' },
@@ -19,8 +23,16 @@ const steps = [
     <p class="text-sm text-muted-foreground mb-3">
       Paste this into Claude Code, Codex, Cursor or any local agent. It installs loopwind, adds the skill, sets up the project and asks what you want to make.
     </p>
-    <pre class="prompt-box text-xs md:text-sm font-mono text-muted-foreground whitespace-pre-wrap border border-border rounded-md p-3 m-0 max-h-56 overflow-y-auto">{agentPrompt}</pre>
+    <details class="prompt-details mb-1">
+      <summary class="text-sm text-muted-foreground hover:text-foreground cursor-pointer select-none">Show prompt</summary>
+      <pre class="prompt-box mt-2 text-xs md:text-sm font-mono text-muted-foreground whitespace-pre-wrap border border-border rounded-md p-3 m-0 max-h-56 overflow-y-auto">{agentPrompt}</pre>
+    </details>
     <button class="icopy mt-3 inline-flex items-center gap-2 h-9 px-4 rounded-full shine text-primary-foreground text-sm font-medium" data-cmd={agentPrompt}>
+      <span class="tab-marquee" aria-hidden="true">
+        <span class="tab-marquee-track">
+          {[0, 1].map(() => marqueeLogos.map((l) => <span class="tab-logo" set:html={l.svg} />))}
+        </span>
+      </span>
       <span class="icopy-label">Copy prompt</span>
     </button>
   </div>
@@ -45,11 +57,28 @@ const steps = [
 <style>
   .itab { color: var(--color-muted-foreground); border-color: transparent; }
   .itab:hover { color: var(--color-foreground); }
+  .tab-marquee {
+    display: inline-flex;
+    width: 32px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
+  }
+  .tab-marquee-track { display: flex; width: max-content; gap: 0.5rem; animation: tab-marquee 20s linear infinite; }
+  @keyframes tab-marquee { to { transform: translateX(calc(-50% - 0.25rem)); } }
+  @media (prefers-reduced-motion: reduce) { .tab-marquee-track { animation: none; } }
+  .tab-logo { display: inline-flex; flex-shrink: 0; width: 0.875rem; height: 0.875rem; color: inherit; }
+  .tab-logo :global(svg) { width: 100%; height: 100%; }
+  .prompt-details[open] summary { color: var(--color-foreground); }
   .itab.active { color: var(--color-foreground); border-color: var(--color-primary); }
 </style>
 
 <script>
   document.querySelectorAll<HTMLElement>('[data-install-tabs]').forEach((root) => {
+    root.querySelectorAll<HTMLDetailsElement>('.prompt-details').forEach((d) => d.addEventListener('toggle', () => {
+      const s = d.querySelector('summary');
+      if (s) s.textContent = d.open ? 'Hide prompt' : 'Show prompt';
+    }));
     const tabs = root.querySelectorAll<HTMLElement>('.itab');
     tabs.forEach((tab) => tab.addEventListener('click', () => {
       tabs.forEach((t) => { const on = t === tab; t.classList.toggle('active', on); t.setAttribute('aria-selected', String(on)); });
