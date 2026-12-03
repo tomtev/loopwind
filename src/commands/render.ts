@@ -186,7 +186,7 @@ export async function renderCommand(
         return;
       }
 
-      // Render video (no ffmpeg required - uses WASM encoder!)
+      // Render video: FFmpeg encodes when installed, the built-in WASM encoder otherwise
       spinner.text = `Rendering ${videoFormat.toUpperCase()}...`;
       let lastUpdate = Date.now();
 

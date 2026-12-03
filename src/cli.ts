@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { Command } from 'commander';
+import { Command, Option } from 'commander';
 import { addCommand } from './commands/add.js';
 import { listCommand } from './commands/list.js';
 import { renderCommand } from './commands/render.js';
@@ -50,7 +50,8 @@ program
   .option('--format <format>', 'Output format: png, svg, webp, jpg (images) or mp4, gif (videos)', 'png')
   .option('--frames-only', 'Render video frames only (no encoding)')
   .option('--crf <number>', 'Video quality (0-51, lower = better quality)', '23')
-  .option('--ffmpeg', 'Use FFmpeg for faster encoding (requires FFmpeg installed)')
+  // FFmpeg is used automatically when installed; the flag is still accepted for old scripts
+  .addOption(new Option('--ffmpeg').hideHelp())
   .option('--debug', 'Show element bounding boxes')
   .addHelpText('after', `
 Examples:
@@ -64,7 +65,6 @@ Examples:
 
   Video options:
     $ loopwind render video.tsx '{"title":"Test"}' --crf 20      # Higher quality
-    $ loopwind render video.tsx props.json --ffmpeg              # 2x faster (needs FFmpeg)
     $ loopwind render video.tsx props.json --frames-only         # Just export frames
 `)
   .action(renderCommand);
