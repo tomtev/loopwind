@@ -60,14 +60,8 @@ const res = await fetch('https://loopwind.dev/platform/api/projects/default/rend
   method: 'POST',
   headers: { Authorization: `Bearer ${process.env.LOOPWIND_API_KEY}`, 'content-type': 'application/json' },
   body: JSON.stringify({
-    template: 'product-marquee-loop',
-    props: {
-      products: [
-        { name: 'Canvas Tote', price: '$58', photo: 'https://shop.example/tote.jpg' },
-        { name: 'Linen Cap', price: '$32', photo: 'https://shop.example/cap.jpg' },
-        { name: 'Field Bottle', price: '$24', photo: 'https://shop.example/bottle.jpg' },
-      ],
-    },
+    template: 'dynamic-product-ad',
+    props: { products: [{ name: 'Canvas Tote', price: 58, image: 'https://shop.example/tote.jpg' }] },
     format: 'mp4',
   }),
 });

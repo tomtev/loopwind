@@ -109,6 +109,7 @@ const FORMAT_BY_NAME: Record<string, string> = {
   'app-store-preview': 'App Store preview video',
   'app-store-screenshot-ipad': 'iPad App Store screenshot',
   'app-store-screenshot-panorama': 'panoramic App Store screenshot set',
+  'display-banner': 'display banner ad',
   'og-video': 'Open Graph video',
 };
 
