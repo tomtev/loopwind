@@ -120,7 +120,7 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'text-right': { textAlign: 'right' },
   'text-justify': { textAlign: 'justify' },
 
-  // Text Wrap (Satori supports: wrap, balance)
+  // Text Wrap (wrap, balance)
   'text-wrap': { textWrap: 'wrap' },
   'text-balance': { textWrap: 'balance' },
 

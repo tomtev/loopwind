@@ -1,10 +1,10 @@
 /**
- * Element defaults that make Takumi lay templates out like Satori. No Node imports: the browser
- * preview passes these to takumi-js/wasm as `jsx.defaultStyles` so it matches the CLI.
+ * loopwind's element defaults, passed to Takumi as `jsx.defaultStyles`. No Node imports: the browser
+ * preview passes these to takumi-js/wasm so it matches the CLI.
  */
 
-// Yoga (Satori's layout) makes every element position: relative, so absolute children sit in their
-// parent and everything paints in DOM order
+// Every element is position: relative, so absolute children sit in their parent and everything
+// paints in DOM order (unless z-index says otherwise)
 const flex = { display: 'flex', boxSizing: 'border-box', position: 'relative' } as const;
 const FLEX_TAGS = [
   'div', 'span', 'section', 'header', 'footer', 'main', 'nav', 'article', 'aside', 'figure', 'figcaption',
@@ -21,8 +21,8 @@ const heading = (fontSize: string | undefined, margin: string) => ({
   fontWeight: 'bold',
 });
 
-/** Satori's element defaults (satori/src/handler/presets.ts), all flex + border-box */
-export const SATORI_PRESETS: Record<string, Record<string, unknown>> = {
+/** Element defaults: every element is a flex container with border-box sizing; headings, p and pre get margins */
+export const ELEMENT_DEFAULTS: Record<string, Record<string, unknown>> = {
   ...Object.fromEntries(FLEX_TAGS.map((t) => [t, { ...flex }])),
   img: { boxSizing: 'border-box', position: 'relative' },
   svg: { boxSizing: 'border-box', position: 'relative' },

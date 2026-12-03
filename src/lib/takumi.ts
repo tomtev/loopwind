@@ -2,8 +2,8 @@
  * Render engine (Takumi): React element → PNG / JPEG / WebP / SVG / raw RGBA in one native call
  * (Rust). Video frames come out as raw pixels and go straight to the encoder.
  *
- * Templates were first written for Satori, so the element defaults copy Satori's: every element is a
- * relatively positioned flex container with border-box sizing, and headings, paragraphs and pre get Satori's margins.
+ * Element defaults (takumi-presets.ts): every element is a relatively positioned flex container with
+ * border-box sizing, and headings, paragraphs and pre get margins.
  */
 import React from 'react';
 import { Renderer } from '@takumi-rs/core';
@@ -11,14 +11,14 @@ import { render as takumiRender, renderSvg as takumiRenderSvg } from 'takumi-js'
 import { fromJsx } from 'takumi-js/helpers/jsx';
 import { morphNameOf, type MorphBox } from './scenes.js';
 
-import { SATORI_PRESETS } from './takumi-presets.js';
+import { ELEMENT_DEFAULTS } from './takumi-presets.js';
 
-export { SATORI_PRESETS };
+export { ELEMENT_DEFAULTS };
 
-const JSX_OPTIONS = { defaultStyles: SATORI_PRESETS as any };
+const JSX_OPTIONS = { defaultStyles: ELEMENT_DEFAULTS as any };
 
-// Satori falls back to the loaded fonts without a word when a family isn't available (e.g. a
-// template asks for "Courier New"); Takumi warns on every frame. Keep the old, quiet behavior.
+// When a template asks for a font family that isn't loaded (e.g. "Courier New"), the loaded fonts
+// are used; Takumi would warn about it on every frame, so those warnings are dropped.
 const warn = console.warn.bind(console);
 console.warn = (...args: unknown[]) => {
   if (typeof args[0] === 'string' && args[0].startsWith('takumi: No font provides the family')) return;
