@@ -2,7 +2,7 @@
 import agentLogos from '../../website/src/data/agent-logos.json';
 import { type JobRow, cancelJob, createJob, getJob, jobJson, jobProgress, stageLabel, teamJobs } from './jobs';
 import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-provider';
-import { PLANS, PRICING, balance, formatBalance, billingEnabled, checkoutUrl, formatUsd, planFor, portalUrl, recentGrants, topupUrl, usage } from './lib/billing';
+import { PLANS, PRICING, balance, formatBalance, billingEnabled, isMetered, checkoutUrl, formatUsd, planFor, portalUrl, recentGrants, topupUrl, usage } from './lib/billing';
 import { type Env, type Project, type Role, type Team, type User, HttpError } from './lib/env';
 import { type Raw, esc, formatBytes, html, logo, page, raw, redirect, siteTabs, timeAgo } from './lib/html';
 import { loadLibrary, search } from './lib/library';
@@ -167,8 +167,8 @@ ${errorBox(error)}
 <div class="grid" style="margin-bottom:28px">
   <div class="card"><div class="muted small">Renders this month</div><div class="stat">${use.renders}</div>
     <div class="dim small">${use.cached} more served from cache (free)</div></div>
-  <div class="card"><div class="muted small">Spent this month</div><div class="stat">${billingEnabled(c.env) ? formatUsd(use.spentMicros) : `${use.renderSeconds}s`}</div><div class="dim small">${use.renderSeconds}s render time · ${formatBytes(use.bytes)}</div></div>
-  <div class="card"><div class="muted small">Credit left</div><div class="stat">${billingEnabled(c.env) ? formatBalance(balance(c.team)) : 'Unlimited'}</div><a class="small muted" href="/platform/${c.team.slug}/billing">Usage & billing →</a></div>
+  <div class="card"><div class="muted small">Spent this month</div><div class="stat">${isMetered(c.env, c.team) ? formatUsd(use.spentMicros) : `${use.renderSeconds}s`}</div><div class="dim small">${use.renderSeconds}s render time · ${formatBytes(use.bytes)}</div></div>
+  <div class="card"><div class="muted small">Credit left</div><div class="stat">${isMetered(c.env, c.team) ? formatBalance(balance(c.team)) : 'Unlimited'}</div><a class="small muted" href="/platform/${c.team.slug}/billing">Usage & billing →</a></div>
 </div>
 <div class="spread" style="margin-bottom:12px"><h2 style="margin:0">Projects</h2>
   ${atLeast(c.role, 'admin') ? html`<form method="post" action="/platform/${c.team.slug}/projects" class="inline"><input name="name" placeholder="New project name" required style="width:220px"><button class="btn">Create</button></form>` : ''}
@@ -536,7 +536,9 @@ async function billingPage(c: Ctx, notice?: string): Promise<Response> {
 <div class="head"><div><h1>Usage</h1></div></div>
 <div class="card" style="margin-bottom:20px"><div class="muted small">This month</div><div class="stat">${use.renders} renders</div>
 <div class="dim small">${use.cached} cached · ${use.renderSeconds}s render time · ${formatBytes(use.bytes)}</div></div>
-<div class="card"><h2>Self-hosted</h2><p class="muted" style="margin:0">Billing is off on this server (no STRIPE_SECRET_KEY), so usage is unlimited.</p></div>`);
+${isMetered(c.env, c.team)
+  ? html`<div class="card"><div class="muted small">Credit left</div><div class="stat">${formatBalance(balance(c.team))}</div><p class="muted" style="margin:8px 0 0">Renders use up credit by render time (about ${sixSecondVideo} for a 6-second 1080p video); cached renders are free. Paid plans are not open yet: contact us for more credit.</p></div>`
+  : html`<div class="card"><h2>Unmetered</h2><p class="muted" style="margin:0">This team's renders are not charged.</p></div>`}`);
   }
   const included = c.team.included_micros ?? 0;
   const topup = c.team.topup_micros ?? 0;

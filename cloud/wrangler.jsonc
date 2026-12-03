@@ -11,21 +11,29 @@
     {
       "class_name": "Renderer",
       "image": "./container/Dockerfile",
-      "instance_type": "standard-2",
-      "max_instances": 10,
+      // 1 vCPU, 3 GiB: a 1080p video render peaks around 1.3 GB, and the container runs at most 2 at once.
+      "instance_type": { "vcpu": 1, "memory_mib": 3072, "disk_mb": 4000 },
+      // A hard ceiling on container spend: at most this many running at once (one per busy team).
+      "max_instances": 2,
       // Replace every instance on deploy (default is gradual): a team's container otherwise keeps the old CLI for a while.
       "rollout_step_percentage": 100
     }
   ],
   // Served on the website at /platform/* (website/worker/index.js forwards it over a service binding).
-  "vars": { "PUBLIC_URL": "https://loopwind.dev" },
+  "vars": {
+    "PUBLIC_URL": "https://loopwind.dev",
+    // Meter render time against team credit (new teams get the trial) until Stripe is set up.
+    "METERING": "on",
+    // The operator's own teams: loopwind, tommy, flatsome.
+    "UNMETERED_TEAMS": "74c4ded4-1f94-4ef0-b405-38877d833191,78bafc46-93d3-4c13-85d3-1969e0975c5a,4531e8db-9574-4ddd-84de-b9c5c699d334"
+  },
   "r2_buckets": [{ "binding": "RENDERS", "bucket_name": "loopwind-cloud-renders" }],
   // Cloudflare Images: re-compresses image renders when "optimize" is set.
   "images": { "binding": "IMAGES" },
   // Render jobs: the dashboard, API and MCP queue renders; this Worker consumes them (src/jobs.ts).
   "queues": {
     "producers": [{ "binding": "RENDER_JOBS", "queue": "loopwind-render-jobs" }],
-    "consumers": [{ "queue": "loopwind-render-jobs", "max_batch_size": 1, "max_batch_timeout": 0, "max_retries": 3, "max_concurrency": 20 }]
+    "consumers": [{ "queue": "loopwind-render-jobs", "max_batch_size": 1, "max_batch_timeout": 0, "max_retries": 3, "max_concurrency": 6 }]
   },
   "d1_databases": [{ "binding": "DB", "database_name": "loopwind-cloud", "database_id": "6fa9500e-1995-4c80-9ba3-1b3f38fcf2e1" }],
   // OAuth clients, grants and tokens for the MCP server (@cloudflare/workers-oauth-provider).

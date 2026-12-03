@@ -22,6 +22,10 @@ export interface Env {
   DEV_LOGIN?: string;
   /** Billing. Without STRIPE_SECRET_KEY every team is unlimited (self-hosting). */
   STRIPE_SECRET_KEY?: string;
+  /** "on": meter render time against team credit even without Stripe (no way to pay yet: renders stop when the trial runs out). */
+  METERING?: string;
+  /** Comma-separated team ids that are never metered (the operator's own teams). */
+  UNMETERED_TEAMS?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   /** Monthly price of the Base plan ($10, includes $10 of usage). */
   STRIPE_PRICE_BASE?: string;

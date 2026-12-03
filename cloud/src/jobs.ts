@@ -144,6 +144,14 @@ export async function createJob(
   } catch (e) {
     if (!(e instanceof NotCached)) throw e;
   }
+  if (!cached) {
+    // A team can't flood the queue: a few renders at a time (each team has one container anyway).
+    const busy = await env.DB.prepare(`SELECT COUNT(*) AS n FROM jobs WHERE team_id = ? AND status IN ('queued', 'running') AND updated_at > ?`)
+      .bind(team.id, t - STALE_MS).first<{ n: number }>();
+    if ((busy?.n ?? 0) >= MAX_ACTIVE_JOBS) {
+      throw new HttpError(429, `${busy!.n} renders are already queued or running for this team. Wait for one to finish (or cancel one), then try again.`);
+    }
+  }
   await env.DB.prepare(
     `INSERT INTO jobs (id, team_id, project_id, template, props, format, optimize, source, created_by, status, created_at, updated_at, started_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -175,8 +183,10 @@ export async function waitForJob(env: Env, teamId: string, id: string, timeoutMs
 }
 
 /** Container restarts (deploys, evictions) and dropped connections: worth another try. */
-const TRANSIENT = /reset because its code was updated|network connection lost|container .*(not running|stopped|crashed)|internal error|durable object .*(reset|overloaded)|connection (reset|refused)/i;
+const TRANSIENT = /max(imum)? .*instances|no .*instance.* available|reset because its code was updated|network connection lost|container .*(not running|stopped|crashed)|internal error|durable object .*(reset|overloaded)|connection (reset|refused)/i;
 export const MAX_ATTEMPTS = 3;
+/** Queued + running renders per team. */
+export const MAX_ACTIVE_JOBS = 4;
 
 /** Queue consumer: run one job. Returns 'retry' for transient failures (the job goes back to queued). */
 export async function runJob(env: Env, jobId: string, origin: string, attempt = 1): Promise<'retry' | void> {

@@ -10,8 +10,9 @@ import { type McpProps, handleMcp } from './mcp';
 
 export class Renderer extends Container {
   defaultPort = 8080;
-  // Memory/disk are billed while the container is awake, so don't idle long.
-  sleepAfter = '60s';
+  // Memory/disk are billed while the container is awake: after a render, idling costs more than
+  // rendering did, so sleep soon (the next render after a pause pays a few seconds of cold start).
+  sleepAfter = '15s';
 }
 
 // Serve a stored render, with Range support so <video> can seek.
@@ -130,7 +131,7 @@ export default {
   async queue(batch: MessageBatch<JobMessage>, env: Env): Promise<void> {
     const origin = env.PUBLIC_URL ?? 'https://loopwind.dev';
     await Promise.all(batch.messages.map(async (m) => {
-      if ((await runJob(env, m.body.jobId, origin, m.attempts)) === 'retry') m.retry({ delaySeconds: 3 });
+      if ((await runJob(env, m.body.jobId, origin, m.attempts)) === 'retry') m.retry({ delaySeconds: 10 * m.attempts }) // waits longer each time (e.g. for a free container);
       else m.ack();
     }));
   },

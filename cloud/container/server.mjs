@@ -39,7 +39,23 @@ function json(res, status, body) {
 const running = new Map();
 const results = new Map();
 
-function run(args, cwd, { jobId, onProgress } = {}) {
+// At most this many renders at once per container (each video render peaks around 1.3 GB);
+// the rest wait their turn here instead of running out of memory together.
+const MAX_PARALLEL = Number(process.env.LOOPWIND_MAX_PARALLEL) || 2;
+let active = 0;
+const waiting = [];
+async function slot() {
+  if (active >= MAX_PARALLEL) await new Promise((r) => waiting.push(r));
+  active++;
+  return () => { active--; waiting.shift()?.(); };
+}
+
+async function run(args, cwd, opts = {}) {
+  const release = await slot();
+  try { return await runNow(args, cwd, opts); } finally { release(); }
+}
+
+function runNow(args, cwd, { jobId, onProgress } = {}) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [CLI, ...args], {
       cwd,
@@ -48,7 +64,8 @@ function run(args, cwd, { jobId, onProgress } = {}) {
     if (jobId) running.set(jobId, child);
     let output = '';
     let pending = '';
-    child.stdout.on('data', (d) => { output += d; });
+    const keep = () => { if (output.length > 32000) output = output.slice(-16000); };
+    child.stdout.on('data', (d) => { output += d; keep(); });
     child.stderr.on('data', (d) => {
       pending += d;
       const lines = pending.split('\n');
@@ -58,6 +75,7 @@ function run(args, cwd, { jobId, onProgress } = {}) {
           try { onProgress?.(JSON.parse(line.slice(11))); } catch {}
         } else output += line + '\n';
       }
+      keep();
     });
     const timer = setTimeout(() => { child.kill('SIGKILL'); output += '\nRender timed out'; }, RENDER_TIMEOUT_MS);
     child.on('close', (code, signal) => {

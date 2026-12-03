@@ -65,7 +65,9 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
   }
   const src = files[`templates/${template}/template.tsx`];
   if (!src) throw new HttpError(404, `Template not found: ${template}`);
-  const format = input.format ?? (templateInfo(src).type === 'image' ? 'png' : 'mp4');
+  const info = templateInfo(src);
+  assertWithinLimits(template, info);
+  const format = input.format ?? (info.type === 'image' ? 'png' : 'mp4');
   if (!EXT_TYPES[format]) throw new HttpError(400, `Unsupported format: ${format}`);
 
   // Same files + template + props + format => same output. Render once, serve forever.
@@ -113,6 +115,22 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
     url, cached: false, bytes: bytes.byteLength, format, renderMs, totalMs: Date.now() - started, costMicros,
     log: decodeURIComponent(res.headers.get('x-render-log') ?? '') || undefined,
   };
+}
+
+/**
+ * Size and length limits, so one render can't run long on our containers. (Every render is also
+ * stopped after 5 minutes in the container.) Values the template computes at runtime can't be read
+ * here; the timeout still applies to those.
+ */
+export const LIMITS = { imageMaxSide: 4096, videoMaxSide: 1920, videoMaxSeconds: 60, videoMaxFps: 60 };
+function assertWithinLimits(template: string, info: ReturnType<typeof templateInfo>): void {
+  const video = info.type === 'video';
+  const maxSide = video ? LIMITS.videoMaxSide : LIMITS.imageMaxSide;
+  const problems: string[] = [];
+  if ((info.width ?? 0) > maxSide || (info.height ?? 0) > maxSide) problems.push(`${info.width}×${info.height} is larger than ${maxSide}px on a side`);
+  if (video && (info.duration ?? 0) > LIMITS.videoMaxSeconds) problems.push(`${info.duration}s is longer than ${LIMITS.videoMaxSeconds}s`);
+  if (video && (info.fps ?? 0) > LIMITS.videoMaxFps) problems.push(`${info.fps} fps is more than ${LIMITS.videoMaxFps}`);
+  if (problems.length) throw new HttpError(422, `${template}: ${problems.join('; ')}. Lower meta.size / meta.video in the template.`);
 }
 
 type Stub = ReturnType<typeof getContainer>;

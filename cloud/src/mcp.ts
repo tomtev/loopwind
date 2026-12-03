@@ -7,7 +7,7 @@ import { cancelJob, getJob, jobJson, renderAndWait } from './jobs';
 import { type Env, type Team, HttpError, TEAM_SELECT } from './lib/env';
 import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
 import { loadBundle } from './lib/project';
-import { balance, billingEnabled, formatBalance, formatUsd, planFor, usage } from './lib/billing';
+import { balance, formatBalance, formatUsd, isMetered, planFor, usage } from './lib/billing';
 import { createProject, getProject, listProjects, membershipById } from './lib/teams';
 import { templateInfo } from './lib/template-meta';
 import { InvalidParams, SKILLS_EXTENSION, TEMPLATE_GUIDE, handleSkillsMethod } from './skills';
@@ -215,8 +215,8 @@ async function callTool(env: Env, team: Team, origin: string, name: string, a: A
       const use = await usage(env, team.id);
       return {
         team: team.name,
-        plan: billingEnabled(env) ? planFor(team).name : 'Self-hosted',
-        credit: billingEnabled(env) ? formatBalance(balance(team)) : 'unlimited',
+        plan: isMetered(env, team) ? planFor(team).name : 'Unmetered',
+        credit: isMetered(env, team) ? formatBalance(balance(team)) : 'unlimited',
         thisMonth: { renders: use.renders, cached: use.cached, spent: formatUsd(use.spentMicros) },
         pricing: 'Renders are billed by render time (~$0.002 for a 6s 1080p video); cached renders are free.',
         projects: (await listProjects(env, team.id)).map((p) => ({ slug: p.slug, name: p.name })),

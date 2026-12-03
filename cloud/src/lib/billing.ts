@@ -37,6 +37,11 @@ export const PLANS: Record<PlanId, Plan> = {
 };
 
 export const billingEnabled = (env: Env) => !!env.STRIPE_SECRET_KEY;
+/** Render time is charged against credit: always with Stripe, and with METERING=on before Stripe is set up. */
+export const meteringEnabled = (env: Env) => billingEnabled(env) || env.METERING === 'on';
+const unmetered = (env: Env, teamId: string) => (env.UNMETERED_TEAMS ?? '').split(',').map((s) => s.trim()).includes(teamId);
+/** Whether this team's renders use up credit. */
+export const isMetered = (env: Env, team: { id: string }) => meteringEnabled(env) && !unmetered(env, team.id);
 
 export function planFor(team: Team): Plan {
   return PLANS[team.plan] ?? PLANS.free;
@@ -92,11 +97,13 @@ export async function usage(env: Env, teamId: string): Promise<Usage> {
 
 /** Throws 402 when the team has no credit left. (The render that crosses zero is allowed to finish.) */
 export async function assertCanRender(env: Env, team: Team): Promise<void> {
-  if (!billingEnabled(env)) return;
+  if (!isMetered(env, team)) return;
   const fresh = await env.DB.prepare('SELECT included_micros, topup_micros FROM teams WHERE id = ?').bind(team.id)
     .first<{ included_micros: number; topup_micros: number }>();
   if ((fresh?.included_micros ?? 0) + (fresh?.topup_micros ?? 0) <= 0) {
-    throw new HttpError(402, team.plan === 'base'
+    throw new HttpError(402, !billingEnabled(env)
+      ? 'Out of trial credit. Paid plans are not open yet; contact us for more credit.'
+      : team.plan === 'base'
       ? "Out of usage credit for this billing cycle. Buy a top-up in Usage & billing, or wait for the next cycle."
       : 'Out of trial credit. Subscribe to Base ($10/month, includes $10 of usage) in Usage & billing.', { balance: 0 });
   }
@@ -104,7 +111,7 @@ export async function assertCanRender(env: Env, team: Team): Promise<void> {
 
 /** Charge a finished render: plan credit first, then top-ups. Returns the cost (0 when self-hosted). */
 export async function chargeRender(env: Env, teamId: string, renderMs: number | null): Promise<number> {
-  if (!billingEnabled(env)) return 0;
+  if (!isMetered(env, { id: teamId })) return 0;
   const cost = renderCost(renderMs);
   // SQLite evaluates every right-hand side against the old row, so both columns see the same balance.
   await env.DB.prepare(
@@ -128,7 +135,7 @@ async function grant(env: Env, teamId: string, kind: 'trial' | 'plan' | 'topup',
 
 /** The free trial: once per person, on the first team they create. */
 export async function grantTrial(env: Env, teamId: string, userId: string): Promise<void> {
-  if (!billingEnabled(env)) return;
+  if (!meteringEnabled(env)) return;
   const claimed = await env.DB.prepare('UPDATE users SET trial_granted_at = ? WHERE id = ? AND trial_granted_at IS NULL')
     .bind(Date.now(), userId).run();
   if (claimed.meta.changes) await grant(env, teamId, 'trial', PRICING.trial, `trial:${userId}`);

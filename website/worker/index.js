@@ -30,9 +30,35 @@ async function signedInRedirect(request, env) {
   return new Response(null, { status: 302, headers: { location: target.pathname, 'cache-control': 'private, no-store' } });
 }
 
+/**
+ * Rendered files (/platform/v/<content hash>.<ext>) never change, so they're cached at the edge:
+ * plays and seeks (Range requests, which the cache answers from the full file) don't reach R2.
+ * The first request fills the cache with the whole file; a Range request that misses is answered
+ * by the platform and fills the cache in the background.
+ */
+async function serveMedia(request, env, ctx) {
+  const url = new URL(request.url);
+  const cache = caches.default;
+  const key = new Request(url.origin + url.pathname);
+  const hit = await cache.match(new Request(key.url, { headers: request.headers }));
+  if (hit) return hit;
+  const fill = async () => {
+    const full = await env.PLATFORM.fetch(new Request(key.url));
+    if (full.status === 200 && Number(full.headers.get('content-length') ?? 0) <= 100 * 1024 * 1024) await cache.put(key, full);
+  };
+  if (!request.headers.has('range')) {
+    const res = await env.PLATFORM.fetch(request);
+    if (res.status === 200) ctx.waitUntil(cache.put(key, res.clone()).catch(() => {}));
+    return res;
+  }
+  ctx.waitUntil(fill().catch(() => {}));
+  return env.PLATFORM.fetch(request);
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname;
+    if (request.method === 'GET' && /^\/platform\/v\/[\w.-]+$/.test(path)) return serveMedia(request, env, ctx);
     if (isPlatformPage(path) && (request.method === 'GET' || request.method === 'HEAD')) {
       const redirect = await signedInRedirect(request, env);
       if (redirect) return redirect;
