@@ -9,7 +9,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 export function colorField(name: string, value: string, opts: { label?: string; placeholder?: string; required?: boolean } = {}): Raw {
   const v = HEX.test(value) ? value : '';
-  return html`<span class="cp"><button type="button" class="cp-swatch" style="--c:${v || 'transparent'}" aria-label="Pick ${opts.label ?? 'a color'}" data-cp></button><input name="${name}" value="${value}" class="cp-hex mono" placeholder="${opts.placeholder ?? '#000000'}" spellcheck="false" autocomplete="off" ${opts.required ? 'required' : ''} aria-label="${opts.label ?? 'Color'} hex"></span>`;
+  return html`<span class="cp"><span role="button" tabindex="0" class="cp-swatch" style="--c:${v || 'transparent'}" aria-label="Pick ${opts.label ?? 'a color'}" aria-haspopup="dialog" data-cp></span><input name="${name}" value="${value}" class="cp-hex mono" placeholder="${opts.placeholder ?? '#000000'}" spellcheck="false" autocomplete="off" ${opts.required ? 'required' : ''} aria-label="${opts.label ?? 'Color'} hex"></span>`;
 }
 
 const PRESETS = [
@@ -106,11 +106,16 @@ export const COLOR_PICKER_SCRIPT = raw(`<script>
   const close = () => { if (pop) pop.hidden = true; field = null; };
 
   document.addEventListener('click', (e) => {
-    const sw = e.target.closest('[data-cp]');
-    if (sw) { const input = sw.closest('.cp').querySelector('.cp-hex'); field === input && !pop.hidden ? close() : open(input); return; }
-    if (pop && !pop.hidden && !pop.contains(e.target)) close();
+    const sw = e.target.closest && e.target.closest('[data-cp]');
+    // preventDefault: inside a <label>, the click would also be forwarded to the hex input (and close the picker).
+    if (sw) { e.preventDefault(); const input = sw.closest('.cp').querySelector('.cp-hex'); field === input && !pop.hidden ? close() : open(input); return; }
+    if (pop && !pop.hidden && !pop.contains(e.target) && e.target !== field) close();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+    // The swatch is a span (a <button> inside a <label> gets clicked by any click on the label), so handle keys here.
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-cp]')) { e.preventDefault(); e.target.click(); }
+  });
   // Typing in a field updates its swatch.
   document.addEventListener('input', (e) => {
     const t = e.target;

@@ -211,12 +211,13 @@ p{margin:0 0 12px}
 .theme-files{display:flex;flex-direction:column;gap:6px}
 /* Color field (lib/color-picker.ts) */
 .cp{display:inline-flex;align-items:center;gap:6px;min-width:0}
-.cp-swatch{flex:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--border);cursor:pointer;padding:0;
+.cp-swatch{display:inline-block;box-sizing:border-box;flex:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--border);cursor:pointer;padding:0;
   background:linear-gradient(var(--c),var(--c)),repeating-conic-gradient(#3f3f46 0 25%,#27272a 0 50%) 0 0/10px 10px}
 .cp-swatch:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}
 .cp-hex{width:96px;font-size:12.5px}
 .cp-pop{position:fixed;z-index:100;width:240px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--border);
   box-shadow:0 12px 40px rgb(0 0 0/.5);display:flex;flex-direction:column;gap:10px}
+.cp-pop[hidden]{display:none}
 .cp-sv{position:relative;height:150px;border-radius:8px;cursor:crosshair;touch-action:none;
   background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(var(--h) 100% 50%))}
 .cp-sv i,.cp-hue i{position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0/.4);transform:translate(-50%,-50%);pointer-events:none}
