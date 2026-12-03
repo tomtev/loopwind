@@ -213,6 +213,11 @@ p{margin:0 0 12px}
 .team-pick:has(input:checked){background:rgb(251 191 36/.06)}
 .team-pick:has(input:checked) .team-check{background:#f59e0b;border-color:#f59e0b;color:#1a0d00}
 .team-pick:has(input:focus-visible) .team-check{outline:2px solid #fbbf24;outline-offset:2px}
+.media-field{display:flex;align-items:center;gap:8px;border-radius:10px;transition:box-shadow .15s}
+.media-field input[name]{flex:1;min-width:0}
+.media-field.drop{box-shadow:0 0 0 2px #f59e0b}
+.media-field.err input[name]{border-color:var(--err)}
+.media-thumb{flex:none;width:38px;height:38px;border-radius:8px;border:1px solid var(--border);background-color:#111;background-position:center;background-size:cover;background-repeat:no-repeat;display:grid;place-items:center;color:var(--muted);font-size:12px}
 .theme-chips{display:inline-flex;align-items:center}
 .theme-chip{width:20px;height:20px;border-radius:50%;background:var(--c);border:2px solid var(--card);box-shadow:0 0 0 1px rgb(255 255 255/.14);margin-left:-5px}
 .theme-chip:first-child{margin-left:0}

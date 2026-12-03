@@ -7,11 +7,37 @@ import { COLOR_PICKER_SCRIPT, colorField } from './color-picker';
 import { type Raw, html, raw } from './html';
 import type { FieldInfo, PropInfo } from './template-meta';
 
-type FieldKind = 'text' | 'longtext' | 'color' | 'number' | 'boolean' | 'select' | 'list' | 'lines' | 'json';
+type FieldKind = 'text' | 'longtext' | 'color' | 'number' | 'boolean' | 'select' | 'list' | 'lines' | 'json' | 'image' | 'video';
+
+const IMAGE_VALUE = /^data:image\/|\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i;
+const VIDEO_VALUE = /\.(mp4|mov|webm|m4v)(\?.*)?$/i;
+/** Image or video props: declared as such, or guessed from the default or the name. */
+function mediaKind(name: string, declared: string | undefined, d: unknown): 'image' | 'video' | null {
+  if (declared === 'image') return 'image';
+  if (typeof d === 'string' && VIDEO_VALUE.test(d)) return 'video';
+  if (typeof d === 'string' && IMAGE_VALUE.test(d)) return 'image';
+  if (d !== undefined && typeof d !== 'string') return null;
+  if (/(video|clip)$/i.test(name)) return 'video';
+  if (/(image|img|photo|screenshot|picture|avatar|thumbnail|cover|poster)s?$/i.test(name)) return 'image';
+  return null;
+}
+
+/** A URL field with a thumbnail, an Upload button and drag-and-drop (MEDIA_SCRIPT uploads to the team's assets). */
+function mediaField(name: string, value: string, kind: 'image' | 'video', required = false): Raw {
+  const shown = /^(https?:|data:)/i.test(value) ? value : '';
+  return html`<span class="media-field" data-media="${kind}">
+    <span class="media-thumb" ${shown && kind === 'image' ? raw(`style="background-image:url('${shown.replace(/['"()\\]/g, encodeURIComponent)}')"`) : ''}>${kind === 'video' ? '▶' : ''}</span>
+    <input name="${name}" value="${value}" ${required ? 'required' : ''} placeholder="${kind === 'video' ? 'https://… .mp4, or upload' : 'https://… image URL, or upload'}" spellcheck="false">
+    <button type="button" class="btn sm" data-media-upload>Upload</button>
+    <input type="file" hidden accept="${kind === 'video' ? 'video/mp4' : 'image/png,image/jpeg,image/gif,image/webp'}">
+  </span>`;
+}
 
 function fieldKind(p: PropInfo): FieldKind {
   const d = p.default;
   if (p.list) return 'list';
+  const media = mediaKind(p.name, p.field, d);
+  if (media && p.field !== 'color' && p.field !== 'select' && p.field !== 'text') return media;
   if (p.field === 'select' && p.options?.length) return 'select';
   if (p.field === 'color') return 'color';
   if (p.field === 'text') return 'longtext';
@@ -139,6 +165,8 @@ function fieldInput(f: FieldInfo, name: string, v: unknown): Raw {
       return html`<label>${label}<input type="number" step="any" name="${name}" value="${val}"></label>`;
     case 'color':
       return html`<label>${label}${colorField(name, val, { label: f.label ?? f.name, required: f.required })}</label>`;
+    case 'image':
+      return html`<label class="wide">${label}${mediaField(name, val, mediaKind(f.name, 'image', v) ?? 'image', f.required)}</label>`;
     case 'select':
       return html`<label>${label}<select name="${name}">${(f.options ?? []).map((o) => html`<option value="${String(o)}" ${String(o) === val ? 'selected' : ''}>${String(o)}</option>`)}</select></label>`;
     case 'text':
@@ -235,11 +263,67 @@ export function propsForm(info: PropInfo[], values: Record<string, unknown>): Ra
       return html`<label>${label}${colorField(name, String(v ?? ''), { label: p.label ?? p.name, required: p.required })}</label>`;
     }
     if (k === 'number') return html`<label>${label}<input type="number" step="any" name="${name}" value="${asText(p, v)}"></label>`;
+    if (k === 'image' || k === 'video') return html`<label class="wide">${label}${mediaField(name, asText(p, v), k, p.required)}</label>`;
     if (k === 'text') {
       return html`<label>${label}<input name="${name}" value="${asText(p, v)}" ${p.required ? 'required' : ''} placeholder="${p.defaultSource ?? ''}"></label>`;
     }
     const rows = Math.min(12, Math.max(3, asText(p, v).split('\n').length + 1));
     const style = k === 'longtext' ? 'font-family:inherit;font-size:14px' : '';
     return html`<label class="wide">${label}${k === 'lines' ? html`<span class="hint">one per line</span>` : ''}<textarea name="${name}" rows="${rows}" style="${style}">${asText(p, v)}</textarea></label>`;
-  })}</div>${info.some((p) => p.list) ? LIST_SCRIPT : ''}${COLOR_PICKER_SCRIPT}`;
+  })}</div>${info.some((p) => p.list) ? LIST_SCRIPT : ''}${COLOR_PICKER_SCRIPT}${MEDIA_SCRIPT}`;
 }
+
+/** Upload for image/video fields: the file goes to the team's assets and its URL fills the field. */
+const MEDIA_SCRIPT = raw(`<script>
+(() => {
+  if (window.__lwMedia) return;
+  window.__lwMedia = true;
+  const team = () => location.pathname.split('/')[2];
+  const thumb = (field) => {
+    const v = field.querySelector('input[name]').value.trim();
+    const t = field.querySelector('.media-thumb');
+    if (field.dataset.media === 'image') t.style.backgroundImage = /^(https?:|data:)/i.test(v) ? 'url("' + v.replace(/"/g, '%22') + '")' : '';
+  };
+  async function upload(field, file) {
+    const btn = field.querySelector('[data-media-upload]');
+    const input = field.querySelector('input[name]');
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Uploading…';
+    field.classList.remove('err');
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const r = await fetch('/platform/' + team() + '/assets.json', { method: 'POST', body });
+      const out = await r.json();
+      if (!r.ok) throw new Error(out.error || 'Upload failed');
+      input.value = out.url;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      thumb(field);
+    } catch (e) {
+      field.classList.add('err');
+      input.setCustomValidity(e.message); input.reportValidity(); setTimeout(() => input.setCustomValidity(''), 3000);
+    } finally {
+      btn.disabled = false; btn.textContent = label;
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-media-upload]');
+    if (!b) return;
+    e.preventDefault(); // inside a <label>
+    b.closest('.media-field').querySelector('input[type=file]').click();
+  });
+  document.addEventListener('change', (e) => {
+    const f = e.target;
+    if (f.type === 'file' && f.closest('.media-field') && f.files[0]) { upload(f.closest('.media-field'), f.files[0]); f.value = ''; }
+  });
+  document.addEventListener('input', (e) => { const f = e.target.closest && e.target.closest('.media-field'); if (f && e.target.name) thumb(f); });
+  document.addEventListener('dragover', (e) => { const f = e.target.closest && e.target.closest('.media-field'); if (f) { e.preventDefault(); f.classList.add('drop'); } });
+  document.addEventListener('dragleave', (e) => { const f = e.target.closest && e.target.closest('.media-field'); if (f) f.classList.remove('drop'); });
+  document.addEventListener('drop', (e) => {
+    const f = e.target.closest && e.target.closest('.media-field');
+    if (!f || !e.dataTransfer.files[0]) return;
+    e.preventDefault(); f.classList.remove('drop');
+    upload(f, e.dataTransfer.files[0]);
+  });
+})();
+</script>`);

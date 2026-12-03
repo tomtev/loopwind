@@ -1,5 +1,5 @@
 /** The dashboard (server-rendered HTML): sign-in, teams, projects, templates, keys, members, billing, MCP consent. */
-import { ASSET_LIMITS, assetUrl, assetUsage, deleteAsset, listAssets, storeAsset } from './lib/assets';
+import { ASSET_LIMITS, assetJson, assetUrl, assetUsage, deleteAsset, listAssets, storeAsset } from './lib/assets';
 import agentLogos from '../../website/src/data/agent-logos.json';
 import { type JobRow, cancelJob, createJob, getJob, jobJson, jobProgress, stageLabel, teamJobs } from './jobs';
 import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-provider';
@@ -497,7 +497,7 @@ function connectPage(c: Ctx): Response {
 
 async function assetsPage(c: Ctx, notice?: string, error?: string): Promise<Response> {
   const [rows, use] = await Promise.all([listAssets(c.env, c.team.id), assetUsage(c.env, c.team.id)]);
-  const origin = c.url.origin;
+  const origin = c.env.PUBLIC_URL?.replace(/\/$/, '') ?? c.url.origin;
   const base = `/platform/${c.team.slug}`;
   return shell(c, 'assets', 'Assets', html`
 <div class="head"><div><h1>Assets</h1><p class="muted" style="margin:6px 0 0">Images and video clips to use in templates. Paste a file's URL into an image or video prop.</p></div></div>
@@ -1088,6 +1088,17 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
       throw e;
     }
     return redirect(`${base}/assets?uploaded=${files.length}`);
+  }
+  // Upload from an image/video field in the props form (MEDIA_SCRIPT): JSON back.
+  if (rest === '/assets.json' && post) {
+    const f = form?.get('file');
+    if (!f || typeof f === 'string' || !f.size) return Response.json({ error: 'No file' }, { status: 400 });
+    try {
+      return Response.json(assetJson(c.env.PUBLIC_URL?.replace(/\/$/, "") ?? c.url.origin, await storeAsset(env, c.team.id, new Uint8Array(await f.arrayBuffer()), f.name)), { status: 201 });
+    } catch (e) {
+      if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status });
+      throw e;
+    }
   }
   if (rest === '/assets/delete' && post) {
     await deleteAsset(env, c.team.id, field('hash'));
