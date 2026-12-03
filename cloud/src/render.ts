@@ -217,6 +217,7 @@ async function finishStreamed(
 
 export interface RenderRow {
   render_key: string;
+  detached?: number;
   template: string;
   format: string;
   bytes: number | null;
@@ -234,9 +235,10 @@ export async function recentRenders(env: Env, where: { projectId?: string; teamI
   const binds: unknown[] = [];
   if (where.projectId) conds.push('r.project_id = ?'), binds.push(where.projectId);
   if (where.teamId) conds.push('r.team_id = ?'), binds.push(where.teamId);
-  if (where.template) conds.push('r.template = ?'), binds.push(where.template);
+  // A template's history only covers the template as it is now: not one deleted earlier under the same name.
+  if (where.template) conds.push('r.template = ? AND r.detached = 0'), binds.push(where.template);
   const { results } = await env.DB.prepare(
-    `SELECT r.render_key, r.template, r.format, r.bytes, r.render_ms, r.cached, r.source, r.cost_micros, r.props, r.created_at, p.slug AS project_slug
+    `SELECT r.render_key, r.template, r.format, r.bytes, r.render_ms, r.cached, r.source, r.cost_micros, r.props, r.created_at, r.detached, p.slug AS project_slug
      FROM renders r LEFT JOIN projects p ON p.id = r.project_id
      WHERE ${conds.join(' AND ') || '1'} ORDER BY r.created_at DESC LIMIT ?`,
   ).bind(...binds, Math.min(limit, 100)).all<RenderRow>();
@@ -290,6 +292,8 @@ export async function deleteTemplate(env: Env, project: Project, name: string) {
     return next;
   });
   if (!found) throw new HttpError(404, `Template not found: ${name}`);
+  // Its renders stay in the history, but a new template with this name starts fresh.
+  await env.DB.prepare('UPDATE renders SET detached = 1 WHERE project_id = ? AND template = ?').bind(project.id, name).run();
   return { deleted: name };
 }
 

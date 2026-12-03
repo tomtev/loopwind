@@ -248,7 +248,7 @@ async function projectPage(c: Ctx, project: Project, notice?: string, configErro
   const templates = describeTemplates(files);
   const renders = await recentRenders(c.env, { projectId: project.id }, 50);
   const latest = new Map<string, RenderRow>();
-  for (const r of renders) if (!latest.has(r.template)) latest.set(r.template, r);
+  for (const r of renders) if (!r.detached && !latest.has(r.template)) latest.set(r.template, r);
   const base = `/platform/${c.team.slug}/p/${project.slug}`;
   return shell(c, 'projects', project.name, html`
 <div class="head"><div><div class="dim small"><a href="/platform/${c.team.slug}">Projects</a> /</div><h1>${project.name}</h1></div>
