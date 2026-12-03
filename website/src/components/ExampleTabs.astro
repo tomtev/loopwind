@@ -27,6 +27,18 @@ try {
 
 const uniqueId = `example-${name}-${Math.random().toString(36).slice(2, 9)}`;
 const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
+
+// API tab: the same render on the hosted platform (the body matches the dashboard's "Render from the API")
+const apiBody = { template: name, props: exampleProps ?? {}, format: mediaType === 'video' ? 'mp4' : 'png' };
+const apiJson = JSON.stringify(apiBody).length > 90 ? JSON.stringify(apiBody, null, 2) : JSON.stringify(apiBody);
+const apiCommand = `curl -X POST https://loopwind.dev/platform/api/projects/default/render \\
+  -H "Authorization: Bearer $LOOPWIND_API_KEY" \\
+  -H "content-type: application/json" \\
+  -d '${apiJson.replace(/'/g, `'\\''`)}'
+
+# → { "url": "https://loopwind.dev/platform/v/3f9a…e72b.${mediaType === 'video' ? 'mp4' : 'png'}", "cached": false }`;
+const mcpCommand = 'claude mcp add --transport http loopwind https://loopwind.dev/platform/mcp';
+const mcpPrompt = `Render the ${name} template with loopwind`;
 ---
 
 <div class="example-tabs border border-border rounded-none md:rounded-lg overflow-hidden mb-6 md:mb-8 -mx-4 md:mx-0">
@@ -55,6 +67,13 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
       data-group={uniqueId}
     >
       Install
+    </button>
+    <button
+      class="tab-btn px-2 md:px-4 py-2 text-xs md:text-sm font-medium text-muted-foreground border-b-2 border-transparent hover:text-foreground transition-colors"
+      data-tab="api"
+      data-group={uniqueId}
+    >
+      API
     </button>
   </div>
 
@@ -128,10 +147,61 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
         </p>
       </div>
 
-      <div class="platform-install border-t border-border pt-4" data-name={name}>
-        <p class="text-sm text-muted-foreground mb-2">Or install it to the platform and render it in the browser, by API or with an agent over MCP:</p>
-        <div class="platform-install-body text-sm text-muted-foreground">Loading…</div>
+      <p class="text-sm text-muted-foreground border-t border-border pt-4">
+        Need it as an API or for an agent? See the <strong class="text-foreground font-medium">API</strong> tab.
+      </p>
+    </div>
+  </div>
+
+  <!-- API tab -->
+  <div class="tab-content hidden p-4 md:p-6" data-content="api" data-group={uniqueId}>
+    <div class="space-y-5">
+      <p class="text-sm text-foreground">
+        Render this template from your app, a workflow or an agent with the hosted loopwind platform:
+        same engine as the CLI, no servers or ffmpeg to run, and every render comes back as a link to share or embed.
+      </p>
+
+      <div>
+        <p class="text-sm text-muted-foreground mb-2"><span class="text-foreground font-medium">1.</span> Add it to a platform project:</p>
+        <div class="platform-install" data-name={name}>
+          <div class="platform-install-body text-sm text-muted-foreground">Loading…</div>
+        </div>
       </div>
+
+      <div>
+        <p class="text-sm text-muted-foreground mb-2"><span class="text-foreground font-medium">2.</span> Render it with an <a href="/platform/" class="underline">API key</a>:</p>
+        <div class="relative code-block-wrapper rounded-md overflow-hidden border border-border">
+          <Code code={apiCommand} lang="bash" theme="github-dark" />
+          <button
+            class="copy-code-btn absolute top-2 right-2 px-2 py-1 bg-accent hover:bg-accent/80 text-muted-foreground hover:text-foreground rounded text-xs transition-colors"
+            data-code={apiCommand}
+          >
+            Copy
+          </button>
+        </div>
+        <p class="text-xs text-muted-foreground mt-2">Change the props per request. The same template and props again come back cached, free and instant.</p>
+      </div>
+
+      <div>
+        <p class="text-sm text-muted-foreground mb-2">Or let an agent render it over MCP:</p>
+        <div class="flex items-center bg-background border border-border rounded-md overflow-hidden">
+          <code class="flex-1 px-3 md:px-4 py-2 md:py-3 text-xs md:text-sm font-mono text-foreground bg-transparent overflow-x-auto whitespace-nowrap">{mcpCommand}</code>
+          <button
+            class="copy-install-btn shrink-0 px-3 md:px-4 py-2 md:py-3 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+            data-cmd={mcpCommand}
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+            </svg>
+          </button>
+        </div>
+        <p class="text-xs text-muted-foreground mt-2">Then ask: <em>“{mcpPrompt}”</em>. Works in Claude Code, Claude, Cursor and other MCP clients.</p>
+      </div>
+
+      <p class="text-xs text-muted-foreground border-t border-border pt-4">
+        Pay for what you render: the Base plan is $10/month and includes $10 of usage.
+        <a href="/platform/pricing" class="underline">Pricing</a> · <a href="/platform/" class="underline">How the platform works</a>
+      </p>
     </div>
   </div>
 
@@ -233,7 +303,7 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
   }
 
   // "Install to Platform": the signed-in person's teams and projects, fetched once, the first time an
-  // Install tab opens (nothing is requested for people who never open it).
+  // API tab opens (nothing is requested for people who never open it).
   let platformData: Promise<any> | null = null;
   const loadPlatform = () => (platformData ??= fetch('/platform/app/projects.json', { credentials: 'same-origin' })
     .then((r) => (r.ok ? r.json() : { signedIn: false }))
@@ -259,12 +329,12 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
       const next = location.pathname + location.search;
       const a = el('a', { href: `/platform/auth/github?next=${encodeURIComponent(next)}`, class: 'inline-flex items-center gap-2 h-9 px-4 rounded-md bg-foreground text-background font-medium hover:opacity-90 no-underline' });
       a.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
-      a.append('Sign in to install to the platform');
+      a.append('Sign in to add it to the platform');
       body.append(a);
       return;
     }
     if (!data.teams?.length) {
-      body.append(el('a', { href: '/platform/new', class: 'underline' }, 'Create a team'), ' to install templates to the platform.');
+      body.append(el('a', { href: '/platform/new', class: 'underline' }, 'Create a team'), ' to add templates to the platform.');
       return;
     }
 
@@ -285,7 +355,7 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
       el('input', { type: 'hidden', name: 'from', value: 'gallery' }),
       team,
       project,
-      el('button', { type: 'submit', class: 'h-9 px-4 rounded-md bg-primary text-primary-foreground font-medium hover:opacity-90' }, 'Install to Platform'),
+      el('button', { type: 'submit', class: 'h-9 px-4 rounded-md bg-primary text-primary-foreground font-medium hover:opacity-90' }, 'Add to Platform'),
     );
     form.addEventListener('submit', () => {
       const b = form.querySelector('button')!;
@@ -297,15 +367,15 @@ const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
 
   function initPlatformInstall() {
     // An Install tab that is already showing.
-    document.querySelectorAll<HTMLElement>('.tab-content[data-content="install"]:not(.hidden) .platform-install').forEach(renderPlatformInstall);
+    document.querySelectorAll<HTMLElement>('.tab-content[data-content="api"]:not(.hidden) .platform-install').forEach(renderPlatformInstall);
   }
   // Delegated: initExampleTabs replaces the tab buttons, which would drop listeners on them.
   if (!(window as any).__lwPlatformInstall) {
     (window as any).__lwPlatformInstall = true;
     document.addEventListener('click', (e) => {
-      const btn = (e.target as HTMLElement).closest<HTMLElement>('.tab-btn[data-tab="install"]');
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('.tab-btn[data-tab="api"]');
       if (!btn) return;
-      const box = document.querySelector<HTMLElement>(`.tab-content[data-content="install"][data-group="${btn.dataset.group}"] .platform-install`);
+      const box = document.querySelector<HTMLElement>(`.tab-content[data-content="api"][data-group="${btn.dataset.group}"] .platform-install`);
       if (box) renderPlatformInstall(box);
     });
   }
