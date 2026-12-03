@@ -65,6 +65,19 @@ Create an intro video with:
 <div style={tw('loop-ping/500')} />
 ```
 
+## How agents check their work
+
+Agents can't watch a video, so loopwind renders previews as PNGs they can look at. The skill tells them to check every video this way before they finish:
+
+```bash
+loopwind render intro --sheet       # contact sheet: 12 evenly spaced frames with timestamps
+loopwind render intro --at 1.2s     # one moment, full size
+```
+
+From the contact sheet the agent spots overlapping elements, text that's cut off, empty frames and animations that end too early, fixes the template, and renders again. Only then does it render the final MP4. A contact sheet takes about half a second, so this loop is fast.
+
+You can use the same commands yourself, and `--draft --open` renders a quick half-size version and opens it.
+
 ## Next Steps
 
 - [Templates](/templates)
