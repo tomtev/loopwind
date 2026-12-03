@@ -2,6 +2,7 @@
 import agentLogos from '../../website/src/data/agent-logos.json';
 import { type JobRow, cancelJob, createJob, getJob, jobJson, jobProgress, stageLabel, teamJobs } from './jobs';
 import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-provider';
+import { decideLogin, findLogin, listCliTokens, revokeCliToken } from './lib/cli-auth';
 import { PLANS, PRICING, balance, formatBalance, billingEnabled, isMetered, checkoutUrl, formatUsd, planFor, portalUrl, recentGrants, topupUrl, usage } from './lib/billing';
 import { type Env, type Project, type Role, type Team, type User, HttpError } from './lib/env';
 import { type Raw, esc, formatBytes, html, logo, page, raw, redirect, siteTabs, timeAgo } from './lib/html';
@@ -604,6 +605,53 @@ ${errorBox(error)}
 <label>Team name<input name="name" required autofocus placeholder="Acme"></label><button class="btn primary">Create team</button></form>`);
 }
 
+// ── `loopwind login`: approve a CLI sign-in code, list and revoke CLI logins ──────
+
+async function cliPage(req: Request, env: Env, url: URL, user: User): Promise<Response> {
+  if (req.method === 'POST') {
+    const form = await req.formData().catch(() => new FormData());
+    const revoke = String(form.get('revoke') ?? '');
+    if (revoke) {
+      await revokeCliToken(env, user.id, revoke);
+      return redirect('/platform/cli');
+    }
+    const code = String(form.get('code') ?? '');
+    const approve = form.get('decision') === 'approve';
+    try {
+      await decideLogin(env, code, user.id, approve);
+    } catch (e) {
+      if (e instanceof HttpError) return bare('CLI sign-in', html`<h1>Can't sign in</h1>${errorBox(e.message)}`, e.status);
+      throw e;
+    }
+    return bare('CLI sign-in', approve
+      ? html`<h1>You're signed in</h1><p class="muted">Go back to your terminal: the loopwind CLI is now signed in as ${user.email}. You can close this tab.</p>`
+      : html`<h1>Sign-in denied</h1><p class="muted">The CLI was not signed in. You can close this tab.</p>`);
+  }
+
+  const code = url.searchParams.get('code');
+  if (code) {
+    const login = await findLogin(env, code);
+    if (!login || login.user_id || login.denied) {
+      return bare('CLI sign-in', html`<h1>Code expired</h1><p class="muted">This sign-in code has expired or was already used. Run <code>loopwind login</code> again.</p>`, 410);
+    }
+    return bare('CLI sign-in', html`
+<div><h1>Sign in to the loopwind CLI?</h1>
+<p class="muted">On <strong>${login.name}</strong>. It will be able to push, pull and render templates in all your teams, as you.</p></div>
+<div class="card stack" style="align-items:center"><span class="muted small">Check that this code matches your terminal</span>
+<div style="font:600 32px/1.2 ui-monospace,monospace;letter-spacing:4px">${login.user_code}</div></div>
+<form method="post" class="stack"><input type="hidden" name="code" value="${login.user_code}">
+<div class="row"><button class="btn warm" name="decision" value="approve" style="flex:1">Sign in</button><button class="btn" name="decision" value="deny">Deny</button></div>
+<p class="dim small" style="margin:0">Signed in as ${user.email}. Only continue if you just ran <code>loopwind login</code> yourself.</p></form>`);
+  }
+
+  const tokens = await listCliTokens(env, user.id);
+  return bare('CLI logins', html`
+<div><h1>CLI logins</h1><p class="muted">Devices where you ran <code>loopwind login</code>. Revoke one to sign it out.</p></div>
+${tokens.length ? html`<table><tr><th>Device</th><th>Signed in</th><th>Last used</th><th></th></tr>${tokens.map((t) => html`<tr><td>${t.name}</td><td class="dim">${timeAgo(t.created_at)}</td><td class="dim">${t.last_used_at ? timeAgo(t.last_used_at) : '—'}</td>
+<td><form method="post"><button class="btn" name="revoke" value="${t.id}">Revoke</button></form></td></tr>`)}</table>` : html`<p class="dim">No CLI logins.</p>`}
+<a class="btn" href="/platform/app">Back to dashboard</a>`);
+}
+
 // ── OAuth consent for MCP clients ────────────────────────────────────────────
 
 async function authorize(req: Request, env: Env, url: URL): Promise<Response> {
@@ -622,11 +670,26 @@ async function authorize(req: Request, env: Env, url: URL): Promise<Response> {
 <p class="muted">${d.clientDomain ? html`Published by <strong>${d.clientDomain}</strong>.` : 'This app registered itself; its name is not verified.'}
 Access will be sent to <strong>${d.redirectHost}</strong>.</p></div>
 ${d.redirectIsLoopback ? html`<div class="notice">This sends access to an app on your computer. Continue only if you just started connecting from it.</div>` : ''}
-<form method="post" class="stack">
+<form method="post" class="stack" id="consent">
   <input type="hidden" name="handle" value="${consent.handle}">
-  <div class="card stack"><span class="muted small">It will be able to search, edit and render templates for this team:</span>
-  ${teams.map((t, i) => html`<label style="flex-direction:row;align-items:center;gap:8px;color:var(--fg)"><input type="radio" name="team" value="${t.id}" ${i === 0 ? 'checked' : ''}> ${t.name} <span class="dim small">${t.role}</span></label>`)}</div>
-  <div class="row"><button class="btn warm" name="decision" value="approve" style="flex:1">Allow</button><button class="btn" name="decision" value="deny">Deny</button></div>
+  <div class="stack" style="gap:10px">
+    <div class="spread"><strong>${teams.length > 1 ? 'Teams it can use' : 'Team it can use'}</strong><span class="dim small">Search, edit and render templates</span></div>
+    <div class="team-picks">
+    ${teams.map((t, i) => html`<label class="team-pick">
+      <input type="checkbox" name="team" value="${t.id}" ${i === 0 ? 'checked' : ''}>
+      <span class="team-avatar">${t.name.slice(0, 1).toUpperCase()}</span>
+      <span class="team-pick-name"><strong>${t.name}</strong><span class="dim small">${t.slug}</span></span>
+      <span class="pill">${t.role}</span>
+      <span class="team-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 5"/></svg></span>
+    </label>`)}
+    </div>
+  </div>
+  <div class="row"><button class="btn warm" name="decision" value="approve" style="flex:1" id="consent-allow">Allow</button><button class="btn" name="decision" value="deny" formnovalidate>Deny</button></div>
+  <script>(() => {
+    const f = document.getElementById('consent'), b = document.getElementById('consent-allow');
+    const sync = () => { const n = f.querySelectorAll('input[name=team]:checked').length; b.disabled = !n; b.textContent = n > 1 ? 'Allow ' + n + ' teams' : 'Allow'; };
+    f.addEventListener('change', sync); sync();
+  })();</script>
   <p class="dim small" style="margin:0">Signed in as ${user.email}</p>
 </form>`, 200, consent.headers);
     }
@@ -637,16 +700,16 @@ ${d.redirectIsLoopback ? html`<div class="notice">This sends access to an app on
       const denied = await oauth.denyConsent(req, handle);
       return new Response(null, { status: 302, headers: denied.headers });
     }
-    const teamId = String(form.get('team') ?? '');
-    const member = (await teamsForUser(env, user.id)).find((t) => t.id === teamId);
-    if (!member) throw new HttpError(403, 'Pick one of your teams');
+    const mine = await teamsForUser(env, user.id);
+    const picked = mine.filter((t) => form.getAll('team').map(String).includes(t.id));
+    if (!picked.length) throw new HttpError(403, 'Pick at least one of your teams');
     const approved = await oauth.approveConsent(req, handle);
     const { redirectTo } = await oauth.completeAuthorization({
       request: approved.request,
       userId: user.id,
-      metadata: { teamId, teamName: member.name },
+      metadata: { teamId: picked[0].id, teamName: picked.map((t) => t.name).join(', ') },
       scope: approved.request.scope,
-      props: { teamId, userId: user.id },
+      props: { teamId: picked[0].id, teamIds: picked.map((t) => t.id), userId: user.id },
     });
     approved.headers.set('location', redirectTo);
     return new Response(null, { status: 302, headers: approved.headers });
@@ -661,7 +724,7 @@ ${d.redirectIsLoopback ? html`<div class="notice">This sends access to an app on
 }
 
 // Paths under /platform/ that can't be team slugs (teams.ts refuses them as slugs too).
-export const RESERVED = new Set(['app', 'api', 'auth', 'authorize', 'invite', 'login', 'logout', 'mcp', 'new', 'oauth', 'stripe', 'v', 'docs', 'dashboard']);
+export const RESERVED = new Set(['app', 'api', 'auth', 'authorize', 'cli', 'invite', 'login', 'logout', 'mcp', 'new', 'oauth', 'stripe', 'v', 'docs', 'dashboard']);
 
 // ── Router ───────────────────────────────────────────────────────────────────
 
@@ -733,6 +796,8 @@ export async function handleDashboard(req: Request, env: Env, ctx: ExecutionCont
 ${inv.email && inv.email !== user.email ? errorBox(`This invite is for ${inv.email}, but you're signed in as ${user.email}.`) : ''}
 <form method="post"><button class="btn primary" style="width:100%">Join team</button></form>`);
     }
+
+    if (path === '/platform/cli') return await cliPage(req, env, url, user);
 
     const teams = await teamsForUser(env, user.id);
     if (path === '/platform/app') return redirect(teams.length ? `/platform/${teams[0].slug}` : '/platform/new');

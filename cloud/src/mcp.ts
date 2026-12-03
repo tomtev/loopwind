@@ -1,7 +1,8 @@
 /**
  * Remote MCP server (Streamable HTTP, stateless JSON responses) at /platform/mcp.
  * Auth: an OAuth token from our own authorization server (the user picked a team on the consent
- * page), or a team API key for headless clients. ctx.props carries { teamId, userId? }.
+ * page), or a team API key for headless clients. ctx.props carries { teamId, teamIds?, userId? }:
+ * an OAuth connection may cover several teams; tools then take an optional `team` (slug).
  */
 import { cancelJob, getJob, jobJson, renderAndWait } from './jobs';
 import { type Env, type Team, HttpError, TEAM_SELECT } from './lib/env';
@@ -16,7 +17,10 @@ import {
 } from './render';
 
 export interface McpProps {
+  /** The default team (the first one picked). */
   teamId: string;
+  /** Every team this connection may use (OAuth only; older tokens have just teamId). */
+  teamIds?: string[];
   userId?: string;
 }
 
@@ -33,6 +37,7 @@ Typical flow:
 4. render with props. You get a permanent URL (mp4/gif for video, png/jpg/webp/svg for images). Rendering the
    same template + props again is free and instant.
 Most tools take an optional "project" (default: "default").
+If the connection covers several teams, list_teams shows them and every tool takes an optional "team" (slug; default: the first).
 The full guide is the loopwind skill (skill://loopwind/SKILL.md), or the get_template_guide tool.`;
 
 // Tools, plus the Agent Skill as resources (io.modelcontextprotocol/skills).
@@ -44,7 +49,13 @@ const CAPABILITIES = {
 
 const project = { type: 'string', description: 'Project slug (default: "default")' };
 
-const TOOLS = [
+const TOOLS_BASE = [
+  {
+    name: 'list_teams',
+    description: 'Teams this connection can use. Pass a team\'s slug as "team" to other tools; without it they use the default team.',
+    inputSchema: { type: 'object', properties: {} },
+    annotations: { readOnlyHint: true },
+  },
   {
     name: 'search_templates',
     description: 'Search templates for inspiration: the public loopwind gallery (~100 templates: social cards, OG images, ads, app store screenshots, logo loops, text animations, scenes…) and the team\'s own templates. Matches names, descriptions and source code (e.g. "counter", "morph", "vertical ad"). Empty query lists everything.',
@@ -161,6 +172,12 @@ const TOOLS = [
     annotations: { readOnlyHint: true },
   },
 ];
+
+// Every tool (but list_teams) takes an optional team.
+const TOOLS = TOOLS_BASE.map((t) => t.name === 'list_teams' ? t : {
+  ...t,
+  inputSchema: { ...t.inputSchema, properties: { ...(t.inputSchema.properties ?? {}), team: { type: 'string', description: 'Team slug (default: the first team of this connection). See list_teams.' } } },
+});
 
 type Args = Record<string, any>;
 
@@ -282,16 +299,43 @@ interface RpcRequest {
 const rpcResult = (id: RpcRequest['id'], result: unknown) => ({ jsonrpc: '2.0', id, result });
 const rpcError = (id: RpcRequest['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
-async function teamFor(env: Env, props: McpProps): Promise<Team> {
+const allowedTeams = (props: McpProps) => props.teamIds?.length ? props.teamIds : [props.teamId];
+
+async function teamById(env: Env, props: McpProps, teamId: string): Promise<Team> {
   if (props.userId) {
     // Membership is checked on every call, so removing someone from a team cuts off their agents too.
-    const m = await membershipById(env, props.userId, props.teamId);
+    const m = await membershipById(env, props.userId, teamId);
     if (!m) throw new HttpError(403, 'You are no longer a member of this team');
     return m.team;
   }
-  const team = await env.DB.prepare(`${TEAM_SELECT} WHERE id = ?`).bind(props.teamId).first<Team>();
+  const team = await env.DB.prepare(`${TEAM_SELECT} WHERE id = ?`).bind(teamId).first<Team>();
   if (!team) throw new HttpError(403, 'Team not found');
   return team;
+}
+
+/** The team a tool call works on: its `team` argument, the team a job belongs to, or the default. */
+async function teamFor(env: Env, props: McpProps, name: string, a: Args): Promise<Team> {
+  const allowed = allowedTeams(props);
+  if (typeof a.team === 'string' && a.team) {
+    const row = await env.DB.prepare(`SELECT id FROM teams WHERE slug = ?`).bind(a.team).first<{ id: string }>();
+    if (!row || !allowed.includes(row.id)) throw new HttpError(403, `This connection can't use the team "${a.team}". Call list_teams to see the teams it can use.`);
+    return teamById(env, props, row.id);
+  }
+  // Jobs are looked up in whichever team started them.
+  if ((name === 'get_render_job' || name === 'cancel_render_job') && allowed.length > 1 && a.job) {
+    const row = await env.DB.prepare('SELECT team_id FROM jobs WHERE id = ?').bind(String(a.job)).first<{ team_id: string }>();
+    if (row && allowed.includes(row.team_id)) return teamById(env, props, row.team_id);
+  }
+  return teamById(env, props, props.teamId);
+}
+
+async function listTeams(env: Env, props: McpProps) {
+  const teams = [];
+  for (const id of allowedTeams(props)) {
+    const t = await teamById(env, props, id).catch(() => null);
+    if (t) teams.push({ slug: t.slug, name: t.name, default: id === props.teamId });
+  }
+  return { teams };
 }
 
 async function handleRpc(env: Env, props: McpProps, origin: string, msg: RpcRequest): Promise<object | null> {
@@ -334,9 +378,9 @@ async function handleRpc(env: Env, props: McpProps, origin: string, msg: RpcRequ
       case 'tools/call': {
         const name = String(msg.params?.name ?? '');
         if (!TOOLS.some((t) => t.name === name)) return rpcError(id, -32602, `Unknown tool: ${name}`);
-        const team = await teamFor(env, props);
+        const args: Args = msg.params?.arguments ?? {};
         try {
-          const out = await callTool(env, team, origin, name, msg.params?.arguments ?? {});
+          const out = name === 'list_teams' ? await listTeams(env, props) : await callTool(env, await teamFor(env, props, name, args), origin, name, args);
           const text = typeof out === 'string' ? out : JSON.stringify(out, null, 2);
           return rpcResult(id, {
             content: [{ type: 'text', text }],

@@ -203,6 +203,17 @@ p{margin:0 0 12px}
 .agent-chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
 .agent-chip svg{width:15px;height:15px}
 .lw-loading .main{opacity:.55;transition:opacity .15s .1s}
+.team-picks{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.team-pick{display:flex;flex-direction:row;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;color:var(--fg);transition:background .15s}
+.team-pick+.team-pick{border-top:1px solid var(--border)}
+.team-pick:hover{background:rgb(255 255 255/.03)}
+.team-pick input{position:absolute;opacity:0;pointer-events:none}
+.team-avatar{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:600;background:linear-gradient(145deg,#fbbf24,#ea580c);color:#1a0d00}
+.team-pick-name{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.3}
+.team-check{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border);display:grid;place-items:center;color:transparent;transition:all .15s}
+.team-pick:has(input:checked){background:rgb(251 191 36/.06)}
+.team-pick:has(input:checked) .team-check{background:#f59e0b;border-color:#f59e0b;color:#1a0d00}
+.team-pick:has(input:focus-visible) .team-check{outline:2px solid #fbbf24;outline-offset:2px}
 .theme-chips{display:inline-flex;align-items:center}
 .theme-chip{width:20px;height:20px;border-radius:50%;background:var(--c);border:2px solid var(--card);box-shadow:0 0 0 1px rgb(255 255 255/.14);margin-left:-5px}
 .theme-chip:first-child{margin-left:0}
