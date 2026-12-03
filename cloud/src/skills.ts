@@ -16,7 +16,7 @@ const CACHE = { ttlMs: 300_000, cacheScope: 'public' as const };
 const FRONTMATTER = {
   name: 'loopwind',
   description:
-    'Use when making images or videos with the loopwind MCP server: finding a gallery template to start from, writing or editing React + Tailwind templates (Satori), and rendering them to hosted MP4/GIF/PNG links.',
+    'Use when making images or videos with the loopwind MCP server: finding a gallery template to start from, writing or editing React + Tailwind templates, and rendering them to hosted MP4/GIF/PNG links.',
 };
 
 /** The template-writing part of the repo's SKILL.md (the CLI-only intro and shell commands are left out). */
@@ -32,7 +32,7 @@ description: ${yamlString(FRONTMATTER.description)}
 
 # loopwind over MCP
 
-loopwind renders images and videos from React + Tailwind templates (Satori) in the cloud. A team has
+loopwind renders images and videos from React + Tailwind templates (Takumi) in the cloud. A team has
 projects; each project is a folder of templates that can embed each other with \`template('name', props)\`.
 
 ## Workflow

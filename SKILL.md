@@ -1,6 +1,6 @@
 ---
 name: loopwind
-description: Use when working with loopwind/ templates (loopwind/templates/), loopwind CLI, OG images, social cards, or animated videos. Helps create, edit, and render image/video templates using Tailwind CSS + Satori.
+description: Use when working with loopwind/ templates (loopwind/templates/), loopwind CLI, OG images, social cards, or animated videos. Helps create, edit, and render image/video templates using React + Tailwind CSS.
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 metadata:
   version: "0.25.11"
@@ -8,7 +8,7 @@ metadata:
 
 # loopwind - Template-based image & video generation
 
-Generate images (PNG, WebP, JPEG, SVG) and videos (MP4, GIF) from JSX templates using Tailwind CSS + Satori.
+Generate images (PNG, WebP, JPEG, SVG) and videos (MP4, GIF) from JSX templates using Tailwind CSS, rendered by Takumi (a fast Rust engine, no browser).
 
 ## Installed templates
 
@@ -231,19 +231,19 @@ Transitions: `fade`, `slide-{left|right|up|down}`, `push-{left|right|up|down}`, 
 - **Overlapping exits:** a scene stays until its last `exit-*` finishes, even past `duration`, drawn above the next scene.
 - **Shared background:** `scenes(list, { background: 'bg-black' })`. Keep scenes transparent so morphs and overlapping exits aren't covered.
 
-## Satori limitations
+## Rendering engine
 
-**Not supported:** backdrop filters, 3D transforms, `calc()`, `z-index`
+Templates render with Takumi (Rust, no browser). Every element is a flex container by default (`display: flex`, border-box, `position: relative`), so absolute children sit inside their parent and elements paint in DOM order unless `z-index` says otherwise.
 
-**Workarounds:** pre-calculate values instead of `calc()`, use DOM order instead of `z-index`
+**Supported:** flexbox, colors, gradients, typography, spacing, borders, opacity, shadows, text-shadow, filters (blur, brightness, contrast, etc.), `backdrop-filter`, `z-index`, `calc()`, `background-clip: text`, 2D transforms
 
-**Supported:** flexbox, colors, gradients, typography, spacing, borders, opacity, shadows, text-shadow, filters (blur, brightness, contrast, etc.)
+**Not supported:** 3D transforms (`perspective`, `rotateX/Y`)
 
 ## Key rules
 
 1. Run `loopwind init` first in new projects
-2. Every `<div>` with 2+ children MUST have `display: flex` (use `tw('flex ...')`)
+2. Elements are flex containers by default (row direction); use `tw('flex flex-col ...')` to make layout explicit
 3. Use `tw()` for all styling - it uses the project's Tailwind config. Arbitrary values work, including colors: `bg-[#f5f5f4]`, `text-[#0a0a0a]`, `border-[#e5e5e5]`, `bg-[#ff0000]/50`, `text-[120px]`
 4. Image props auto-detected by file extension (.jpg, .png, etc.)
 5. Default output: `loopwind/out/` (`loopwind/out/my-template.png` or `loopwind/out/my-video.mp4`); use `--out` to write elsewhere
-6. Templates use React/JSX but render to static images/videos via Satori
+6. Templates use React/JSX but render to static images/videos (no browser, no React DOM)

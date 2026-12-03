@@ -23,7 +23,7 @@ export interface McpProps {
 const VERSIONS = ['2025-03-26', '2025-06-18', '2025-11-25', '2026-07-28'];
 
 
-const INSTRUCTIONS = `loopwind renders images and videos from React + Tailwind templates (Satori), in the cloud.
+const INSTRUCTIONS = `loopwind renders images and videos from React + Tailwind templates (Takumi), in the cloud.
 
 A team has projects; each project is a folder of templates that can embed each other with template('name', props).
 Typical flow:
@@ -71,7 +71,7 @@ const TOOLS = [
   },
   {
     name: 'get_template_guide',
-    description: 'How to write loopwind templates: meta, image/video templates, helpers (tw, image, qr, template, split, counter, pointer), animation classes, scenes and Satori limitations. Read before writing a template. (The same guide as the loopwind skill, for clients without MCP skills support.)',
+    description: 'How to write loopwind templates: meta, image/video templates, helpers (tw, image, qr, template, split, counter, pointer), animation classes, scenes and what the renderer supports. Read before writing a template. (The same guide as the loopwind skill, for clients without MCP skills support.)',
     inputSchema: { type: 'object', properties: {} },
     annotations: { readOnlyHint: true },
   },

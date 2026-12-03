@@ -55,7 +55,7 @@ const article = frontmatter.article || Astro.props.article;
 const imageWidth = Astro.props.imageWidth ?? 1200;
 const imageHeight = Astro.props.imageHeight ?? 630;
 const pageVideo = Astro.props.video === undefined ? { src: '/og-video.mp4', width: 1200, height: 630 } : Astro.props.video;
-const defaultKeywords = 'loopwind, image generation, video generation, React, Tailwind CSS, Satori, CLI tool, templates, AI agents, Open Graph image, social media images, video templates';
+const defaultKeywords = 'loopwind, image generation, video generation, React, Tailwind CSS, Takumi, CLI tool, templates, AI agents, Open Graph image, social media images, video templates';
 const keywords = Astro.props.keywords?.length ? Astro.props.keywords.join(', ') : defaultKeywords;
 const extraJsonLd = Astro.props.jsonLd ?? [];
 

@@ -91,7 +91,7 @@ function presetStyle(preset: SplitPreset, p: number, distance: number, blur: num
   const q = 1 - p;
   const t = (y: number, extra = '') => {
     const parts = [] as string[];
-    // Satori transforms don't take em: convert to a percentage of the piece's height (one line)
+    // em in transforms isn't portable: convert to a percentage of the piece's height (one line)
     if (Math.abs(y) > 0.0005) parts.push(`translateY(${((y / lineHeight) * 100).toFixed(3)}%)`);
     if (extra) parts.push(extra);
     return parts.length ? { transform: parts.join(' ') } : {};

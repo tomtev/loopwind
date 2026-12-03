@@ -10,10 +10,9 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 # loopwind.tgz is `npm pack` of this repo (see scripts/pack.sh).
-# Installing inside the image gives Linux builds of native deps (sharp).
+# Installing inside the image gives Linux builds of native deps (sharp, Takumi).
 COPY loopwind.tgz ./
-# @resvg/resvg-js: native SVG rasterizer, 3-4x faster than the WASM build the CLI falls back to.
-RUN npm init -y >/dev/null && npm install --omit=dev ./loopwind.tgz @resvg/resvg-js@2 && rm loopwind.tgz
+RUN npm init -y >/dev/null && npm install --omit=dev ./loopwind.tgz && rm loopwind.tgz
 
 COPY server.mjs ./
 

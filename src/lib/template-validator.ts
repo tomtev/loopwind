@@ -84,9 +84,9 @@ export async function validateTemplateForRendering(
       }
     }
 
-    // Check for common Satori issues in template code (if we can access it)
+    // Check for common issues in template code (if we can access it)
     // This is a basic check - full validation would require parsing the TSX
-    // For now, we'll catch Satori errors during rendering and provide better messages
+    // For now, we catch render errors and provide better messages
 
   } catch (error) {
     errors.push({
@@ -103,52 +103,14 @@ export async function validateTemplateForRendering(
 }
 
 /**
- * Improve Satori error messages
+ * Improve render error messages
  */
-export function enhanceSatoriError(error: Error): {
+export function enhanceRenderError(error: Error): {
   message: string;
   suggestions: string[];
 } {
   const errorMessage = error.message;
   const suggestions: string[] = [];
-
-  // Common Satori errors and their solutions
-  if (errorMessage.includes('display: flex') || errorMessage.includes('display: contents') || errorMessage.includes('more than one child')) {
-    return {
-      message: 'Satori requires explicit display property for containers with multiple children',
-      suggestions: [
-        'Every <div> with 2+ children MUST have "flex", "flex-col", or another display class',
-        'Quick fix: Add tw("flex") to the parent div',
-        'Example: <div style={tw("flex items-center gap-4")}>',
-        'Alternative: Use display directly: style={{ display: "flex", ...tw("gap-4") }}',
-        'Valid displays: flex, inline-flex, contents, none (but NOT block or missing)',
-      ],
-    };
-  }
-
-  if (errorMessage.includes('No fonts are loaded')) {
-    return {
-      message: 'Satori requires at least one font to be loaded',
-      suggestions: [
-        'Configure fonts in loopwind.json under the "fonts" key',
-        'Example: "fonts": { "sans": { "family": ["Inter"], "files": [{ "path": "fonts/Inter.woff2" }] } }',
-        'Font paths are relative to loopwind.json location',
-        'Default Noto Sans font should load automatically - check network connection',
-      ],
-    };
-  }
-
-  if (errorMessage.includes('Unsupported CSS property')) {
-    return {
-      message: 'Satori does not support all CSS properties',
-      suggestions: [
-        'Satori only supports a subset of CSS properties',
-        'Avoid: animations, transitions, transforms (except basic ones)',
-        'Use Tailwind utilities which are tested to work with Satori',
-        'See: https://github.com/vercel/satori#css',
-      ],
-    };
-  }
 
   if (errorMessage.includes('NaN') || errorMessage.includes('scale(NaN)')) {
     return {
@@ -189,9 +151,9 @@ export function enhanceSatoriError(error: Error): {
   return {
     message: errorMessage,
     suggestions: [
-      'Check template syntax for common Satori issues',
+      'Check the template syntax',
       'Ensure all containers with multiple children have display: flex',
-      'Verify all Tailwind classes are supported by Satori',
+      'Check that the Tailwind classes are supported (see loopwind.dev/styling)',
       'Run: loopwind validate ' + '${templateName}' + ' to check template metadata',
     ],
   };

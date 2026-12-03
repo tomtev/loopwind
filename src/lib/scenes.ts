@@ -93,7 +93,7 @@ const MORPH_CLASS = /^morph-(?:\[([^\]]+)\]|([\w-]+))$/;
 
 /**
  * Morph names are stored on the style object under a symbol: object spread copies symbol keys,
- * so `{ ...tw('morph-[logo]'), width: 56 }` keeps its tag, while Satori ignores them.
+ * so `{ ...tw('morph-[logo]'), width: 56 }` keeps its tag, while the renderer ignores them.
  */
 export const MORPH_KEY = Symbol.for('loopwind.morph');
 

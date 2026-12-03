@@ -1,11 +1,9 @@
-import satori from 'satori';
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
 import crypto from 'crypto';
 import { pathToFileURL, fileURLToPath } from 'url';
 import { build } from 'esbuild';
-import sharp from 'sharp';
 import React from 'react';
 import { createScenes, morphNameOf, type MorphBox } from './scenes.js';
 import { createHash } from 'crypto';
@@ -19,7 +17,7 @@ import { count as countHelper, counter as counterHelper } from './counter.js';
 import { pointer as pointerHelper } from './pointer.js';
 import { split as splitHelper } from './split.js';
 import { decodeVideo, frameAt, getDecodedVideo, videoCacheKey, type VideoOptions } from './video-frames.js';
-import { svgToPng } from './resvg-init.js';
+import { measureMorphs, renderElement, renderElementSvg, type RasterFormat } from './takumi.js';
 import type { TemplateProps } from '../types/template.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -36,18 +34,6 @@ const templateCache = new Map<string, { module: any; templatePath: string }>();
  * Key: cache key, Value: loading promise
  */
 const loadingPromises = new Map<string, Promise<{ module: any; templatePath: string }>>();
-
-/**
- * Emoji cache to avoid re-fetching the same emojis for each frame
- * Key: emoji codepoint, Value: data URI
- */
-const emojiCache = new Map<string, string>();
-
-/**
- * Emoji loading promises to prevent stampede during parallel rendering
- * Key: emoji codepoint, Value: loading promise
- */
-const emojiLoadingPromises = new Map<string, Promise<string>>();
 
 /**
  * Clear all caches to force re-loading templates and fonts from disk
@@ -163,13 +149,47 @@ export async function loadTemplate(
 }
 
 /**
- * Render a template to SVG using Satori
+ * Load and render a template
  */
-export async function renderToSVG(
+type FrameOptions = { debug?: boolean; config?: any; sharedCache?: { qr: Map<string, string>; image: Map<string, string> } };
+
+/** A template's element for one frame, with its fonts and canvas size (engine-independent) */
+interface BuiltFrame {
+  element: any;
+  fonts: any[];
+  width: number;
+  height: number;
+  meta: any;
+}
+
+/**
+ * Render a template to SVG
+ */
+export async function renderToSVG(templateName: string, props: TemplateProps = {}, options: FrameOptions = {}): Promise<string> {
+  const f = await buildFrame(templateName, props, options);
+  return renderElementSvg(f.element, f.fonts, { width: f.width, height: f.height });
+}
+
+/**
+ * Render a template to a raster image (PNG, JPEG, WebP) or raw RGBA pixels with Takumi
+ */
+export async function renderToRaster(
   templateName: string,
   props: TemplateProps = {},
-  options: { debug?: boolean; config?: any; sharedCache?: { qr: Map<string, string>; image: Map<string, string> }; embedFont?: boolean } = {}
-): Promise<string> {
+  options: FrameOptions & { format: RasterFormat; scale?: number; quality?: number }
+): Promise<Buffer> {
+  const f = await buildFrame(templateName, props, options);
+  return renderElement(f.element, f.fonts, {
+    width: f.width,
+    height: f.height,
+    format: options.format,
+    scale: options.scale ?? 1,
+    quality: options.quality,
+    debug: options.debug,
+  });
+}
+
+async function buildFrame(templateName: string, props: TemplateProps, options: FrameOptions): Promise<BuiltFrame> {
   // Load template and config
   const { module: template, templatePath: currentTemplatePath } = await loadTemplate(templateName);
   const meta = await loadTemplateMeta(templateName);
@@ -513,7 +533,7 @@ export async function renderToSVG(
   };
 
   // Scenes: scene-relative tw/frame/progress with transitions between scenes.
-  // Morphing needs real layout boxes, which only Satori knows: scenes() asks for them with
+  // Morphing needs real layout boxes, which only the layout engine knows: scenes() asks for them with
   // getBoxes(); missing ones are measured below and the template is rendered again.
   const fps = meta.video?.fps ?? 30;
   const morphRequests: { cacheKey: string; element: any; names: Map<object, string> }[] = [];
@@ -587,16 +607,7 @@ export async function renderToSVG(
   // Measure morph snapshots that aren't cached yet, then render again with their boxes
   if (morphRequests.length > 0) {
     for (const request of morphRequests.splice(0)) {
-      const boxes = new Map<string, MorphBox>();
-      await satori(request.element, {
-        ...satoriOptions(fonts, finalWidth, finalHeight, false),
-        onNodeDetected: (node: any) => {
-          const name = morphNameOf(node?.props?.style);
-          if (name && !boxes.has(name)) {
-            boxes.set(name, { left: node.left, top: node.top, width: node.width, height: node.height });
-          }
-        },
-      } as any);
+      const boxes = await measureMorphs(request.element, fonts, finalWidth, finalHeight);
       if (morphBoxCache.size > 500) morphBoxCache.clear();
       morphBoxCache.set(request.cacheKey, boxes);
     }
@@ -620,140 +631,42 @@ export async function renderToSVG(
     finalElement = childElement;
   }
 
-  // Render to SVG using Satori at the base size
-  // Scale will be applied during PNG conversion
-  if (options.debug) {
-    console.log('[DEBUG] Satori debug mode enabled - bounding boxes will be shown');
-  }
-  const svg = await satori(finalElement, satoriOptions(fonts, finalWidth, finalHeight, options.debug || false, options.embedFont ?? true) as any);
-
-  return svg;
+  return { element: finalElement, fonts, width: finalWidth, height: finalHeight, meta };
 }
 
-/** Satori options shared by the main render and morph measurement passes */
-function satoriOptions(fonts: any[], width: number, height: number, debug: boolean, embedFont = true) {
-  return {
-    width,
-    height,
-    fonts,
-    graphemeImages: {},
-    embedFont,
-    debug,
-    // Disable pixel grid rounding for consistent rendering
-    pointScaleFactor: 0,
-    // Load Twemoji for emoji support (with caching for video performance)
-    loadAdditionalAsset: async (code: string, segment: string) => {
-      if (code === 'emoji') {
-        // Convert emoji to Twemoji codepoint
-        const codePoint = segment
-          .codePointAt(0)!
-          .toString(16)
-          .toLowerCase();
-
-        // Check cache first
-        const cached = emojiCache.get(codePoint);
-        if (cached) {
-          return cached;
-        }
-
-        // Check if already loading (prevent stampede)
-        const existingPromise = emojiLoadingPromises.get(codePoint);
-        if (existingPromise) {
-          return existingPromise;
-        }
-
-        // Fetch Twemoji SVG from CDN
-        const loadPromise = (async () => {
-          const url = `https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/${codePoint}.svg`;
-
-          try {
-            const response = await fetch(url);
-            if (response.ok) {
-              const svgText = await response.text();
-              const dataUri = `data:image/svg+xml;base64,${Buffer.from(svgText).toString('base64')}`;
-              emojiCache.set(codePoint, dataUri);
-              return dataUri;
-            }
-          } catch (error) {
-            // Silently fail for unsupported emojis
-          }
-          return '';
-        })();
-
-        emojiLoadingPromises.set(codePoint, loadPromise);
-        const result = await loadPromise;
-        emojiLoadingPromises.delete(codePoint);
-        return result;
-      }
-      return '';
-    },
-  };
+/** Output scale for a template: meta.size.scale (layout's if it has one), else `fallback` */
+async function templateScale(templateName: string, fallback: number): Promise<number> {
+  const meta = await loadTemplateMeta(templateName);
+  if (meta.layout) {
+    const { templatePath } = await loadTemplate(templateName);
+    const layoutMeta = await loadTemplateMeta(meta.layout, templatePath);
+    return layoutMeta.size?.scale ?? meta.size?.scale ?? fallback;
+  }
+  return meta.size?.scale ?? fallback;
 }
 
 /**
- * Render a template to PNG
+ * Render a template to PNG (2x by default for sharp text)
  */
 export async function renderToPNG(
   templateName: string,
   props: TemplateProps = {},
   options: { scale?: number; debug?: boolean; config?: any } = {}
 ): Promise<Buffer> {
-
-  const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
-  const meta = await loadTemplateMeta(templateName);
-
-  // Get final size (use layout's size if present, or template's size)
-  let finalWidth = meta.size?.width;
-  if (meta.layout) {
-    const { templatePath } = await loadTemplate(templateName);
-    const layoutMeta = await loadTemplateMeta(meta.layout, templatePath);
-    finalWidth = layoutMeta.size.width;
-  }
-
-  // Get scale for high-resolution rendering
-  // For video frames, use 1x scale (faster, compression reduces quality anyway)
-  // For images, use 2x scale for sharp text
-  const scale = options.scale ?? meta.size?.scale ?? 2;
-
-  // Convert SVG to PNG using Resvg with scale multiplier
-  // This renders the SVG at a higher resolution for sharper output
-  const pngBuffer = await svgToPng(svg, Math.round(finalWidth * scale));
-
-  return pngBuffer;
+  const scale = options.scale ?? await templateScale(templateName, 2);
+  return renderToRaster(templateName, props, { format: 'png', scale, debug: options.debug, config: options.config });
 }
 
 /**
- * Render a template to JPEG (faster for video frames)
+ * Render a template to JPEG
  */
 export async function renderToJPEG(
   templateName: string,
   props: TemplateProps = {},
   options: { scale?: number; quality?: number; debug?: boolean; config?: any } = {}
 ): Promise<Buffer> {
-
-  const svg = await renderToSVG(templateName, props, { debug: options.debug, config: options.config });
-  const meta = await loadTemplateMeta(templateName);
-
-  // Get final size (use layout's size if present, or template's size)
-  let finalWidth = meta.size?.width;
-  if (meta.layout) {
-    const { templatePath } = await loadTemplate(templateName);
-    const layoutMeta = await loadTemplateMeta(meta.layout, templatePath);
-    finalWidth = layoutMeta.size.width;
-  }
-
-  const scale = options.scale ?? meta.size?.scale ?? 1; // Default 1x for JPEG (video use)
-  const quality = options.quality ?? 85; // JPEG quality (85 is good balance)
-
-  // Convert SVG to PNG using Resvg first
-  const pngBuffer = await svgToPng(svg, Math.round(finalWidth * scale));
-
-  // Convert PNG to JPEG using Sharp (faster encoding, smaller files)
-  const jpegBuffer = await sharp(pngBuffer)
-    .jpeg({ quality })
-    .toBuffer();
-
-  return jpegBuffer;
+  const scale = options.scale ?? await templateScale(templateName, 1);
+  return renderToRaster(templateName, props, { format: 'jpeg', scale, quality: options.quality ?? 85, debug: options.debug, config: options.config });
 }
 
 /**
@@ -762,19 +675,11 @@ export async function renderToJPEG(
 export async function renderToWebP(
   templateName: string,
   props: TemplateProps = {},
-  options: { config?: any } = {}
+  options: { scale?: number; quality?: number; config?: any } = {}
 ): Promise<Buffer> {
-  // First render to PNG
-  const pngBuffer = await renderToPNG(templateName, props, { config: options.config });
-
-  // Convert PNG to WebP using sharp
-  const webpBuffer = await sharp(pngBuffer)
-    .webp({ quality: 90 }) // High quality WebP
-    .toBuffer();
-
-  return webpBuffer;
+  const scale = options.scale ?? await templateScale(templateName, 2);
+  return renderToRaster(templateName, props, { format: 'webp', scale, quality: options.quality ?? 90, config: options.config });
 }
-
 
 /**
  * Save rendered output to file
@@ -888,7 +793,7 @@ async function loadFontsFromConfig(config: any): Promise<any[]> {
 }
 
 /**
- * Load default fonts for Satori
+ * Load default fonts
  * Uses bundled Inter fonts (no network required)
  */
 async function loadDefaultFonts(): Promise<any[]> {

@@ -7,7 +7,7 @@ import { isTemplateInstalled, parseProps, loadTemplateMeta } from '../lib/utils.
 import { render } from '../lib/renderer.js';
 import { renderVideo, renderVideoFrames, renderVideoToGif } from '../lib/video-renderer.js';
 import { CWD, getOutputDir } from '../lib/constants.js';
-import { validateTemplateForRendering, enhanceSatoriError } from '../lib/template-validator.js';
+import { validateTemplateForRendering, enhanceRenderError } from '../lib/template-validator.js';
 import { checkForUpdates } from '../lib/version-check.js';
 
 interface RenderOptions {
@@ -164,7 +164,7 @@ export async function renderCommand(
             // Update spinner every 100ms to avoid too many updates
             if (Date.now() - lastUpdate > 100) {
               if (phase === 'svg') {
-                spinner.text = `Generating SVGs: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+                spinner.text = `Rendering frames: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
               } else if (phase === 'convert') {
                 spinner.text = `Converting to PNG: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
               } else {
@@ -195,7 +195,7 @@ export async function renderCommand(
           onFrameProgress: (frame, total, phase) => {
             if (Date.now() - lastUpdate > 100) {
               if (phase === 'svg') {
-                spinner.text = `Generating SVGs: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+                spinner.text = `Rendering frames: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
               } else if (phase === 'encode') {
                 spinner.text = `Encoding GIF: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
               }
@@ -211,7 +211,7 @@ export async function renderCommand(
           onFrameProgress: (frame, total, phase) => {
             if (Date.now() - lastUpdate > 100) {
               if (phase === 'svg') {
-                spinner.text = `Generating SVGs: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
+                spinner.text = `Rendering frames: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
               } else if (phase === 'encode') {
                 spinner.text = `Encoding video: ${frame}/${total} (${Math.round((frame / total) * 100)}%)`;
               }
@@ -273,8 +273,8 @@ export async function renderCommand(
       process.exit(1);
     }
 
-    // Check if it's a Satori error and provide enhanced message
-    const enhanced = enhanceSatoriError(err);
+    // Known render errors get a clearer message
+    const enhanced = enhanceRenderError(err);
 
     console.log();
     console.log(chalk.red(`Error: ${enhanced.message}`));

@@ -10,14 +10,14 @@ Both let you make video with React. They're built for different jobs.
 
 **[Remotion](https://www.remotion.dev)** is a full video framework. It renders each frame in headless Chrome, so any web feature works: CSS, canvas, WebGL, `<video aria-label="example example video">`, audio. You compose long timelines with `<Sequence>`, preview them in Remotion Studio, and can render at scale on Lambda or Cloud Run.
 
-**loopwind** is a small, fast CLI for short loops and images. Templates are plain React + Tailwind rendered with [Satori](https://github.com/vercel/satori) and resvg, with no browser involved. One command turns a template plus JSON props into a PNG, GIF or MP4, which is the shape AI agents work best with.
+**loopwind** is a small, fast CLI for short loops and images. Templates are plain React + Tailwind rendered with [Takumi](https://takumi.kane.tw), a Rust rendering engine, with no browser involved. One command turns a template plus JSON props into a PNG, GIF or MP4, which is the shape AI agents work best with.
 
 ## At a glance
 
 | | loopwind | Remotion |
 |---|---|---|
 | Best for | OG images, social cards, short looping videos | Long-form video, complex compositions |
-| Rendering | Satori + resvg (no browser) | Headless Chrome + FFmpeg |
+| Rendering | Takumi, native Rust (no browser) | Headless Chrome + FFmpeg |
 | Setup | One CLI, `loopwind init` | A Remotion project (npm, bundler, Chrome download) |
 | Output | PNG, SVG, WebP, JPG, GIF, MP4 | MP4, WebM, GIF, ProRes, stills and more |
 | Styling | Tailwind classes via `tw()`, a Flexbox subset of CSS | All of CSS |

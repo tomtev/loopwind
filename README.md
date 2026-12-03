@@ -1,6 +1,6 @@
 # loopwind
 
-> The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using React + Tailwind CSS + Satori.
+> The Shadcn for design and marketing. A template-based CLI tool for generating images and videos using React + Tailwind CSS, rendered by Takumi.
 
 ## Features
 - **Template-based**: Install templates and get full control over code.
@@ -545,7 +545,7 @@ loopwind render composite-card '{
 - Second render pass completes with loaded templates
 - Each template uses its own meta for sizing
 - Returns JSX directly (not a data URI)
-- Satori renders everything as a single SVG tree
+- Everything renders as one tree
 
 **Pass props directly:**
 ```tsx
@@ -850,7 +850,7 @@ $ loopwind render banner-hero --props '{"title":123}'
     → Change "title" to a string: "title": "value"
 ```
 
-### Enhanced Satori Error Messages
+### Enhanced Error Messages
 
 When rendering fails, loopwind provides clear suggestions:
 
@@ -858,12 +858,11 @@ When rendering fails, loopwind provides clear suggestions:
 $ loopwind render my-template --props props.json
 ✖ Failed to render template
 
-Error: Satori requires explicit display: flex for containers with multiple children
+Error: Conflicting transform animations detected (NaN in scale/rotate/translate)
 
 Suggestions:
-  • Add "flex" or "flex-col" to your Tailwind classes: tw("flex items-center")
-  • Or add display: flex directly: style={{ display: "flex", ...tw("...") }}
-  • Every <div> with 2+ children MUST have display: flex or display: none
+  • Avoid combining multiple transform animations on the same element
+  • Wrap in nested divs - parent has enter animation, child has loop animation
 ```
 
 See `VALIDATION.md` for complete validation documentation and troubleshooting.

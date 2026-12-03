@@ -19,7 +19,7 @@ const program = new Command();
 
 program
   .name('loopwind')
-  .description('A template-based CLI tool for generating images and videos using Tailwind CSS + Satori')
+  .description('A template-based CLI tool for generating images and videos from React + Tailwind CSS')
   .version(packageJson.version)
   .option('-d, --dir <path>', 'loopwind directory (default: ./loopwind)')
   .hook('preAction', (thisCommand) => {
@@ -51,7 +51,7 @@ program
   .option('--frames-only', 'Render video frames only (no encoding)')
   .option('--crf <number>', 'Video quality (0-51, lower = better quality)', '23')
   .option('--ffmpeg', 'Use FFmpeg for faster encoding (requires FFmpeg installed)')
-  .option('--debug', 'Enable Satori debug mode (shows element bounding boxes)')
+  .option('--debug', 'Show element bounding boxes')
   .addHelpText('after', `
 Examples:
   Render a file directly:
