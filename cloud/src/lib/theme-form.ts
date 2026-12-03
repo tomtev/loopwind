@@ -15,8 +15,8 @@ type Config = { colors?: Record<string, unknown>; fonts?: Record<string, FontDef
 const DEFAULT_COLORS = DEFAULT_CONFIG.colors as Record<string, string>;
 const HEX = /^#[0-9a-f]{6}$/i;
 const NAME = /^[a-z][a-z0-9-]*$/;
-/** Shown as swatches on the collapsed Theme bar. */
-const MAIN_COLORS = ['primary', 'secondary', 'background', 'foreground', 'accent', 'muted', 'border', 'destructive'];
+/** The colors most templates use, shown up front (and as swatches on the collapsed bar). The rest of the defaults sit under "more colors". */
+const MAIN_COLORS = ['primary', 'secondary', 'accent', 'background', 'foreground'];
 const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 
 export function parseConfig(text: string | undefined): Config {
@@ -64,6 +64,9 @@ export function themeForm(action: string, configText: string | undefined, error?
     return [{ key, family: def.family?.[0] ?? '', files: def.files ?? [] }];
   }).filter((f) => f.files.length); // only fonts with files change the output
   const custom = Object.keys(colors).filter((n) => !(n in DEFAULT_COLORS));
+  // Rarely changed defaults (foreground pairs, card, popover, ring…): still in the form, just tucked away.
+  const more = Object.keys(DEFAULT_COLORS).filter((n) => !MAIN_COLORS.includes(n));
+  const moreChanged = more.filter((n) => colors[n].toLowerCase() !== DEFAULT_COLORS[n].toLowerCase()).length;
 
   return html`<details class="card theme" style="margin-bottom:28px" ${open || error ? 'open' : ''}>
   <summary class="spread" style="cursor:pointer;list-style:none">
@@ -76,11 +79,15 @@ export function themeForm(action: string, configText: string | undefined, error?
   ${error ? html`<div class="notice err" style="margin:12px 0 0">${error}</div>` : ''}
   <form method="post" action="${action}" class="stack" style="margin-top:14px">
     <div class="stack" style="gap:8px">
-      <div class="spread"><h3 style="margin:0">Colors</h3><span class="dim small">Use as <code>bg-primary</code>, <code>text-muted-foreground</code>, <code>border-brand/50</code></span></div>
+      <div class="spread"><h3 style="margin:0">Colors</h3><span class="dim small">Use as <code>bg-primary</code>, <code>text-foreground</code>, <code>border-brand/50</code></span></div>
       <div class="theme-colors">
-        ${Object.keys(DEFAULT_COLORS).map((n) => colorRow(n, colors[n], true))}
+        ${MAIN_COLORS.map((n) => colorRow(n, colors[n], true))}
         ${custom.map((n) => colorRow(n, colors[n], false))}
       </div>
+      <details class="theme-more">
+        <summary class="dim small" style="cursor:pointer;width:fit-content">${more.length} more colors${moreChanged ? ` (${moreChanged} changed)` : ''}: ${more.slice(0, 4).join(', ')}…</summary>
+        <div class="theme-colors" style="margin-top:8px">${more.map((n) => colorRow(n, colors[n], true))}</div>
+      </details>
       <template data-theme="color">${colorRow('', '#6366f1', false)}</template>
       <div><button type="button" class="btn small" data-theme-add="color">+ Add color</button></div>
     </div>
