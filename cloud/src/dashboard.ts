@@ -891,11 +891,12 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
   if (rest === '/library/use' && post) {
     const project = await getProject(env, c.team.id, field('project') || 'default');
     const name = field('name');
-    const { added, skipped } = await useLibraryTemplate(env, project, name);
-    // From the website gallery: a template that's already there just opens.
-    if (!added.length && field('from') === 'gallery') return redirect(`${base}/p/${project.slug}/t/${name}`);
-    if (!added.length) return libraryPage(c, undefined, `${skipped.join(', ')} already exists in ${project.name}.`);
-    return redirect(`${base}/p/${project.slug}/t/${added[0]}`);
+    // Already in the project: add another copy under the next free name (app-icon-2, app-icon-3…).
+    const { files } = await loadBundle(env, project.id);
+    let as = name;
+    for (let i = 2; files[`templates/${as}/template.tsx`]; i++) as = `${name}-${i}`;
+    await useLibraryTemplate(env, project, name, { as });
+    return redirect(`${base}/p/${project.slug}/t/${as}`);
   }
 
   if (rest === '/connect') return connectPage(c);
