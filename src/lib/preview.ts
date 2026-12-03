@@ -6,7 +6,7 @@ import React from 'react';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { renderToRaster } from './renderer.js';
+import { renderToRaster, loadDefaultFonts } from './renderer.js';
 import { renderElement } from './takumi.js';
 import { loadTemplateMeta } from './utils.js';
 import type { TemplateProps } from '../types/template.js';
@@ -47,15 +47,8 @@ export async function renderStill(templateName: string, props: TemplateProps, at
   return { frame, ms: Math.round((frame / v.fps) * 1000) };
 }
 
-let labelFonts: { name: string; data: Buffer; weight: number; style: 'normal' }[] | null = null;
 async function sheetFonts() {
-  if (labelFonts) return labelFonts;
-  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'fonts');
-  labelFonts = [
-    { name: 'Inter', data: await fs.readFile(path.join(dir, 'Inter-Regular.woff')), weight: 400, style: 'normal' },
-    { name: 'Inter', data: await fs.readFile(path.join(dir, 'Inter-Bold.woff')), weight: 700, style: 'normal' },
-  ];
-  return labelFonts;
+  return loadDefaultFonts();
 }
 
 /**

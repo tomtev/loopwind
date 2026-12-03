@@ -117,6 +117,11 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'min-h-screen': { minHeight: '100vh' },
 
   // Text Alignment
+  'border-solid': { borderStyle: 'solid', __borderStyle: 'solid' } as any,
+  'border-dashed': { borderStyle: 'dashed', __borderStyle: 'dashed' } as any,
+  'border-dotted': { borderStyle: 'dotted', __borderStyle: 'dotted' } as any,
+  'border-double': { borderStyle: 'double', __borderStyle: 'double' } as any,
+  'border-none': { borderStyle: 'none', __borderStyle: 'none' } as any,
   'text-left': { textAlign: 'left' },
   'text-center': { textAlign: 'center' },
   'text-right': { textAlign: 'right' },
@@ -387,6 +392,17 @@ const FONT_SIZE_MAP: Record<string, { fontSize: string; lineHeight?: string }> =
 /**
  * Parse a single Tailwind class to a style object
  */
+/**
+ * A colour class whose colour isn't in loopwind.json or the Tailwind config would silently draw
+ * nothing: warn once per class.
+ */
+const warnedColors = new Set<string>();
+function warnUnknownColor(className: string) {
+  if (warnedColors.has(className)) return;
+  warnedColors.add(className);
+  console.warn(`Warning: "${className}": no colour by that name in loopwind.json or the Tailwind config, so it draws nothing`);
+}
+
 function parseClass(
   className: string,
   tailwindConfig: TailwindConfig | null = null,
@@ -778,7 +794,7 @@ function parseClass(
     const fallbacks: Record<string, string> = {
       'sans': 'Inter, system-ui, -apple-system, sans-serif',
       'serif': 'Georgia, serif',
-      'mono': 'monospace',
+      'mono': 'Geist Mono, monospace',
     };
     return { fontFamily: fallbacks[fontType] };
   }
@@ -867,6 +883,8 @@ function parseClass(
     }
   }
 
+  if ((bgMatch || textMatch || (borderMatch && borderMatch[1])) && !/^bg-(gradient|linear)-to-/.test(className)) warnUnknownColor(className);
+
   // Note: Gradient classes need to be processed together
   // We'll mark them for batch processing in the tw() function
   // Supports both Tailwind v3 (bg-gradient-to-*) and v4 (bg-linear-to-*) syntax
@@ -898,6 +916,7 @@ function parseClass(
       }
       return { [`__gradient${position.charAt(0).toUpperCase() + position.slice(1)}`]: finalColor };
     }
+    warnUnknownColor(className);
   }
 
   return {};
@@ -1991,6 +2010,13 @@ export function tw(
     } else {
       styles = { ...styles, ...parsed };
     }
+  }
+
+  // A border style class (border-dashed) wins over the solid style that width and colour classes set,
+  // in whatever order the classes come. Alone it draws nothing, as in Tailwind's default (0 width).
+  if ((styles as any).__borderStyle) {
+    (styles as any).borderStyle = (styles as any).__borderStyle;
+    delete (styles as any).__borderStyle;
   }
 
   // A border colour class (border-primary) only sets the colour. Like Tailwind it pairs with a width class

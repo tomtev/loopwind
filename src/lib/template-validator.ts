@@ -74,7 +74,7 @@ export async function validateTemplateForRendering(
           errors.push({
             field: 'props',
             message: `Missing required prop: "${propName}"`,
-            suggestion: `Add "${propName}" to your props: '${JSON.stringify({ [propName]: exampleValue(propName, spec as PropSpec) })}'`,
+            suggestion: `Add "${propName}" to your props: '${JSON.stringify({ [propName]: exampleValue(propName, spec as PropSpec) })}', or, if the template has a default for it, mark it optional in meta.props ('string?' or { ..., optional: true })`,
           });
           continue;
         }

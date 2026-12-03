@@ -78,9 +78,10 @@ export const DEFAULT_CONFIG: DesignConfig = {
     'popover-foreground': '#ededed',
   },
   fonts: {
-    sans: ['Noto Sans', 'system-ui', '-apple-system', 'sans-serif'],
+    // Inter and Geist Mono are bundled (src/assets/fonts)
+    sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
     serif: ['Georgia', 'serif'],
-    mono: ['Courier New', 'monospace'],
+    mono: ['Geist Mono', 'monospace'],
   },
   tokens: {
     borderRadius: {

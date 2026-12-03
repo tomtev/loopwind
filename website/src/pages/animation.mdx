@@ -311,15 +311,17 @@ Rotation-based transitions.
 // Rotate in 180 degrees
 <div style={tw('enter-rotate-in/0/500')}>Spinning</div>
 
-// 3D flip on X axis
+// Flip on the X axis
 <div style={tw('enter-flip-in-x/0/500')}>Flipping</div>
 ```
+
+The renderer draws in 2D, so flips and other 3D transforms (`rotateX`, `rotateY`, `perspective`) are drawn head-on: a flip squashes the element to a line and opens it again, without perspective.
 
 | Class | Description |
 |-------|-------------|
 | `enter-rotate-in/0/500` | Rotate in from -180° |
-| `enter-flip-in-x/0/500` | 3D flip on horizontal axis |
-| `enter-flip-in-y/0/500` | 3D flip on vertical axis |
+| `enter-flip-in-x/0/500` | Flip on the horizontal axis |
+| `enter-flip-in-y/0/500` | Flip on the vertical axis |
 
 ## Exit Animations
 

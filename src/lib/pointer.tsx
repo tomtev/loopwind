@@ -190,7 +190,9 @@ export function pointerState(stops: PointerStop[], ms: number, options: PointerO
 
   const first = timed[0].at;
   const last = timed[timed.length - 1].at;
-  const opacity = options.fade ? Math.min(clamp01((ms - first + 300) / 300), 1 - clamp01((ms - last - 600) / 300)) : 1;
+  // Fade in over 300ms ending at the first stop, or from 0 when the first stop is too early for that
+  const fadeFrom = Math.max(0, first - 300);
+  const opacity = options.fade ? Math.min(clamp01((ms - fadeFrom) / 300), 1 - clamp01((ms - last - 600) / 300)) : 1;
   return { x, y, scale, ripples, opacity };
 }
 

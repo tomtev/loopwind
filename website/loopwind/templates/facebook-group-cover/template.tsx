@@ -98,7 +98,6 @@ export default function FacebookGroupCover({
             key={s.label}
             style={{
               display: 'flex',
-              alignItems: 'baseline',
               justifyContent: 'space-between',
               paddingLeft: 48,
               height: 113,

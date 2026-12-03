@@ -21,7 +21,7 @@ export default function Template({ tw, split, config, text = 'Clarity comes from
   const c = config?.colors || {};
   const [canvas, ink] = brightness(c.background) < brightness(c.foreground) ? ['background', 'foreground'] : ['foreground', 'background'];
   return (
-    <div style={tw(`flex w-full h-full items-center justify-center px-20 bg-${canvas}`)}>
+    <div style={tw(`flex w-full h-full items-center justify-center px-12 bg-${canvas}`)}>
       <div style={{ ...tw('flex font-bold tracking-tight leading-none'), fontSize: 88, color: c[ink] }}>
         {split(text, { by: 'words', preset: 'blur', stagger: 110, duration: 900, blur: 16, exit: { at: 2600, stagger: 25, duration: 450 }, align: 'center' })}
       </div>

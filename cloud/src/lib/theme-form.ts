@@ -108,7 +108,7 @@ export function themeForm(action: string, configText: string | undefined, error?
       <div><button type="button" class="btn small" data-theme-add="color">+ Add color</button></div>
     </div>
     <div class="stack" style="gap:8px;margin-top:10px">
-      <div class="spread"><h3 style="margin:0">Fonts</h3><span class="dim small">Replace the built-in Inter. Link .ttf, .otf or .woff files; use with <code>fontFamily</code></span></div>
+      <div class="spread"><h3 style="margin:0">Fonts</h3><span class="dim small">Replace the built-in Inter. Link .woff2, .woff, .ttf or .otf files; use with <code>fontFamily</code></span></div>
       <div class="theme-fonts">${fonts.map((f, i) => fontBlock(i, f.key, f.family, f.files))}</div>
       <template data-theme="font">${fontBlock('__f__', '', '', [{ path: '', weight: 400 }])}</template>
       <template data-theme="file">${fileRow()}</template>

@@ -11,7 +11,7 @@
 import React from 'react';
 import type { CSSProperties } from 'react';
 import type { FontDef } from './takumi.js';
-import { getRenderer } from './takumi.js';
+import { getRenderer, withTextDefaults, withMonoFont } from './takumi.js';
 import { fromJsx } from 'takumi-js/helpers/jsx';
 
 export interface FitOptions {
@@ -121,10 +121,10 @@ async function fitsAt(req: FitRequest, sizes: number[], fonts: FontDef[]): Promi
     React.createElement(
       'div',
       { key: i, style: { display: 'flex', width: req.width, flexShrink: 0 } },
-      React.createElement('span', { style: { ...req.style, fontSize: size } }, req.text)
+      React.createElement('span', { style: withMonoFont({ ...req.style, fontSize: size }) }, req.text)
     )
   );
-  const tree = React.createElement('div', { style: { display: 'flex', flexDirection: 'column', width: req.width } }, rows);
+  const tree = React.createElement('div', { style: { display: 'flex', flexDirection: 'column', width: req.width, fontFeatureSettings: '"calt" 0' } }, rows);
   const { node } = await fromJsx(tree);
   const total = sizes.reduce((sum, s) => sum + s * 4 * req.lines + 8, 0);
   const measured = (await renderer.measure(node as any, { width: Math.ceil(req.width), height: Math.ceil(Math.max(total, 100)) })) as unknown as Measured;
@@ -240,7 +240,7 @@ interface Boxes {
 async function measureBoxes(element: any, tall: boolean, fonts: FontDef[], width: number, height: number): Promise<Boxes> {
   const renderer = await getRenderer(fonts);
   const parents = new Map<string, string[]>();
-  const tree = placeholders(element, tall, parents);
+  const tree = withTextDefaults(placeholders(element, tall, parents));
   const { node } = await fromJsx(tree);
   const measured = (await renderer.measure(node as any, { width, height })) as unknown as Measured;
   const out: Boxes = { fit: new Map(), parent: new Map() };

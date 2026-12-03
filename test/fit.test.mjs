@@ -8,11 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { fitRequest, fitKey, fitStyle, measureFit } from '../dist/lib/fit.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const fontsDir = path.join(root, 'dist/assets/fonts');
-const fonts = [
-  { name: 'Inter', data: fs.readFileSync(path.join(fontsDir, 'Inter-Regular.woff')), weight: 400, style: 'normal' },
-  { name: 'Inter', data: fs.readFileSync(path.join(fontsDir, 'Inter-Bold.woff')), weight: 700, style: 'normal' },
-];
+const { loadDefaultFonts } = await import(path.join(root, 'dist/lib/renderer.js'));
+const fonts = await loadDefaultFonts();
 
 const BOLD = { fontFamily: 'Inter', fontWeight: 700 };
 const REGULAR = { fontFamily: 'Inter', fontWeight: 400 };

@@ -231,37 +231,31 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
   // This allows templates to use qr() synchronously
   // Use shared cache if provided (for video rendering), otherwise create new cache
   const qrCache = options.sharedCache?.qr || new Map<string, string>();
-  const qrHelper = (text: string, options?: any) => {
-    // Check cache first - use just text as key since options are presentation-only
-    // The QR code data is the same regardless of styling options
-    if (qrCache.has(text)) {
-      return qrCache.get(text)!;
-    }
-
-    // For synchronous use, we need to pre-generate
-    // Templates should call qr() with predictable values from props
-    throw new Error(
-      `QR code not pre-generated for: "${text}". ` +
-      `QR codes must be generated from prop values. ` +
-      `Make sure to pass the URL/text as a prop.`
-    );
+  // qr(text, options): the first pass records every call; the codes are generated (with their
+  // options) before the real render, which then reads them synchronously. Colour options take hex
+  // values or loopwind.json colour names.
+  const requestedQr = new Map<string, { text: string; options?: any }>();
+  const qrOptions = (o?: any) => {
+    if (!o || typeof o !== 'object') return undefined;
+    const colors = (loopwindConfig as any)?.colors || {};
+    const resolve = (c?: string) => (typeof c === 'string' && typeof colors[c] === 'string' ? colors[c] : c);
+    const color = o.color && typeof o.color === 'object' ? { dark: resolve(o.color.dark), light: resolve(o.color.light) } : undefined;
+    return { ...o, ...(color ? { color } : {}) };
   };
-
-  // Pre-generate QR codes for all string props that look like they might be URLs or text to encode
-  // This way templates can use qr(url) synchronously
-  const qrPromises: Promise<void>[] = [];
-  for (const [key, value] of Object.entries(props)) {
-    if (typeof value === 'string' && value.length > 0) {
-      // Pre-generate QR code for this prop - use text as key
-      const promise = qr(value).then(dataUri => {
-        qrCache.set(value, dataUri);
-      });
-      qrPromises.push(promise);
+  const qrKey = (text: string, o?: any) => (o ? `${text}\u0000${JSON.stringify(o)}` : text);
+  const qrRequest = (text: unknown, o?: any) => {
+    if (typeof text === 'string' && text.length > 0) {
+      const resolved = qrOptions(o);
+      const key = qrKey(text, resolved);
+      if (!qrCache.has(key)) requestedQr.set(key, { text, options: resolved });
     }
-  }
-
-  // Wait for all QR codes to be generated
-  await Promise.all(qrPromises);
+    return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  };
+  const qrHelper = (text: string, o?: any) => {
+    const key = qrKey(String(text ?? ''), qrOptions(o));
+    if (qrCache.has(key)) return qrCache.get(key)!;
+    throw new Error(`QR code not generated for "${text}". Pass qr() a string.`);
+  };
 
   // Pre-generate images for caching
   // Use shared cache if provided (for video rendering), otherwise create new cache
@@ -459,7 +453,7 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
             firstPassScenes[firstPassScenes.push(null) - 1] = scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index, count: () => null, video: requestVideo, pointer: () => null, split: () => null, fit: () => ({}) })
           )
         : null,
-    qr: () => '',
+    qr: qrRequest,
     video: requestVideo,
     pointer: () => null,
     split: () => null,
@@ -520,6 +514,11 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
         imageLoadPromises.push(promise);
       }
     }
+  }
+
+  // Generate the QR codes the first pass asked for
+  for (const [key, { text, options: o }] of requestedQr) {
+    imageLoadPromises.push(qr(text, o).then((uri) => void qrCache.set(key, uri)));
   }
 
   await Promise.all(imageLoadPromises);
@@ -824,8 +823,8 @@ export async function saveToFile(
  *     "sans": {
  *       "family": ["Inter", "system-ui", "sans-serif"],
  *       "files": [
- *         { "path": "fonts/Inter-Regular.woff", "weight": 400 },
- *         { "path": "fonts/Inter-Bold.woff", "weight": 700 }
+ *         { "path": "fonts/Inter-Regular.woff2", "weight": 400 },
+ *         { "path": "fonts/Inter-Bold.woff2", "weight": 700 }
  *       ]
  *     }
  *   }
@@ -834,15 +833,14 @@ export async function saveToFile(
 async function loadTemplateFonts(_templateName: string, _meta: any, config?: any): Promise<any[]> {
   // Load fonts from provided config or loopwind.json
   const loopwindConfig = config || await loadConfig();
+  // The project's fonts first, then the bundled ones: they draw anything the project's fonts don't
+  // have (arrows, symbols, other scripts) and give font-mono a real monospace font
+  const defaults = await loadDefaultFonts();
   if (loopwindConfig.fonts) {
     const loopwindFonts = await loadFontsFromConfig(loopwindConfig);
-    if (loopwindFonts.length > 0) {
-      return loopwindFonts;
-    }
+    if (loopwindFonts.length > 0) return [...loopwindFonts, ...defaults];
   }
-
-  // Fall back to default fonts
-  return await loadDefaultFonts();
+  return defaults;
 }
 
 /**
@@ -911,80 +909,41 @@ async function loadFontsFromConfig(config: any): Promise<any[]> {
 }
 
 /**
- * Load default fonts
- * Uses bundled Inter fonts (no network required)
+ * Bundled fonts (src/assets/fonts, SIL Open Font License): Inter in six weights, with its arrows,
+ * symbols, Greek and Cyrillic, and Geist Mono for code (the generic "monospace" family is
+ * pointed at it in takumi.ts).
  */
-async function loadDefaultFonts(): Promise<any[]> {
+export const BUNDLED_FONTS: { file: string; name: string; weight: number }[] = [
+  { file: 'Inter-Regular.woff2', name: 'Inter', weight: 400 },
+  { file: 'Inter-Medium.woff2', name: 'Inter', weight: 500 },
+  { file: 'Inter-SemiBold.woff2', name: 'Inter', weight: 600 },
+  { file: 'Inter-Bold.woff2', name: 'Inter', weight: 700 },
+  { file: 'Inter-ExtraBold.woff2', name: 'Inter', weight: 800 },
+  { file: 'Inter-Black.woff2', name: 'Inter', weight: 900 },
+  { file: 'GeistMono-Regular.woff2', name: 'Geist Mono', weight: 400 },
+  { file: 'GeistMono-Bold.woff2', name: 'Geist Mono', weight: 700 },
+];
+
+/**
+ * Load the bundled fonts (no network required)
+ */
+export async function loadDefaultFonts(): Promise<any[]> {
   const cacheKey = 'default-fonts';
-
-  // Return cached fonts if available
-  if (fontCache.has(cacheKey)) {
-    return fontCache.get(cacheKey)!;
-  }
-
-  try {
-    // Load bundled Inter fonts from the package
-    const fontsDir = path.join(__dirname, '..', 'assets', 'fonts');
-
-    const fonts = [];
-
-    // Load Inter Regular
+  if (fontCache.has(cacheKey)) return fontCache.get(cacheKey)!;
+  const fontsDir = path.join(__dirname, '..', 'assets', 'fonts');
+  const files = new Map<string, Buffer>();
+  const fonts = [];
+  for (const f of BUNDLED_FONTS) {
     try {
-      const regularPath = path.join(fontsDir, 'Inter-Regular.woff');
-      const regularData = await fs.readFile(regularPath);
-      fonts.push({
-        name: 'Inter',
-        data: regularData,
-        weight: 400,
-        style: 'normal',
-      });
+      if (!files.has(f.file)) files.set(f.file, await fs.readFile(path.join(fontsDir, f.file)));
+      fonts.push({ name: f.name, data: files.get(f.file)!, weight: f.weight, style: 'normal' });
     } catch {
-      // Fallback to fetching from CDN if local file not found
-      const response = await fetch('https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/files/inter-latin-400-normal.woff2');
-      if (response.ok) {
-        fonts.push({
-          name: 'Inter',
-          data: await response.arrayBuffer(),
-          weight: 400,
-          style: 'normal',
-        });
-      }
+      // A missing bundled font only loses that weight/family
     }
-
-    // Load Inter Bold
-    try {
-      const boldPath = path.join(fontsDir, 'Inter-Bold.woff');
-      const boldData = await fs.readFile(boldPath);
-      fonts.push({
-        name: 'Inter',
-        data: boldData,
-        weight: 700,
-        style: 'normal',
-      });
-    } catch {
-      // Fallback to fetching from CDN if local file not found
-      const response = await fetch('https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/files/inter-latin-700-normal.woff2');
-      if (response.ok) {
-        fonts.push({
-          name: 'Inter',
-          data: await response.arrayBuffer(),
-          weight: 700,
-          style: 'normal',
-        });
-      }
-    }
-
-    if (fonts.length === 0) {
-      throw new Error('No fonts could be loaded');
-    }
-
-    // Cache the fonts
-    fontCache.set(cacheKey, fonts);
-
-    return fonts;
-  } catch (error) {
-    throw new Error(`Failed to load fonts: ${(error as Error).message}`);
   }
+  if (fonts.length === 0) throw new Error(`Failed to load fonts: none found in ${fontsDir}`);
+  fontCache.set(cacheKey, fonts);
+  return fonts;
 }
 
 /**

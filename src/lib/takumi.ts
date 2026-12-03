@@ -78,7 +78,7 @@ export interface TakumiRenderOptions {
 export async function renderElement(element: React.ReactNode, fonts: FontDef[], options: TakumiRenderOptions): Promise<Buffer> {
   const renderer = await getRenderer(fonts);
   const scale = options.scale ?? 1;
-  const out = await takumiRender(smoothTransforms(element) as any, {
+  const out = await takumiRender(withTextDefaults(smoothTransforms(element)) as any, {
     renderer,
     // devicePixelRatio scales the content; the canvas is given in output pixels
     width: Math.round(options.width * scale),
@@ -96,7 +96,7 @@ export async function renderElement(element: React.ReactNode, fonts: FontDef[], 
 /** Render a React element to an SVG document */
 export async function renderElementSvg(element: React.ReactNode, fonts: FontDef[], options: { width: number; height: number }): Promise<string> {
   const renderer = await getRenderer(fonts);
-  return takumiRenderSvg(smoothTransforms(element) as any, {
+  return takumiRenderSvg(withTextDefaults(smoothTransforms(element)) as any, {
     renderer,
     width: options.width,
     height: options.height,
@@ -112,6 +112,40 @@ export async function renderElementSvg(element: React.ReactNode, fonts: FontDef[
 // (0.0001deg is 0.002px across 1000px).
 
 const SMOOTH = ' rotate(0.0001deg)';
+
+// ── 3D transforms ───────────────────────────────────────────────────────────
+// Takumi draws in 2D and ignores a transform with 3D functions in it. They're flattened to what they
+// look like head-on: rotateY(a) is scaleX(cos a), rotateX(a) is scaleY(cos a), rotateZ is rotate, and
+// perspective and the Z parts are dropped. A flip still reads as a flip, without the foreshortening.
+
+const toDeg = (v: string) => {
+  const n = parseFloat(v);
+  if (/rad$/.test(v)) return (n * 180) / Math.PI;
+  if (/turn$/.test(v)) return n * 360;
+  if (/grad$/.test(v)) return n * 0.9;
+  return n;
+};
+const cosOf = (v: string) => {
+  const c = Math.cos((toDeg(v.trim()) * Math.PI) / 180);
+  return Math.abs(c) < 1e-6 ? 0 : Number(c.toFixed(6));
+};
+
+export function flatten3d(t: string): string {
+  if (!/perspective|rotate[XYZ]|rotate3d|translate(Z|3d)|scale(Z|3d)|matrix3d/.test(t)) return t;
+  return t
+    .replace(/perspective\([^)]*\)/g, '')
+    .replace(/rotateY\(([^)]*)\)/g, (_, a) => `scaleX(${cosOf(a)})`)
+    .replace(/rotateX\(([^)]*)\)/g, (_, a) => `scaleY(${cosOf(a)})`)
+    .replace(/rotateZ\(([^)]*)\)/g, 'rotate($1)')
+    .replace(/rotate3d\([^)]*\)/g, '')
+    .replace(/translateZ\([^)]*\)/g, '')
+    .replace(/translate3d\(([^,]*),([^,]*),[^)]*\)/g, 'translate($1,$2)')
+    .replace(/scaleZ\([^)]*\)/g, '')
+    .replace(/scale3d\(([^,]*),([^,]*),[^)]*\)/g, 'scale($1,$2)')
+    .replace(/matrix3d\([^)]*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim() || 'none';
+}
 
 // ── Spaces between inline runs ──────────────────────────────────────────────
 // Every element is a flex container, so in `Use code <b>X</b> at checkout` each text run is its own
@@ -136,6 +170,89 @@ function keepInlineSpaces(style: any, children: any): any {
   return needs ? { ...(style && typeof style === 'object' ? style : {}), whiteSpace: ws === 'nowrap' ? 'pre' : 'pre-wrap' } : undefined;
 }
 
+/**
+ * The generic "monospace" family is a keyword Takumi resolves on its own, not a font name, so it never
+ * reaches the bundled Geist Mono: put Geist Mono in front of it. A monospace font the project loads
+ * itself still wins when it's named first.
+ */
+export function withMonoFont<T>(style: T): T {
+  const ff = style && typeof style === 'object' ? (style as any).fontFamily : undefined;
+  if (typeof ff !== 'string' || !/\b(ui-)?monospace\b/i.test(ff) || /Geist Mono/i.test(ff)) return style;
+  return { ...(style as any), fontFamily: ff.replace(/\b(ui-)?monospace\b/i, 'Geist Mono, monospace') };
+}
+
+/**
+ * Text defaults on the root element (inherited by everything inside): Inter's contextual alternates
+ * are off, because they turn "2x9" into "2×9" and "=>" into an arrow in prices, codes and code.
+ * A template can turn them back on with its own fontFeatureSettings.
+ */
+export function withTextDefaults(node: any): any {
+  if (!React.isValidElement(node)) return node;
+  const el = node as React.ReactElement<any>;
+  const style = el.props?.style && typeof el.props.style === 'object' ? el.props.style : {};
+  if (style.fontFeatureSettings !== undefined) return el;
+  return React.cloneElement(el, { style: { ...style, fontFeatureSettings: '"calt" 0' } });
+}
+
+// ── Text alignment ──────────────────────────────────────────────────────────
+// Text in a flex row is an item as wide as its text, so text-align has nothing to align it in when
+// the text is one line (wrapped text fills the width, and its lines do align). For an element that
+// holds only text, text-align center / right also sets justify-content (unless it sets its own).
+
+const isTextChild = (c: any) => typeof c === 'string' || typeof c === 'number';
+
+function alignText(style: any, children: any): any {
+  if (!style || typeof style !== 'object' || style.justifyContent !== undefined) return undefined;
+  const align = style.textAlign;
+  const justify = align === 'center' ? 'center' : align === 'right' || align === 'end' ? 'flex-end' : undefined;
+  if (!justify) return undefined;
+  if (style.display && style.display !== 'flex') return undefined;
+  if (style.flexDirection && style.flexDirection !== 'row') return undefined;
+  const list = (Array.isArray(children) ? children.flat(Infinity) : [children]).filter((c: any) => c !== null && c !== undefined && c !== false && c !== true && c !== '');
+  if (list.length === 0 || !list.every(isTextChild)) return undefined;
+  return { ...style, justifyContent: justify };
+}
+
+// A child that holds only text, with a space at its edge, beside other elements: `<span>kiln-labs / </span><b>repo</b>`.
+// Its text is its own flex item and loses that space, so the child gets white-space: pre (pre-wrap if it wraps).
+
+function keepChildEdgeSpaces(children: any): any {
+  if (!Array.isArray(children)) return children;
+  const flat = children.flat(Infinity).filter((c: any) => c !== null && c !== undefined && c !== false && c !== true && c !== '');
+  if (flat.length < 2) return children;
+  let changed = false;
+  const fix = (c: any): any => {
+    if (Array.isArray(c)) return c.map(fix);
+    if (!React.isValidElement(c) || typeof c.type !== 'string') return c;
+    const p: any = c.props ?? {};
+    const text = Array.isArray(p.children) ? p.children.flat(Infinity) : [p.children];
+    if (!text.length || !text.every(isTextChild)) return c;
+    const str = text.join('');
+    if (!/^\s|\s$/.test(str) || !str.trim()) return c;
+    const st = p.style && typeof p.style === 'object' ? p.style : {};
+    if (st.whiteSpace !== undefined && st.whiteSpace !== 'nowrap') return c;
+    changed = true;
+    return React.cloneElement(c as React.ReactElement<any>, { style: { ...st, whiteSpace: st.whiteSpace === 'nowrap' ? 'pre' : 'pre-wrap' } });
+  };
+  const out = children.map(fix);
+  return changed ? out : children;
+}
+
+// Float maths leaves values like -1.7e-14 for a height that is really 0; Takumi warns about negative
+// sizes, so values that small are rounded to 0.
+function roundTiny<T>(style: T): T {
+  if (!style || typeof style !== 'object') return style;
+  let out: any = style;
+  for (const k in style as any) {
+    const v = (style as any)[k];
+    if (typeof v === 'number' && v !== 0 && Math.abs(v) < 1e-6) {
+      if (out === style) out = { ...(style as any) };
+      out[k] = 0;
+    }
+  }
+  return out;
+}
+
 function smoothTransforms(node: any): any {
   if (node === null || node === undefined || typeof node === 'boolean' || typeof node === 'string' || typeof node === 'number') return node;
   if (Array.isArray(node)) return node.map(smoothTransforms);
@@ -148,11 +265,19 @@ function smoothTransforms(node: any): any {
   }
   const props = el.props ?? {};
   const children = props.children === undefined ? undefined : smoothTransforms(props.children);
-  const style = props.style;
-  const t = style && typeof style === 'object' ? style.transform : undefined;
-  const extra: Record<string, any> = typeof t === 'string' && t !== 'none' && !/rotate|skew|matrix/.test(t) ? { style: { ...style, transform: t + SMOOTH } } : {};
+  const style = withMonoFont(roundTiny(props.style));
+  const t0 = style && typeof style === 'object' ? style.transform : undefined;
+  const t = typeof t0 === 'string' ? flatten3d(t0) : t0;
+  const extra: Record<string, any> = typeof t === 'string' && t !== 'none' && !/rotate|skew|matrix/.test(t)
+    ? { style: { ...style, transform: t + SMOOTH } }
+    : t !== t0 ? { style: { ...style, transform: t } } : {};
+  if (style !== props.style && !extra.style) extra.style = style;
   const spaced = keepInlineSpaces(extra.style ?? style, children);
   if (spaced) extra.style = spaced;
+  const aligned = alignText(extra.style ?? style, children);
+  if (aligned) extra.style = aligned;
+  const kids = keepChildEdgeSpaces(children);
+  if (kids !== children) return React.cloneElement(el, { ...extra, children: kids });
   // children go in as a prop: as extra arguments React would check every list for keys and warn
   return React.cloneElement(el, children === undefined ? extra : { ...extra, children });
 }
@@ -203,7 +328,7 @@ interface MeasuredLike {
 /** Layout boxes of the morph-named elements inside `element`, in px from the canvas top-left */
 export async function measureMorphs(element: React.ReactNode, fonts: FontDef[], width: number, height: number): Promise<Map<string, MorphBox>> {
   const renderer = await getRenderer(fonts);
-  const { node } = await fromJsx(tagMorphs(element), JSX_OPTIONS);
+  const { node } = await fromJsx(withTextDefaults(tagMorphs(element)), JSX_OPTIONS);
   const measured = (await renderer.measure(node as any, { width, height })) as unknown as MeasuredLike;
   const boxes = new Map<string, MorphBox>();
   const walk = (n: any, m: MeasuredLike | undefined) => {

@@ -378,7 +378,12 @@ You can customize QR code appearance:
 
 // With custom size
 <img src={qr('https://example.com', { width: 512 })} />
+
+// Brand colours: hex values or loopwind.json colour names
+<img src={qr(url, { color: { dark: 'foreground', light: 'background' }, margin: 2 })} />
 ```
+
+`qr()` takes any string: a prop, a default value or a literal.
 
 **Error correction levels:**
 - `L` - Low (~7% correction)

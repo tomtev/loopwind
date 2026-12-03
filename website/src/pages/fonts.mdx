@@ -21,7 +21,7 @@ Define font families in `loopwind/loopwind.json` without loading custom fonts (u
   "fonts": {
     "sans": ["Inter", "system-ui", "-apple-system", "sans-serif"],
     "serif": ["Georgia", "serif"],
-    "mono": ["Courier New", "monospace"]
+    "mono": ["Geist Mono", "monospace"]
   }
 }
 ```
@@ -45,7 +45,7 @@ export default function({ title, tw }) {
 }
 ```
 
-**Result:** Uses system fonts, falls back to Inter for rendering.
+**Result:** The renderer doesn't read system fonts: a family it has no file for falls back to the bundled Inter (sans) or Geist Mono (mono).
 
 ### Complete Setup (With Font Files)
 
@@ -97,23 +97,28 @@ your-project/
 - `font-mono` - Uses `fonts.mono` from loopwind.json
 
 **Supported formats:**
-- ✅ **WOFF** (`.woff`) - Recommended for best compatibility
-- ✅ **TTF** (`.ttf`) - Also supported
-- ✅ **OTF** (`.otf`) - Also supported
-- ❌ **WOFF2** (`.woff2`) - Not supported by renderer
+- ✅ **WOFF2** (`.woff2`) - Smallest files
+- ✅ **WOFF** (`.woff`)
+- ✅ **TTF** (`.ttf`)
+- ✅ **OTF** (`.otf`)
 
 ## Font Loading Priority
 
 loopwind loads fonts in this order:
 
 1. **loopwind.json fonts** (if configured with `files`)
-2. **Bundled Inter fonts** (included with CLI)
+2. **Bundled fonts** (included with the CLI), always loaded behind your own
 
-This ensures fonts work out of the box with no configuration.
+Characters your fonts don't have, such as arrows, symbols (⌘ ✓ ★) or another script, are drawn with the bundled Inter instead of showing as blank boxes.
 
 ## Default Fonts
 
-If no fonts are configured, loopwind uses **Inter** (Regular 400, Bold 700) which is bundled with the CLI. This means fonts work offline with no configuration required.
+If no fonts are configured, loopwind uses the fonts bundled with the CLI, so fonts work offline with no configuration:
+
+- **Inter** for `font-sans`, in weights 400, 500, 600, 700, 800 and 900, with Latin, Greek and Cyrillic, arrows and symbols
+- **Geist Mono** for `font-mono` and `fontFamily: 'monospace'`, in weights 400 and 700
+
+Inter's contextual alternates are off, so `1920x1080` keeps its x and `=>` stays two characters. To turn them back on, set `fontFeatureSettings: '"calt" 1'` on the template's outer element.
 
 ## Best Practices
 
@@ -125,7 +130,7 @@ If no fonts are configured, loopwind uses **Inter** (Regular 400, Bold 700) whic
 
 ## Examples
 
-### Minimal Setup (System Fonts)
+### Minimal Setup (Bundled Fonts)
 ```json title="loopwind/loopwind.json"
 {
   "fonts": {
@@ -133,7 +138,7 @@ If no fonts are configured, loopwind uses **Inter** (Regular 400, Bold 700) whic
   }
 }
 ```
-Uses system Inter if available, falls back to Noto Sans for rendering.
+Renders with the bundled Inter.
 
 ### Brand Fonts Setup
 ```json title="loopwind/loopwind.json"
