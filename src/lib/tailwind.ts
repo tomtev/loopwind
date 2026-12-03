@@ -1267,7 +1267,7 @@ function parseAnimationClass(
 
   // Match enter animations: enter-{type} or enter-{type}/{start}/{duration}
   // Supports both plain numbers and bracketed values like [0.6s]
-  const enterMatch = className.match(/^enter-([\w-]+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
+  const enterMatch = className.match(/^enter-((?:[\w-]|\[[^\]\/]+\])+?(?:(?<=-\d)\/[234])?)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
   if (enterMatch) {
     const [, type, startStr, durationStr] = enterMatch;
     const startMs = startStr ? parseTimeValue(startStr) : 0;
@@ -1292,7 +1292,7 @@ function parseAnimationClass(
   }
 
   // Match exit animations: exit-{type} or exit-{type}/{start}/{duration}
-  const exitMatch = className.match(/^exit-([\w-]+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
+  const exitMatch = className.match(/^exit-((?:[\w-]|\[[^\]\/]+\])+?(?:(?<=-\d)\/[234])?)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
   if (exitMatch) {
     const [, type, startStr, durationStr] = exitMatch;
     const startMs = startStr ? parseTimeValue(startStr) : 0;
@@ -1317,7 +1317,7 @@ function parseAnimationClass(
   }
 
   // Match loop animations: loop-{type}, loop-{type}/{loopDuration}, or loop-{type}/{loopDuration}/{delay}
-  const loopMatch = className.match(/^loop-([\w-]+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+))?)?$/);
+  const loopMatch = className.match(/^loop-((?:[\w-]|\[[^\]\/]+\])+?(?:(?<=-\d)\/[234])?)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+))?)?$/);
   if (loopMatch) {
     const [, type, loopDurationStr, delayStr] = loopMatch;
     const loopDurationMs = loopDurationStr ? parseTimeValue(loopDurationStr) : 1000;
@@ -1333,7 +1333,7 @@ function parseAnimationClass(
 
   // Match animate-* as an alias for enter-* (for LLM-generated classes)
   // Supports: animate-{type} or animate-{type}/{start}/{duration}
-  const animateMatch = className.match(/^animate-([\w-]+)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
+  const animateMatch = className.match(/^animate-((?:[\w-]|\[[^\]\/]+\])+?(?:(?<=-\d)\/[234])?)(?:\/(\[[\d.]+(?:ms|s)?\]|\d+)\/(\[[\d.]+(?:ms|s)?\]|\d+))?$/);
   if (animateMatch) {
     const [, type, startStr, durationStr] = animateMatch;
     const startMs = startStr ? parseTimeValue(startStr) : 0;

@@ -217,6 +217,11 @@ For more CSS-like syntax, you can use brackets with units:
 
 Format: `enter-{type}/{startMs}/{durationMs}`
 
+<figure class="not-prose my-6">
+  <video aria-label="demo enter example video" src="/examples/demo-enter.mp4" poster="/examples/demo-enter.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Six <code>enter-*</code> classes, each starting 200ms after the last.</figcaption>
+</figure>
+
 - `startMs` - when the animation begins (milliseconds from start)
 - `durationMs` - how long the animation lasts
 
@@ -320,6 +325,11 @@ Rotation-based transitions.
 
 Format: `exit-{type}/{startMs}/{durationMs}`
 
+<figure class="not-prose my-6">
+  <video aria-label="demo exit example video" src="/examples/demo-exit.mp4" poster="/examples/demo-exit.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Six <code>exit-*</code> classes, each starting 200ms after the last.</figcaption>
+</figure>
+
 - `startMs` - when the exit animation begins
 - `durationMs` - how long the exit animation lasts
 
@@ -359,6 +369,11 @@ Exit animations use the same timing system but animate elements out.
 
 Format: `loop-{type}/{durationMs}`
 
+<figure class="not-prose my-6">
+  <video aria-label="demo loop example video" src="/examples/demo-loop.mp4" poster="/examples/demo-loop.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Each loop length divides the video length, so the video loops without a jump.</figcaption>
+</figure>
+
 Loop animations repeat every `{durationMs}` milliseconds:
 - `/1000` = 1 second loop
 - `/500` = 0.5 second loop
@@ -391,6 +406,11 @@ When duration is omitted (`loop-bounce`), it defaults to 1000ms (1 second).
 ## Easing Functions
 
 You rarely need an easing class. Without one, `enter-*` animations **arrive** (fast in, then a long, soft settle) and `exit-*` animations **leave** (gather speed and go). Add an easing class **before** the animation class to pick another curve.
+
+<figure class="not-prose my-6">
+  <video aria-label="demo easing example video" src="/examples/demo-easing.mp4" poster="/examples/demo-easing.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">The same 1.4s move on <code>linear</code> and on three of loopwind's default curves (from stageshow).</figcaption>
+</figure>
 
 ```tsx
 // No class: arrives and settles softly

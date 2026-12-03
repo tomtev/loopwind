@@ -26,7 +26,7 @@ For image embedding, see the [Images](/images) page.
 
 <figure class="not-prose my-6">
   <video aria-label="demo count example video" src="/examples/demo-count.mp4" poster="/examples/demo-count.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
-  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>count()</code>: odometer digits with motion blur, and the width grows smoothly from 90 to 1,000.</figcaption>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>count()</code>: odometer digits with motion blur, and the width grows smoothly as digits are added.</figcaption>
 </figure>
 
 - Every digit sits in a fixed-width slot, so centered numbers don't wobble as digits change.
@@ -77,7 +77,7 @@ If you calculate the value yourself, pass it to `counter(value, options)` instea
 
 <figure class="not-prose my-6">
   <video aria-label="demo split example video" src="/examples/demo-split.mp4" poster="/examples/demo-split.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
-  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>split()</code> using the <code>rise</code>, <code>blur</code> and <code>drop</code> presets.</figcaption>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>split()</code>: characters <code>rise</code> in, then leave with <code>blur</code>.</figcaption>
 </figure>
 
 ```tsx
@@ -120,7 +120,7 @@ Text still wraps at spaces. Inside [scenes](/scenes), use the `split` from the s
 
 <figure class="not-prose my-6">
   <video aria-label="demo pointer example video" src="/examples/demo-pointer.mp4" poster="/examples/demo-pointer.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
-  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>pointer()</code>: the toggles switch on at each click time.</figcaption>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>pointer()</code>: it travels between stops on the <code>travel</code> curve and bounces on each click.</figcaption>
 </figure>
 
 ```tsx
@@ -228,6 +228,11 @@ export default function CompositeCard({ tw, template, title, author, avatar }) {
 
 Generate QR codes dynamically in your templates.
 
+<figure class="not-prose my-6">
+  <video aria-label="demo qr example video" src="/examples/demo-qr.mp4" poster="/examples/demo-qr.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>qr()</code> from a <code>url</code> prop.</figcaption>
+</figure>
+
 ### Usage
 
 ```tsx
@@ -313,6 +318,11 @@ This allows templates to adapt to user preferences and brand guidelines.
 ## Text on Path
 
 Render text along curves, circles, and custom paths with automatic character positioning and rotation.
+
+<figure class="not-prose my-6">
+  <video aria-label="demo text path example video" src="/examples/demo-text-path.mp4" poster="/examples/demo-text-path.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>textPath.onCircle()</code>, with <code>progress</code> as the offset so the ring turns once per loop.</figcaption>
+</figure>
 
 ### Usage
 

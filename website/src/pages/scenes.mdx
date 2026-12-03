@@ -70,6 +70,11 @@ So `exit-fade-out/3800/500` in a 4300ms scene fades out over the last 500ms of t
 
 Set a default for all scenes in the options, or per scene with `transition` and `transitionDuration`. A scene's transition is how it **comes in**.
 
+<figure class="not-prose my-6">
+  <video aria-label="demo transitions example video" src="/examples/demo-transitions.mp4" poster="/examples/demo-transitions.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Five scenes, each coming in with a different transition; <code>loop: true</code> brings the first one back.</figcaption>
+</figure>
+
 | Transition | Effect |
 |---|---|
 | `fade` (default) | Crossfade |
@@ -84,6 +89,11 @@ Transitions run 500ms by default, each with a curve that suits it: `fade` and `b
 ## Morphing elements between scenes
 
 Give an element the same `morph-[name]` class in two scenes, and it flies from its place in one scene to its place in the next. Its position and size are animated, and the old and new versions crossfade, like the browser's View Transitions API. Use it for logos, images, headings or badges.
+
+<figure class="not-prose my-6">
+  <video aria-label="demo morph example video" src="/examples/demo-morph.mp4" poster="/examples/demo-morph.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">The avatar and name have <code>morph-[avatar]</code> and <code>morph-[name]</code> in both scenes.</figcaption>
+</figure>
 
 ```tsx
 scenes([

@@ -1,27 +1,47 @@
 export const meta = {
   name: 'demo-count',
-  description: 'Demo of the count() helper: odometer counters with smooth width',
+  description: 'Feature showcase: count() rolls numbers like an odometer, with no width jitter',
   type: 'video',
-  size: { width: 1200, height: 500 },
-  video: { fps: 30, duration: 4.5 },
+  size: { width: 1920, height: 1080 },
+  video: { fps: 30, duration: 5 },
   props: {},
 };
 
-// count(): odometer digits, motion blur, and smooth width when the number grows (90 → 1,000)
-export default function DemoCount({ tw, count }) {
-  const Stat = ({ label, children }) => (
-    <div style={tw('flex flex-col items-center flex-1')}>
-      <div style={{ ...tw('flex font-bold tracking-tight'), fontSize: 92, color: '#fafafa' }}>{children}</div>
-      <span style={{ fontSize: 22, color: '#8a8a8a', marginTop: 12 }}>{label}</span>
+// ── Showcase frame (same in every demo-* template) ──────────────────────
+// Feature name top-left, the one line of code that makes it at the bottom, the feature in between.
+// Nothing in the frame moves, so every video loops cleanly.
+const tokenColor = (t: string) =>
+  /^['"`]/.test(t) ? '#a5d6ff' : /^\d/.test(t) ? '#f9a8d4' : /^[\w$]+\($/.test(t) ? '#fcd34d' : /^[{}()[\],:]$/.test(t) ? '#737373' : '#ededed';
+function Code({ code }: { code: string }) {
+  const tokens = code.match(/'[^']*'|"[^"]*"|\d[\d.]*|[\w$]+\(|[\w$-]+|\s+|./g) ?? [];
+  return (
+    <div style={{ display: 'flex', alignSelf: 'center', padding: '22px 36px', borderRadius: 18, backgroundColor: '#111111', border: '1px solid #262626', fontSize: 34, letterSpacing: -0.3 }}>
+      {tokens.map((t, i) => (/^\s+$/.test(t) ? <span key={i} style={{ width: t.length * 9 }} /> : <span key={i} style={{ color: tokenColor(t) }}>{t}</span>))}
     </div>
   );
+}
+function Frame({ name, label, code, full, children }: { name: string; label: string; code: string; full?: boolean; children: any }) {
+  // full: children (e.g. scenes()) fill the whole canvas, with the title and code drawn on top
   return (
-    <div style={{ ...tw('flex w-full h-full items-center px-12'), backgroundColor: '#0a0a0a' }}>
-      <Stat label="from 90 to 1,000">{count(1000, { from: 90, start: 300, duration: 3000, ease: 'in-out-cubic' })}</Stat>
-      <div style={{ display: 'flex', width: 1, height: 160, backgroundColor: '#262626' }} />
-      <Stat label="active users">{count(12400, { start: 300, duration: 2200, suffix: '+' })}</Stat>
-      <div style={{ display: 'flex', width: 1, height: 160, backgroundColor: '#262626' }} />
-      <Stat label="average rating">{count(4.9, { start: 600, duration: 2000, decimals: 1, suffix: '/5' })}</Stat>
+    <div style={{ display: 'flex', flexDirection: 'column', position: 'relative', width: '100%', height: '100%', padding: '72px 96px 80px', backgroundColor: '#0a0a0a', color: '#ededed' }}>
+      {full ? <div style={{ display: 'flex', position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }}>{children}</div> : null}
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 20 }}>
+        <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>{name}</span>
+        <span style={{ fontSize: 30, color: 'rgba(255,255,255,0.5)' }}>{label}</span>
+      </div>
+      <div style={{ display: 'flex', flex: 1, position: 'relative', alignItems: 'center', justifyContent: 'center' }}>{full ? null : children}</div>
+      <Code code={code} />
     </div>
+  );
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+export default function DemoCount({ tw, count }) {
+  return (
+    <Frame name="count()" label="Numbers that roll like an odometer" code="count(12400, { start: 400, duration: 2200, suffix: '+' })">
+      <div style={{ ...tw('flex enter-fade-in/0/300 exit-fade-out/4500/400'), fontSize: 260, fontWeight: 700, letterSpacing: -8 }}>
+        {count(12400, { start: 400, duration: 2200, suffix: '+' })}
+      </div>
+    </Frame>
   );
 }
