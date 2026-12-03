@@ -1,0 +1,19 @@
+{
+  "/gallery/marketing": "/gallery/saas",
+  "/gallery/marketing/introducing-loopwind": "/gallery/saas/introducing-loopwind",
+  "/gallery/marketing/changelog-video": "/gallery/saas/changelog-video",
+  "/gallery/marketing/og-video": "/gallery/social/og-video",
+  "/gallery/marketing/stat-counter": "/gallery/saas/stat-counter",
+  "/gallery/marketing/feature-list": "/gallery/saas/feature-list",
+  "/gallery/marketing/launch-announcement": "/gallery/saas/launch-announcement",
+  "/gallery/marketing/pricing-card": "/gallery/saas/pricing-card",
+  "/gallery/marketing/testimonial-video": "/gallery/saas/testimonial-video",
+  "/gallery/scenes/new-version": "/gallery/saas/new-version",
+  "/gallery/app/product-feature": "/gallery/saas/product-feature",
+  "/gallery/app/product-launch-gallery": "/gallery/saas/product-launch-gallery",
+  "/gallery/app/feature-highlight": "/gallery/saas/feature-highlight",
+  "/gallery/scenes/product-showcase": "/gallery/saas/product-showcase",
+  "/gallery/scenes/steps-timeline": "/gallery/saas/steps-timeline",
+  "/gallery/scenes/before-after": "/gallery/saas/before-after",
+  "/gallery/scenes/launch-recap-video": "/gallery/saas/launch-recap-video"
+}
