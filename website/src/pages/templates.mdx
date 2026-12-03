@@ -190,9 +190,6 @@ export default function VideoIntro({ tw, title }) {
 # Render with inline props
 loopwind render video-intro '{"title":"Welcome!"}' --out intro.mp4
 
-# Faster encoding with FFmpeg
-loopwind render video-intro '{"title":"Welcome!"}' --ffmpeg
-
 # Higher quality (lower CRF = better)
 loopwind render video-intro '{"title":"Welcome!"}' --crf 18
 ```
@@ -225,12 +222,14 @@ export default function MyVideo({ frame, progress }) {
 
 ### Encoding Options
 
-| Encoder | Command | Use Case |
-|---------|---------|----------|
-| **WASM** (default) | `loopwind render ...` | CI/CD, no dependencies |
-| **FFmpeg** | `loopwind render ... --ffmpeg` | Faster, smaller files |
+loopwind picks the MP4 encoder for you:
 
-Install FFmpeg: `brew install ffmpeg` (macOS)
+| Encoder | When | Notes |
+|---------|------|-------|
+| **FFmpeg** | FFmpeg is installed | Fastest, and files are about 3× smaller |
+| **Built-in** | FFmpeg isn't installed | Nothing to install; slower encoding, larger files |
+
+Install FFmpeg with `brew install ffmpeg` (macOS) or `apt install ffmpeg` (Linux). To use the built-in encoder even when FFmpeg is installed, set `LOOPWIND_ENCODER=wasm`.
 
 ---
 

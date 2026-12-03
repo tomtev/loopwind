@@ -959,9 +959,6 @@ loopwind render my-video '{"title":"Animated Title"}' --format gif -o output.gif
 # With custom quality settings
 loopwind render my-video props.json --crf 18   # Higher quality (lower CRF = better quality)
 
-# Fast encoding with FFmpeg (2x faster, requires FFmpeg installed)
-loopwind render my-video props.json --ffmpeg
-
 # Export frames only (for manual encoding)
 loopwind render my-video props.json --frames-only -o frames/
 ```
@@ -971,24 +968,22 @@ loopwind render my-video props.json --frames-only -o frames/
 - **GIF** - Animated, works everywhere (emails, GitHub READMEs, Slack)
 
 **How it works:**
-1. **SVG Generation**: All frames generated in parallel (~0.8s for 90 frames)
-2. **H.264 Encoding**: Frames encoded to MP4 (~1.2s for 90 frames with WASM)
-3. **Total**: 3-second video renders in ~2 seconds on M1 Mac
+1. **Rendering**: Takumi, a renderer written in Rust, draws each frame straight to pixels
+2. **Encoding**: frames stream into an H.264 encoder as they're drawn
 
-**Encoding options:**
-- **Default (WASM)**: Pure JavaScript encoder, no dependencies needed
-- **FFmpeg (`--ffmpeg`)**: 2x faster encoding, smaller files, requires FFmpeg installed
+**Encoding options** (chosen automatically):
+- **FFmpeg** when it's installed: fastest, and files are about 3× smaller
+- **Built-in encoder** otherwise: nothing to install, slower, larger files. Set `LOOPWIND_ENCODER=wasm` to use it even when FFmpeg is installed
 
 **Props available in video templates:**
 - `frame` - Current frame number (0 to totalFrames-1)
 - `progress` - Animation progress from 0 to 1
 - All standard helpers: `tw`, `qr`, `template`, `config`
 
-**Performance:**
-- **12x faster** than traditional approaches
-- 90 frames (3s @ 30fps) renders in ~2 seconds
-- ~60 frames per second rendering speed
-- Perfect for CI/CD and automated workflows
+**Performance** (Apple M2 Pro, whole command including start-up):
+- Image (PNG): ~0.3 s
+- 3-second 1200×630 video (90 frames): ~0.6 s with FFmpeg
+- 11-second 1200×630 video (327 frames): ~1.9 s with FFmpeg, ~4.6 s with the built-in encoder
 
 ## Documentation Website
 

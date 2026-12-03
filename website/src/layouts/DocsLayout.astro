@@ -63,7 +63,7 @@ const currentPath = Astro.url.pathname;
 
 // Use static OG image (dynamic OG generation removed for static deployment)
 const finalImage = image || '/og-image.png';
-// Pages with a full-width hero (and no table of contents): the homepage and the Platform & MCP page
+// Pages with a full-width hero (and no table of contents): the homepage and the API & MCP page
 const heroPage = currentPath === '/' ? 'home' : currentPath.replace(/\/$/, '') === '/platform' ? 'platform' : null;
 const showHero = heroPage !== null;
 

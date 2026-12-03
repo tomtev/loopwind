@@ -97,10 +97,10 @@ import FeatureGrid from '../components/FeatureGrid.astro';
 
 Built on shadcn/ui design system with semantic colors (`text-primary`, `bg-card`) and Tailwind CSS utilities. Your templates look professional and on brand out of the box.
 
-### Blazing Fast Rendering
+### Fast Rendering
 
-- **WASM-powered video**: MP4 encoding that's 12x faster than traditional approaches
-- **No dependencies**: No FFmpeg required by default. Just JavaScript.
+- **Native renderer**: templates are drawn by Takumi, a renderer written in Rust. On an Apple M2 Pro, an image renders in about 0.3 seconds and an 11-second 1200×630 video (327 frames) in under 2 seconds.
+- **FFmpeg optional**: MP4s are encoded with FFmpeg when it's installed (fastest, smallest files). Without it, loopwind uses its built-in encoder, so there's nothing extra to install.
 
 ### Built for AI Agents
 
