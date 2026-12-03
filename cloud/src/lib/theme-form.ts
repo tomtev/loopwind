@@ -15,6 +15,8 @@ type Config = { colors?: Record<string, unknown>; fonts?: Record<string, FontDef
 const DEFAULT_COLORS = DEFAULT_CONFIG.colors as Record<string, string>;
 const HEX = /^#[0-9a-f]{6}$/i;
 const NAME = /^[a-z][a-z0-9-]*$/;
+/** Shown as swatches on the collapsed Theme bar. */
+const MAIN_COLORS = ['primary', 'secondary', 'background', 'foreground', 'accent', 'muted', 'border', 'destructive'];
 const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 
 export function parseConfig(text: string | undefined): Config {
@@ -64,7 +66,13 @@ export function themeForm(action: string, configText: string | undefined, error?
   const custom = Object.keys(colors).filter((n) => !(n in DEFAULT_COLORS));
 
   return html`<details class="card theme" style="margin-bottom:28px" ${open || error ? 'open' : ''}>
-  <summary class="spread" style="cursor:pointer;list-style:none"><strong>Theme</strong><span class="dim small">Colors and fonts for every template in this project</span></summary>
+  <summary class="spread" style="cursor:pointer;list-style:none">
+    <span class="row" style="gap:14px;flex-wrap:wrap;min-width:0"><strong>Theme</strong>
+      <span class="theme-chips" aria-label="Theme colors">${MAIN_COLORS.concat(custom).map((n) => html`<span class="theme-chip" style="--c:${colors[n]}" title="${n} ${colors[n]}"></span>`)}</span>
+      ${fonts.length ? html`<span class="dim small">${fonts.map((f) => f.family).join(', ')}</span>` : ''}
+    </span>
+    <span class="dim small">Colors and fonts for every template</span>
+  </summary>
   ${error ? html`<div class="notice err" style="margin:12px 0 0">${error}</div>` : ''}
   <form method="post" action="${action}" class="stack" style="margin-top:14px">
     <div class="stack" style="gap:8px">

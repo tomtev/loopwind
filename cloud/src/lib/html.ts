@@ -203,6 +203,10 @@ p{margin:0 0 12px}
 .agent-chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}
 .agent-chip svg{width:15px;height:15px}
 .lw-loading .main{opacity:.55;transition:opacity .15s .1s}
+.theme-chips{display:inline-flex;align-items:center}
+.theme-chip{width:20px;height:20px;border-radius:50%;background:var(--c);border:2px solid var(--card);box-shadow:0 0 0 1px rgb(255 255 255/.14);margin-left:-5px}
+.theme-chip:first-child{margin-left:0}
+.theme[open] .theme-chips{display:none}
 .theme-colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 16px}
 .theme-row{display:flex;align-items:center;gap:8px}
 .theme-row input[type=color]{width:36px;height:32px;padding:2px;flex:none}
