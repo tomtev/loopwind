@@ -83,14 +83,15 @@ if [ "${CLOUD:-}" = "1" ]; then
 fi
 
 step "Checking the live download"
+# Download it (Cloudflare sends no content-length on HEAD) and read the version inside
 URL="https://loopwind.dev/releases/latest/$TARBALL"
 LIVE=""
 for _ in 1 2 3 4 5 6; do
-  LIVE="$(curl -sI "$URL?v=$VERSION" | awk 'tolower($1)=="content-length:"{print $2}' | tr -d '\r')"
-  [ "$LIVE" = "$BYTES" ] && break
+  LIVE="$(curl -sf "$URL?v=$VERSION" | tar xzO loopwind/package.json 2>/dev/null | node -p "JSON.parse(require('fs').readFileSync(0)).version" 2>/dev/null || true)"
+  [ "$LIVE" = "$VERSION" ] && break
   sleep 5
 done
-[ "$LIVE" = "$BYTES" ] || fail "loopwind.dev serves $LIVE bytes, expected $BYTES (check $URL)"
+[ "$LIVE" = "$VERSION" ] || fail "loopwind.dev serves version '${LIVE:-?}', expected $VERSION (check $URL)"
 
 printf '\n\033[32m✔ Released %s\033[0m\n' "$TAG"
 echo "  https://github.com/tomtev/loopwind/releases/tag/$TAG"
