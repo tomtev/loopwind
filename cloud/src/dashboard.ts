@@ -707,6 +707,18 @@ export async function handleDashboard(req: Request, env: Env, ctx: ExecutionCont
     if (path === '/platform/logout' && post) return redirect('/platform/login', { 'set-cookie': await endSession(req, env) });
 
     const user = await currentUser(req, env);
+    // The template gallery's "Install to Platform" (website): teams and projects, loaded when the Install tab opens.
+    if (path === '/platform/app/projects.json' && !post) {
+      const headers = { 'cache-control': 'private, no-store' };
+      if (!user) return Response.json({ signedIn: false }, { headers });
+      const teams = await teamsForUser(env, user.id);
+      const withProjects = await Promise.all(teams.map(async (t) => ({
+        slug: t.slug,
+        name: t.name,
+        projects: (await listProjects(env, t.id)).map((p) => ({ slug: p.slug, name: p.name })),
+      })));
+      return Response.json({ signedIn: true, teams: withProjects }, { headers });
+    }
     if (!user) return redirect(`/platform/login?next=${encodeURIComponent(path + url.search)}`);
 
     const invite = path.match(/^\/platform\/invite\/([a-f0-9]+)$/);
@@ -877,6 +889,8 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
     const project = await getProject(env, c.team.id, field('project') || 'default');
     const name = field('name');
     const { added, skipped } = await useLibraryTemplate(env, project, name);
+    // From the website gallery: a template that's already there just opens.
+    if (!added.length && field('from') === 'gallery') return redirect(`${base}/p/${project.slug}/t/${name}`);
     if (!added.length) return libraryPage(c, undefined, `${skipped.join(', ')} already exists in ${project.name}.`);
     return redirect(`${base}/p/${project.slug}/t/${added[0]}`);
   }
