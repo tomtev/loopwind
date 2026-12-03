@@ -25,6 +25,8 @@ const PUBLIC_URL = process.env.PUBLIC_URL ?? 'https://loopwind.dev';
 const WEBHOOK_URL = `${PUBLIC_URL}/platform/stripe/webhook`;
 const EVENTS = [
   'checkout.session.completed',
+  'checkout.session.async_payment_succeeded',
+  'charge.refunded',
   'invoice.paid',
   'customer.subscription.created',
   'customer.subscription.updated',
@@ -82,6 +84,8 @@ if (price) {
     name: 'loopwind Base',
     description: 'Hosted rendering, API and MCP for loopwind. Includes $10 of usage every month.',
     'metadata[app]': 'loopwind',
+    tax_code: 'txcd_10103001', // SaaS, business use (required by Managed Payments and Stripe Tax)
+    statement_descriptor: 'LOOPWIND',
   });
   price = await stripe('POST', 'prices', {
     product: product.id,

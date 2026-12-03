@@ -122,15 +122,16 @@ export async function chargeRender(env: Env, teamId: string, renderMs: number | 
 }
 
 /** Add credit once per `ref`. kind 'plan' replaces the included balance (it resets each cycle). */
-async function grant(env: Env, teamId: string, kind: 'trial' | 'plan' | 'topup', amount: number, ref: string | null): Promise<boolean> {
-  const res = await env.DB.prepare('INSERT OR IGNORE INTO credit_grants (team_id, kind, amount_micros, ref, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(teamId, kind, amount, ref, Date.now()).run();
-  if (!res.meta.changes) return false;
-  const sql = kind === 'plan' ? 'UPDATE teams SET included_micros = ? WHERE id = ?'
-    : kind === 'trial' ? 'UPDATE teams SET included_micros = included_micros + ? WHERE id = ?'
-    : 'UPDATE teams SET topup_micros = topup_micros + ? WHERE id = ?';
-  await env.DB.prepare(sql).bind(amount, teamId).run();
-  return true;
+async function grant(env: Env, teamId: string, kind: 'trial' | 'plan' | 'topup' | 'adjustment', amount: number, ref: string | null): Promise<boolean> {
+  // One transaction (D1 batch): the grant row and the balance change happen together or not at all,
+  // and the balance only changes when the grant row was new (changes() = 1), so webhook retries are harmless.
+  const set = kind === 'plan' ? 'included_micros = ?' : kind === 'trial' ? 'included_micros = included_micros + ?' : 'topup_micros = topup_micros + ?';
+  const [insert] = await env.DB.batch([
+    env.DB.prepare('INSERT OR IGNORE INTO credit_grants (team_id, kind, amount_micros, ref, created_at) VALUES (?, ?, ?, ?, ?)')
+      .bind(teamId, kind, amount, ref, Date.now()),
+    env.DB.prepare(`UPDATE teams SET ${set} WHERE id = ? AND changes() = 1`).bind(amount, teamId),
+  ]);
+  return !!insert.meta.changes;
 }
 
 /** The free trial: once per person, on the first team they create. */
@@ -168,12 +169,26 @@ async function stripe<T>(env: Env, method: 'GET' | 'POST', path: string, params?
 }
 
 function customerParams(team: Team, email: string): Record<string, string> {
-  return team.stripe_customer_id ? { customer: team.stripe_customer_id } : { customer_email: email };
+  return team.stripe_customer_id
+    ? { customer: team.stripe_customer_id, 'customer_update[address]': 'auto', 'customer_update[name]': 'auto' }
+    : { customer_email: email };
 }
+
+/** Stripe tax code: software as a service, business use. Required by Managed Payments and Stripe Tax. */
+const TAX_CODE = 'txcd_10103001';
+
+/** VAT/sales tax by Stripe Tax (prices are exclusive of tax), business tax ids, and the billing address tax needs. */
+const TAX_PARAMS: Record<string, string> = {
+  'automatic_tax[enabled]': 'true',
+  'tax_id_collection[enabled]': 'true',
+  billing_address_collection: 'required',
+};
 
 /** Subscribe to Base. */
 export async function checkoutUrl(env: Env, team: Team, origin: string, email: string): Promise<string> {
   if (!env.STRIPE_PRICE_BASE) throw new HttpError(503, 'STRIPE_PRICE_BASE is not set');
+  // Two checkouts would mean two subscriptions, billed twice.
+  if (team.plan === 'base' && team.stripe_subscription_id) throw new HttpError(409, 'This team already has the Base plan. Manage it under Invoices & payment.');
   return (await stripe<{ url: string }>(env, 'POST', 'checkout/sessions', {
     mode: 'subscription',
     'line_items[0][price]': env.STRIPE_PRICE_BASE,
@@ -185,6 +200,7 @@ export async function checkoutUrl(env: Env, team: Team, origin: string, email: s
     allow_promotion_codes: 'true',
     success_url: `${origin}/platform/${team.slug}/billing?subscribed=1`,
     cancel_url: `${origin}/platform/${team.slug}/billing`,
+    ...TAX_PARAMS,
     ...customerParams(team, email),
   })).url;
 }
@@ -198,6 +214,8 @@ export async function topupUrl(env: Env, team: Team, origin: string, email: stri
     'line_items[0][price_data][currency]': 'usd',
     'line_items[0][price_data][unit_amount]': String(dollars * 100),
     'line_items[0][price_data][product_data][name]': `loopwind usage credit ($${dollars})`,
+    'line_items[0][price_data][tax_behavior]': 'exclusive',
+    'line_items[0][price_data][product_data][tax_code]': TAX_CODE,
     'line_items[0][quantity]': '1',
     client_reference_id: team.id,
     'metadata[team_id]': team.id,
@@ -206,6 +224,7 @@ export async function topupUrl(env: Env, team: Team, origin: string, email: stri
     'invoice_creation[enabled]': 'true',
     success_url: `${origin}/platform/${team.slug}/billing?topup=${dollars}`,
     cancel_url: `${origin}/platform/${team.slug}/billing`,
+    ...TAX_PARAMS,
     ...customerParams(team, email),
   })).url;
 }
@@ -279,6 +298,8 @@ export async function stripeWebhook(req: Request, env: Env): Promise<Response> {
   const event = JSON.parse(body) as { type: string; data: { object: Record<string, any> } };
   const obj = event.data.object;
   switch (event.type) {
+    // Bank payments and similar settle later: the session completes unpaid, then this event follows.
+    case 'checkout.session.async_payment_succeeded':
     case 'checkout.session.completed': {
       const teamId = obj.client_reference_id ?? obj.metadata?.team_id;
       if (teamId && obj.customer) {
@@ -298,6 +319,20 @@ export async function stripeWebhook(req: Request, env: Env): Promise<Response> {
       const sub = await stripe<Subscription>(env, 'GET', `subscriptions/${subId}`);
       const team = await teamForSubscription(env, sub);
       if (team && PAID.has(sub.status)) await grant(env, team.id, 'plan', PLANS.base.includedMicros, obj.id);
+      break;
+    }
+    // A refunded top-up takes its credit back (in proportion, for partial refunds). Refunding a
+    // subscription invoice is handled by hand: cancel the subscription, which resets the plan credit.
+    case 'charge.refunded': {
+      if (!obj.payment_intent) break;
+      const session = (await stripe<{ data: { metadata?: Record<string, string> }[] }>(env, 'GET', `checkout/sessions?payment_intent=${obj.payment_intent}&limit=1`)).data[0];
+      const teamId = session?.metadata?.team_id;
+      if (session?.metadata?.kind !== 'topup' || !teamId || !obj.amount_captured) break;
+      const shouldRemove = Math.round(Number(session.metadata.amount_usd) * USD * Math.min(1, obj.amount_refunded / obj.amount_captured));
+      const removed = await env.DB.prepare("SELECT COALESCE(-SUM(amount_micros), 0) AS n FROM credit_grants WHERE ref LIKE ?")
+        .bind(`refund:${obj.id}:%`).first<{ n: number }>();
+      const delta = shouldRemove - (removed?.n ?? 0);
+      if (delta > 0) await grant(env, teamId, 'adjustment', -delta, `refund:${obj.id}:${obj.amount_refunded}`);
       break;
     }
     case 'customer.subscription.created':

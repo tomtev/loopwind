@@ -558,7 +558,8 @@ ${okBox(notice)}
     <div class="stat">$${base.priceMonthly}<span class="dim" style="font-size:14px"> / month</span></div>
     <div class="muted small">Includes ${formatUsd(base.includedMicros)} of usage every month (about ${Math.round(base.includedMicros / (20 * PRICING.perRenderSecond)).toLocaleString('en-US')} short videos)<br>
     Unlimited projects, no per-seat fee<br>Hosting and plays included<br>Top up any time; top-ups never expire</div>
-    ${plan.id !== 'base' ? (owner ? html`<form method="post" action="/platform/${c.team.slug}/billing/checkout"><button class="btn warm" style="width:100%">Subscribe</button></form>` : html`<span class="dim small">Ask a team owner to subscribe.</span>`) : ''}
+    ${plan.id !== 'base' ? (owner ? html`<form method="post" action="/platform/${c.team.slug}/billing/checkout"><button class="btn warm" style="width:100%">Subscribe</button></form>
+    <div class="dim small">Plus VAT or sales tax where it applies. By subscribing you agree to the <a href="/terms/">Terms</a> and <a href="/refunds/">Refund Policy</a>.</div>` : html`<span class="dim small">Ask a team owner to subscribe.</span>`) : ''}
   </div>
   ${plan.id === 'base' ? html`<div class="card stack"><h2 style="margin:0">Top up</h2>
     <div class="muted small">Extra usage on top of your plan. Used after the included credit, and never expires.</div>
