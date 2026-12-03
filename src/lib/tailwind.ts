@@ -7,6 +7,7 @@ import {
   resolveBorderRadius,
 } from './tailwind/resolvers.js';
 import type { CSSProperties } from 'react';
+import { colorWithOpacity } from './color.js';
 
 /**
  * Tailwind class to style property mapping
@@ -404,7 +405,7 @@ function parseClass(
     switch (kind) {
       case 'bg': return { backgroundColor: color };
       case 'text': return { color };
-      case 'border': return { borderWidth: '1px', borderStyle: 'solid', borderColor: color };
+      case 'border': return { borderStyle: 'solid', borderColor: color, __borderColor: true } as any;
       case 'fill': return { fill: color };
       case 'stroke': return { stroke: color };
       case 'outline': return { outlineColor: color };
@@ -483,6 +484,29 @@ function parseClass(
     if (FONT_SIZE_MAP[className]) {
       return FONT_SIZE_MAP[className];
     }
+  }
+
+  // Auto margins: mt-auto, mx-auto, m-auto...
+  const autoMarginMatch = className.match(/^m(x|y|t|b|l|r)?-auto$/);
+  if (autoMarginMatch) {
+    const d = autoMarginMatch[1];
+    if (!d) return { margin: 'auto' };
+    if (d === 'x') return { marginLeft: 'auto', marginRight: 'auto' };
+    if (d === 'y') return { marginTop: 'auto', marginBottom: 'auto' };
+    const dirMap: Record<string, string> = { t: 'Top', b: 'Bottom', l: 'Left', r: 'Right' };
+    return { [`margin${dirMap[d]}`]: 'auto' };
+  }
+
+  // Negative margins: -mt-4, -mx-2
+  const negMarginMatch = className.match(/^-m(x|y|t|b|l|r)?-(\d+|px)$/);
+  if (negMarginMatch) {
+    const [, d, value] = negMarginMatch;
+    const size = '-' + (resolveSpacing(value, tailwindConfig) || SPACING_SCALE[value] || `${parseInt(value) * 0.25}rem`);
+    if (!d) return { margin: size };
+    if (d === 'x') return { marginLeft: size, marginRight: size };
+    if (d === 'y') return { marginTop: size, marginBottom: size };
+    const dirMap: Record<string, string> = { t: 'Top', b: 'Bottom', l: 'Left', r: 'Right' };
+    return { [`margin${dirMap[d]}`]: size };
   }
 
   // Parse padding/margin - try Tailwind config spacing first
@@ -623,22 +647,27 @@ function parseClass(
     }
   }
 
-  // Parse positioning (top, right, bottom, left, inset)
-  const positionMatch = className.match(/^(top|right|bottom|left|inset)(?:-(x|y))?-(\d+|auto)$/);
+  // Parse positioning: top-4, -top-4, top-[260px], bottom-[-120px], inset-0, inset-x-4, top-full, top-1/2, top-px
+  const positionMatch = className.match(/^(-)?(top|right|bottom|left|inset)(?:-(x|y))?-(\d+(?:\.\d+)?|auto|full|px|\d+\/\d+|\[.+\])$/);
   if (positionMatch) {
-    const [, prop, axis, value] = positionMatch;
-    const size = value === 'auto' ? 'auto' : (resolveSpacing(value, tailwindConfig) || SPACING_SCALE[value] || `${parseInt(value) * 0.25}rem`);
+    const [, neg, prop, axis, value] = positionMatch;
+    let size: string;
+    if (value.startsWith('[')) size = value.slice(1, -1).replace(/_/g, ' ');
+    else if (value === 'auto') size = 'auto';
+    else if (value === 'full') size = '100%';
+    else if (value === 'px') size = '1px';
+    else if (value.includes('/')) {
+      const [a, b] = value.split('/').map(Number);
+      size = `${(a / b) * 100}%`;
+    } else size = resolveSpacing(value, tailwindConfig) || SPACING_SCALE[value] || `${parseFloat(value) * 0.25}rem`;
+    if (neg && size !== 'auto') size = size.startsWith('-') ? size.slice(1) : `-${size}`;
 
     if (prop === 'inset') {
-      if (!axis) {
-        return { top: size, right: size, bottom: size, left: size };
-      } else if (axis === 'x') {
-        return { left: size, right: size };
-      } else if (axis === 'y') {
-        return { top: size, bottom: size };
-      }
+      if (!axis) return { top: size, right: size, bottom: size, left: size };
+      if (axis === 'x') return { left: size, right: size };
+      return { top: size, bottom: size };
     }
-
+    if (axis) return {};
     return { [prop]: size };
   }
 
@@ -753,12 +782,8 @@ function parseClass(
       // Apply opacity modifier if present
       if (opacityValue) {
         const opacity = parseInt(opacityValue) / 100;
-        // Convert hex to rgba
-        const hex = color.replace('#', '');
-        const r = parseInt(hex.substring(0, 2), 16);
-        const g = parseInt(hex.substring(2, 4), 16);
-        const b = parseInt(hex.substring(4, 6), 16);
-        return { background: `rgba(${r}, ${g}, ${b}, ${opacity})` };
+        const rgba = colorWithOpacity(color, opacity);
+        return { background: rgba };
       }
       return { background: color };
     }
@@ -781,12 +806,8 @@ function parseClass(
       // Apply opacity modifier if present
       if (opacityValue) {
         const opacity = parseInt(opacityValue) / 100;
-        // Convert hex to rgba
-        const hex = color.replace('#', '');
-        const r = parseInt(hex.substring(0, 2), 16);
-        const g = parseInt(hex.substring(2, 4), 16);
-        const b = parseInt(hex.substring(4, 6), 16);
-        return { color: `rgba(${r}, ${g}, ${b}, ${opacity})` };
+        const rgba = colorWithOpacity(color, opacity);
+        return { color: rgba };
       }
       return { color: color };
     }
@@ -803,11 +824,8 @@ function parseClass(
       let borderColor = loopwindConfig?.colors?.border || '#e5e7eb';
       if (opacityValue) {
         const opacity = parseInt(opacityValue) / 100;
-        const hex = borderColor.replace('#', '');
-        const r = parseInt(hex.substring(0, 2), 16);
-        const g = parseInt(hex.substring(2, 4), 16);
-        const b = parseInt(hex.substring(4, 6), 16);
-        return { borderWidth: '1px', borderStyle: 'solid', borderColor: `rgba(${r}, ${g}, ${b}, ${opacity})` };
+        const rgba = colorWithOpacity(borderColor, opacity);
+        return { borderStyle: 'solid', borderColor: rgba, __borderColor: true } as any;
       }
       return { borderWidth: '1px', borderStyle: 'solid', borderColor };
     }
@@ -823,13 +841,10 @@ function parseClass(
     if (color) {
       if (opacityValue) {
         const opacity = parseInt(opacityValue) / 100;
-        const hex = color.replace('#', '');
-        const r = parseInt(hex.substring(0, 2), 16);
-        const g = parseInt(hex.substring(2, 4), 16);
-        const b = parseInt(hex.substring(4, 6), 16);
-        return { borderWidth: '1px', borderStyle: 'solid', borderColor: `rgba(${r}, ${g}, ${b}, ${opacity})` };
+        const rgba = colorWithOpacity(color, opacity);
+        return { borderStyle: 'solid', borderColor: rgba, __borderColor: true } as any;
       }
-      return { borderWidth: '1px', borderStyle: 'solid', borderColor: color };
+      return { borderStyle: 'solid', borderColor: color, __borderColor: true } as any;
     }
   }
 
@@ -859,11 +874,8 @@ function parseClass(
       let finalColor = color;
       if (opacityValue) {
         const opacity = parseInt(opacityValue) / 100;
-        const hex = color.replace('#', '');
-        const r = parseInt(hex.substring(0, 2), 16);
-        const g = parseInt(hex.substring(2, 4), 16);
-        const b = parseInt(hex.substring(4, 6), 16);
-        finalColor = `rgba(${r}, ${g}, ${b}, ${opacity})`;
+        const rgba = colorWithOpacity(color, opacity);
+        finalColor = rgba;
       }
       return { [`__gradient${position.charAt(0).toUpperCase() + position.slice(1)}`]: finalColor };
     }
@@ -888,12 +900,7 @@ function isCssColor(value: string): boolean {
 function withOpacity(color: string, alpha?: string): string {
   if (!alpha) return color;
   const opacity = Math.max(0, Math.min(100, parseInt(alpha, 10))) / 100;
-  let hex = color.trim();
-  if (/^#[0-9a-fA-F]{3}$/.test(hex)) hex = '#' + hex.slice(1).split('').map((c) => c + c).join('');
-  if (/^#[0-9a-fA-F]{6}$/.test(hex)) return hexToRgba(hex, opacity);
-  const rgb = hex.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/);
-  if (rgb) return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${opacity})`;
-  return color;
+  return colorWithOpacity(color, opacity);
 }
 
 function hexToRgba(hex: string, opacity: number): string {
@@ -1956,6 +1963,24 @@ export function tw(
       opacityModifiers.border = parsed.__borderOpacity;
     } else {
       styles = { ...styles, ...parsed };
+    }
+  }
+
+  // A border colour class (border-primary) only sets the colour. Like Tailwind it pairs with a width class
+  // (border, border-t, border-l-4); when there is none, it draws the 1px border loopwind has always drawn.
+  if ((styles as any).__borderColor) {
+    delete (styles as any).__borderColor;
+    const widthKeys = ['borderWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth'];
+    if (!widthKeys.some((k) => (styles as any)[k] !== undefined)) (styles as any).borderWidth = '1px';
+  }
+
+  // One-side widths (border-t, border-x-2) with no overall width: the other sides are 0. borderStyle
+  // applies to every side, and the renderer would draw the unset ones at its default width.
+  {
+    const st = styles as any;
+    const sides = ['borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth'];
+    if (st.borderStyle && st.borderWidth === undefined && sides.some((k) => st[k] !== undefined)) {
+      for (const k of sides) if (st[k] === undefined) st[k] = 0;
     }
   }
 

@@ -164,7 +164,7 @@ async function* renderRgbaFrames(
     const batch = await Promise.all(
       Array.from({ length: end - start }, async (_, k) => {
         const frame = (start + k) * step;
-        const progress = totalFrames > 1 ? frame / (totalFrames - 1) : 0;
+        const progress = frame / totalFrames; // 0 → (n-1)/n, so the frame after the last is frame 0 again (seamless loops)
         const rgba = await renderToRaster(templateName, { ...props, frame, progress }, {
           format: 'raw',
           scale,
@@ -254,7 +254,7 @@ export async function renderVideoFrames(
     // For SVG output, just render directly (no conversion needed)
     const svgPromises = [];
     for (let frame = 0; frame < totalFrames; frame++) {
-      const progress = frame / (totalFrames - 1);
+      const progress = frame / totalFrames; // seamless loops: never repeats frame 0 at the end
       const frameProps = { ...props, frame, progress };
       const framePath = path.join(outputDir, `frame-${String(frame).padStart(4, '0')}.svg`);
 
@@ -277,7 +277,7 @@ export async function renderVideoFrames(
       await Promise.all(
         Array.from({ length: end - start }, async (_, k) => {
           const frame = start + k;
-          const progress = totalFrames > 1 ? frame / (totalFrames - 1) : 0;
+          const progress = frame / totalFrames; // 0 → (n-1)/n, so the frame after the last is frame 0 again (seamless loops)
           const data = await renderToRaster(templateName, { ...props, frame, progress }, {
             format: ext as 'png' | 'jpeg',
             scale: 1,

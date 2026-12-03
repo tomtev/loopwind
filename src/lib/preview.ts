@@ -35,7 +35,7 @@ async function videoInfo(templateName: string) {
 const frameAt = (ms: number, fps: number, totalFrames: number) => Math.min(totalFrames - 1, Math.max(0, Math.round((ms / 1000) * fps)));
 
 const renderFramePng = (templateName: string, props: TemplateProps, frame: number, totalFrames: number, scale: number, sharedCache?: any) =>
-  renderToRaster(templateName, { ...props, frame, progress: totalFrames > 1 ? frame / (totalFrames - 1) : 0 }, { format: 'png', scale, sharedCache });
+  renderToRaster(templateName, { ...props, frame, progress: frame / totalFrames }, { format: 'png', scale, sharedCache });
 
 /** Render the frame at a time to a PNG. Returns the frame index and its time. */
 export async function renderStill(templateName: string, props: TemplateProps, at: string, outputPath: string, options: { scale?: number } = {}) {

@@ -1,4 +1,5 @@
 import fs from 'fs/promises';
+import { normalizeConfigColors } from './color.js';
 import path from 'path';
 import os from 'os';
 import crypto from 'crypto';
@@ -200,7 +201,8 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
   // Load template and config
   const { module: template, templatePath: currentTemplatePath } = await loadTemplate(templateName);
   const meta = await loadTemplateMeta(templateName);
-  const loopwindConfig = options.config || await loadConfig();
+  // Colours become hex once (oklch/hsl/bare shadcn channels), for tw() opacity modifiers and config.colors in templates
+  const loopwindConfig = normalizeConfigColors(options.config || await loadConfig());
 
   // Load layout template if specified
   let layoutModule: { module: any; templatePath: string } | null = null;

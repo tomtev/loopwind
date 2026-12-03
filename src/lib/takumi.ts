@@ -113,6 +113,29 @@ export async function renderElementSvg(element: React.ReactNode, fonts: FontDef[
 
 const SMOOTH = ' rotate(0.0001deg)';
 
+// ── Spaces between inline runs ──────────────────────────────────────────────
+// Every element is a flex container, so in `Use code <b>X</b> at checkout` each text run is its own
+// flex item and loses the spaces at its edges ("Use codeXat checkout"). When text with a space at an
+// edge sits beside an element, the parent gets white-space: pre-wrap (unless it set white-space),
+// which keeps those spaces; wrapping still works. A nowrap parent gets pre: same spaces, still one line.
+
+function keepInlineSpaces(style: any, children: any): any {
+  const ws = style && typeof style === 'object' ? style.whiteSpace : undefined;
+  // nowrap (fit() sets it on one-line text) becomes pre, which also doesn't wrap but keeps the spaces
+  if (!Array.isArray(children) || (ws !== undefined && ws !== 'nowrap')) return undefined;
+  const list = children.flat(Infinity).filter((c: any) => c !== null && c !== undefined && c !== false && c !== true && c !== '');
+  const isText = (c: any) => typeof c === 'string' || typeof c === 'number';
+  let needs = false;
+  for (let i = 0; i < list.length && !needs; i++) {
+    const c = list[i];
+    if (typeof c !== 'string') continue;
+    const prevEl = i > 0 && !isText(list[i - 1]);
+    const nextEl = i < list.length - 1 && !isText(list[i + 1]);
+    if ((prevEl && /^\s/.test(c)) || (nextEl && /\s$/.test(c))) needs = true;
+  }
+  return needs ? { ...(style && typeof style === 'object' ? style : {}), whiteSpace: ws === 'nowrap' ? 'pre' : 'pre-wrap' } : undefined;
+}
+
 function smoothTransforms(node: any): any {
   if (node === null || node === undefined || typeof node === 'boolean' || typeof node === 'string' || typeof node === 'number') return node;
   if (Array.isArray(node)) return node.map(smoothTransforms);
@@ -127,7 +150,9 @@ function smoothTransforms(node: any): any {
   const children = props.children === undefined ? undefined : smoothTransforms(props.children);
   const style = props.style;
   const t = style && typeof style === 'object' ? style.transform : undefined;
-  const extra = typeof t === 'string' && t !== 'none' && !/rotate|skew|matrix/.test(t) ? { style: { ...style, transform: t + SMOOTH } } : {};
+  const extra: Record<string, any> = typeof t === 'string' && t !== 'none' && !/rotate|skew|matrix/.test(t) ? { style: { ...style, transform: t + SMOOTH } } : {};
+  const spaced = keepInlineSpaces(extra.style ?? style, children);
+  if (spaced) extra.style = spaced;
   // children go in as a prop: as extra arguments React would check every list for keys and warn
   return React.cloneElement(el, children === undefined ? extra : { ...extra, children });
 }
@@ -154,11 +179,14 @@ function tagMorphs(node: any): any {
   const name = morphNameOf(style);
   const children = props.children === undefined ? undefined : tagMorphs(props.children);
   const extra: Record<string, unknown> = name ? { id: MORPH_ID + name } : {};
+  // Same text layout as the render (see keepInlineSpaces), so morph boxes match what is drawn
+  const spaced = keepInlineSpaces(style, children);
+  if (spaced) { extra.style = spaced; if (name) (extra.style as any)[MORPH_KEY] = name; }
   // Morph boxes are layout boxes: Takumi's measure includes CSS transforms (a skewed title would
   // measure 20px off and jump when the morph hands over), so measure with transforms removed.
   // Transforms never affect layout, so nothing else moves.
   if (style && typeof style === 'object' && (style.transform || style.rotate || style.scale || style.translate)) {
-    extra.style = { ...style, transform: 'none', rotate: undefined, scale: undefined, translate: undefined };
+    extra.style = { ...((extra.style as any) ?? style), transform: 'none', rotate: undefined, scale: undefined, translate: undefined };
     if (name) (extra.style as any)[MORPH_KEY] = name;
   }
   // children go in as a prop: as extra arguments React would check every list for keys and warn

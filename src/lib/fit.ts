@@ -86,7 +86,14 @@ export function fitKey(req: FitRequest, fontSignature = ''): string {
 
 /** The style fit() hands back: the text style plus the chosen size */
 export function fitStyle(req: FitRequest, size: number): CSSProperties {
-  return { ...req.style, fontSize: size };
+  // One-line text was measured on one line: siblings in a flex row must not squeeze it into wrapping.
+  // (Multi-line text has to stay shrinkable: in a flex row, text that can't shrink never wraps.)
+  const style: CSSProperties = { ...req.style, fontSize: size };
+  if (req.lines === 1) {
+    if (style.flexShrink === undefined) style.flexShrink = 0;
+    if (style.whiteSpace === undefined) style.whiteSpace = 'nowrap';
+  }
+  return style;
 }
 
 interface Measured {

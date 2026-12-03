@@ -168,7 +168,9 @@ export async function renderCommand(
       // Auto-correct extension if user provided wrong format
       const validVideoExts = ['.mp4', '.gif'];
       const currentExt = path.extname(outputPath).toLowerCase();
-      if (options.out && !validVideoExts.includes(currentExt)) {
+      // --at and --sheet write PNGs to --out as given, so only a real video render needs .mp4/.gif
+      const previewOnly = options.at !== undefined || options.sheet !== undefined;
+      if (options.out && !previewOnly && !validVideoExts.includes(currentExt)) {
         outputPath = outputPath.replace(/\.[^.]+$/, `.${videoFormat}`);
         spinner.warn(chalk.yellow(`Video templates must output to .mp4 or .gif (changed ${currentExt} → .${videoFormat})`));
         spinner.start();
