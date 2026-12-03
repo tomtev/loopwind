@@ -360,17 +360,17 @@ ${info.type !== 'video' ? html`<label class="check small muted" title="Re-compre
     })();
   </script>
   <div class="stack preview-col">
-    <div class="media">${shown ? mediaTag(shown.url, shown.format) : html`<span class="dim small">Render to see a preview</span>`}</div>
+    <div class="media" style="${info.width && info.height ? `aspect-ratio:${info.width}/${info.height};--ar:${info.width}/${info.height}` : ''}">${shown ? mediaTag(shown.url, shown.format) : html`<span class="dim small">Render to see a preview</span>`}</div>
     ${opts.job ? jobCard(c, opts.job) : ''}
     ${opts.result ? html`<div class="card small"><div class="spread"><span>${opts.result.cached ? html`<span class="pill ok">cached</span> Already rendered, no container used.` : `Rendered in ${((opts.result.renderMs ?? 0) / 1000).toFixed(1)}s${opts.result.costMicros ? ` · ${formatUsd(opts.result.costMicros)}` : ''}`}</span><span class="dim">${formatBytes(opts.result.bytes)}</span></div>
       <div class="secret" style="margin-top:10px"><code>${opts.result.url}</code><button type="button" class="btn sm" onclick="navigator.clipboard.writeText('${esc(opts.result.url)}')">Copy</button></div></div>` : ''}
-    ${renders.length ? html`<div class="card small"><h2>History</h2>${renders.map((r) => {
+    ${renders.length ? html`<div class="card small history"><h2>History</h2><div class="history-list">${renders.map((r) => {
       const props = Object.entries(parseProps(r.props));
       return html`<div class="history-row${r.render_key === opts.shownKey ? ' on' : ''}">
         <div class="spread"><a class="mono" href="/platform/v/${r.render_key}" target="_blank">${r.render_key.slice(0, 10)}….${r.format}</a><span class="dim">${r.cached ? 'cached' : ''} ${timeAgo(r.created_at)}</span></div>
-        <div class="spread"><span class="dim mono props-line" title="${JSON.stringify(Object.fromEntries(props), null, 1)}">${props.length ? props.map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' · ') : r.props === null ? '' : 'defaults'}</span>${r.props !== null ? html`<a class="small" href="${base}/t/${name}?r=${encodeURIComponent(r.render_key)}">Use these props</a>` : ''}</div>
+        <div class="spread"><span class="dim mono props-line" title="${JSON.stringify(Object.fromEntries(props), null, 1)}">${props.length ? props.map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' · ') : r.props === null ? '' : 'defaults'}</span>${r.props !== null ? html`<a class="small use-props" href="${base}/t/${name}?r=${encodeURIComponent(r.render_key)}">Use these props</a>` : ''}</div>
       </div>`;
-    })}</div>` : ''}
+    })}</div></div>` : ''}
   </div>
 </div>
 <details style="margin-top:28px"><summary class="muted" style="cursor:pointer">Source${others.length ? ` (+ ${others.join(', ')})` : ''}</summary><pre style="margin-top:10px;max-height:520px">${source}</pre></details>

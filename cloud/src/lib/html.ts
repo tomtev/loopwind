@@ -347,6 +347,12 @@ td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
 .card:has(> .render-bar){position:relative}
 /* Template editor: the preview, progress and history follow long props forms */
 .preview-col{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow-y:auto;scrollbar-width:thin}
+/* The preview keeps its size (the template's own shape, at most 62% of the screen tall); the history scrolls in the space left. */
+.preview-col>*{flex-shrink:0}
+.preview-col>.media{max-height:62vh;align-self:center;width:100%;max-width:calc(62vh * var(--ar, 16/9))}
+.preview-col>.history{flex-shrink:1;min-height:180px;display:flex;flex-direction:column}
+.history-list{overflow-y:auto;min-height:0;scrollbar-width:thin;margin-right:-6px;padding-right:6px}
+.use-props{flex:none;white-space:nowrap}
 .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 .auth{width:100%;max-width:380px;display:flex;flex-direction:column;gap:16px}
 .auth .logo{padding:0;margin-bottom:8px}
