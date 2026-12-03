@@ -1,6 +1,6 @@
 export const meta = {
   name: 'app-feature-graphic-animated',
-  description: 'An animated Play Store feature graphic: the icon and headline fade in, a phone rises into view, and tasks get checked off as the progress bar fills',
+  description: 'An animated Play Store feature graphic: the icon and headline fade in, a phone rises into view, and tasks get checked off as the progress bar fills. Colours come from loopwind.json: background, foreground, card, muted-foreground and primary',
   type: 'video',
   size: { width: 1024, height: 500 },
   video: { fps: 30, duration: 6 },
@@ -13,26 +13,36 @@ export const meta = {
   },
 };
 
-const C = {
-  page: '#f5f5f4',
-  ink: '#0c0a09',
-  text: '#1c1917',
-  muted: '#78716c',
-  faint: '#a8a29e',
-  line: '#e7e5e4',
-  hair: '#f0efed',
-  card: '#f7f7f5',
-};
+// Palette, filled from loopwind.json when the template renders (the sub-components read it)
+const C = {};
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const at = (ms, start, dur) => easeOut(clamp((ms - start) / dur));
 
-// Mix two hex colours: t=0 → a, t=1 → b
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
 function mix(a, b, t) {
-  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [x, y] = [p(a), p(b)];
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
 }
 
 // App icon with a Dock-style finish: bright rim at the top fading down, soft top sheen,
@@ -77,12 +87,12 @@ function GlossIcon({ size, color, children }) {
   );
 }
 
-function AppMark({ size, accent }) {
+function AppMark({ size, accent, mark }) {
   return (
     <GlossIcon size={size} color={accent}>
       {/* The loopwind swirl */}
       <svg width={size * 0.6} height={size * 0.6} viewBox="6 3 84 84" fill="none">
-        <path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke="#fff" strokeWidth="8.5" strokeLinecap="round" />
+        <path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke={mark} strokeWidth="8.5" strokeLinecap="round" />
       </svg>
     </GlossIcon>
   );
@@ -110,7 +120,7 @@ function Task({ title, meta, t, accent }) {
           }}
         >
           {/* Check drawn with borders: SVGs drop out inside translated parents */}
-          <div style={{ display: 'flex', width: 5, height: 9, marginTop: -2, borderRight: '2px solid #fff', borderBottom: '2px solid #fff', transform: 'rotate(45deg)' }} />
+          <div style={{ display: 'flex', width: 5, height: 9, marginTop: -2, borderRight: `2px solid ${C.check}`, borderBottom: `2px solid ${C.check}`, transform: 'rotate(45deg)' }} />
         </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
@@ -126,13 +136,28 @@ function Task({ title, meta, t, accent }) {
 
 export default function AppFeatureGraphicAnimated({
   tw,
+  config,
   frame = 0,
   appName = 'Cadence',
   tagline = 'Plan less.\nFinish more.',
   subline = 'A calm daily planner for busy people.',
-  accent = '#2563eb',
+  accent,
   tasks = ['Reply to Jonah’s proposal', 'Draft onboarding copy', 'Book flights to Lisbon', 'Gym, 45 min'],
 }) {
+  const b = config.colors;
+  const screen = b.card;
+  const text = b['card-foreground'];
+  const hl = Math.abs(brightness(b.primary) - brightness(screen)) > 0.25 ? b.primary : text;
+  Object.assign(C, {
+    page: b.background, ink: b.foreground, text, muted: b['muted-foreground'], faint: mix(b['muted-foreground'], screen, 0.3),
+    line: mix(screen, text, 0.14), hair: mix(screen, text, 0.06), card: mix(screen, text, 0.04), screen,
+    bezel: mix(brightness(b.background) < brightness(b.foreground) ? b.background : b.foreground, '#ffffff', 0.1),
+    check: accent ? '#ffffff' : hl === b.primary ? b['primary-foreground'] : screen,
+  });
+  // accent prop overrides the brand's primary
+  const mark = accent ? '#ffffff' : b['primary-foreground'];
+  const icon = accent || b.primary;
+  accent = accent || hl;
   const ms = (frame / 30) * 1000;
   const metas = ['9:00 · Work', '11:30 · Work', '14:00 · Travel', '18:30 · Health'];
 
@@ -150,7 +175,7 @@ export default function AppFeatureGraphicAnimated({
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 80, width: 560 }}>
         <div style={tw('flex items-center gap-4 ease-out enter-fade-in/0/500 exit-fade-out/5400/500')}>
           <div style={tw('flex ease-spring enter-scale-in/0/700')}>
-            <AppMark size={52} accent={accent} />
+            <AppMark size={52} accent={icon} mark={mark} />
           </div>
           <span style={{ fontSize: 26, fontWeight: 700, color: C.ink, letterSpacing: -0.6 }}>{appName}</span>
         </div>
@@ -176,15 +201,15 @@ export default function AppFeatureGraphicAnimated({
           height: 560,
           borderRadius: 44,
           padding: 7,
-          backgroundColor: '#1c1c1e',
-          backgroundImage: 'linear-gradient(180deg, #4a4a4c 0%, #1c1c1e 5%, #1c1c1e 100%)',
+          backgroundColor: C.bezel,
+          backgroundImage: `linear-gradient(180deg, ${mix(C.bezel, '#ffffff', 0.2)} 0%, ${C.bezel} 5%, ${C.bezel} 100%)`,
           boxShadow: '0 2px 6px rgba(0,0,0,0.08), 0 16px 32px rgba(0,0,0,0.10)',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, borderRadius: 37, backgroundColor: '#ffffff', padding: '0 20px', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, borderRadius: 37, backgroundColor: C.screen, padding: '0 20px', overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 36, padding: '0 6px' }}>
             <span style={{ fontSize: 11, fontWeight: 700, color: C.text }}>9:41</span>
-            <div style={{ display: 'flex', width: 70, height: 20, borderRadius: 10, backgroundColor: '#000' }} />
+            <div style={{ display: 'flex', width: 70, height: 20, borderRadius: 10, backgroundColor: mix(C.bezel, '#000000', 0.6) }} />
             <div style={{ display: 'flex', width: 18, height: 8, borderRadius: 2, border: `1px solid ${C.text}` }} />
           </div>
           <span style={{ fontSize: 10, fontWeight: 700, color: accent, marginTop: 12, letterSpacing: 0.4 }}>THURSDAY, JUNE 12</span>

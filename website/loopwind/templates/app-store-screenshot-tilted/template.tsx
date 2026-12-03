@@ -1,6 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot-tilted',
-  description: 'Tilted phone over a bold two-tone colour block with big headline type. The screen is your screenshot image',
+  description: 'Tilted phone over a bold two-tone colour block with big headline type. The screen is your screenshot image. Colours come from loopwind.json: primary (top block), primary-foreground (type) and the darker of background/foreground (lower block)',
   type: 'image',
   size: { width: 1290, height: 2796 },
   props: {
@@ -14,6 +14,39 @@ export const meta = {
     angle: 'number?',
   },
 };
+
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
+// Device frame and edge colours, from the darker of the brand's background/foreground.
+// On a dark canvas the frame is lifted a little so the device doesn't sink into it.
+function deviceColors(c, canvas = c.background) {
+  const dark = brightness(c.background) < brightness(c.foreground) ? c.background : c.foreground;
+  const lift = brightness(canvas) < 0.3;
+  return { frame: lift ? mix(dark, '#ffffff', 0.08) : mix(dark, '#000000', 0.2), edge: mix(dark, '#ffffff', lift ? 0.3 : 0.2) };
+}
 
 // Screen aspect of a 1179x2556 iPhone screenshot
 const SCREEN_RATIO = 2556 / 1179;
@@ -60,21 +93,31 @@ function Phone({ src, width, frame, edge, shadow, dim = null }) {
 
 export default function AppStoreScreenshotTilted({
   image,
+  config,
   screenshot,
   appName = 'Fieldnote',
   headline = 'Capture\nevery idea.',
   subhead = 'Voice, sketch or type. Fieldnote files it for you.',
-  background = '#f2c230',
-  ink = '#141414',
-  device = '#141414',
+  background,
+  ink,
+  device,
   angle = -14,
 }) {
+  // Colours from loopwind.json unless the props override them: primary top block with primary-foreground type,
+  // the darker of background/foreground for the lower block
+  const c = config.colors;
+  const darkTone = brightness(c.background) < brightness(c.foreground) ? c.background : c.foreground;
+  const dev = deviceColors(c, ink || darkTone);
+  const block = ink || darkTone;
+  background = background || c.primary;
+  ink = ink || c['primary-foreground'];
+  device = device || dev.frame;
   const src = image(screenshot ? 'screenshot' : './screen-1.png');
 
   return (
     <div style={{ display: 'flex', position: 'relative', width: '100%', height: '100%', backgroundColor: background, overflow: 'hidden' }}>
       {/* Lower colour block */}
-      <div style={{ display: 'flex', position: 'absolute', left: 0, top: 1560, width: 1290, height: 1236, backgroundColor: ink }} />
+      <div style={{ display: 'flex', position: 'absolute', left: 0, top: 1560, width: 1290, height: 1236, backgroundColor: block }} />
 
       {/* Copy */}
       <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: 110, top: 200, width: 1100 }}>
@@ -94,7 +137,7 @@ export default function AppStoreScreenshotTilted({
 
       {/* Tilted device */}
       <div style={{ display: 'flex', position: 'absolute', left: 230, top: 1060, transform: `rotate(${angle}deg)` }}>
-        <Phone src={src} width={940} frame={device} edge="#3b3b3d" shadow="0 40px 80px rgba(0,0,0,0.35)" />
+        <Phone src={src} width={940} frame={device} edge={dev.edge} shadow="0 40px 80px rgba(0,0,0,0.35)" />
       </div>
     </div>
   );

@@ -18,12 +18,34 @@ export const meta = {
   },
 };
 
-// Palette: warm charcoal, paper white, one orange accent
-const INK = '#0f0f0e';
-const PAPER = '#f2f1ed';
-const MUTED = '#8c8a84';
-const RULE = '#2a2927';
-const ACCENT = '#ff5a1f';
+// Colour helpers for the loopwind.json tokens (hex)
+function rgb(c) {
+  const h = String(c || '').replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0);
+}
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const brightness = (c) => {
+  const [r, g, b] = rgb(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+// Palette from loopwind.json. Designed dark: the darker of background/foreground is the canvas, primary the accent.
+// The mock app below stands in for a customer screenshot, so it keeps its own neutral light palette.
+let INK, PAPER, MUTED, RULE, ACCENT;
+function setBrand(c) {
+  const [canvas, ink] = brightness(c.background) <= brightness(c.foreground) ? [c.background, c.foreground] : [c.foreground, c.background];
+  // primary unless it is too close to the canvas, then the text color
+  const hl = Math.abs(brightness(c.primary) - brightness(canvas)) > 0.25 ? c.primary : ink;
+  INK = canvas;
+  PAPER = ink;
+  MUTED = mix(canvas, ink, 0.55);
+  RULE = mix(canvas, ink, 0.14);
+  ACCENT = hl;
+}
 
 // The screenshot lives in a browser window: 960 × 540, of which 32px is chrome
 const WIN_W = 960;
@@ -252,11 +274,11 @@ function Exceptions() {
                 display: 'flex',
                 padding: '3px 7px',
                 borderRadius: 4,
-                backgroundColor: e.hot ? '#fff0e9' : A.side,
-                border: `1px solid ${e.hot ? '#ffd5c2' : A.line}`,
+                backgroundColor: e.hot ? mix('#ffffff', ACCENT, 0.1) : A.side,
+                border: `1px solid ${e.hot ? mix('#ffffff', ACCENT, 0.3) : A.line}`,
               }}
             >
-              <span style={{ fontSize: 10, fontWeight: e.hot ? 700 : 400, color: e.hot ? '#c2410c' : A.muted }}>{e.tag}</span>
+              <span style={{ fontSize: 10, fontWeight: e.hot ? 700 : 400, color: e.hot ? mix(ACCENT, '#000000', 0.25) : A.muted }}>{e.tag}</span>
             </div>
           </div>
         </div>
@@ -440,7 +462,9 @@ export default function ShowcaseVideo({
   headline = 'Fewer calls.\nFaster fixes.',
   details = defaultDetails,
   results = defaultResults,
+  config,
 }) {
+  setBrand(config?.colors || {});
   const shot = screenshot ? image('screenshot') : null;
   const cams = details.map(detailCam);
   const total = details.length + 2;

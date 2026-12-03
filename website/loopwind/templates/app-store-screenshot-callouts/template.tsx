@@ -1,6 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot-callouts',
-  description: 'Phone with three numbered callout cards pointing at parts of your screenshot',
+  description: 'Phone with three numbered callout cards pointing at parts of your screenshot. Colours come from loopwind.json: background, foreground and primary',
   type: 'image',
   size: { width: 1290, height: 2796 },
   props: {
@@ -18,6 +18,39 @@ export const meta = {
     accent: 'string?',
   },
 };
+
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
+// Device frame and edge colours, from the darker of the brand's background/foreground.
+// On a dark canvas the frame is lifted a little so the device doesn't sink into it.
+function deviceColors(c, canvas = c.background) {
+  const dark = brightness(c.background) < brightness(c.foreground) ? c.background : c.foreground;
+  const lift = brightness(canvas) < 0.3;
+  return { frame: lift ? mix(dark, '#ffffff', 0.08) : mix(dark, '#000000', 0.2), edge: mix(dark, '#ffffff', lift ? 0.3 : 0.2) };
+}
 
 // Screen aspect of a 1179x2556 iPhone screenshot
 const SCREEN_RATIO = 2556 / 1179;
@@ -64,14 +97,14 @@ function Phone({ src, width, frame, edge, shadow, dim = null }) {
 
 const PHONE = { left: 40, top: 860, width: 860 };
 
-function Callout({ n, title, body, y, ink, accent, dotX }) {
+function Callout({ n, title, body, y, ink, paper, accent, accentFg, dotX }) {
   const cardLeft = 696;
   return (
     <div style={{ display: 'flex', position: 'absolute', left: 0, top: y - 30, width: 1290, height: 60 }}>
       {/* Connector */}
       <div style={{ display: 'flex', position: 'absolute', left: dotX, top: 28, width: cardLeft - dotX, height: 4, backgroundColor: ink }} />
       {/* Dot on the screen */}
-      <div style={{ display: 'flex', position: 'absolute', left: dotX - 26, top: 4, width: 52, height: 52, borderRadius: 26, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.18)' }}>
+      <div style={{ display: 'flex', position: 'absolute', left: dotX - 26, top: 4, width: 52, height: 52, borderRadius: 26, backgroundColor: paper, alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.18)' }}>
         <div style={{ display: 'flex', width: 28, height: 28, borderRadius: 14, backgroundColor: accent }} />
       </div>
       {/* Card */}
@@ -86,15 +119,15 @@ function Callout({ n, title, body, y, ink, accent, dotX }) {
           gap: 24,
           borderRadius: 40,
           backgroundColor: ink,
-          boxShadow: '0 20px 40px rgba(16,36,58,0.22)',
+          boxShadow: '0 20px 40px rgba(0,0,0,0.22)',
         }}
       >
         <div style={{ display: 'flex', width: 64, height: 64, borderRadius: 32, backgroundColor: accent, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <span style={{ fontSize: 34, fontWeight: 700, color: '#ffffff' }}>{n}</span>
+          <span style={{ fontSize: 34, fontWeight: 700, color: accentFg }}>{n}</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: 10 }}>
-          <span style={{ fontSize: 42, fontWeight: 700, color: '#ffffff', letterSpacing: -1, lineHeight: 1.1 }}>{title}</span>
-          <span style={{ fontSize: 32, color: '#ffffff', opacity: 0.72, lineHeight: 1.3 }}>{body}</span>
+          <span style={{ fontSize: 42, fontWeight: 700, color: paper, letterSpacing: -1, lineHeight: 1.1 }}>{title}</span>
+          <span style={{ fontSize: 32, color: paper, opacity: 0.72, lineHeight: 1.3 }}>{body}</span>
         </div>
       </div>
     </div>
@@ -103,6 +136,7 @@ function Callout({ n, title, body, y, ink, accent, dotX }) {
 
 export default function AppStoreScreenshotCallouts({
   image,
+  config,
   screenshot,
   headline = 'Your money,\nexplained.',
   subhead = 'Ledgerly reads every transaction so you don’t have to.',
@@ -112,10 +146,17 @@ export default function AppStoreScreenshotCallouts({
   callout2Body = 'Groceries, rent and fun, sorted automatically.',
   callout3 = 'Bill radar',
   callout3Body = 'A heads-up three days before anything is due.',
-  background = '#dce6ee',
-  ink = '#10243a',
-  accent = '#ee6a2c',
+  background,
+  ink,
+  accent,
 }) {
+  // Colours from loopwind.json unless the props override them. Callout cards are ink with background-coloured type.
+  const c = config.colors;
+  const dev = deviceColors(c, background || c.background);
+  background = background || c.background;
+  ink = ink || c.foreground;
+  const accentFg = accent ? '#ffffff' : c['primary-foreground'];
+  accent = accent || c.primary;
   const src = image(screenshot ? 'screenshot' : './screen-1.png');
   const callouts = [
     { title: callout1, body: callout1Body, y: PHONE.top + 410, dotX: 600 },
@@ -136,11 +177,11 @@ export default function AppStoreScreenshotCallouts({
       </div>
 
       <div style={{ display: 'flex', position: 'absolute', left: PHONE.left, top: PHONE.top }}>
-        <Phone src={src} width={PHONE.width} frame="#141414" edge="#3b3b3d" shadow="0 30px 60px rgba(16,36,58,0.25)" />
+        <Phone src={src} width={PHONE.width} frame={dev.frame} edge={dev.edge} shadow="0 30px 60px rgba(0,0,0,0.25)" />
       </div>
 
       {callouts.map((c, i) => (
-        <Callout key={c.title} n={i + 1} title={c.title} body={c.body} y={c.y} ink={ink} accent={accent} dotX={c.dotX} />
+        <Callout key={c.title} n={i + 1} title={c.title} body={c.body} y={c.y} ink={ink} paper={background} accent={accent} accentFg={accentFg} dotX={c.dotX} />
       ))}
     </div>
   );

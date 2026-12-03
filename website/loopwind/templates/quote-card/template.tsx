@@ -1,6 +1,6 @@
 export const meta = {
   name: 'quote-card',
-  description: 'Dark square quote with a series name and number, a large quote and attribution',
+  description: 'Dark square quote with a series name and number, a large quote and attribution. Colours come from loopwind.json (the darker of background and foreground is the canvas)',
   type: 'image',
   size: { width: 1080, height: 1080 },
   props: {
@@ -14,7 +14,27 @@ export const meta = {
   },
 };
 
-const LINE = '#262626';
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as a)
+function mix(a, b, t) {
+  const p = (h) => {
+    const x = String(h).replace('#', '');
+    const f = x.length === 3 ? x.split('').map((v) => v + v).join('') : x;
+    return /^[0-9a-f]{6}$/i.test(f) ? [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)) : null;
+  };
+  const [x, y] = [p(a), p(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return 1;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) / 255);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
 
 // Dark square quote: series masthead, large left-aligned quote with a hanging mark, attribution row.
 export default function QuoteCard({
@@ -25,14 +45,24 @@ export default function QuoteCard({
   handle = '@noorhaddad',
   series = 'Notes on craft',
   number = 'No. 031',
-  accent = '#f59e0b',
+  accent,
+  config,
 }) {
+  const c = config.colors;
+  // Designed dark: the darker of the brand's background and foreground is the canvas
+  const dark = brightness(c.background) <= brightness(c.foreground);
+  const BG = dark ? c.background : c.foreground;
+  const INK = dark ? c.foreground : c.background;
+  const LINE = dark ? c.border : mix(BG, INK, 0.16);
+  const DIM = dark ? c['muted-foreground'] : mix(INK, BG, 0.42);
+  // Quote mark: the accent prop, else primary when it stands out on the canvas, else the text colour
+  accent = accent || (Math.abs(brightness(c.primary) - brightness(BG)) > 0.25 ? c.primary : INK);
   return (
-    <div style={{ ...tw('flex w-full h-full'), backgroundColor: '#0a0a0a', position: 'relative' }}>
+    <div style={{ ...tw('flex w-full h-full'), backgroundColor: BG, position: 'relative' }}>
       {/* Masthead */}
       <div style={{ display: 'flex', position: 'absolute', left: 88, right: 88, top: 80, alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ fontSize: 26, fontWeight: 700, color: '#fafafa', letterSpacing: -0.5 }}>{series}</span>
-        <span style={{ fontSize: 24, color: '#a1a1a1' }}>{number}</span>
+        <span style={{ fontSize: 26, fontWeight: 700, color: INK, letterSpacing: -0.5 }}>{series}</span>
+        <span style={{ fontSize: 24, color: DIM }}>{number}</span>
       </div>
       <div style={{ display: 'flex', position: 'absolute', left: 88, right: 88, top: 140, height: 1, backgroundColor: LINE }} />
 
@@ -44,17 +74,17 @@ export default function QuoteCard({
             fill={accent}
           />
         </svg>
-        <span style={{ fontSize: 86, fontWeight: 700, color: '#fafafa', lineHeight: 1.04, letterSpacing: -3.4, marginTop: 40 }}>{quote}</span>
+        <span style={{ fontSize: 86, fontWeight: 700, color: INK, lineHeight: 1.04, letterSpacing: -3.4, marginTop: 40 }}>{quote}</span>
       </div>
 
       {/* Attribution */}
       <div style={{ display: 'flex', position: 'absolute', left: 88, right: 88, top: 880, height: 1, backgroundColor: LINE }} />
       <div style={{ display: 'flex', position: 'absolute', left: 88, right: 88, top: 914, alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span style={{ fontSize: 28, fontWeight: 700, color: '#fafafa' }}>{author}</span>
-          <span style={{ fontSize: 24, color: '#a1a1a1', marginTop: 6 }}>{role}</span>
+          <span style={{ fontSize: 28, fontWeight: 700, color: INK }}>{author}</span>
+          <span style={{ fontSize: 24, color: DIM, marginTop: 6 }}>{role}</span>
         </div>
-        <span style={{ fontSize: 24, color: '#a1a1a1', marginTop: 4 }}>{handle}</span>
+        <span style={{ fontSize: 24, color: DIM, marginTop: 4 }}>{handle}</span>
       </div>
     </div>
   );

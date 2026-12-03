@@ -1,6 +1,6 @@
 export const meta = {
   name: 'blog-post-og',
-  description: 'Light blog post image with a large title and a meta strip for author, role, date and reading time',
+  description: 'Light blog post image with a large title and a meta strip for author, role, date and reading time. Colours come from loopwind.json',
   type: 'image',
   size: { width: 1200, height: 630 },
   props: {
@@ -16,11 +16,29 @@ export const meta = {
   },
 };
 
-const INK = '#0a0a0a';
-const SOFT = '#78716c';
-const LINE = '#dcdad6';
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as a)
+function mix(a, b, t) {
+  const p = (h) => {
+    const x = String(h).replace('#', '');
+    const f = x.length === 3 ? x.split('').map((v) => v + v).join('') : x;
+    return /^[0-9a-f]{6}$/i.test(f) ? [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)) : null;
+  };
+  const [x, y] = [p(a), p(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
 
-function Meta({ label, value, width }) {
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return 1;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) / 255);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+
+function Meta({ label, value, width, INK, SOFT }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width }}>
       <span style={{ fontSize: 15, color: SOFT, letterSpacing: 1 }}>{label}</span>
@@ -40,10 +58,17 @@ export default function BlogPostOG({
   readingTime = '8 min read',
   site = 'halyard.dev/blog',
   brand = 'Halyard',
-  accent = '#1d4ed8',
+  accent,
+  config,
 }) {
+  const c = config.colors;
+  const INK = c.foreground;
+  const SOFT = c['muted-foreground'];
+  const LINE = c.border;
+  // Tag colour: the accent prop, else primary when it stands out on the background, else the text colour
+  accent = accent || (Math.abs(brightness(c.primary) - brightness(c.background)) > 0.25 ? c.primary : c.foreground);
   return (
-    <div style={{ ...tw('flex w-full h-full'), backgroundColor: '#f5f5f4', position: 'relative' }}>
+    <div style={{ ...tw('flex w-full h-full'), backgroundColor: c.background, position: 'relative' }}>
       {/* Masthead */}
       <div style={{ display: 'flex', position: 'absolute', left: 64, right: 64, top: 50, alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
@@ -78,13 +103,13 @@ export default function BlogPostOG({
       {/* Meta strip */}
       <div style={{ display: 'flex', position: 'absolute', left: 64, right: 64, top: 486, height: 1, backgroundColor: LINE }} />
       <div style={{ display: 'flex', position: 'absolute', left: 64, right: 64, top: 512, alignItems: 'flex-start' }}>
-        <Meta label="WRITTEN BY" value={author} width={250} />
+        <Meta label="WRITTEN BY" value={author} width={250} INK={INK} SOFT={SOFT} />
         <div style={{ display: 'flex', width: 1, height: 64, backgroundColor: LINE, marginRight: 28 }} />
-        <Meta label="ROLE" value={role} width={220} />
+        <Meta label="ROLE" value={role} width={220} INK={INK} SOFT={SOFT} />
         <div style={{ display: 'flex', width: 1, height: 64, backgroundColor: LINE, marginRight: 28 }} />
-        <Meta label="PUBLISHED" value={date} width={190} />
+        <Meta label="PUBLISHED" value={date} width={190} INK={INK} SOFT={SOFT} />
         <div style={{ display: 'flex', width: 1, height: 64, backgroundColor: LINE, marginRight: 28 }} />
-        <Meta label="READING TIME" value={readingTime} width={150} />
+        <Meta label="READING TIME" value={readingTime} width={150} INK={INK} SOFT={SOFT} />
         <div style={{ display: 'flex', flex: 1 }} />
         <span style={{ fontSize: 19, color: SOFT, marginTop: 29 }}>{site}</span>
       </div>

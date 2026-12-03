@@ -26,6 +26,7 @@ function Check({ color }) {
 
 export default function PricingCard({
   tw,
+  config,
   title = 'Simple, transparent pricing',
   plans = defaultPlans,
 }) {
@@ -66,7 +67,7 @@ export default function PricingCard({
                     key={j}
                     style={tw(`flex items-center gap-3 ease-out enter-fade-in/${start + 500 + j * 120}/400`)}
                   >
-                    <Check color={hl ? '#0a0a0a' : '#a1a1a1'} />
+                    <Check color={hl ? config.colors['primary-foreground'] : config.colors['muted-foreground']} />
                     <span style={tw(`text-xl ${text}`)}>{f}</span>
                   </div>
                 ))}

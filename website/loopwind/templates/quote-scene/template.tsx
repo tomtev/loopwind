@@ -6,30 +6,54 @@ export const meta = {
   // 3 x 3000 - 2 x 700 (transition overlaps) = 7600ms
   video: { fps: 30, duration: 7.6 },
   props: {
-    quotes: { type: 'list', label: 'Quotes', optional: true, min: 1, max: 6, item: { quote: { type: 'text' }, name: 'string', role: 'string', color: { type: 'color' } } },
+    quotes: { type: 'list', label: 'Quotes', optional: true, min: 1, max: 6, item: { quote: { type: 'text' }, name: 'string', role: 'string', color: { type: 'color', optional: true } } },
   },
 };
 
+// Quotes without a color take one from loopwind.json (primary, accent, a primary/foreground mix)
 const defaultQuotes = [
   {
     quote: 'We shipped our launch video in an afternoon instead of a week.',
     name: 'Priya Natarajan',
     role: 'Growth Lead, Lumenfield',
-    color: '#f59e0b',
   },
   {
     quote: 'It feels like writing a web page, and out comes a video.',
     name: 'Tomas Herrera',
     role: 'Frontend Engineer, Quillstack',
-    color: '#22d3ee',
   },
   {
     quote: 'Our whole team makes social clips now, not just the designers.',
     name: 'Ada Brennan',
     role: 'Head of Brand, Northpeak',
-    color: '#a78bfa',
   },
 ];
+
+// Colour helpers for the loopwind.json tokens (hex)
+function rgb(c) {
+  const h = String(c || '').replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0);
+}
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const brightness = (c) => {
+  const [r, g, b] = rgb(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+function brandPalette(c) {
+  const accentOk = c.accent && Math.abs(brightness(c.accent) - brightness(c.background)) > 0.25;
+  return [c.primary, accentOk ? c.accent : mix(c.primary, c.foreground, 0.6), mix(c.primary, c.foreground, 0.4)];
+}
+
+// Initials take whichever of background/foreground stands out more on the avatar color
+function inkOn(color, c) {
+  const b = brightness(color);
+  return Math.abs(b - brightness(c.background)) >= Math.abs(b - brightness(c.foreground)) ? c.background : c.foreground;
+}
 
 const SCENE_MS = 3000;
 const TRANSITION_MS = 700;
@@ -77,7 +101,7 @@ function Quote({ tw, item, index, total }) {
             backgroundColor: item.color,
           }}
         >
-          <span style={tw('text-3xl font-bold text-background')}>{initials(item.name)}</span>
+          <span style={{ ...tw('text-3xl font-bold'), color: item.ink }}>{initials(item.name)}</span>
         </div>
         <div style={tw(`flex flex-col ${right ? 'items-end' : 'items-start'} ease-out enter-fade-in/700/500`)}>
           <span style={tw('text-3xl font-bold text-foreground')}>{item.name}</span>
@@ -98,7 +122,13 @@ function Quote({ tw, item, index, total }) {
   );
 }
 
-export default function QuoteScene({ scenes, quotes = defaultQuotes }) {
+export default function QuoteScene({ scenes, quotes: quotesProp = defaultQuotes, config }) {
+  const c = config?.colors || {};
+  const palette = brandPalette(c);
+  const quotes = quotesProp.map((q, i) => {
+    const color = q.color || palette[i % palette.length];
+    return { ...q, color, ink: inkOn(color, c) };
+  });
   return scenes(
     quotes.map((item, index) => ({
       duration: SCENE_MS,

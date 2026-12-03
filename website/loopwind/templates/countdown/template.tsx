@@ -23,7 +23,7 @@ const easeOutBack = (t) => {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 };
 
-export default function Countdown({ tw, frame = 0, from = 3, label = 'Starting in' }) {
+export default function Countdown({ tw, config, frame = 0, from = 3, label = 'Starting in' }) {
   const total = FPS * DURATION;
   const t = (frame % total) / total;
   const steps = Math.max(1, Math.floor(from));
@@ -54,12 +54,12 @@ export default function Countdown({ tw, frame = 0, from = 3, label = 'Starting i
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           style={{ position: 'absolute', left: 0, top: 0 }}
         >
-          <circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke="#262626" strokeWidth="6" fill="none" />
+          <circle cx={SIZE / 2} cy={SIZE / 2} r={R} stroke={config.colors.border} strokeWidth="6" fill="none" />
           <circle
             cx={SIZE / 2}
             cy={SIZE / 2}
             r={R}
-            stroke="#fafafa"
+            stroke={config.colors.primary}
             strokeWidth="6"
             strokeLinecap="round"
             fill="none"
@@ -87,7 +87,7 @@ export default function Countdown({ tw, frame = 0, from = 3, label = 'Starting i
             key={i}
             style={{
               ...tw(`flex w-2 h-2 rounded-full ${i > 0 ? 'ml-3' : ''}`),
-              backgroundColor: i === index ? '#fafafa' : '#262626',
+              backgroundColor: i === index ? config.colors.primary : config.colors.border,
             }}
           />
         ))}

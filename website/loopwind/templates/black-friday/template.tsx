@@ -1,6 +1,6 @@
 export const meta = {
   name: 'black-friday',
-  description: 'A bold BLACK FRIDAY wordmark rises in and shrinks into a header, spend tiers deal in and the 40% tier morphs up big, sale products scroll past, and the wordmark morphs into a headline over a ticking countdown, promo code and CTA',
+  description: 'A bold BLACK FRIDAY wordmark rises in and shrinks into a header, spend tiers deal in and the 40% tier morphs up big, sale products scroll past, and the wordmark morphs into a headline over a ticking countdown, promo code and CTA. Colours come from loopwind.json: the darker of background/foreground is the canvas, primary the highlight',
   type: 'video',
   size: { width: 1200, height: 630 },
   // 2000 + 2300 + 1900 + 2400 + 2900 - 4 x 600 (transition overlaps) = 9100ms
@@ -24,21 +24,51 @@ const W = 1200;
 const H = 630;
 const PAD = 64;
 const T = 600;
-const INK = '#0a0a0a';
-const CARD = '#151515';
-const LINE = '#262626';
-const DIM = '#8a8a8a';
+// Palette, set from loopwind.json when the template renders (the sub-components read it)
+let INK, CARD, LINE, DIM, WHITE, ON, PHOTO, FAINT;
 
-function hex(c) {
-  const h = c.replace('#', '');
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
   const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
   return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
 }
-function mix(a, b, t) {
-  const A = hex(a);
-  const B = hex(b);
-  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
 }
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
+// This design is dark: the darker of the brand's background/foreground is the canvas. When the brand is light,
+// the other surfaces are mixed from those two so the layout keeps its contrast.
+function darkPalette(c) {
+  const own = brightness(c.background) < brightness(c.foreground);
+  const bg = own ? c.background : c.foreground;
+  const fg = own ? c.foreground : c.background;
+  return {
+    bg, fg,
+    card: own ? c.card : mix(bg, fg, 0.06),
+    muted: own ? c['muted-foreground'] : mix(fg, bg, 0.45),
+    border: own ? c.border : mix(bg, fg, 0.14),
+    // primary if it stands out on the canvas, else the light ink
+    hl: Math.abs(brightness(c.primary) - brightness(bg)) > 0.25 ? c.primary : fg,
+    hlFg: Math.abs(brightness(c.primary) - brightness(bg)) > 0.25 ? c['primary-foreground'] : bg,
+  };
+}
+
 const money = (n) => `$${Number(n).toFixed(2)}`;
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const easeOutQuart = (x) => 1 - Math.pow(1 - clamp01(x), 4);
@@ -58,7 +88,7 @@ function Wordmark({ title, size, accent, revealMs }) {
                 : {}),
               fontSize: size,
               fontWeight: 700,
-              color: i === 1 ? accent : '#ffffff',
+              color: i === 1 ? accent : WHITE,
               letterSpacing: -size * 0.055,
               lineHeight: 0.92,
             }}
@@ -89,7 +119,7 @@ function Header({ tw, title, accent, dates, inner }) {
 // A spend tier, designed at 634 x 480 and drawn at any scale k
 function Tier({ tw, tier, index, k = 1, hot, accent, name }) {
   const px = (n) => n * k;
-  const fg = hot ? INK : '#ffffff';
+  const fg = hot ? ON : WHITE;
   if (k < 0.3) {
     // Sticker size: just the number
     return (
@@ -102,8 +132,8 @@ function Tier({ tw, tier, index, k = 1, hot, accent, name }) {
           backgroundColor: accent,
         }}
       >
-        <span style={{ fontSize: px(250), fontWeight: 700, color: INK, letterSpacing: px(-14), lineHeight: 0.9 }}>{`${tier.off}%`}</span>
-        <span style={{ fontSize: px(84), fontWeight: 700, color: INK, letterSpacing: px(4), lineHeight: 1 }}>OFF</span>
+        <span style={{ fontSize: px(250), fontWeight: 700, color: ON, letterSpacing: px(-14), lineHeight: 0.9 }}>{`${tier.off}%`}</span>
+        <span style={{ fontSize: px(84), fontWeight: 700, color: ON, letterSpacing: px(4), lineHeight: 1 }}>OFF</span>
       </div>
     );
   }
@@ -120,7 +150,7 @@ function Tier({ tw, tier, index, k = 1, hot, accent, name }) {
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: px(30), fontWeight: 700, color: hot ? INK : DIM, letterSpacing: px(4) }}>{`TIER 0${index + 1}`}</span>
+        <span style={{ fontSize: px(30), fontWeight: 700, color: hot ? ON : DIM, letterSpacing: px(4) }}>{`TIER 0${index + 1}`}</span>
         {hot ? (
           <div style={{ display: 'flex', padding: `${px(8)}px ${px(18)}px`, borderRadius: px(40), backgroundColor: INK }}>
             <span style={{ fontSize: px(24), fontWeight: 700, color: accent, letterSpacing: px(2) }}>BEST VALUE</span>
@@ -131,7 +161,7 @@ function Tier({ tw, tier, index, k = 1, hot, accent, name }) {
         <span style={{ fontSize: px(220), fontWeight: 700, color: fg, letterSpacing: px(-14), lineHeight: 0.8 }}>{`${tier.off}%`}</span>
         <span style={{ fontSize: px(64), fontWeight: 700, color: fg, letterSpacing: px(-2), lineHeight: 1, marginBottom: px(4) }}>OFF</span>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: `${Math.max(1, px(2))}px solid ${hot ? 'rgba(0,0,0,0.25)' : LINE}`, paddingTop: px(24) }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: `${Math.max(1, px(2))}px solid ${hot ? alpha(ON, 0.25) : LINE}`, paddingTop: px(24) }}>
         <span style={{ fontSize: px(40), fontWeight: 700, color: fg, letterSpacing: px(-1) }}>{`Spend $${tier.spend}+`}</span>
         <svg width={px(40)} height={px(40)} viewBox="0 0 24 24" fill="none">
           <path d="M5 12h14M13 6l6 6-6 6" stroke={fg} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -159,22 +189,22 @@ function ProductCard({ p, src, accent }) {
         flexShrink: 0,
       }}
     >
-      <div style={{ display: 'flex', height: 220, borderRadius: 18, overflow: 'hidden', backgroundColor: '#e8e6e3' }}>
+      <div style={{ display: 'flex', height: 220, borderRadius: 18, overflow: 'hidden', backgroundColor: PHOTO }}>
         <img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       </div>
-      <span style={{ fontSize: 22, fontWeight: 700, color: '#ffffff', letterSpacing: -0.5, marginTop: 18 }}>{p.name}</span>
+      <span style={{ fontSize: 22, fontWeight: 700, color: WHITE, letterSpacing: -0.5, marginTop: 18 }}>{p.name}</span>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 8 }}>
         <span style={{ fontSize: 30, fontWeight: 700, color: accent, letterSpacing: -1 }}>{money(p.price)}</span>
         {p.oldPrice ? (
           <div style={{ display: 'flex', position: 'relative', alignItems: 'center' }}>
-            <span style={{ fontSize: 19, color: '#6b6b6b' }}>{money(p.oldPrice)}</span>
-            <div style={{ display: 'flex', position: 'absolute', left: -2, right: -2, top: 12, height: 2, backgroundColor: '#6b6b6b' }} />
+            <span style={{ fontSize: 19, color: FAINT }}>{money(p.oldPrice)}</span>
+            <div style={{ display: 'flex', position: 'absolute', left: -2, right: -2, top: 12, height: 2, backgroundColor: FAINT }} />
           </div>
         ) : null}
       </div>
       {off ? (
         <div style={{ display: 'flex', position: 'absolute', left: 34, top: 34, padding: '5px 11px', borderRadius: 8, backgroundColor: accent }}>
-          <span style={{ fontSize: 16, fontWeight: 700, color: INK }}>{`-${off}%`}</span>
+          <span style={{ fontSize: 16, fontWeight: 700, color: ON }}>{`-${off}%`}</span>
         </div>
       ) : null}
     </div>
@@ -199,6 +229,7 @@ const DEFAULT_PRODUCTS = [
 
 export default function BlackFriday({
   scenes,
+  config,
   counter,
   image,
   brand = 'HALDEN',
@@ -211,8 +242,14 @@ export default function BlackFriday({
   code = 'BLACK40',
   cta = 'Shop the sale',
   url = 'halden.co',
-  accent = '#ff5a1f',
+  accent,
 }) {
+  // Black Friday is dark: the darker of the brand's background/foreground is the canvas, primary (or the accent prop) the highlight
+  const pal = darkPalette(config.colors);
+  INK = pal.bg; WHITE = pal.fg; CARD = pal.card; LINE = pal.border; DIM = pal.muted;
+  FAINT = mix(pal.muted, pal.card, 0.3); PHOTO = config.colors.muted;
+  ON = accent ? '#0a0a0a' : pal.hlFg;
+  accent = accent || pal.hl;
   const hi = Math.min(highlight, tiers.length - 1);
   const top = tiers[hi];
   // Photos resolve here: the first render pass only sees image() calls the template makes itself
@@ -237,10 +274,10 @@ export default function BlackFriday({
               </div>
               <div style={{ ...tw('flex flex-col items-end ease-out enter-fade-in/900/500 enter-slide-left/900/600'), position: 'absolute', right: PAD, top: 300, gap: 10 }}>
                 <span style={{ fontSize: 18, fontWeight: 700, color: DIM, letterSpacing: 4 }}>{dates.toUpperCase()}</span>
-                <span style={{ fontSize: 42, fontWeight: 700, color: '#ffffff', letterSpacing: -1.5 }}>{`Up to ${top.off}% off`}</span>
+                <span style={{ fontSize: 42, fontWeight: 700, color: WHITE, letterSpacing: -1.5 }}>{`Up to ${top.off}% off`}</span>
                 <span style={{ fontSize: 22, color: DIM }}>Everything. Sitewide.</span>
               </div>
-              <span style={{ ...tw('ease-out enter-fade-in/300/500'), position: 'absolute', left: PAD + 10, bottom: 44, fontSize: 18, fontWeight: 700, color: '#ffffff', letterSpacing: 6 }}>
+              <span style={{ ...tw('ease-out enter-fade-in/300/500'), position: 'absolute', left: PAD + 10, bottom: 44, fontSize: 18, fontWeight: 700, color: WHITE, letterSpacing: 6 }}>
                 {brand}
               </span>
             </div>
@@ -258,7 +295,7 @@ export default function BlackFriday({
           return (
             <div style={tw('flex w-full h-full relative')}>
               <Header tw={tw} title={title} accent={accent} dates={dates} />
-              <span style={{ ...tw('ease-out enter-fade-in/500/400'), position: 'absolute', right: PAD, top: 58, fontSize: 22, fontWeight: 700, color: '#ffffff', letterSpacing: -0.5 }}>
+              <span style={{ ...tw('ease-out enter-fade-in/500/400'), position: 'absolute', right: PAD, top: 58, fontSize: 22, fontWeight: 700, color: WHITE, letterSpacing: -0.5 }}>
                 Spend more, save more.
               </span>
               <div style={{ display: 'flex', position: 'absolute', left: PAD, top: 186, gap: 21 }}>
@@ -304,13 +341,13 @@ export default function BlackFriday({
               <Tier tw={tw} tier={top} index={hi} k={0.96} accent={accent} name="tier" hot />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: 740, top: 150, width: 396, gap: 18 }}>
-              <span style={{ ...tw('ease-out enter-fade-in/800/400 enter-slide-up/800/500'), fontSize: 46, fontWeight: 700, color: '#ffffff', letterSpacing: -1.8, lineHeight: 1.04 }}>
+              <span style={{ ...tw('ease-out enter-fade-in/800/400 enter-slide-up/800/500'), fontSize: 46, fontWeight: 700, color: WHITE, letterSpacing: -1.8, lineHeight: 1.04 }}>
                 Our biggest discount. Ever.
               </span>
               <div style={{ ...tw('flex flex-col ease-out enter-fade-in/1000/400'), gap: 10, marginTop: 8 }}>
                 {tiers.map((t, i) => (
                   <div key={i} style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: 10, borderBottom: `1px solid ${LINE}` }}>
-                    <span style={{ fontSize: 20, color: i === hi ? '#ffffff' : DIM }}>{`Spend $${t.spend}+`}</span>
+                    <span style={{ fontSize: 20, color: i === hi ? WHITE : DIM }}>{`Spend $${t.spend}+`}</span>
                     <span style={{ fontSize: 20, fontWeight: 700, color: i === hi ? accent : DIM }}>{`${t.off}% off`}</span>
                   </div>
                 ))}
@@ -373,7 +410,7 @@ export default function BlackFriday({
                 <div style={{ display: 'flex', gap: 14 }}>
                   {units.map(([v, l]) => (
                     <div key={l} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 116, height: 124, justifyContent: 'center', borderRadius: 20, backgroundColor: CARD, border: `1px solid ${LINE}` }}>
-                      <span style={{ fontSize: 64, fontWeight: 700, color: '#ffffff', letterSpacing: -2, lineHeight: 1 }}>{pad2(v)}</span>
+                      <span style={{ fontSize: 64, fontWeight: 700, color: WHITE, letterSpacing: -2, lineHeight: 1 }}>{pad2(v)}</span>
                       <span style={{ fontSize: 14, fontWeight: 700, color: DIM, letterSpacing: 2.5, marginTop: 8 }}>{l}</span>
                     </div>
                   ))}
@@ -394,11 +431,11 @@ export default function BlackFriday({
                     padding: '22px 28px',
                     borderRadius: 24,
                     border: `2px dashed ${mix(accent, INK, 0.3)}`,
-                    backgroundColor: '#111111',
+                    backgroundColor: mix(INK, WHITE, 0.03),
                   }}
                 >
                   <span style={{ fontSize: 16, fontWeight: 700, color: DIM, letterSpacing: 3 }}>USE CODE AT CHECKOUT</span>
-                  <span style={{ fontSize: 58, fontWeight: 700, color: '#ffffff', letterSpacing: 2, marginTop: 6 }}>{code}</span>
+                  <span style={{ fontSize: 58, fontWeight: 700, color: WHITE, letterSpacing: 2, marginTop: 6 }}>{code}</span>
                 </div>
                 <div
                   style={{
@@ -410,9 +447,9 @@ export default function BlackFriday({
                     ...(pressed ? { transform: 'scale(0.97)' } : {}),
                   }}
                 >
-                  <span style={{ fontSize: 32, fontWeight: 700, color: INK, letterSpacing: -1 }}>{cta}</span>
+                  <span style={{ fontSize: 32, fontWeight: 700, color: ON, letterSpacing: -1 }}>{cta}</span>
                   <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
-                    <path d="M5 12h14M13 6l6 6-6 6" stroke={INK} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M5 12h14M13 6l6 6-6 6" stroke={ON} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
               </div>
@@ -422,7 +459,7 @@ export default function BlackFriday({
                   { x: 1010, y: 440, at: clickAt, click: true },
                   { x: 1120, y: 600, at: 2850 },
                 ],
-                { type: 'hand', color: '#ffffff', outline: '#0a0a0a', rippleColor: '#ffffff', fade: true, move: 800 }
+                { type: 'hand', color: '#ffffff', outline: INK, rippleColor: '#ffffff', fade: true, move: 800 }
               )}
             </div>
           );
@@ -440,7 +477,7 @@ export default function BlackFriday({
             width: '100%',
             height: '100%',
             backgroundColor: INK,
-            backgroundImage: `radial-gradient(circle at 100% 100%, ${mix(accent, INK, 0.8)} 0%, rgba(10,10,10,0) 55%)`,
+            backgroundImage: `radial-gradient(circle at 100% 100%, ${mix(accent, INK, 0.8)} 0%, ${alpha(INK, 0)} 55%)`,
           }}
         />
       ),

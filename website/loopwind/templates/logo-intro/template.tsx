@@ -15,29 +15,48 @@ export const meta = {
 const LOGO_PATH =
   'M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42';
 
-// Syntax colors for the code card
-const C = {
-  tag: '#7dd3fc',
-  attr: '#c4b5fd',
-  str: '#86efac',
-  text: '#ededed',
-  dim: '#6b7280',
-};
+// Colour helpers for the loopwind.json tokens (hex)
+function rgb(c) {
+  const h = String(c || '').replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0);
+}
+const alpha = (c, a) => `rgba(${rgb(c).join(', ')}, ${a})`;
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
 
-function Logo({ tw, size, draw = '' }) {
+// Syntax colors for the code card, from loopwind.json
+function syntax(c) {
+  return {
+    tag: c.primary,
+    attr: c.accent && Math.abs(brightness(c.accent) - brightness(c.card)) > 0.25 ? c.accent : mix(c.primary, c.foreground, 0.5),
+    str: mix(c.accent || c.primary, c.foreground, 0.55),
+    text: c.foreground,
+    dim: c['muted-foreground'],
+  };
+}
+
+function brightness(c) {
+  const [r, g, b] = rgb(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+function Logo({ tw, size, color, draw = '' }) {
   return (
     <div style={{ ...tw('flex items-center justify-center morph-[logo]'), width: size, height: size }}>
       <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
-        <path d={LOGO_PATH} stroke="#fafafa" strokeWidth="8" strokeLinecap="round" fill="none" style={draw ? tw(draw) : undefined} />
+        <path d={LOGO_PATH} stroke={color} strokeWidth="8" strokeLinecap="round" fill="none" style={draw ? tw(draw) : undefined} />
       </svg>
     </div>
   );
 }
 
-function Header({ tw, name }) {
+function Header({ tw, name, color }) {
   return (
     <div style={tw('flex items-center gap-3')}>
-      <Logo tw={tw} size={40} />
+      <Logo tw={tw} size={40} color={color} />
       <span style={tw('text-3xl font-semibold text-foreground tracking-tight morph-[name]')}>{name}</span>
     </div>
   );
@@ -74,8 +93,8 @@ function CodeLine({ tw, parts, indent = 0, at }) {
   );
 }
 
-function Dot({ tw, color }) {
-  return <div style={{ ...tw('flex w-3 h-3 rounded-full'), backgroundColor: color }} />;
+function Dot({ tw }) {
+  return <div style={tw('flex w-3 h-3 rounded-full bg-border')} />;
 }
 
 function Chip({ tw, label, at }) {
@@ -91,7 +110,10 @@ export default function LogoIntro({
   name = 'loopwind',
   tagline = 'Dynamic graphics & video loops from code',
   url = 'loopwind.dev',
+  config,
 }) {
+  const c = config?.colors || {};
+  const C = syntax(c);
   const letters = name.split('');
 
   return scenes(
@@ -101,7 +123,7 @@ export default function LogoIntro({
         duration: 2400,
         render: ({ tw }) => (
           <div style={tw('flex flex-col w-full h-full items-center justify-center')}>
-            <Logo tw={tw} size={180} draw="ease-in-out-cubic enter-stroke-dash-[260]/100/1200" />
+            <Logo tw={tw} size={180} color={c.foreground} draw="ease-in-out-cubic enter-stroke-dash-[260]/100/1200" />
             <div style={tw('flex mt-8 morph-[name]')}>
               {letters.map((letter, i) => (
                 <span
@@ -122,7 +144,7 @@ export default function LogoIntro({
         morphDuration: 900,
         render: ({ tw }) => (
           <div style={tw('flex flex-col w-full h-full p-14')}>
-            <Header tw={tw} name={name} />
+            <Header tw={tw} name={name} color={c.foreground} />
             <div style={tw('flex flex-1 items-center gap-12')}>
               <div style={tw('flex flex-col w-[420px]')}>
                 <Headline tw={tw} words={['Write', 'a', 'template.']} start={500} />
@@ -132,12 +154,12 @@ export default function LogoIntro({
               </div>
               <div style={tw('flex flex-col flex-1 h-[330px] rounded-2xl border border-border bg-card morph-[card]')}>
                 <div style={tw('flex items-center gap-2 px-5 py-4')}>
-                  <Dot tw={tw} color="#3f3f46" />
-                  <Dot tw={tw} color="#3f3f46" />
-                  <Dot tw={tw} color="#3f3f46" />
+                  <Dot tw={tw} />
+                  <Dot tw={tw} />
+                  <Dot tw={tw} />
                   <span style={tw('text-base text-muted-foreground ml-3')}>launch/template.tsx</span>
                 </div>
-                <div style={{ display: 'flex', height: 1, backgroundColor: '#262626' }} />
+                <div style={{ ...tw('flex bg-border'), height: 1 }} />
                 <div style={tw('flex flex-col px-6 py-5')}>
                   <CodeLine tw={tw} at={600} parts={[['export default ', C.dim], ['function ', C.tag], ['Launch', C.text], ['({ tw }) {', C.text]]} />
                   <CodeLine tw={tw} at={800} indent={1} parts={[['return ', C.tag], ['(', C.text]]} />
@@ -159,7 +181,7 @@ export default function LogoIntro({
         morphDuration: 900,
         render: ({ tw }) => (
           <div style={tw('flex flex-col w-full h-full p-14')}>
-            <Header tw={tw} name={name} />
+            <Header tw={tw} name={name} color={c.foreground} />
             <div style={tw('flex flex-1 items-center gap-12')}>
               <div style={tw('flex flex-col w-[420px]')}>
                 <Headline tw={tw} words={['Render', 'anything.']} start={500} />
@@ -199,7 +221,7 @@ export default function LogoIntro({
         morphDuration: 900,
         render: ({ tw }) => (
           <div style={tw('flex flex-col w-full h-full items-center justify-center')}>
-            <Logo tw={tw} size={120} />
+            <Logo tw={tw} size={120} color={c.foreground} />
             <span style={tw('text-5xl font-semibold text-foreground tracking-tight mt-8 ease-out enter-fade-in/600/500 enter-slide-up/600/500')}>
               {tagline}
             </span>
@@ -219,7 +241,7 @@ export default function LogoIntro({
           style={{
             ...tw('flex w-full h-full bg-background'),
             backgroundImage:
-              'radial-gradient(circle at 50% 40%, rgba(255,255,255,0.06) 0%, rgba(10,10,10,0) 60%), radial-gradient(circle, #232323 1.2px, rgba(0,0,0,0) 1.2px)',
+              `radial-gradient(circle at 50% 40%, ${alpha(c.card, 0.9)} 0%, ${alpha(c.background, 0)} 60%), radial-gradient(circle, ${c.border} 1.2px, ${alpha(c.border, 0)} 1.2px)`,
             backgroundSize: '100% 100%, 28px 28px',
           }}
         />

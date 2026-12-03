@@ -15,6 +15,7 @@ export const meta = {
 
 export default function LaunchAnnouncement({
   tw,
+  config,
   frame = 0,
   badge = 'Launching today',
   productName = 'Acme Studio',
@@ -22,6 +23,12 @@ export default function LaunchAnnouncement({
   date = 'March 12, 2026',
   url = 'acme.dev',
 }) {
+  // Glow in the brand's primary (hex), falling back to a soft white for other colour formats
+  const glow = (a) => {
+    const h = String(config.colors.primary || '').replace('#', '');
+    if (!/^[0-9a-f]{6}$/i.test(h)) return `rgba(255,255,255,${a})`;
+    return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`;
+  };
   // Slowly rotating glow behind the product name
   const angle = (frame / 120) * Math.PI * 2;
   const glowX = 600 + Math.cos(angle) * 60;
@@ -32,7 +39,7 @@ export default function LaunchAnnouncement({
       <div
         style={{
           ...tw('absolute inset-0 enter-fade-in/0/1200'),
-          backgroundImage: `radial-gradient(circle at ${glowX}px ${glowY}px, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 30%, rgba(10,10,10,0) 60%)`,
+          backgroundImage: `radial-gradient(circle at ${glowX}px ${glowY}px, ${glow(0.18)} 0%, ${glow(0.05)} 30%, ${glow(0)} 60%)`,
         }}
       />
       <div style={tw('flex items-center gap-3 px-5 py-2 rounded-full border border-border bg-card mb-8 ease-out enter-fade-in/0/500 enter-slide-down/0/500')}>
@@ -54,8 +61,8 @@ export default function LaunchAnnouncement({
       <div style={tw('flex items-center gap-4 mt-12')}>
         <div style={tw('flex items-center gap-3 px-6 py-3 rounded-xl bg-primary ease-out enter-fade-in/1400/500 enter-slide-up/1400/500')}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <rect x="3" y="5" width="18" height="16" rx="3" stroke="#0a0a0a" strokeWidth="2" />
-            <path d="M3 10 H21 M8 3 V7 M16 3 V7" stroke="#0a0a0a" strokeWidth="2" strokeLinecap="round" />
+            <rect x="3" y="5" width="18" height="16" rx="3" stroke={config.colors['primary-foreground']} strokeWidth="2" />
+            <path d="M3 10 H21 M8 3 V7 M16 3 V7" stroke={config.colors['primary-foreground']} strokeWidth="2" strokeLinecap="round" />
           </svg>
           <span style={tw('text-xl font-semibold text-primary-foreground')}>{date}</span>
         </div>

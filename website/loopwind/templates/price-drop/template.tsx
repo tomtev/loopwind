@@ -1,6 +1,6 @@
 export const meta = {
   name: 'price-drop',
-  description: 'A price drop alert appears beside the product, the old price shrinks into a struck-through tag while the new price counts down, then a savings badge and CTA pop in before everything morphs into a compact end card',
+  description: 'A price drop alert appears beside the product, the old price shrinks into a struck-through tag while the new price counts down, then a savings badge and CTA pop in before everything morphs into a compact end card. Colours come from loopwind.json: the darker of background/foreground is the canvas, primary the accent, destructive the low-stock mark',
   type: 'video',
   size: { width: 1280, height: 720 },
   // 2200 + 2800 + 2700 + 2900 - 3 x 600 (transition overlaps) = 8800ms
@@ -18,25 +18,52 @@ export const meta = {
 };
 
 // Moody, premium dark palette with one bold accent
-const C = {
-  bg: '#0d0a10',
-  panel: '#17121b',
-  edge: '#2a2230',
-  text: '#f5efe7',
-  muted: '#968c9c',
-  faint: '#5e5564',
-};
+// Palette, filled from loopwind.json when the template renders (the sub-components read it)
+const C = {};
 
 // ---------- colour helpers ----------
-function rgb(hex) {
-  const h = hex.replace('#', '');
-  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
 }
-function alpha(hex, a) {
-  const [r, g, b] = rgb(hex);
-  return `rgba(${r}, ${g}, ${b}, ${a})`;
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
 }
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
+// This design is dark: the darker of the brand's background/foreground is the canvas. When the brand is light,
+// the other surfaces are mixed from those two so the layout keeps its contrast.
+function darkPalette(c) {
+  const own = brightness(c.background) < brightness(c.foreground);
+  const bg = own ? c.background : c.foreground;
+  const fg = own ? c.foreground : c.background;
+  return {
+    bg, fg,
+    card: own ? c.card : mix(bg, fg, 0.06),
+    muted: own ? c['muted-foreground'] : mix(fg, bg, 0.45),
+    border: own ? c.border : mix(bg, fg, 0.14),
+    // primary if it stands out on the canvas, else the light ink
+    hl: Math.abs(brightness(c.primary) - brightness(bg)) > 0.25 ? c.primary : fg,
+    hlFg: Math.abs(brightness(c.primary) - brightness(bg)) > 0.25 ? c['primary-foreground'] : bg,
+  };
+}
+
 const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
@@ -53,8 +80,8 @@ function Product({ tw, src, size }) {
         height: size,
         borderRadius: Math.round(size * 0.075),
         overflow: 'hidden',
-        backgroundColor: '#e7e3e6',
-        border: '1.5px solid rgba(255,255,255,0.14)',
+        backgroundColor: C.photo,
+        border: `1.5px solid ${alpha(C.text, 0.14)}`,
         boxShadow: '0 30px 70px rgba(0,0,0,0.55)',
       }}
     >
@@ -80,8 +107,8 @@ function AlertPill({ tw, accent, alert, className = '' }) {
     <div style={{ ...tw(`flex items-center ${className}`), gap: 10, padding: '8px 16px 8px 10px', borderRadius: 999, backgroundColor: alpha(accent, 0.12), border: `1.5px solid ${alpha(accent, 0.45)}` }}>
       <div style={{ display: 'flex', width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: accent }}>
         <svg width="14" height="14" viewBox="0 0 24 24">
-          <path d="M12 3 C8 3 6 6 6 9.5 V14 L4 17 H20 L18 14 V9.5 C18 6 16 3 12 3 Z" fill={C.bg} />
-          <circle cx="12" cy="20" r="2.2" fill={C.bg} />
+          <path d="M12 3 C8 3 6 6 6 9.5 V14 L4 17 H20 L18 14 V9.5 C18 6 16 3 12 3 Z" fill={C.onAccent} />
+          <circle cx="12" cy="20" r="2.2" fill={C.onAccent} />
         </svg>
       </div>
       <span style={{ fontSize: 17, fontWeight: 700, color: accent, letterSpacing: 1.6 }}>{alert.toUpperCase()}</span>
@@ -114,9 +141,9 @@ function NewPrice({ count, value, from, size, accent, live }) {
 function Cta({ tw, cta, accent, size = 20 }) {
   return (
     <div style={{ ...tw('flex items-center self-start morph-[cta]'), gap: size * 0.5, padding: `${size * 0.8}px ${size * 1.4}px`, borderRadius: 999, backgroundColor: accent }}>
-      <span style={{ fontSize: size, fontWeight: 700, color: C.bg, letterSpacing: -0.2 }}>{cta}</span>
+      <span style={{ fontSize: size, fontWeight: 700, color: C.onAccent, letterSpacing: -0.2 }}>{cta}</span>
       <svg width={size} height={size} viewBox="0 0 24 24">
-        <path d="M5 12 H18 M13 6 L19 12 L13 18" stroke={C.bg} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M5 12 H18 M13 6 L19 12 L13 18" stroke={C.onAccent} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </div>
   );
@@ -127,6 +154,7 @@ const HERO = { x: 724, y: 120, size: 480 };
 
 export default function PriceDrop({
   scenes,
+  config,
   image,
   brand = 'Halden',
   domain = 'halden.audio',
@@ -141,8 +169,17 @@ export default function PriceDrop({
   stock = 'Ends Sunday',
   stockLeft = 38,
   cta = 'Shop the drop',
-  accent = '#c8ff3d',
+  accent,
 }) {
+  // This design is dark: colours from loopwind.json, with primary (or the accent prop) as the one bold accent
+  const p = darkPalette(config.colors);
+  Object.assign(C, {
+    bg: p.bg, panel: mix(p.bg, p.fg, 0.07), edge: p.border, text: p.fg, muted: p.muted, faint: mix(p.muted, p.bg, 0.4),
+    photo: config.colors.muted,
+    onAccent: accent ? p.bg : p.hlFg,
+    alert: config.colors.destructive,
+  });
+  accent = accent || p.hl;
   const save = product.oldPrice - product.price;
   const pct = Math.round((save / product.oldPrice) * 100);
   const photo = image(product.image || 'headphones.jpg');
@@ -159,7 +196,7 @@ export default function PriceDrop({
   );
 
   const Glow = ({ tw }) => (
-    <div style={{ display: 'flex', position: 'absolute', left: HERO.x - 60, top: HERO.y - 60, width: HERO.size + 120, height: HERO.size + 120, borderRadius: 999, backgroundImage: `radial-gradient(circle, rgba(255,236,220,0.10), ${alpha(accent, 0.04)} 40%, rgba(0,0,0,0) 68%)` }} />
+    <div style={{ display: 'flex', position: 'absolute', left: HERO.x - 60, top: HERO.y - 60, width: HERO.size + 120, height: HERO.size + 120, borderRadius: 999, backgroundImage: `radial-gradient(circle, ${alpha(C.text, 0.08)}, ${alpha(accent, 0.04)} 40%, rgba(0,0,0,0) 68%)` }} />
   );
 
   const Hero = ({ tw }) => (
@@ -256,20 +293,20 @@ export default function PriceDrop({
                   transform: 'rotate(-10deg)',
                 }}
               >
-                <span style={{ fontSize: 17, fontWeight: 700, color: C.bg, letterSpacing: 0.6 }}>YOU SAVE</span>
-                <span style={{ fontSize: 40, fontWeight: 700, color: C.bg, letterSpacing: -1.6, lineHeight: 1.05 }}>${Math.round(save)}</span>
-                <span style={{ fontSize: 16, fontWeight: 700, color: alpha('#0d0a10', 0.65) }}>{pct}% off</span>
+                <span style={{ fontSize: 17, fontWeight: 700, color: C.onAccent, letterSpacing: 0.6 }}>YOU SAVE</span>
+                <span style={{ fontSize: 40, fontWeight: 700, color: C.onAccent, letterSpacing: -1.6, lineHeight: 1.05 }}>${Math.round(save)}</span>
+                <span style={{ fontSize: 16, fontWeight: 700, color: alpha(C.onAccent, 0.65) }}>{pct}% off</span>
               </div>
               {/* Stock line */}
               <div style={{ ...tw('flex flex-col ease-out enter-fade-in/500/400 enter-slide-up/500/400'), position: 'absolute', left: LEFT, top: 528, gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ display: 'flex', width: 9, height: 9, borderRadius: 5, backgroundColor: '#ff6b4a' }} />
+                  <div style={{ display: 'flex', width: 9, height: 9, borderRadius: 5, backgroundColor: C.alert }} />
                   <span style={{ fontSize: 18, fontWeight: 700, color: C.text }}>Only {stockLeft} left at this price</span>
                   <span style={{ fontSize: 18, color: C.faint }}>·</span>
                   <span style={{ fontSize: 18, color: C.muted }}>{stock}</span>
                 </div>
                 <div style={{ display: 'flex', width: 380, height: 6, borderRadius: 3, backgroundColor: C.edge }}>
-                  <div style={{ display: 'flex', width: 380 * (1 - (1 - fill) * bar), height: 6, borderRadius: 3, backgroundColor: '#ff6b4a' }} />
+                  <div style={{ display: 'flex', width: 380 * (1 - (1 - fill) * bar), height: 6, borderRadius: 3, backgroundColor: C.alert }} />
                 </div>
               </div>
               <div style={{ ...tw('flex ease-spring enter-fade-in/850/300 enter-scale-in/850/500'), position: 'absolute', left: LEFT, top: 590 }}>
@@ -295,7 +332,7 @@ export default function PriceDrop({
                 borderRadius: 40,
                 backgroundColor: C.panel,
                 border: `1.5px solid ${C.edge}`,
-                backgroundImage: 'radial-gradient(circle at 25% 50%, rgba(255,236,220,0.08), rgba(255,236,220,0) 55%)',
+                backgroundImage: `radial-gradient(circle at 25% 50%, ${alpha(C.text, 0.06)}, ${alpha(C.text, 0)} 55%)`,
               }}
             />
             <div style={{ display: 'flex', position: 'absolute', left: 190, top: 170 }}>
@@ -324,7 +361,7 @@ export default function PriceDrop({
     ],
     {
       background: () => (
-        <div style={{ display: 'flex', width: '100%', height: '100%', backgroundColor: C.bg, backgroundImage: 'radial-gradient(circle at 72% 48%, #241a2c, #0d0a10 62%)' }} />
+        <div style={{ display: 'flex', width: '100%', height: '100%', backgroundColor: C.bg, backgroundImage: `radial-gradient(circle at 72% 48%, ${C.panel}, ${C.bg} 62%)` }} />
       ),
       loop: true,
       transition: 'fade',

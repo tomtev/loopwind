@@ -1,6 +1,6 @@
 export const meta = {
   name: 'new-collection',
-  description: 'An editorial 4:5 home-goods launch: each product lifts from a grid into a large arch with its material, colour swatches and a counting price, then the collection lines up on a shelf and a finger taps Shop the collection',
+  description: 'An editorial 4:5 home-goods launch: each product lifts from a grid into a large arch with its material, colour swatches and a counting price, then the collection lines up on a shelf and a finger taps Shop the collection. Colours come from loopwind.json: background, foreground, muted and primary; the arches are tinted by each product\'s colours',
   type: 'video',
   size: { width: 1080, height: 1350 },
   // 2500 + 2300 + 2300 + 2300 + 2700 - 4 x 700 (transition overlaps) = 8900ms
@@ -34,6 +34,9 @@ function mix(a, b, t) {
   return `#${((1 << 24) | (c[0] << 16) | (c[1] << 8) | c[2]).toString(16).slice(1)}`;
 }
 
+// Photo tile backing, filled from loopwind.json when the template renders
+const TILE = {};
+
 // ---------- Product photo tile (square, so morphs between scenes keep their shape) ----------
 
 function ProductArt({ tw, product, index, size, radius = null, shadow = true }) {
@@ -46,8 +49,8 @@ function ProductArt({ tw, product, index, size, radius = null, shadow = true }) 
         height: size,
         borderRadius: r,
         overflow: 'hidden',
-        backgroundColor: '#e4ddd2',
-        ...(shadow ? { boxShadow: `0 ${Math.round(size * 0.03)}px ${Math.round(size * 0.07)}px rgba(43,37,32,0.16)` } : {}),
+        backgroundColor: TILE.bg,
+        ...(shadow ? { boxShadow: `0 ${Math.round(size * 0.03)}px ${Math.round(size * 0.07)}px rgba(0,0,0,0.16)` } : {}),
       }}
     >
       <img src={product.src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -110,6 +113,7 @@ const ROW_X = (W - (ROW * 3 + ROW_GAP * 2)) / 2;
 
 export default function NewCollection({
   scenes,
+  config,
   image,
   brand = 'Ferne Studio',
   label = 'New collection',
@@ -122,11 +126,20 @@ export default function NewCollection({
   cta = 'Shop the collection',
   shipping = 'Free shipping over $75',
   currency = '$',
-  paper = '#ece6dc',
-  ink = '#2b2520',
+  paper,
+  ink,
 }) {
   // Resolve the photos up front (image() must run in the template body, not inside a component)
   const list = products.slice(0, 3).map((p) => ({ ...p, src: image(p.image) }));
+  // Colours from loopwind.json unless the props override them: background (paper), foreground (ink),
+  // muted for the photo tiles and primary for the Shop button
+  const cc = config.colors;
+  paper = paper || cc.background;
+  ink = ink || cc.foreground;
+  TILE.bg = cc.muted;
+  TILE.glow = paper === cc.background ? cc.card : mix(paper, '#ffffff', 0.35);
+  const btn = cc.primary;
+  const btnFg = cc['primary-foreground'];
   const muted = mix(ink, paper, 0.45);
   const cardTone = (p) => mix(paper, p.colors[0], 0.16);
   const fmt = (n) => `${currency}${Number(n).toFixed(2)}`;
@@ -291,12 +304,12 @@ export default function NewCollection({
                     height: 92,
                     padding: '0 54px',
                     borderRadius: 46,
-                    backgroundColor: ink,
+                    backgroundColor: btn,
                   }}
                 >
-                  <span style={{ fontSize: 30, color: paper, letterSpacing: 0.4 }}>{cta}</span>
+                  <span style={{ fontSize: 30, color: btnFg, letterSpacing: 0.4 }}>{cta}</span>
                   <svg width="28" height="28" viewBox="0 0 24 24">
-                    <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke={paper} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke={btnFg} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
               </div>
@@ -315,14 +328,14 @@ export default function NewCollection({
                 { x: 600, y: 1048, at: 1450, click: true },
                 { x: 980, y: 1560, at: 2050 },
               ],
-              { type: 'touch', size: 46, color: 'rgba(43,37,32,0.35)', outline: '#ffffff', rippleColor: '#ffffff', fade: true, move: 650 }
+              { type: 'touch', size: 46, color: 'rgba(0,0,0,0.35)', outline: '#ffffff', rippleColor: '#ffffff', fade: true, move: 650 }
             )}
           </div>
         ),
       },
     ],
     {
-      background: () => <div style={{ display: 'flex', width: '100%', height: '100%', backgroundColor: paper, backgroundImage: `radial-gradient(circle at 50% 35%, ${mix(paper, '#ffffff', 0.35)} 0%, ${paper} 60%, ${mix(paper, ink, 0.06)} 100%)` }} />,
+      background: () => <div style={{ display: 'flex', width: '100%', height: '100%', backgroundColor: paper, backgroundImage: `radial-gradient(circle at 50% 35%, ${TILE.glow} 0%, ${paper} 60%, ${mix(paper, ink, 0.06)} 100%)` }} />,
       loop: true, transition: 'fade', transitionDuration: 700, morphDuration: 900 }
   );
 }

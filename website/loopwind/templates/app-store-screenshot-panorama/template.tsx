@@ -1,6 +1,6 @@
 export const meta = {
   name: 'app-store-screenshot-panorama',
-  description: 'A three-panel panorama with phones straddling the panel seams and a route line running across. Slice into three 1290px screenshots',
+  description: 'A three-panel panorama with phones straddling the panel seams and a route line running across. Slice into three 1290px screenshots. Colours come from loopwind.json: background, foreground and primary (the band)',
   type: 'image',
   // Three 1290x2796 App Store panels side by side. Slice at x=1290 and x=2580 to upload.
   size: { width: 3870, height: 2796 },
@@ -21,6 +21,39 @@ export const meta = {
     ink: 'string?',
   },
 };
+
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
+// Device frame and edge colours, from the darker of the brand's background/foreground.
+// On a dark canvas the frame is lifted a little so the device doesn't sink into it.
+function deviceColors(c, canvas = c.background) {
+  const dark = brightness(c.background) < brightness(c.foreground) ? c.background : c.foreground;
+  const lift = brightness(canvas) < 0.3;
+  return { frame: lift ? mix(dark, '#ffffff', 0.08) : mix(dark, '#000000', 0.2), edge: mix(dark, '#ffffff', lift ? 0.3 : 0.2) };
+}
 
 // Screen aspect of a 1179x2556 iPhone screenshot
 const SCREEN_RATIO = 2556 / 1179;
@@ -82,6 +115,7 @@ function Caption({ left, top, title, body, ink, width = 1000 }) {
 
 export default function AppStoreScreenshotPanorama({
   image,
+  config,
   screenshot,
   screenshot2,
   appName = 'Wayline',
@@ -93,10 +127,16 @@ export default function AppStoreScreenshotPanorama({
   caption3Body = 'Share a live plan everyone can edit.',
   from = 'Lisbon',
   to = 'Porto',
-  background = '#efe5d2',
-  band = '#c4573a',
-  ink = '#1d1a16',
+  background,
+  band,
+  ink,
 }) {
+  // Colours from loopwind.json unless the props override them
+  const c = config.colors;
+  const dev = deviceColors(c, background || c.background);
+  background = background || c.background;
+  band = band || c.primary;
+  ink = ink || c.foreground;
   const srcA = image(screenshot ? 'screenshot' : './screen-1.png');
   const srcB = image(screenshot2 ? 'screenshot2' : './screen-2.png');
   const phoneW = 900;
@@ -142,12 +182,12 @@ export default function AppStoreScreenshotPanorama({
 
       {/* Phone A straddles the panel 1 / panel 2 seam */}
       <div style={{ display: 'flex', position: 'absolute', left: PANEL - phoneW / 2 - 10, top: 930 }}>
-        <Phone src={srcA} width={phoneW} frame="#161513" edge="#3d3a36" shadow="0 30px 60px rgba(40,20,0,0.28)" />
+        <Phone src={srcA} width={phoneW} frame={dev.frame} edge={dev.edge} shadow="0 30px 60px rgba(0,0,0,0.28)" />
       </div>
 
       {/* Phone B straddles the panel 2 / panel 3 seam, set lower */}
       <div style={{ display: 'flex', position: 'absolute', left: PANEL * 2 - phoneW / 2 - 10, top: 1110 }}>
-        <Phone src={srcB} width={phoneW} frame="#161513" edge="#3d3a36" shadow="0 30px 60px rgba(40,20,0,0.28)" />
+        <Phone src={srcB} width={phoneW} frame={dev.frame} edge={dev.edge} shadow="0 30px 60px rgba(0,0,0,0.28)" />
       </div>
     </div>
   );

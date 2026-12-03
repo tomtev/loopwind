@@ -19,13 +19,36 @@ export const meta = {
   },
 };
 
-// Palette: warm white, ink, one cobalt accent
-const PAPER = '#faf9f6';
-const INK = '#141414';
-const MUTED = '#75736d';
-const RULE = '#e2e0da';
-const PANEL = '#efeee9';
-const ACCENT = '#2446d4';
+// Colour helpers for the loopwind.json tokens (hex)
+function rgb(c) {
+  const h = String(c || '').replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0);
+}
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const brightness = (c) => {
+  const [r, g, b] = rgb(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+// Palette from loopwind.json. Designed light: the lighter of background/foreground is the paper, primary the accent.
+let PAPER, INK, MUTED, RULE, PANEL, DASH, SURFACE, ACCENT;
+function setBrand(c) {
+  const [canvas, ink] = brightness(c.background) >= brightness(c.foreground) ? [c.background, c.foreground] : [c.foreground, c.background];
+  // primary unless it is too close to the canvas, then the text color
+  const hl = Math.abs(brightness(c.primary) - brightness(canvas)) > 0.25 ? c.primary : ink;
+  PAPER = canvas;
+  INK = ink;
+  MUTED = mix(canvas, ink, 0.55);
+  RULE = mix(canvas, ink, 0.12);
+  PANEL = mix(canvas, ink, 0.05);
+  DASH = mix(canvas, ink, 0.25);
+  SURFACE = mix(canvas, '#ffffff', 0.6);
+  ACCENT = hl;
+}
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -72,7 +95,7 @@ function Cover({ tw, t, count, w, h, live = false }) {
                     width: ((s.before[1] - s.before[0]) / MAX) * trackW,
                     height: 14 * k,
                     borderRadius: 3 * k,
-                    border: `1px dashed ${t > 0 ? '#c9c7bf' : 'transparent'}`,
+                    border: `1px dashed ${t > 0 ? DASH : 'transparent'}`,
                   }}
                 />
                 <div
@@ -132,7 +155,9 @@ export default function BlogPostVideo({
   author = 'Hanna Lindqvist',
   role = 'Staff engineer, Build infrastructure',
   readingTime = '11 min read',
+  config,
 }) {
+  setBrand(config?.colors || {});
   const initials = author
     .split(' ')
     .map((p) => p[0])
@@ -249,7 +274,7 @@ export default function BlogPostVideo({
                   <div style={{ display: 'flex', width: `${line * 100}%`, height: 4, backgroundColor: ACCENT, marginTop: 2 }} />
                 </div>
               </div>
-              <div style={{ ...tw('flex items-center gap-6 mt-10 p-4 pr-8 ease-out enter-fade-in/0/400'), borderRadius: 20, border: `1px solid ${RULE}`, backgroundColor: '#ffffff' }}>
+              <div style={{ ...tw('flex items-center gap-6 mt-10 p-4 pr-8 ease-out enter-fade-in/0/400'), borderRadius: 20, border: `1px solid ${RULE}`, backgroundColor: SURFACE }}>
                 <div style={tw('flex morph-[cover]')}>
                   <Cover tw={tw} t={1} count={null} w={161} h={140} />
                 </div>

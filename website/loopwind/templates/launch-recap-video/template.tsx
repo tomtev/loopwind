@@ -15,12 +15,34 @@ export const meta = {
   },
 };
 
-// Palette: ink, off-white, one signal-yellow accent
-const INK = '#131312';
-const BONE = '#f1efe8';
-const MUTED = '#8e8b83';
-const RULE = '#2b2a27';
-const ACCENT = '#f3c43f';
+// Colour helpers for the loopwind.json tokens (hex)
+function rgb(c) {
+  const h = String(c || '').replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0);
+}
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const brightness = (c) => {
+  const [r, g, b] = rgb(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+// Palette from loopwind.json. Designed dark: the darker of background/foreground is the canvas, primary the accent.
+let INK, BONE, MUTED, RULE, DONE, ACCENT;
+function setBrand(c) {
+  const [canvas, ink] = brightness(c.background) <= brightness(c.foreground) ? [c.background, c.foreground] : [c.foreground, c.background];
+  // primary unless it is too close to the canvas, then the text color
+  const hl = Math.abs(brightness(c.primary) - brightness(canvas)) > 0.25 ? c.primary : ink;
+  INK = canvas;
+  BONE = ink;
+  MUTED = mix(canvas, ink, 0.55);
+  RULE = mix(canvas, ink, 0.14);
+  DONE = mix(canvas, ink, 0.4);
+  ACCENT = hl;
+}
 
 const defaultLaunches = [
   { day: 'Mon', title: 'Branching for every database', text: 'Copy production in two seconds, test on real data, throw it away.', tag: 'Generally available' },
@@ -56,7 +78,9 @@ export default function LaunchRecapVideo({
   launches = defaultLaunches,
   stats = defaultStats,
   url = 'quarry.dev/launch-week',
+  config,
 }) {
+  setBrand(config?.colors || {});
   const DAY = 1600;
   const LEAD = 600;
   const daysMs = LEAD + launches.length * DAY;
@@ -159,7 +183,7 @@ export default function LaunchRecapVideo({
                   return (
                     <div key={i} style={tw('flex flex-col flex-1')}>
                       <div style={{ display: 'flex', height: 6, backgroundColor: RULE }}>
-                        <div style={{ display: 'flex', width: `${(i < active ? 1 : on ? f : 0) * 100}%`, height: 6, backgroundColor: i < active ? '#6b675c' : ACCENT }} />
+                        <div style={{ display: 'flex', width: `${(i < active ? 1 : on ? f : 0) * 100}%`, height: 6, backgroundColor: i < active ? DONE : ACCENT }} />
                       </div>
                       <span style={{ fontSize: 16, color: on ? BONE : MUTED, fontWeight: on ? 700 : 400, marginTop: 10 }}>{l.day}</span>
                     </div>

@@ -21,6 +21,7 @@ export default function TitleCard({
   subtitle = 'How small animations make interfaces feel alive',
   paragraph = 'In this episode we break down timing, easing and choreography, and show how a few well-placed transitions can guide attention without getting in the way.',
   episode = 'Northwind Studio',
+  config,
 }) {
   return scenes(
     [
@@ -31,7 +32,7 @@ export default function TitleCard({
         render: ({ tw }) => (
           <div style={tw('flex flex-col w-full h-full items-center justify-center px-20')}>
             <div style={tw('flex items-center gap-3 px-5 py-2 rounded-full border border-border bg-card ease-out enter-fade-in/100/500 enter-slide-down/100/500')}>
-              <div style={tw('flex w-2.5 h-2.5 rounded-full bg-amber-400')} />
+              <div style={tw('flex w-2.5 h-2.5 rounded-full bg-primary')} />
               <span style={tw('text-xl font-medium text-muted-foreground tracking-wide')}>{eyebrow}</span>
             </div>
             <span style={tw('text-8xl font-bold text-foreground tracking-tight mt-8 morph-[title]')}>
@@ -55,7 +56,7 @@ export default function TitleCard({
               <span style={tw('text-5xl font-bold text-foreground tracking-tight morph-[title]')}>{title}</span>
               <span style={tw('text-xl text-muted-foreground ease-out enter-fade-in/900/500')}>{eyebrow}</span>
             </div>
-            <div style={{ ...tw('flex mt-8 bg-amber-400 ease-out enter-fade-in/900/300 enter-slide-left/900/600'), height: 3, width: 96 }} />
+            <div style={{ ...tw('flex mt-8 bg-primary ease-out enter-fade-in/900/300 enter-slide-left/900/600'), height: 3, width: 96 }} />
             <div style={tw('flex flex-1 items-center')}>
               <span style={tw('text-4xl text-foreground leading-snug ease-out enter-fade-in/1100/600 enter-slide-up/1100/600')}>
                 {paragraph}
@@ -64,7 +65,7 @@ export default function TitleCard({
             <div style={tw('flex items-center gap-4 ease-out enter-fade-in/1500/600')}>
               <div style={tw('flex w-10 h-10 rounded-full bg-card border border-border items-center justify-center')}>
                 <svg width="16" height="16" viewBox="0 0 16 16">
-                  <path d="M4 2.5 L13 8 L4 13.5 Z" fill="#fbbf24" />
+                  <path d="M4 2.5 L13 8 L4 13.5 Z" fill={config?.colors?.primary} />
                 </svg>
               </div>
               <span style={tw('text-2xl text-muted-foreground')}>{episode}</span>

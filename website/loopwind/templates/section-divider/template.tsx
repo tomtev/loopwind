@@ -7,14 +7,15 @@ export const meta = {
   video: { fps: 30, duration: 6 },
   props: {
     series: 'string?',
-    sections: { type: 'list', label: 'Sections', optional: true, min: 1, max: 6, item: { title: 'string', description: 'string', color: { type: 'color' } } },
+    sections: { type: 'list', label: 'Sections', optional: true, min: 1, max: 6, item: { title: 'string', description: 'string', color: { type: 'color', optional: true } } },
   },
 };
 
+// Sections without a color take one from loopwind.json (primary, accent, a primary/foreground mix)
 const defaultSections = [
-  { title: 'Introduction', description: 'Why we built it and who it is for', color: '#38bdf8' },
-  { title: 'Features', description: 'A tour of the five things you will use daily', color: '#a78bfa' },
-  { title: 'Pricing', description: 'Plans, limits and how billing works', color: '#34d399' },
+  { title: 'Introduction', description: 'Why we built it and who it is for' },
+  { title: 'Features', description: 'A tour of the five things you will use daily' },
+  { title: 'Pricing', description: 'Plans, limits and how billing works' },
 ];
 
 function Section({ tw, index, total, section, series }) {
@@ -61,7 +62,7 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 function mix(a, b, t) {
   const [x, y] = [hex(a), hex(b)];
-  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
 /** Progress fill for the whole video: grows to the next section as each scene pushes in */
@@ -91,7 +92,19 @@ function progressAt(ms, sections) {
   };
 }
 
-export default function SectionDivider({ scenes, frame = 0, series = 'Product Tour', sections = defaultSections }) {
+const brightness = (c) => {
+  const [r, g, b] = hex(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+function brandPalette(c) {
+  const accentOk = c.accent && Math.abs(brightness(c.accent) - brightness(c.background)) > 0.25;
+  return [c.primary, accentOk ? c.accent : mix(c.primary, c.foreground, 0.6), mix(c.primary, c.foreground, 0.4)];
+}
+
+export default function SectionDivider({ scenes, frame = 0, series = 'Product Tour', sections: sectionsProp = defaultSections, config }) {
+  const palette = brandPalette(config?.colors || {});
+  const sections = sectionsProp.map((s, i) => ({ ...s, color: s.color || palette[i % palette.length] }));
   const progress = progressAt((frame / 30) * 1000, sections);
   return scenes(
     sections.map((section, index) => ({

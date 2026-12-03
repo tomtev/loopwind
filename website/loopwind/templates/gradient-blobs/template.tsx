@@ -1,6 +1,6 @@
 export const meta = {
   name: 'gradient-blobs',
-  description: 'Soft coloured gradient blobs drift behind a headline, made for ambient hero backgrounds',
+  description: 'Soft coloured gradient blobs drift behind a headline, made for ambient hero backgrounds. Colours come from loopwind.json (primary and accent blends) unless you pass colors',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },
@@ -15,16 +15,32 @@ const FPS = 30;
 const DURATION = 3;
 const TOTAL = FPS * DURATION;
 
-function hexToRgb(hex) {
-  const h = hex.replace('#', '');
-  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as a)
+function mix(a, b, t) {
+  const p = (h) => {
+    const x = String(h).replace('#', '');
+    const f = x.length === 3 ? x.split('').map((v) => v + v).join('') : x;
+    return /^[0-9a-f]{6}$/i.test(f) ? [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)) : null;
+  };
+  const [x, y] = [p(a), p(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+// A hex colour at the given opacity, as rgba() (non-hex colours are returned unchanged)
+function alpha(color, a) {
+  const x = String(color).replace('#', '');
+  const f = x.length === 3 ? x.split('').map((v) => v + v).join('') : x;
+  if (!/^[0-9a-f]{6}$/i.test(f)) return color;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+  return `rgba(${r},${g},${b},${a})`;
 }
 
 export default function GradientBlobs({
   tw,
+  config,
   frame = 0,
-  colors = '#6366f1,#ec4899,#22d3ee,#a3a3a3',
+  colors,
   title = 'Ambient motion',
   subtitle = 'Seamless gradient loop',
 }) {
@@ -32,7 +48,11 @@ export default function GradientBlobs({
   const TAU = Math.PI * 2;
   const W = 1200;
   const H = 630;
-  const palette = colors.split(',').map((c) => c.trim()).filter(Boolean);
+  const k = config.colors;
+  // Default palette from the brand: primary, accent, and two blends between them and the foreground
+  const palette = colors
+    ? colors.split(',').map((c) => c.trim()).filter(Boolean)
+    : [k.primary, k.accent, mix(k.primary, k.foreground, 0.35), mix(k.accent, k.primary, 0.5)];
 
   // Each blob drifts on a Lissajous path with integer frequencies => seamless loop
   const paths = [
@@ -48,7 +68,6 @@ export default function GradientBlobs({
     const x = W * b.x + Math.sin((t * b.fx + b.p) * TAU) * b.ax;
     const y = H * b.y + Math.cos((t * b.fy + b.p) * TAU) * b.ay;
     const r = b.r * (1 + 0.08 * Math.sin((t + b.p) * TAU));
-    const [cr, cg, cb] = hexToRgb(color);
     return (
       <div
         key={i}
@@ -58,7 +77,7 @@ export default function GradientBlobs({
           top: y - r,
           width: r * 2,
           height: r * 2,
-          backgroundImage: `radial-gradient(circle, rgba(${cr},${cg},${cb},0.55) 0%, rgba(${cr},${cg},${cb},0.25) 35%, rgba(${cr},${cg},${cb},0) 70%)`,
+          backgroundImage: `radial-gradient(circle, ${alpha(color, 0.55)} 0%, ${alpha(color, 0.25)} 35%, ${alpha(color, 0)} 70%)`,
         }}
       />
     );

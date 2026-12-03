@@ -1,6 +1,6 @@
 export const meta = {
   name: 'tiktok-ad',
-  description: 'A punchy vertical product ad with bold caption blocks, a big-number payoff, a product card and a Shop now button',
+  description: 'A punchy vertical product ad with bold caption blocks, a big-number payoff, a product card and a Shop now button. Colours come from loopwind.json; the mug keeps its own glaze colours',
   type: 'video',
   size: { width: 720, height: 1280 },
   // 1700 + 1800 + 2700 + 2200 - 3 x 400 (transition overlaps) = 7200ms
@@ -22,15 +22,35 @@ export const meta = {
   },
 };
 
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as a)
+function mix(a, b, t) {
+  const p = (h) => {
+    const x = String(h).replace('#', '');
+    const f = x.length === 3 ? x.split('').map((v) => v + v).join('') : x;
+    return /^[0-9a-f]{6}$/i.test(f) ? [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)) : null;
+  };
+  const [x, y] = [p(a), p(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return 1;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) / 255);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
 // Safe zone for 9:16 at 720 x 1280: top 12% (154px) and bottom 20% (256px) are covered by UI,
 // and the right ~100px holds TikTok's like/comment/share column.
 const SAFE_TOP = 170;
 const PAD_X = 48;
 const CONTENT_W = 720 - PAD_X - 112;
-const INK = '#0a0a0a';
-const PAPER = '#f5f5f4';
 
-function Brand({ tw, brand }) {
+function Brand({ tw, brand, k }) {
+  const { INK, PAPER, SOFT } = k;
   return (
     <div style={{ ...tw('flex items-center morph-[brand]'), position: 'absolute', left: PAD_X, top: SAFE_TOP, gap: 10 }}>
       <svg width="26" height="26" viewBox="0 0 26 26">
@@ -38,7 +58,7 @@ function Brand({ tw, brand }) {
         <circle cx="13" cy="13" r="5" fill={PAPER} />
       </svg>
       <span style={{ fontSize: 24, fontWeight: 700, color: INK, letterSpacing: -0.5 }}>{brand}</span>
-      <span style={{ fontSize: 20, color: '#78716c', marginLeft: 4 }}>Sponsored</span>
+      <span style={{ fontSize: 20, color: SOFT, marginLeft: 4 }}>Sponsored</span>
     </div>
   );
 }
@@ -89,8 +109,20 @@ export default function TiktokAd({
   offer = 'Free shipping over $50',
   cta = 'Shop now',
   url = 'oddhill.co',
-  accent = '#ea580c',
+  accent,
+  config,
 }) {
+  const c = config.colors;
+  const INK = c.foreground;
+  const PAPER = c.background;
+  const MUTED = c['muted-foreground'];
+  const SOFT = mix(MUTED, PAPER, 0.2);
+  const BODY = mix(INK, MUTED, 0.5);
+  // Accent: the prop, else primary when it stands out on the background, else the text colour
+  const hl = Math.abs(brightness(c.primary) - brightness(PAPER)) > 0.25 ? c.primary : INK;
+  const onAccent = accent ? '#ffffff' : hl === c.primary ? c['primary-foreground'] : PAPER;
+  accent = accent || hl;
+  const k = { INK, PAPER, SOFT };
   return scenes(
     [
       {
@@ -98,7 +130,7 @@ export default function TiktokAd({
         duration: 1700,
         render: ({ tw }) => (
           <div style={tw('flex w-full h-full')}>
-            <Brand tw={tw} brand={brand} />
+            <Brand tw={tw} brand={brand} k={k} />
             <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: PAD_X, top: 420, gap: 10 }}>
               {hook.map((l, i) => (
                 <div
@@ -110,7 +142,7 @@ export default function TiktokAd({
                     borderRadius: 10,
                   }}
                 >
-                  <span style={{ fontSize: 76, fontWeight: 700, color: '#ffffff', letterSpacing: -3, lineHeight: 1.05 }}>{l}</span>
+                  <span style={{ fontSize: 76, fontWeight: 700, color: i === hook.length - 1 ? onAccent : PAPER, letterSpacing: -3, lineHeight: 1.05 }}>{l}</span>
                 </div>
               ))}
             </div>
@@ -123,15 +155,15 @@ export default function TiktokAd({
         transition: 'push-up',
         render: ({ tw }) => (
           <div style={tw('flex w-full h-full')}>
-            <Brand tw={tw} brand={brand} />
+            <Brand tw={tw} brand={brand} k={k} />
             <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: PAD_X, top: 360, width: CONTENT_W }}>
-              <span style={{ ...tw('ease-out enter-fade-in/100/300'), fontSize: 30, color: '#57534e' }}>Ours stays hot for</span>
+              <span style={{ ...tw('ease-out enter-fade-in/100/300'), fontSize: 30, color: MUTED }}>Ours stays hot for</span>
               <div style={{ ...tw('flex items-end ease-spring enter-scale-in/200/600 enter-fade-in/200/250'), gap: 12 }}>
                 <span style={{ fontSize: 300, fontWeight: 700, color: INK, letterSpacing: -16, lineHeight: 0.95 }}>{payoff}</span>
                 <span style={{ fontSize: 72, fontWeight: 700, color: accent, letterSpacing: -2, marginBottom: 40 }}>{payoffUnit}</span>
               </div>
-              <div style={{ ...tw('flex ease-out enter-fade-in/350/300'), width: CONTENT_W, height: 1, backgroundColor: '#d6d3d1', marginTop: 28 }} />
-              <span style={{ ...tw('ease-out enter-fade-in/400/300 enter-slide-up/400/400'), fontSize: 30, color: '#44403c', lineHeight: 1.35, marginTop: 24 }}>
+              <div style={{ ...tw('flex ease-out enter-fade-in/350/300'), width: CONTENT_W, height: 1, backgroundColor: c.border, marginTop: 28 }} />
+              <span style={{ ...tw('ease-out enter-fade-in/400/300 enter-slide-up/400/400'), fontSize: 30, color: BODY, lineHeight: 1.35, marginTop: 24 }}>
                 {payoffNote}
               </span>
             </div>
@@ -144,7 +176,7 @@ export default function TiktokAd({
         transition: 'zoom',
         render: ({ tw }) => (
           <div style={tw('flex w-full h-full')}>
-            <Brand tw={tw} brand={brand} />
+            <Brand tw={tw} brand={brand} k={k} />
             <div
               style={{
                 ...tw('flex flex-col ease-out enter-slide-up/0/500 enter-fade-in/0/300'),
@@ -153,18 +185,18 @@ export default function TiktokAd({
                 top: 250,
                 width: CONTENT_W,
                 borderRadius: 24,
-                backgroundColor: '#ffffff',
-                border: '1px solid #e7e5e4',
+                backgroundColor: c.card,
+                border: `1px solid ${c.border}`,
                 boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
                 overflow: 'hidden',
               }}
             >
-              <div style={{ display: 'flex', height: 400, alignItems: 'center', justifyContent: 'center', backgroundColor: '#efeeec', position: 'relative' }}>
+              <div style={{ display: 'flex', height: 400, alignItems: 'center', justifyContent: 'center', backgroundColor: c.muted, position: 'relative' }}>
                 <div style={tw('flex ease-spring enter-scale-in/250/700')}>
                   <Mug size={300} accent={accent} />
                 </div>
                 <div style={{ display: 'flex', position: 'absolute', left: 18, top: 18, padding: '6px 12px', borderRadius: 999, backgroundColor: INK }}>
-                  <span style={{ fontSize: 17, fontWeight: 700, color: '#ffffff' }}>Bestseller</span>
+                  <span style={{ fontSize: 17, fontWeight: 700, color: PAPER }}>Bestseller</span>
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', padding: 28 }}>
@@ -172,10 +204,10 @@ export default function TiktokAd({
                   <span style={{ fontSize: 36, fontWeight: 700, color: INK, letterSpacing: -1 }}>{product}</span>
                   <span style={{ fontSize: 36, fontWeight: 700, color: INK, letterSpacing: -1 }}>{price}</span>
                 </div>
-                <span style={{ fontSize: 22, color: '#78716c', marginTop: 8 }}>{details}</span>
+                <span style={{ fontSize: 22, color: SOFT, marginTop: 8 }}>{details}</span>
                 <div style={{ ...tw('flex items-center ease-out enter-fade-in/700/400'), gap: 10, marginTop: 18 }}>
                   <Stars color={accent} />
-                  <span style={{ fontSize: 20, color: '#44403c' }}>{rating}</span>
+                  <span style={{ fontSize: 20, color: BODY }}>{rating}</span>
                 </div>
               </div>
             </div>
@@ -188,12 +220,12 @@ export default function TiktokAd({
         transition: 'push-up',
         render: ({ tw }) => (
           <div style={tw('flex w-full h-full')}>
-            <Brand tw={tw} brand={brand} />
+            <Brand tw={tw} brand={brand} k={k} />
             <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: PAD_X, top: 400, width: CONTENT_W }}>
               <span style={{ ...tw('ease-out enter-fade-in/100/300 enter-slide-up/100/400'), fontSize: 86, fontWeight: 700, color: INK, letterSpacing: -3.5, lineHeight: 1.0 }}>
                 Hot coffee, the whole meeting.
               </span>
-              <span style={{ ...tw('ease-out enter-fade-in/300/400'), fontSize: 28, color: '#57534e', marginTop: 24 }}>{offer}</span>
+              <span style={{ ...tw('ease-out enter-fade-in/300/400'), fontSize: 28, color: MUTED, marginTop: 24 }}>{offer}</span>
               <div
                 style={{
                   ...tw('flex items-center justify-between ease-spring enter-scale-in/450/600 enter-fade-in/450/200'),
@@ -203,14 +235,14 @@ export default function TiktokAd({
                   backgroundColor: INK,
                 }}
               >
-                <span style={{ fontSize: 34, fontWeight: 700, color: '#ffffff', letterSpacing: -0.5 }}>{cta}</span>
+                <span style={{ fontSize: 34, fontWeight: 700, color: PAPER, letterSpacing: -0.5 }}>{cta}</span>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 52, height: 52, borderRadius: 26, backgroundColor: accent }}>
                   <svg width="24" height="20" viewBox="0 0 24 20">
-                    <path d="M2 10 H21 M13 2 L21 10 L13 18" stroke="#ffffff" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M2 10 H21 M13 2 L21 10 L13 18" stroke={onAccent} strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
               </div>
-              <span style={{ ...tw('ease-out enter-fade-in/700/400'), fontSize: 22, color: '#78716c', marginTop: 18 }}>{url}</span>
+              <span style={{ ...tw('ease-out enter-fade-in/700/400'), fontSize: 22, color: SOFT, marginTop: 18 }}>{url}</span>
             </div>
           </div>
         ),

@@ -23,6 +23,7 @@ function initials(name) {
 
 export default function TestimonialVideo({
   tw,
+  config,
   quote = 'Acme cut our release cycle from two weeks to two days. It is the first tool the whole team actually loves using.',
   name = 'Jordan Rivera',
   role = 'Head of Engineering, Northwind Labs',
@@ -41,7 +42,8 @@ export default function TestimonialVideo({
       <svg width="64" height="48" viewBox="0 0 64 48" fill="none" style={tw('mb-6 ease-out enter-fade-in/0/500 enter-slide-up/0/500')}>
         <path
           d="M0 48 V28 C0 12 8 2 24 0 V10 C15 12 12 18 12 24 H24 V48 Z M36 48 V28 C36 12 44 2 60 0 V10 C51 12 48 18 48 24 H60 V48 Z"
-          fill="#3f3f3f"
+          fill={config.colors['muted-foreground']}
+          opacity="0.5"
         />
       </svg>
 

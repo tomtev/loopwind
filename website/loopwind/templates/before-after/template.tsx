@@ -13,12 +13,23 @@ export const meta = {
   },
 };
 
+// Colour helpers for the loopwind.json tokens (hex)
+function rgb(c) {
+  const h = String(c || '').replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0);
+}
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
 const W = 540;
 const H = 380;
 const SMALL = 0.82;
 
 // Check mark drawn with borders (inline SVG can drop out while a scene is mid-transition)
-function Check({ size = 18, color = '#34d399' }) {
+function Check({ size = 18, color }) {
   return (
     <div style={{ display: 'flex', width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <div
@@ -36,15 +47,16 @@ function Check({ size = 18, color = '#34d399' }) {
   );
 }
 
-function Arrow() {
+function Arrow({ color }) {
   return (
     <svg width="56" height="56" viewBox="0 0 24 24" fill="none">
-      <path d="M4 12h15M13 6l6 6-6 6" stroke="#a1a1a1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 12h15M13 6l6 6-6 6" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-// The "before" card: cramped, misaligned and plain. Designed at W x H, drawn at scale `s`.
+// The "before" card: cramped, misaligned and plain. Its colors stay hard-coded on purpose: it shows an off-brand design.
+// Designed at W x H, drawn at scale `s`.
 function BeforeCard({ tw, s = 1, product, price, morph, style }) {
   const px = (n) => n * s;
   return (
@@ -87,8 +99,8 @@ function BeforeCard({ tw, s = 1, product, price, morph, style }) {
   );
 }
 
-// The "after" card: same content, polished
-function AfterCard({ tw, s = 1, product, tagline, price, morph }) {
+// The "after" card: same content, polished, in the loopwind.json colors
+function AfterCard({ tw, c, s = 1, product, tagline, price, morph }) {
   const px = (n) => n * s;
   return (
     <div
@@ -97,11 +109,11 @@ function AfterCard({ tw, s = 1, product, tagline, price, morph }) {
         width: px(W),
         height: px(H),
         borderRadius: px(28),
-        backgroundColor: '#111111',
-        border: `${Math.max(1, px(1.5))}px solid #2a2a2a`,
+        backgroundColor: c.card,
+        border: `${Math.max(1, px(1.5))}px solid ${c.border}`,
       }}
     >
-      <div style={{ display: 'flex', height: px(8), backgroundImage: 'linear-gradient(90deg, #818cf8, #c084fc, #f472b6)' }} />
+      <div style={{ display: 'flex', height: px(8), backgroundImage: `linear-gradient(90deg, ${c.primary}, ${mix(c.primary, c.accent || c.primary, 0.5)}, ${c.accent || c.primary})` }} />
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: px(32) }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: px(16) }}>
           <div
@@ -110,12 +122,12 @@ function AfterCard({ tw, s = 1, product, tagline, price, morph }) {
               width: px(56),
               height: px(56),
               borderRadius: px(16),
-              backgroundImage: 'linear-gradient(135deg, #818cf8, #c084fc)',
+              backgroundImage: `linear-gradient(135deg, ${c.primary}, ${mix(c.primary, '#ffffff', 0.3)})`,
             }}
           />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontSize: px(30), fontWeight: 700, color: '#ededed', letterSpacing: -0.5 * s }}>{product}</span>
-            <span style={{ fontSize: px(18), color: '#a1a1a1' }}>{tagline}</span>
+            <span style={{ fontSize: px(30), fontWeight: 700, color: c.foreground, letterSpacing: -0.5 * s }}>{product}</span>
+            <span style={{ fontSize: px(18), color: c['muted-foreground'] }}>{tagline}</span>
           </div>
         </div>
         <div style={{ display: 'flex', gap: px(10), marginTop: px(28) }}>
@@ -128,22 +140,22 @@ function AfterCard({ tw, s = 1, product, tagline, price, morph }) {
                 gap: px(8),
                 padding: `${px(8)}px ${px(14)}px`,
                 borderRadius: px(999),
-                backgroundColor: '#1a1a1a',
-                border: `${Math.max(1, px(1))}px solid #2a2a2a`,
+                backgroundColor: mix(c.card, c.foreground, 0.05),
+                border: `${Math.max(1, px(1))}px solid ${c.border}`,
               }}
             >
-              <Check size={px(18)} />
-              <span style={{ fontSize: px(18), color: '#ededed' }}>{t}</span>
+              <Check size={px(18)} color={c.primary} />
+              <span style={{ fontSize: px(18), color: c.foreground }}>{t}</span>
             </div>
           ))}
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: px(6) }}>
-            <span style={{ fontSize: px(52), fontWeight: 800, color: '#ededed', lineHeight: 1 }}>{price}</span>
-            <span style={{ fontSize: px(18), color: '#a1a1a1', marginBottom: px(6) }}>/ month</span>
+            <span style={{ fontSize: px(52), fontWeight: 800, color: c.foreground, lineHeight: 1 }}>{price}</span>
+            <span style={{ fontSize: px(18), color: c['muted-foreground'], marginBottom: px(6) }}>/ month</span>
           </div>
-          <div style={{ display: 'flex', padding: `${px(14)}px ${px(26)}px`, borderRadius: px(999), backgroundColor: '#fafafa' }}>
-            <span style={{ fontSize: px(20), fontWeight: 600, color: '#0a0a0a' }}>Get started</span>
+          <div style={{ display: 'flex', padding: `${px(14)}px ${px(26)}px`, borderRadius: px(999), backgroundColor: c.foreground }}>
+            <span style={{ fontSize: px(20), fontWeight: 600, color: c.background }}>Get started</span>
           </div>
         </div>
       </div>
@@ -166,7 +178,9 @@ export default function BeforeAfter({
   tagline = 'Reports your team will read',
   price = '$49',
   headline = 'Same content. Better design.',
+  config,
 }) {
+  const c = config?.colors || {};
   const cardProps = { product, tagline, price };
   return scenes(
     [
@@ -176,7 +190,7 @@ export default function BeforeAfter({
         transition: 'fade',
         render: ({ tw }) => (
           <div style={tw('flex flex-col w-full h-full items-center justify-center gap-8')}>
-            <Label tw={tw} text="Before" accent="#ef4444" className="ease-out enter-fade-in/0/400 enter-slide-down/0/400" />
+            <Label tw={tw} text="Before" accent={c.destructive} className="ease-out enter-fade-in/0/400 enter-slide-down/0/400" />
             {/* morph-[loop] catches the card flying back from the summary when the video loops */}
             <BeforeCard tw={tw} {...cardProps} morph="loop" />
           </div>
@@ -189,11 +203,11 @@ export default function BeforeAfter({
         transitionDuration: 700,
         render: ({ tw }) => (
           <div style={tw('flex flex-col w-full h-full items-center justify-center gap-8')}>
-            <Label tw={tw} text="After" accent="#34d399" />
+            <Label tw={tw} text="After" accent={c.primary} />
             <div style={tw('flex')}>
               {/* Invisible copy of the "before" card behind the new one, so it can morph out in the summary */}
               <BeforeCard tw={tw} {...cardProps} morph="before" style={{ position: 'absolute', opacity: 0 }} />
-              <AfterCard tw={tw} {...cardProps} morph="after" />
+              <AfterCard tw={tw} c={c} {...cardProps} morph="after" />
             </div>
           </div>
         ),
@@ -211,17 +225,17 @@ export default function BeforeAfter({
             </span>
             <div style={tw('flex items-center gap-6')}>
               <div style={tw('flex flex-col items-center gap-5')}>
-                <Label tw={tw} text="Before" accent="#ef4444" className="ease-out enter-fade-in/900/400" />
+                <Label tw={tw} text="Before" accent={c.destructive} className="ease-out enter-fade-in/900/400" />
                 <div style={tw('flex morph-[before]')}>
                   <BeforeCard tw={tw} s={SMALL} {...cardProps} morph="loop" />
                 </div>
               </div>
               <div style={tw('flex mt-14 ease-out enter-fade-in/1000/400 enter-scale-in/1000/400')}>
-                <Arrow />
+                <Arrow color={c['muted-foreground']} />
               </div>
               <div style={tw('flex flex-col items-center gap-5')}>
-                <Label tw={tw} text="After" accent="#34d399" className="ease-out enter-fade-in/900/400" />
-                <AfterCard tw={tw} s={SMALL} {...cardProps} morph="after" />
+                <Label tw={tw} text="After" accent={c.primary} className="ease-out enter-fade-in/900/400" />
+                <AfterCard tw={tw} c={c} s={SMALL} {...cardProps} morph="after" />
               </div>
             </div>
           </div>

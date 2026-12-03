@@ -1,6 +1,6 @@
 export const meta = {
   name: 'bundle-deal',
-  description: 'Three skincare products appear one by one with their prices, join with plus signs into a $147 sum, then morph into a single bundle box as the total is struck and the price counts down to $109 with a Save 25% badge, ending on a tapped add-to-bag CTA',
+  description: 'Three skincare products appear one by one with their prices, join with plus signs into a $147 sum, then morph into a single bundle box as the total is struck and the price counts down to $109 with a Save 25% badge, ending on a tapped add-to-bag CTA. Colours come from loopwind.json: background, foreground, card, muted, primary and accent',
   type: 'video',
   size: { width: 1080, height: 1080 },
   // 2700 + 2500 + 2900 + 2800 - 3 x 700 (transition overlaps) = 8800ms
@@ -21,23 +21,36 @@ export const meta = {
 };
 
 // Fresh skincare palette: oat cream, deep forest ink, apricot badge
+// Palette, filled from loopwind.json when the template renders (the sub-components read it)
 const C = {
-  ink: '#1d2a22',
-  muted: '#6b756c',
-  faint: '#a3aaa2',
-  paper: '#fbf8f3',
 };
 const W = 1080;
 const PAD = 72;
 const T = 700; // transition + morph length
 
 // ---------- colour helpers ----------
+function isHex(c) {
+  return /^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(String(c || ''));
+}
+// Perceived brightness 0-1 (non-hex colours count as light)
+function brightness(c) {
+  if (!isHex(c)) return 1;
+  const [r, g, b] = hex(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+// A hex colour at the given opacity
+function alpha(c, a) {
+  if (!isHex(c)) return c;
+  const [r, g, b] = hex(c);
+  return `rgba(${r},${g},${b},${a})`;
+}
 function hex(c) {
   const h = c.replace('#', '');
   const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
   return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
 }
 function mix(a, b, t) {
+  if (!isHex(a) || !isHex(b)) return a;
   const A = hex(a);
   const B = hex(b);
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
@@ -56,8 +69,8 @@ function Photo({ src, w, h, r }) {
         height: h,
         borderRadius: r,
         overflow: 'hidden',
-        backgroundColor: '#ece6dc',
-        boxShadow: `0 ${Math.round(h * 0.04)}px ${Math.round(h * 0.1)}px -${Math.round(h * 0.02)}px rgba(29,42,34,0.22)`,
+        backgroundColor: C.photo,
+        boxShadow: `0 ${Math.round(h * 0.04)}px ${Math.round(h * 0.1)}px -${Math.round(h * 0.02)}px rgba(0,0,0,0.22)`,
       }}
     >
       <img src={src} width={w} height={h} style={{ width: w, height: h, objectFit: 'cover' }} />
@@ -69,7 +82,7 @@ function Leaf({ color, size = 34 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32">
       <circle cx="16" cy="16" r="16" fill={color} />
-      <path d="M10 22 C10 13 15 9 23 9 C23 17 19 22 10 22 Z" fill="#fbf8f3" />
+      <path d="M10 22 C10 13 15 9 23 9 C23 17 19 22 10 22 Z" fill={C.onAccent} />
       <path d="M10 22 L18 14" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
@@ -110,16 +123,16 @@ function BundleBox({ tw, products, bundleName, accent, badgeColor, save, enter, 
         height: px(440),
         borderRadius: px(44),
         backgroundColor: C.paper,
-        backgroundImage: `linear-gradient(180deg, #ffffff 0%, ${mix(accent, '#ffffff', 0.86)} 100%)`,
-        border: `2px solid ${mix(accent, '#ffffff', 0.7)}`,
-        boxShadow: `0 ${px(30)}px ${px(60)}px -${px(20)}px rgba(29,42,34,0.28)`,
+        backgroundImage: `linear-gradient(180deg, ${C.paper} 0%, ${mix(C.paper, accent, 0.14)} 100%)`,
+        border: `2px solid ${mix(C.paper, accent, 0.3)}`,
+        boxShadow: `0 ${px(30)}px ${px(60)}px -${px(20)}px rgba(0,0,0,0.28)`,
         position: 'relative',
       }}
     >
       {/* lid label */}
       <div style={{ display: 'flex', alignItems: 'center', gap: px(12), marginTop: px(34) }}>
         <div style={{ display: 'flex', width: px(34), height: 2, backgroundColor: accent, opacity: 0.5 }} />
-        <span style={{ fontSize: px(19), fontWeight: 700, color: accent, letterSpacing: px(4) }}>{bundleName.toUpperCase()}</span>
+        <span style={{ fontSize: px(19), fontWeight: 700, color: C.boxText, letterSpacing: px(4) }}>{bundleName.toUpperCase()}</span>
         <div style={{ display: 'flex', width: px(34), height: 2, backgroundColor: accent, opacity: 0.5 }} />
       </div>
       {/* products on a shelf */}
@@ -150,11 +163,11 @@ function BundleBox({ tw, products, bundleName, accent, badgeColor, save, enter, 
             borderRadius: px(74),
             backgroundColor: badgeColor,
             transform: 'rotate(12deg)',
-            boxShadow: `0 ${px(14)}px ${px(30)}px -${px(10)}px rgba(29,42,34,0.35)`,
+            boxShadow: `0 ${px(14)}px ${px(30)}px -${px(10)}px rgba(0,0,0,0.35)`,
           }}
         >
-          <span style={{ fontSize: px(22), fontWeight: 700, color: '#ffffff', letterSpacing: px(1) }}>SAVE</span>
-          <span style={{ fontSize: px(50), fontWeight: 700, color: '#ffffff', letterSpacing: px(-2), lineHeight: 1 }}>{save}%</span>
+          <span style={{ fontSize: px(22), fontWeight: 700, color: C.onBadge, letterSpacing: px(1) }}>SAVE</span>
+          <span style={{ fontSize: px(50), fontWeight: 700, color: C.onBadge, letterSpacing: px(-2), lineHeight: 1 }}>{save}%</span>
         </div>
       </div>
     </div>
@@ -169,6 +182,7 @@ const DEFAULT_PRODUCTS = [
 
 export default function BundleDeal({
   scenes,
+  config,
   image,
   brand = 'fernly',
   headline = 'Three steps to your best skin.',
@@ -179,9 +193,27 @@ export default function BundleDeal({
   cta = 'Add the set',
   rating = '4.9 · 3,200+ reviews',
   shipping = 'Free shipping · 30-day returns',
-  accent = '#2f5d46',
-  badgeColor = '#e0794f',
+  accent,
+  badgeColor,
 }) {
+  // Colours from loopwind.json: background/foreground page, card bundle box, primary (or the accent prop) for the
+  // plus signs, prices and CTA, the accent token (or badgeColor) for the Save badge
+  const c = config.colors;
+  const far = (a, b) => Math.abs(brightness(a) - brightness(b)) > 0.25;
+  const userAccent = accent;
+  const userBadge = badgeColor;
+  accent = accent || c.primary;
+  badgeColor = badgeColor || c.accent;
+  Object.assign(C, {
+    bg: c.background, ink: c.foreground, muted: c['muted-foreground'], faint: mix(c['muted-foreground'], c.background, 0.35),
+    paper: c.card, photo: c.muted,
+    onAccent: userAccent ? '#ffffff' : c['primary-foreground'],
+    onBadge: userBadge ? '#ffffff' : c['accent-foreground'],
+    hl: far(accent, c.background) ? accent : c.foreground,
+    boxText: far(accent, c.card) ? accent : c['card-foreground'],
+    badgeText: far(badgeColor, c.background) ? badgeColor : far(accent, c.background) ? accent : c.foreground,
+    glowA: accent, glowB: badgeColor,
+  });
   // Resolve each photo here: image() must run in the template body, not inside a component
   const items = products.slice(0, 3).map((p, i) => {
     const item = { ...DEFAULT_PRODUCTS[i], ...p };
@@ -231,7 +263,7 @@ export default function BundleDeal({
                       </div>
                     </div>
                     <div style={{ ...tw(`flex flex-col items-start ease-out enter-fade-in/${d + 200}/400 enter-slide-up/${d + 200}/400`), marginTop: 22, paddingLeft: 6 }}>
-                      <span style={{ fontSize: 17, fontWeight: 700, color: accent, letterSpacing: 2.5 }}>
+                      <span style={{ fontSize: 17, fontWeight: 700, color: C.hl, letterSpacing: 2.5 }}>
                         {`STEP 0${i + 1} · ${p.step.toUpperCase()}`}
                       </span>
                       <span style={{ fontSize: 30, fontWeight: 700, color: C.ink, letterSpacing: -1, marginTop: 6 }}>{p.name}</span>
@@ -273,7 +305,7 @@ export default function BundleDeal({
                     }}
                   >
                     <svg width="28" height="28" viewBox="0 0 28 28">
-                      <path d="M14 4 V24 M4 14 H24" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
+                      <path d="M14 4 V24 M4 14 H24" stroke={C.onAccent} strokeWidth="4" strokeLinecap="round" />
                     </svg>
                   </div>
                 ) : null,
@@ -335,7 +367,7 @@ export default function BundleDeal({
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 28, marginTop: 18 }}>
                   <div style={{ display: 'flex', position: 'relative', alignItems: 'center' }}>
-                    <span style={{ ...tw('morph-[total]'), fontSize: 46, fontWeight: 700, color: strike > 0 ? mix(C.ink, '#ffffff', 0.55 * strike) : C.ink, letterSpacing: -1.5 }}>
+                    <span style={{ ...tw('morph-[total]'), fontSize: 46, fontWeight: 700, color: strike > 0 ? mix(C.ink, C.bg, 0.55 * strike) : C.ink, letterSpacing: -1.5 }}>
                       {money(total)}
                     </span>
                     <div
@@ -347,11 +379,11 @@ export default function BundleDeal({
                         width: `${strike * 104}%`,
                         height: 5,
                         borderRadius: 3,
-                        backgroundColor: badgeColor,
+                        backgroundColor: C.badgeText,
                       }}
                     />
                   </div>
-                  <div style={{ ...tw('flex morph-[price]'), fontSize: 104, fontWeight: 700, color: accent, letterSpacing: -4, lineHeight: 1 }}>
+                  <div style={{ ...tw('flex morph-[price]'), fontSize: 104, fontWeight: 700, color: C.hl, letterSpacing: -4, lineHeight: 1 }}>
                     {count(bundlePrice, { from: total, start: 900, duration: 1100, decimals: 2, prefix: '$', ease: 'out-quart' })}
                   </div>
                 </div>
@@ -396,18 +428,18 @@ export default function BundleDeal({
               </span>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'absolute', left: 620, top: 272, width: 388 }}>
                 <span style={{ ...tw('ease-out enter-fade-in/700/400'), fontSize: 18, fontWeight: 700, color: C.faint, letterSpacing: 3 }}>BUNDLE PRICE</span>
-                <div style={{ ...tw('flex morph-[price]'), fontSize: 92, fontWeight: 700, color: accent, letterSpacing: -4, lineHeight: 1, marginTop: 10 }}>
+                <div style={{ ...tw('flex morph-[price]'), fontSize: 92, fontWeight: 700, color: C.hl, letterSpacing: -4, lineHeight: 1, marginTop: 10 }}>
                   {money(bundlePrice)}
                 </div>
                 <div style={{ ...tw('flex items-center ease-out enter-fade-in/800/400 enter-slide-up/800/400'), gap: 14, marginTop: 14 }}>
                   <div style={{ display: 'flex', position: 'relative', alignItems: 'center' }}>
                     <span style={{ fontSize: 30, color: C.faint, letterSpacing: -0.5 }}>{money(total)}</span>
-                    <div style={{ display: 'flex', position: 'absolute', left: -3, right: -3, top: 17, height: 3, backgroundColor: badgeColor }} />
+                    <div style={{ display: 'flex', position: 'absolute', left: -3, right: -3, top: 17, height: 3, backgroundColor: C.badgeText }} />
                   </div>
-                  <span style={{ fontSize: 26, fontWeight: 700, color: badgeColor }}>{`You save ${money(total - bundlePrice)}`}</span>
+                  <span style={{ fontSize: 26, fontWeight: 700, color: C.badgeText }}>{`You save ${money(total - bundlePrice)}`}</span>
                 </div>
                 <div style={{ ...tw('flex items-center ease-out enter-fade-in/950/400'), gap: 10, marginTop: 22 }}>
-                  <Stars color={badgeColor} />
+                  <Stars color={C.badgeText} />
                   <span style={{ fontSize: 20, color: C.muted }}>{rating}</span>
                 </div>
               </div>
@@ -426,10 +458,10 @@ export default function BundleDeal({
                   ...(pressed ? { transform: 'scale(0.97)' } : {}),
                 }}
               >
-                <span style={{ fontSize: 40, fontWeight: 700, color: '#ffffff', letterSpacing: -1 }}>{added ? 'Added to bag' : cta}</span>
+                <span style={{ fontSize: 40, fontWeight: 700, color: C.onAccent, letterSpacing: -1 }}>{added ? 'Added to bag' : cta}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-                  <span style={{ fontSize: 40, fontWeight: 700, color: '#ffffff', opacity: 0.75, letterSpacing: -1 }}>{money(bundlePrice)}</span>
-                  <div style={{ display: 'flex', width: 56, height: 56, borderRadius: 28, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ fontSize: 40, fontWeight: 700, color: C.onAccent, opacity: 0.75, letterSpacing: -1 }}>{money(bundlePrice)}</span>
+                  <div style={{ display: 'flex', width: 56, height: 56, borderRadius: 28, backgroundColor: C.onAccent, alignItems: 'center', justifyContent: 'center' }}>
                     <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
                       {added ? (
                         <path d="M5 12.5l4.5 4.5L19 7.5" stroke={accent} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
@@ -454,7 +486,7 @@ export default function BundleDeal({
                   { x: 780, y: btnTop + 58, at: tapAt, click: true },
                   { x: 900, y: 1000, at: 2600 },
                 ],
-                { type: 'touch', size: 40, color: 'rgba(255,255,255,0.85)', outline: 'rgba(29,42,34,0.35)', rippleColor: '#ffffff', fade: true, move: 800 }
+                { type: 'touch', size: 40, color: 'rgba(255,255,255,0.85)', outline: 'rgba(0,0,0,0.35)', rippleColor: '#ffffff', fade: true, move: 800 }
               )}
             </div>
           );
@@ -471,9 +503,9 @@ export default function BundleDeal({
             display: 'flex',
             width: '100%',
             height: '100%',
-            backgroundColor: '#f4efe6',
+            backgroundColor: C.bg,
             backgroundImage:
-              'radial-gradient(circle at 88% 8%, #dfe9d8 0%, rgba(223,233,216,0) 42%), radial-gradient(circle at 6% 96%, #f6dccd 0%, rgba(246,220,205,0) 45%)',
+              `radial-gradient(circle at 88% 8%, ${alpha(C.glowA, 0.16)} 0%, ${alpha(C.glowA, 0)} 42%), radial-gradient(circle at 6% 96%, ${alpha(C.glowB, 0.16)} 0%, ${alpha(C.glowB, 0)} 45%)`,
           }}
         />
       ),

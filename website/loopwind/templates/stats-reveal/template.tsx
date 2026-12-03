@@ -11,11 +11,32 @@ export const meta = {
   },
 };
 
+// Stats without a color take one from loopwind.json (primary, accent, a primary/foreground mix)
 const defaultStats = [
-  { value: 12400, suffix: '+', label: 'teams', color: '#818cf8' },
-  { value: 99.9, decimals: 1, suffix: '%', label: 'uptime', color: '#34d399' },
-  { value: 4.8, decimals: 1, suffix: '/5', label: 'rating', color: '#fbbf24' },
+  { value: 12400, suffix: '+', label: 'teams' },
+  { value: 99.9, decimals: 1, suffix: '%', label: 'uptime' },
+  { value: 4.8, decimals: 1, suffix: '/5', label: 'rating' },
 ];
+
+// Colour helpers for the loopwind.json tokens (hex)
+function rgb(c) {
+  const h = String(c || '').replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0);
+}
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const brightness = (c) => {
+  const [r, g, b] = rgb(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+function brandPalette(c) {
+  const accentOk = c.accent && Math.abs(brightness(c.accent) - brightness(c.card)) > 0.25;
+  return [c.primary, accentOk ? c.accent : mix(c.primary, c.foreground, 0.6), mix(c.primary, c.foreground, 0.4)];
+}
 
 function format(n, decimals = 0) {
   const [int, dec] = n.toFixed(decimals).split('.');
@@ -29,6 +50,7 @@ const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 // The same shape is used big (no card chrome), as a chip in the tray and in the final row,
 // so morphs between them are a clean scale.
 function StatCard({ tw, stat, s, value, plain = false, morph, className = '' }) {
+  const c = stat.theme;
   return (
     <div
       style={{
@@ -36,16 +58,16 @@ function StatCard({ tw, stat, s, value, plain = false, morph, className = '' }) 
         width: 320 * s,
         height: 170 * s,
         borderRadius: 24 * s,
-        border: `${plain ? 0 : Math.max(1, 1.5 * s)}px solid #262626`,
-        backgroundColor: plain ? 'transparent' : '#111111',
+        border: `${plain ? 0 : Math.max(1, 1.5 * s)}px solid ${c.border}`,
+        backgroundColor: plain ? 'transparent' : c.card,
       }}
     >
-      <div style={{ display: 'flex', fontSize: 64 * s, fontWeight: 900, color: '#ededed', letterSpacing: -1.5 * s, lineHeight: 1 }}>
+      <div style={{ display: 'flex', fontSize: 64 * s, fontWeight: 900, color: c.foreground, letterSpacing: -1.5 * s, lineHeight: 1 }}>
         {value ?? `${format(stat.value, stat.decimals || 0)}${stat.suffix || ''}`}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 * s, marginTop: 14 * s }}>
         <div style={{ display: 'flex', width: 12 * s, height: 12 * s, borderRadius: 6 * s, backgroundColor: stat.color }} />
-        <span style={{ fontSize: 24 * s, color: '#a1a1a1' }}>{stat.label}</span>
+        <span style={{ fontSize: 24 * s, color: c['muted-foreground'] }}>{stat.label}</span>
       </div>
     </div>
   );
@@ -79,7 +101,10 @@ function StatScene({ tw, count, stats, index }) {
   );
 }
 
-export default function StatsReveal({ scenes, title = 'Trusted by teams everywhere', stats = defaultStats }) {
+export default function StatsReveal({ scenes, title = 'Trusted by teams everywhere', stats: statsProp = defaultStats, config }) {
+  const theme = config?.colors || {};
+  const palette = brandPalette(theme);
+  const stats = statsProp.map((st, i) => ({ ...st, color: st.color || palette[i % palette.length], theme }));
   const statScenes = stats.map((_, index) => ({
     duration: 2200,
     transition: 'push-up',

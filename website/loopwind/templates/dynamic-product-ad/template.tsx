@@ -1,6 +1,6 @@
 export const meta = {
   name: 'dynamic-product-ad',
-  description: 'A catalog grid opens up as one product morphs into a big hero card, then the product and its price tag morph through every item in turn before everything settles back into the grid with Shop now',
+  description: 'A catalog grid opens up as one product morphs into a big hero card, then the product and its price tag morph through every item in turn before everything settles back into the grid with Shop now. Colours come from loopwind.json: background, foreground, card, muted, border and primary',
   type: 'video',
   size: { width: 1080, height: 1080 },
   // 2200 (grid) + n x hero + 2800 (grid) - (n + 1) x 700 (transition overlaps) = 10000ms.
@@ -19,11 +19,34 @@ export const meta = {
 };
 
 // Square feed placement: keep a ~70px margin all round.
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
 const M = 60;
-const INK = '#1f1c19';
-const PAPER = '#f4f1ec';
-const MUTED = '#8a837a';
-const STAR = '#d08a2c';
+// Palette, filled from loopwind.json when the template renders (the sub-components read it)
+const P = {};
 
 /* ------------------------------------------------------------------ pieces */
 
@@ -35,12 +58,12 @@ function Monogram({ size = 40, letter }) {
         width: size,
         height: size,
         borderRadius: size / 2,
-        border: `2px solid ${INK}`,
+        border: `2px solid ${P.ink}`,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <span style={{ fontSize: size * 0.48, fontWeight: 700, color: INK, letterSpacing: -0.5, marginTop: -1 }}>{letter}</span>
+      <span style={{ fontSize: size * 0.48, fontWeight: 700, color: P.ink, letterSpacing: -0.5, marginTop: -1 }}>{letter}</span>
     </div>
   );
 }
@@ -49,7 +72,7 @@ function Brand({ tw, brand }) {
   return (
     <div style={{ ...tw('flex items-center morph-[brand]'), position: 'absolute', left: M, top: 62, gap: 14 }}>
       <Monogram size={44} letter={String(brand).trim().charAt(0).toUpperCase()} />
-      <span style={{ fontSize: 30, fontWeight: 700, color: INK, letterSpacing: -0.9 }}>{brand}</span>
+      <span style={{ fontSize: 30, fontWeight: 700, color: P.ink, letterSpacing: -0.9 }}>{brand}</span>
     </div>
   );
 }
@@ -63,7 +86,7 @@ function Stars({ size = 18, fill = 1, color }) {
         return (
           <div key={i} style={{ display: 'flex', position: 'relative', width: size, height: size }}>
             <svg width={size} height={size} viewBox="0 0 16 16" style={{ position: 'absolute', left: 0, top: 0 }}>
-              <path d={d} fill="#e2ddd5" />
+              <path d={d} fill={P.empty} />
             </svg>
             <div style={{ display: 'flex', position: 'absolute', left: 0, top: 0, width: size * f, height: size, overflow: 'hidden' }}>
               <svg width={size} height={size} viewBox="0 0 16 16">
@@ -100,8 +123,8 @@ function Panel({ tw, p, i, size, accent }) {
         height: size,
         borderRadius: 40 * k,
         overflow: 'hidden',
-        backgroundColor: '#ebe4da',
-        boxShadow: `0 ${10 * k}px ${30 * k}px rgba(60,40,20,0.10)`,
+        backgroundColor: P.photo,
+        boxShadow: `0 ${10 * k}px ${30 * k}px rgba(0,0,0,0.10)`,
       }}
     >
       <img src={p.src} width={size} height={size} style={{ width: size, height: size, objectFit: 'cover' }} />
@@ -117,7 +140,7 @@ function Panel({ tw, p, i, size, accent }) {
             backgroundColor: accent,
           }}
         >
-          <span style={{ fontSize: 24 * k, fontWeight: 700, color: '#ffffff', letterSpacing: 0.4 * k }}>{`−${off}%`}</span>
+          <span style={{ fontSize: 24 * k, fontWeight: 700, color: P.onAccent, letterSpacing: 0.4 * k }}>{`−${off}%`}</span>
         </div>
       ) : null}
     </div>
@@ -133,11 +156,11 @@ function Tag({ tw, name, size, value }) {
         gap: size * 0.32,
         padding: `${size * 0.2}px ${size * 0.42}px ${size * 0.2}px ${size * 0.3}px`,
         borderRadius: size * 0.24,
-        backgroundColor: INK,
+        backgroundColor: P.ink,
       }}
     >
-      <div style={{ display: 'flex', width: size * 0.22, height: size * 0.22, borderRadius: size, backgroundColor: PAPER }} />
-      <div style={{ display: 'flex', fontSize: size, fontWeight: 700, color: '#ffffff', letterSpacing: -size * 0.03, lineHeight: 1 }}>{value}</div>
+      <div style={{ display: 'flex', width: size * 0.22, height: size * 0.22, borderRadius: size, backgroundColor: P.paper }} />
+      <div style={{ display: 'flex', fontSize: size, fontWeight: 700, color: P.paper, letterSpacing: -size * 0.03, lineHeight: 1 }}>{value}</div>
     </div>
   );
 }
@@ -167,6 +190,7 @@ const MORPH = 900;
 
 export default function DynamicProductAd({
   scenes,
+  config,
   counter,
   image,
   brand = 'Maison Alba',
@@ -176,8 +200,19 @@ export default function DynamicProductAd({
   cta = 'Shop now',
   url = 'maisonalba.co',
   shipping = 'Free shipping & 30-day returns',
-  accent = '#b4532a',
+  accent,
 }) {
+  // Colours from loopwind.json: background/foreground for the page and type, card for the grid cards,
+  // primary (or the accent prop) for discount badges and highlights
+  const c = config.colors;
+  const badge = accent || c.primary;
+  Object.assign(P, {
+    paper: c.background, ink: c.foreground, muted: c['muted-foreground'], card: c.card, photo: c.muted, empty: c.border, dot: c.border,
+    onAccent: accent ? '#ffffff' : c['primary-foreground'],
+    star: Math.abs(brightness(badge) - brightness(c.background)) > 0.25 ? badge : c.foreground,
+  });
+  // Text and other marks in the accent colour fall back to the ink when primary is too close to the page
+  accent = P.star;
   const items = products.slice(0, 4).map((p, i) => ({ image: IMAGES[i % IMAGES.length], rating: 4.8, reviews: 0, ...p }));
   // Resolve the photos up front (image() must run in the template body, not inside a component)
   items.forEach((p) => {
@@ -207,22 +242,22 @@ export default function DynamicProductAd({
             padding: CARD_PAD,
             gap: 22,
             borderRadius: 30,
-            backgroundColor: '#ffffff',
-            boxShadow: '0 6px 24px rgba(60,40,20,0.07)',
+            backgroundColor: P.card,
+            boxShadow: '0 6px 24px rgba(0,0,0,0.07)',
           }}
         >
-          <Panel tw={tw} p={p} i={i} size={TILE} accent={accent} />
+          <Panel tw={tw} p={p} i={i} size={TILE} accent={badge} />
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', width: CARD_W - 2 * CARD_PAD - TILE - 22 }}>
-            <span style={{ fontSize: 25, fontWeight: 700, color: INK, letterSpacing: -0.7, lineHeight: 1.12 }}>{p.name}</span>
+            <span style={{ fontSize: 25, fontWeight: 700, color: P.ink, letterSpacing: -0.7, lineHeight: 1.12 }}>{p.name}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10 }}>
-              <Stars size={14} fill={p.rating / 5} color={STAR} />
-              <span style={{ fontSize: 15, fontWeight: 700, color: INK }}>{`${p.rating}`}</span>
+              <Stars size={14} fill={p.rating / 5} color={P.star} />
+              <span style={{ fontSize: 15, fontWeight: 700, color: P.ink }}>{`${p.rating}`}</span>
             </div>
             <div style={{ display: 'flex', marginTop: 22 }}>
               <Tag tw={tw} name={`tag${i}`} size={26} value={counter(p.price, { decimals: 2, prefix: '$' })} />
             </div>
             <div style={{ display: 'flex', marginTop: 10, height: 22 }}>
-              {p.oldPrice ? <Strike text={`$${p.oldPrice.toFixed(2)}`} size={18} color={MUTED} /> : <span style={{ fontSize: 16, color: MUTED }}>Free shipping</span>}
+              {p.oldPrice ? <Strike text={`$${p.oldPrice.toFixed(2)}`} size={18} color={P.muted} /> : <span style={{ fontSize: 16, color: P.muted }}>Free shipping</span>}
             </div>
           </div>
         </div>
@@ -245,28 +280,28 @@ export default function DynamicProductAd({
       return (
         <div style={tw('flex w-full h-full relative')}>
           <Brand tw={tw} brand={brand} />
-          <span style={{ ...tw('ease-out enter-fade-in/200/400'), position: 'absolute', right: M, top: 72, fontSize: 22, color: MUTED, letterSpacing: 1 }}>
+          <span style={{ ...tw('ease-out enter-fade-in/200/400'), position: 'absolute', right: M, top: 72, fontSize: 22, color: P.muted, letterSpacing: 1 }}>
             {`${i + 1} / ${n}`}
           </span>
 
           {/* Outer morph carries the tile from product to product; the inner one pairs it with the grid */}
           <div style={{ ...tw('flex morph-[hero]'), position: 'absolute', left: panelX, top: 214, width: PANEL, height: PANEL }}>
-            <Panel tw={tw} p={p} i={i} size={PANEL} accent={accent} />
+            <Panel tw={tw} p={p} i={i} size={PANEL} accent={badge} />
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'absolute', left: colX, top: 330, width: colW }}>
             <span style={{ ...tw(`ease-out enter-fade-in/${at}/400`), fontSize: 18, fontWeight: 700, color: accent, letterSpacing: 3 }}>
               {p.oldPrice ? 'ON SALE' : 'BESTSELLER'}
             </span>
-            <span style={{ ...tw(`ease-out enter-fade-in-up/${at}/500`), fontSize: 48, fontWeight: 700, color: INK, letterSpacing: -1.9, lineHeight: 1.02, marginTop: 14 }}>
+            <span style={{ ...tw(`ease-out enter-fade-in-up/${at}/500`), fontSize: 48, fontWeight: 700, color: P.ink, letterSpacing: -1.9, lineHeight: 1.02, marginTop: 14 }}>
               {p.name}
             </span>
             <div style={{ ...tw(`flex items-center ease-out enter-fade-in/${at + 120}/400`), gap: 10, marginTop: 20 }}>
-              <Stars size={22} fill={(p.rating / 5) * fill} color={STAR} />
-              <span style={{ fontSize: 20, fontWeight: 700, color: INK }}>{p.rating.toFixed(1)}</span>
+              <Stars size={22} fill={(p.rating / 5) * fill} color={P.star} />
+              <span style={{ fontSize: 20, fontWeight: 700, color: P.ink }}>{p.rating.toFixed(1)}</span>
             </div>
             {p.reviews ? (
-              <div style={{ ...tw(`flex items-center ease-out enter-fade-in/${at + 120}/400`), gap: 6, marginTop: 8, fontSize: 19, color: MUTED }}>
+              <div style={{ ...tw(`flex items-center ease-out enter-fade-in/${at + 120}/400`), gap: 6, marginTop: 8, fontSize: 19, color: P.muted }}>
                 <div style={{ display: 'flex' }}>{count(p.reviews, { start: at + 150, duration: 900 })}</div>
                 <span>reviews</span>
               </div>
@@ -282,11 +317,11 @@ export default function DynamicProductAd({
               </div>
             </div>
             <div style={{ ...tw(`flex items-center ease-out enter-fade-in/${MORPH + 300}/400`), gap: 12, marginTop: 18, height: 28 }}>
-              {p.oldPrice ? <Strike text={`$${p.oldPrice.toFixed(2)}`} size={22} color={MUTED} /> : null}
+              {p.oldPrice ? <Strike text={`$${p.oldPrice.toFixed(2)}`} size={22} color={P.muted} /> : null}
               {p.oldPrice ? (
                 <span style={{ fontSize: 20, fontWeight: 700, color: accent }}>{`You save $${(p.oldPrice - p.price).toFixed(2)}`}</span>
               ) : (
-                <span style={{ fontSize: 20, color: MUTED }}>{shipping}</span>
+                <span style={{ fontSize: 20, color: P.muted }}>{shipping}</span>
               )}
             </div>
           </div>
@@ -294,10 +329,10 @@ export default function DynamicProductAd({
           {/* Progress */}
           <div style={{ ...tw('flex ease-out enter-fade-in/300/400'), position: 'absolute', left: 0, top: 862, width: 1080, justifyContent: 'center', gap: 10 }}>
             {items.map((_, j) => (
-              <div key={j} style={{ display: 'flex', width: j === i ? 44 : 10, height: 10, borderRadius: 5, backgroundColor: j === i ? INK : '#d6d0c6' }} />
+              <div key={j} style={{ display: 'flex', width: j === i ? 44 : 10, height: 10, borderRadius: 5, backgroundColor: j === i ? P.ink : P.dot }} />
             ))}
           </div>
-          <span style={{ ...tw('ease-out enter-fade-in/400/400'), position: 'absolute', left: 0, top: 902, width: 1080, textAlign: 'center', justifyContent: 'center', fontSize: 20, color: MUTED }}>
+          <span style={{ ...tw('ease-out enter-fade-in/400/400'), position: 'absolute', left: 0, top: 902, width: 1080, textAlign: 'center', justifyContent: 'center', fontSize: 20, color: P.muted }}>
             {shipping}
           </span>
         </div>
@@ -313,15 +348,15 @@ export default function DynamicProductAd({
         render: ({ tw }) => (
           <div style={tw('flex w-full h-full relative')}>
             <Brand tw={tw} brand={brand} />
-            <span style={{ ...tw('ease-out enter-fade-in/200/400'), position: 'absolute', right: M, top: 72, fontSize: 22, color: MUTED, letterSpacing: 1 }}>
+            <span style={{ ...tw('ease-out enter-fade-in/200/400'), position: 'absolute', right: M, top: 72, fontSize: 22, color: P.muted, letterSpacing: 1 }}>
               {`${n} picks`}
             </span>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'absolute', left: 0, top: 128, width: 1080 }}>
-              <span style={{ fontSize: 60, fontWeight: 700, color: INK, letterSpacing: -2.4, lineHeight: 1 }}>{headline}</span>
-              <span style={{ fontSize: 22, color: MUTED, marginTop: 10 }}>{subline}</span>
+              <span style={{ fontSize: 60, fontWeight: 700, color: P.ink, letterSpacing: -2.4, lineHeight: 1 }}>{headline}</span>
+              <span style={{ fontSize: 22, color: P.muted, marginTop: 10 }}>{subline}</span>
             </div>
             <Grid tw={tw} />
-            <span style={{ ...tw('ease-out enter-fade-in/500/500'), position: 'absolute', left: 0, top: 922, width: 1080, textAlign: 'center', justifyContent: 'center', fontSize: 20, color: MUTED }}>
+            <span style={{ ...tw('ease-out enter-fade-in/500/500'), position: 'absolute', left: 0, top: 922, width: 1080, textAlign: 'center', justifyContent: 'center', fontSize: 20, color: P.muted }}>
               {shipping}
             </span>
           </div>
@@ -337,8 +372,8 @@ export default function DynamicProductAd({
           <div style={tw('flex w-full h-full relative')}>
             <Brand tw={tw} brand={brand} />
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'absolute', left: 0, top: 128, width: 1080 }}>
-              <span style={{ ...tw('ease-out enter-fade-in-up/400/500'), fontSize: 60, fontWeight: 700, color: INK, letterSpacing: -2.4, lineHeight: 1 }}>{headline}</span>
-              <span style={{ ...tw('ease-out enter-fade-in/550/500'), fontSize: 22, color: MUTED, marginTop: 10 }}>{subline}</span>
+              <span style={{ ...tw('ease-out enter-fade-in-up/400/500'), fontSize: 60, fontWeight: 700, color: P.ink, letterSpacing: -2.4, lineHeight: 1 }}>{headline}</span>
+              <span style={{ ...tw('ease-out enter-fade-in/550/500'), fontSize: 22, color: P.muted, marginTop: 10 }}>{subline}</span>
             </div>
             <Grid tw={tw} />
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'absolute', left: 0, top: 900, width: 1080 }}>
@@ -348,15 +383,15 @@ export default function DynamicProductAd({
                   gap: 14,
                   padding: '18px 44px',
                   borderRadius: 999,
-                  backgroundColor: INK,
+                  backgroundColor: P.ink,
                 }}
               >
-                <span style={{ fontSize: 30, fontWeight: 700, color: '#ffffff', letterSpacing: -0.6 }}>{cta}</span>
+                <span style={{ fontSize: 30, fontWeight: 700, color: P.paper, letterSpacing: -0.6 }}>{cta}</span>
                 <svg width="26" height="26" viewBox="0 0 24 24">
-                  <path d="M5 12 H19 M13 6 L19 12 L13 18" stroke="#ffffff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M5 12 H19 M13 6 L19 12 L13 18" stroke={P.paper} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
-              <span style={{ ...tw('ease-out enter-fade-in/1000/400'), fontSize: 19, color: MUTED, marginTop: 14 }}>{`${url} · ${shipping}`}</span>
+              <span style={{ ...tw('ease-out enter-fade-in/1000/400'), fontSize: 19, color: P.muted, marginTop: 14 }}>{`${url} · ${shipping}`}</span>
             </div>
           </div>
         ),
@@ -369,7 +404,7 @@ export default function DynamicProductAd({
             display: 'flex',
             width: '100%',
             height: '100%',
-            backgroundImage: `radial-gradient(circle at 50% 30%, #fbf9f5 0%, ${PAPER} 60%, #ebe6de 100%)`,
+            backgroundImage: `radial-gradient(circle at 50% 30%, ${mix(P.paper, P.card, 0.6)} 0%, ${P.paper} 60%, ${mix(P.paper, P.ink, 0.05)} 100%)`,
           }}
         />
       ),

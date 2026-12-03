@@ -7,17 +7,49 @@ export const meta = {
   video: { fps: 30, duration: 6.5 },
   props: {
     show: 'string?',
-    speakers: { type: 'list', label: 'Speakers', optional: true, min: 1, max: 6, item: { name: 'string', role: 'string', from: { type: 'color' }, to: { type: 'color' }, accent: { type: 'color' } } },
+    speakers: { type: 'list', label: 'Speakers', optional: true, min: 1, max: 6, item: { name: 'string', role: 'string', from: { type: 'color', optional: true }, to: { type: 'color', optional: true }, accent: { type: 'color', optional: true } } },
   },
 };
 
+// Speakers without colors take them from loopwind.json: footage tinted with primary / accent over a dark canvas
 const defaultSpeakers = [
-  { name: 'Maya Lindqvist', role: 'Head of Design, Fernway', from: '#1e3a5f', to: '#0f172a', accent: '#38bdf8' },
-  { name: 'Jonah Okafor', role: 'Founder & CEO, Brightloop', from: '#3b1d4a', to: '#120d1f', accent: '#f472b6' },
+  { name: 'Maya Lindqvist', role: 'Head of Design, Fernway' },
+  { name: 'Jonah Okafor', role: 'Founder & CEO, Brightloop' },
 ];
+
+// Colour helpers for the loopwind.json tokens (hex)
+function rgb(c) {
+  const h = String(c || '').replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0);
+}
+const alpha = (c, a) => `rgba(${rgb(c).join(', ')}, ${a})`;
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const brightness = (c) => {
+  const [r, g, b] = rgb(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+// Footage reads as dark in any brand: the darker of background/foreground is the canvas, the other the text
+function brandColors(c) {
+  const [dark, light] = brightness(c.background) <= brightness(c.foreground) ? [c.background, c.foreground] : [c.foreground, c.background];
+  return { dark, light, live: c.destructive || c.primary, tints: [c.primary, c.accent || c.primary] };
+}
 
 const SCENE_MS = 3600;
 const TRANSITION_MS = 700;
+
+function withBrand(s, i, brand) {
+  const tint = brand.tints[i % brand.tints.length];
+  return {
+    from: s.from || mix(brand.dark, tint, 0.35),
+    to: s.to || brand.dark,
+    accent: s.accent || tint,
+  };
+}
 
 function pad(n) {
   return String(n).padStart(2, '0');
@@ -39,7 +71,7 @@ function Footage({ tw, speaker, flip, progress }) {
           height: 520,
           top: -120,
           left: flip ? -80 : 760,
-          backgroundImage: `radial-gradient(circle, ${speaker.accent}55, transparent 70%)`,
+          backgroundImage: `radial-gradient(circle, ${alpha(speaker.accent, 0.33)}, ${alpha(speaker.accent, 0)} 70%)`,
         }}
       />
       {/* Slow push-in, like a camera drifting */}
@@ -61,28 +93,28 @@ function Footage({ tw, speaker, flip, progress }) {
   );
 }
 
-function Timecode({ tw, ms }) {
+function Timecode({ tw, ms, brand }) {
   const s = Math.floor(ms / 1000);
   const f = Math.floor(((ms % 1000) / 1000) * 30);
   return (
     <div style={tw('flex items-center gap-3 px-4 py-2 rounded-lg bg-black/40')}>
-      <div style={tw('flex w-3 h-3 rounded-full bg-red-500 loop-fade/1000')} />
-      <span style={tw('text-xl font-mono text-white')}>
+      <div style={{ ...tw('flex w-3 h-3 rounded-full loop-fade/1000'), backgroundColor: brand.live }} />
+      <span style={{ ...tw('text-xl font-mono'), color: brand.light }}>
         00:{pad(s)}:{pad(f)}
       </span>
     </div>
   );
 }
 
-function Speaker({ tw, speaker, offsetMs, frame, progress, flip, show }) {
+function Speaker({ tw, speaker, offsetMs, frame, progress, flip, show, brand }) {
   const ms = offsetMs + (frame / 30) * 1000;
   return (
     // The scene fades itself out (exit-*), so its name can leave before the plate moves
     <div style={tw(`flex w-full h-full ease-in-out exit-fade-out/${SCENE_MS - TRANSITION_MS}/${TRANSITION_MS}`)}>
       <Footage tw={tw} speaker={speaker} flip={flip} progress={progress} />
       <div style={tw('flex absolute top-10 left-12 right-12 items-center justify-between')}>
-        <span style={tw('text-xl font-medium text-white/70')}>{show}</span>
-        <Timecode tw={tw} ms={ms} />
+        <span style={{ ...tw('text-xl font-medium'), color: alpha(brand.light, 0.7) }}>{show}</span>
+        <Timecode tw={tw} ms={ms} brand={brand} />
       </div>
 
       {/* Lower third. Only the plate morphs (it has no animated children), so it glides
@@ -90,13 +122,13 @@ function Speaker({ tw, speaker, offsetMs, frame, progress, flip, show }) {
       <div style={{ ...tw('flex absolute bottom-14'), ...(flip ? { right: 48 } : { left: 48 }) }}>
         <div style={tw('flex absolute inset-0 morph-[plate]')}>
           <div style={{ ...tw('flex w-2 h-full'), backgroundColor: speaker.accent }} />
-          <div style={tw('flex flex-1 h-full bg-black/70')} />
+          <div style={{ ...tw('flex flex-1 h-full'), backgroundColor: alpha(brand.dark, 0.75) }} />
         </div>
         <div style={tw(`flex flex-col pl-9 pr-8 py-5 ease-in exit-fade-out/${SCENE_MS - TRANSITION_MS - 350}/300`)}>
-          <span style={tw('text-5xl font-bold text-white tracking-tight ease-out enter-fade-in-left/650/500')}>
+          <span style={{ ...tw('text-5xl font-bold tracking-tight ease-out enter-fade-in-left/650/500'), color: brand.light }}>
             {speaker.name}
           </span>
-          <span style={tw('text-2xl text-white/70 mt-2 ease-out enter-fade-in-left/800/500')}>
+          <span style={{ ...tw('text-2xl mt-2 ease-out enter-fade-in-left/800/500'), color: alpha(brand.light, 0.7) }}>
             {speaker.role}
           </span>
         </div>
@@ -105,9 +137,10 @@ function Speaker({ tw, speaker, offsetMs, frame, progress, flip, show }) {
   );
 }
 
-export default function LowerThird({ scenes, show = 'The Build Podcast', speakers = defaultSpeakers }) {
+export default function LowerThird({ scenes, show = 'The Build Podcast', speakers = defaultSpeakers, config }) {
+  const brand = brandColors(config?.colors || {});
   return scenes(
-    speakers.map((speaker, i) => ({
+    speakers.map((s, i) => ({ ...s, ...withBrand(s, i, brand) })).map((speaker, i) => ({
       duration: SCENE_MS,
       render: ({ tw, frame, progress }) => (
         <Speaker
@@ -118,6 +151,7 @@ export default function LowerThird({ scenes, show = 'The Build Podcast', speaker
           progress={progress}
           flip={i % 2 === 1}
           show={show}
+          brand={brand}
         />
       ),
     })),

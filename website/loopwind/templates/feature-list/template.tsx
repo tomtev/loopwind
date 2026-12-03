@@ -21,6 +21,7 @@ const defaultFeatures = [
 
 export default function FeatureList({
   tw,
+  config,
   eyebrow = 'Acme Pro',
   title = 'Everything your team needs to ship faster',
   features = defaultFeatures,
@@ -49,7 +50,7 @@ export default function FeatureList({
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
                   <path
                     d="M5 12.5 L10 17.5 L19 7"
-                    stroke="#0a0a0a"
+                    stroke={config.colors['primary-foreground']}
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"

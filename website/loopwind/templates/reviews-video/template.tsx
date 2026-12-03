@@ -17,12 +17,35 @@ export const meta = {
   },
 };
 
-// Palette: warm paper, ink, one amber accent (the stars)
-const PAPER = '#f5f4f0';
-const INK = '#161615';
-const MUTED = '#77756f';
-const RULE = '#dcdad3';
-const ACCENT = '#e2861d';
+// Colour helpers for the loopwind.json tokens (hex)
+function rgb(c) {
+  const h = String(c || '').replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0);
+}
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const brightness = (c) => {
+  const [r, g, b] = rgb(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+// Palette from loopwind.json. Designed light: the lighter of background/foreground is the paper, primary colors the stars.
+let PAPER, INK, MUTED, RULE, ACCENT, LOGO, AVATAR;
+function setBrand(c) {
+  const [canvas, ink] = brightness(c.background) >= brightness(c.foreground) ? [c.background, c.foreground] : [c.foreground, c.background];
+  // primary unless it is too close to the canvas, then the text color
+  const hl = Math.abs(brightness(c.primary) - brightness(canvas)) > 0.25 ? c.primary : ink;
+  PAPER = canvas;
+  INK = ink;
+  MUTED = mix(canvas, ink, 0.55);
+  RULE = mix(canvas, ink, 0.14);
+  ACCENT = hl;
+  LOGO = mix(ink, canvas, 0.15);
+  AVATAR = mix(canvas, ink, 0.08);
+}
 
 const defaultReviews = [
   {
@@ -72,7 +95,7 @@ function StarRow({ size, gap, fill = 1, color = ACCENT, empty = RULE }) {
 
 // Simple wordmarks: a different typographic treatment per slot
 function Wordmark({ name, i }) {
-  const c = '#2b2a28';
+  const c = LOGO;
   const style = i % 6;
   if (style === 0)
     return (
@@ -115,7 +138,7 @@ function Initials({ name }) {
     .slice(0, 2)
     .join('');
   return (
-    <div style={{ display: 'flex', width: 52, height: 52, borderRadius: 26, backgroundColor: '#e6e3da', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ display: 'flex', width: 52, height: 52, borderRadius: 26, backgroundColor: AVATAR, alignItems: 'center', justifyContent: 'center' }}>
       <span style={{ fontSize: 18, fontWeight: 700, color: INK }}>{initials}</span>
     </div>
   );
@@ -155,7 +178,9 @@ export default function ReviewsVideo({
   logosTitle = 'Running the floor in 1,100 kitchens',
   cta = 'Start a free month',
   url = 'rota-app.com',
+  config,
 }) {
+  setBrand(config?.colors || {});
   const CARD = 2800;
   const LEAD = 700; // header morph settles before the first card
   const reviewsMs = LEAD + reviews.length * CARD;

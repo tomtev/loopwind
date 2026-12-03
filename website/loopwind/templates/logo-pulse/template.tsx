@@ -1,6 +1,6 @@
 export const meta = {
   name: 'logo-pulse',
-  description: 'A logo mark that breathes with a soft glow while staggered rings ripple outward in a seamless loop',
+  description: 'A logo mark that breathes with a soft glow while staggered rings ripple outward in a seamless loop. Colours come from loopwind.json: the glow and rings use primary',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },
@@ -9,6 +9,15 @@ export const meta = {
     tagline: 'string?',
   },
 };
+
+// A hex colour at the given opacity, as rgba() (non-hex colours are returned unchanged)
+function alpha(color, a) {
+  const x = String(color).replace('#', '');
+  const f = x.length === 3 ? x.split('').map((v) => v + v).join('') : x;
+  if (!/^[0-9a-f]{6}$/i.test(f)) return color;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+  return `rgba(${r},${g},${b},${a})`;
+}
 
 const FPS = 30;
 const DURATION = 3;
@@ -21,10 +30,12 @@ const BASE = 160;
 
 export default function LogoPulse({
   tw,
+  config,
   frame = 0,
   name = 'Acme Studio',
   tagline = 'Always on. Always in sync.',
 }) {
+  const c = config.colors;
   const total = FPS * DURATION;
   const t = (frame % total) / total;
 
@@ -42,7 +53,7 @@ export default function LogoPulse({
           top: CY - 300,
           width: 600,
           height: 600,
-          backgroundImage: `radial-gradient(circle, rgba(250,250,250,${0.07 + breath * 0.08}) 0%, rgba(250,250,250,0) 60%)`,
+          backgroundImage: `radial-gradient(circle, ${alpha(c.primary, 0.14 + breath * 0.12)} 0%, ${alpha(c.primary, 0)} 60%)`,
         }}
       />
 
@@ -60,7 +71,7 @@ export default function LogoPulse({
               top: CY - BASE / 2,
               width: BASE,
               height: BASE,
-              border: `${2 / scale + 0.5}px solid rgba(250,250,250,${opacity})`,
+              border: `${2 / scale + 0.5}px solid ${alpha(c.primary, opacity)}`,
               transform: `scale(${scale})`,
             }}
           />
@@ -76,13 +87,13 @@ export default function LogoPulse({
           width: BASE,
           height: BASE,
           transform: `scale(${markScale})`,
-          boxShadow: `0 0 ${40 + breath * 40}px rgba(250,250,250,${0.05 + breath * 0.1})`,
+          boxShadow: `0 0 ${40 + breath * 40}px ${alpha(c.primary, 0.1 + breath * 0.15)}`,
         }}
       >
         <svg width="88" height="88" viewBox="0 0 100 100" fill="none">
           <path
             d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42"
-            stroke="#fafafa"
+            stroke={c.foreground}
             strokeWidth="8"
             strokeLinecap="round"
             fill="none"

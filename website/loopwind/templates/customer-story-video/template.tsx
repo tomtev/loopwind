@@ -23,12 +23,35 @@ export const meta = {
   },
 };
 
-// Palette: near-black with a green cast, bone white, one sage accent
-const BG = '#111311';
-const BONE = '#eeede6';
-const MUTED = '#8a8c84';
-const RULE = '#272a26';
-const ACCENT = '#7cc28f';
+// Colour helpers for the loopwind.json tokens (hex)
+function rgb(c) {
+  const h = String(c || '').replace('#', '');
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) || 0);
+}
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const brightness = (c) => {
+  const [r, g, b] = rgb(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+};
+
+// Palette from loopwind.json. Designed dark: the darker of background/foreground is the canvas, primary the accent.
+let BG, BONE, MUTED, RULE, BAR, BAR_BEFORE, ACCENT;
+function setBrand(c) {
+  const [canvas, ink] = brightness(c.background) <= brightness(c.foreground) ? [c.background, c.foreground] : [c.foreground, c.background];
+  // primary unless it is too close to the canvas, then the text color
+  const hl = Math.abs(brightness(c.primary) - brightness(canvas)) > 0.25 ? c.primary : ink;
+  BG = canvas;
+  BONE = ink;
+  MUTED = mix(canvas, ink, 0.55);
+  RULE = mix(canvas, ink, 0.14);
+  BAR = mix(canvas, ink, 0.2);
+  BAR_BEFORE = mix(canvas, ink, 0.3);
+  ACCENT = hl;
+}
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -112,7 +135,9 @@ export default function CustomerStoryVideo({
   person = 'Sigrid Haugen',
   title = 'Head of Customer Care',
   url = 'kestrel.so/customers/fjell',
+  config,
 }) {
+  setBrand(config?.colors || {});
   const brand = customer.split(' ')[0];
   const initials = person
     .split(' ')
@@ -163,7 +188,7 @@ export default function CustomerStoryVideo({
                 return (
                   <div
                     key={i}
-                    style={{ display: 'flex', flex: 1, height: Math.max(2, 64 * v * e), backgroundColor: i >= 43 && i <= 48 ? ACCENT : '#3a3d37', borderRadius: 1 }}
+                    style={{ display: 'flex', flex: 1, height: Math.max(2, 64 * v * e), backgroundColor: i >= 43 && i <= 48 ? ACCENT : BAR, borderRadius: 1 }}
                   />
                 );
               })}
@@ -198,7 +223,7 @@ export default function CustomerStoryVideo({
                   <span style={{ fontSize: 16, fontWeight: 700, color: i ? ACCENT : BONE }}>{row.display}</span>
                 </div>
                 <div style={{ display: 'flex', width: 420, height: 10, marginTop: 10, backgroundColor: RULE, borderRadius: 2 }}>
-                  <div style={{ display: 'flex', width: w * grow(at), height: 10, backgroundColor: i ? ACCENT : '#55574f', borderRadius: 2 }} />
+                  <div style={{ display: 'flex', width: w * grow(at), height: 10, backgroundColor: i ? ACCENT : BAR_BEFORE, borderRadius: 2 }} />
                 </div>
               </div>
             );

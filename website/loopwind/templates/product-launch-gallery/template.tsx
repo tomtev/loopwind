@@ -1,6 +1,6 @@
 export const meta = {
   name: 'product-launch-gallery',
-  description: 'A clean launch-gallery image with a centered headline above a browser window showing an invoicing app\'s table and status pills',
+  description: 'A clean launch-gallery image with a centered headline above a browser window showing an invoicing app\'s table and status pills. Colours come from loopwind.json: background, foreground, card, border, muted-foreground, primary and destructive',
   type: 'image',
   size: { width: 1270, height: 760 },
   props: {
@@ -12,35 +12,47 @@ export const meta = {
   },
 };
 
-const C = {
-  page: '#fafaf9',
-  ink: '#0c0a09',
-  text: '#1c1917',
-  muted: '#78716c',
-  faint: '#a8a29e',
-  line: '#e7e5e4',
-  hair: '#f2f1ef',
-};
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
 
-function Mark({ size, color }) {
+// Palette, filled from loopwind.json when the template renders (the sub-components read it)
+const C = {};
+const STATUS = {};
+
+function Mark({ size, color, fg }) {
   return (
     <div style={{ display: 'flex', width: size, height: size, borderRadius: size * 0.28, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
       <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none">
-        <rect x="4" y="4" width="7" height="7" rx="1.5" fill="#fff" />
-        <rect x="13" y="13" width="7" height="7" rx="1.5" fill="#fff" />
-        <rect x="13" y="4" width="7" height="7" rx="1.5" fill="#fff" opacity="0.45" />
-        <rect x="4" y="13" width="7" height="7" rx="1.5" fill="#fff" opacity="0.45" />
+        <rect x="4" y="4" width="7" height="7" rx="1.5" fill={fg} />
+        <rect x="13" y="13" width="7" height="7" rx="1.5" fill={fg} />
+        <rect x="13" y="4" width="7" height="7" rx="1.5" fill={fg} opacity="0.45" />
+        <rect x="4" y="13" width="7" height="7" rx="1.5" fill={fg} opacity="0.45" />
       </svg>
     </div>
   );
 }
-
-const STATUS = {
-  Paid: { fg: '#15803d', bg: '#f0fdf4', dot: '#16a34a' },
-  Sent: { fg: '#44403c', bg: '#f5f5f4', dot: '#a8a29e' },
-  Overdue: { fg: '#b45309', bg: '#fffbeb', dot: '#d97706' },
-  Draft: { fg: '#78716c', bg: '#ffffff', dot: '#d6d3d1' },
-};
 
 const COLS = [250, 130, 130, 130, 150];
 
@@ -49,7 +61,7 @@ function Row({ client, email, number, issued, due, amount, status, last }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', padding: '13px 28px', borderBottom: last ? 'none' : `1px solid ${C.hair}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: COLS[0] }}>
-        <div style={{ display: 'flex', width: 30, height: 30, borderRadius: 15, backgroundColor: '#f0efed', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', width: 30, height: 30, borderRadius: 15, backgroundColor: C.avatar, alignItems: 'center', justifyContent: 'center' }}>
           <span style={{ fontSize: 12, fontWeight: 700, color: C.muted }}>{client[0]}</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -73,12 +85,34 @@ function Row({ client, email, number, issued, due, amount, status, last }) {
 
 export default function ProductLaunchGallery({
   tw,
+  config,
   productName = 'Tessel',
   tagline = 'Invoices that get paid on time.',
   subhead = 'Send, track and reconcile in one quiet place.',
   url = 'app.tessel.so/invoices',
-  accent = '#0c0a09',
+  accent,
 }) {
+  const b = config.colors;
+  const win = b.card;
+  const text = b['card-foreground'];
+  const muted = b['muted-foreground'];
+  const chrome = mix(win, b.background, 0.5);
+  Object.assign(C, {
+    page: b.background, ink: b.foreground, text, muted,
+    faint: mix(muted, win, 0.25), line: b.border, hair: mix(win, text, 0.05),
+    win, chrome, dot: mix(chrome, text, 0.14), bar: mix(win, text, 0.06), head: mix(win, text, 0.02), avatar: mix(win, text, 0.07),
+  });
+  // Status pills: Paid in primary, Overdue in destructive, Sent and Draft neutral
+  const pos = Math.abs(brightness(b.primary) - brightness(win)) > 0.25 ? b.primary : text;
+  Object.assign(STATUS, {
+    Paid: { fg: pos, bg: alpha(pos, 0.12), dot: pos },
+    Sent: { fg: text, bg: mix(win, text, 0.06), dot: C.faint },
+    Overdue: { fg: b.destructive, bg: alpha(b.destructive, 0.12), dot: b.destructive },
+    Draft: { fg: muted, bg: win, dot: b.border },
+  });
+  // accent prop overrides the brand's primary
+  const accFg = accent ? '#ffffff' : b['primary-foreground'];
+  accent = accent || b.primary;
   const rows = [
     { client: 'Northwind Studio', email: 'ap@northwind.studio', number: 'INV-0142', issued: 'Mar 02', due: 'Mar 16', amount: '$4,200.00', status: 'Paid' },
     { client: 'Brightline Labs', email: 'finance@brightline.io', number: 'INV-0141', issued: 'Feb 28', due: 'Mar 14', amount: '$1,850.00', status: 'Sent' },
@@ -91,7 +125,7 @@ export default function ProductLaunchGallery({
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', height: '100%', backgroundColor: C.page, overflow: 'hidden' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 52, flexShrink: 0 }}>
-        <Mark size={28} color={accent} />
+        <Mark size={28} color={accent} fg={accFg} />
         <span style={{ fontSize: 19, fontWeight: 700, color: C.ink, letterSpacing: -0.3 }}>{productName}</span>
       </div>
       <span style={{ fontSize: 56, fontWeight: 700, color: C.ink, marginTop: 26, letterSpacing: -2.4, lineHeight: 1.1, flexShrink: 0 }}>{tagline}</span>
@@ -107,21 +141,21 @@ export default function ProductLaunchGallery({
           flexShrink: 0,
           marginTop: 44,
           borderRadius: 14,
-          backgroundColor: '#ffffff',
+          backgroundColor: C.win,
           border: `1px solid ${C.line}`,
           boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)',
           overflow: 'hidden',
         }}
       >
         {/* Chrome */}
-        <div style={{ display: 'flex', alignItems: 'center', height: 42, padding: '0 16px', backgroundColor: '#fafaf9', borderBottom: `1px solid ${C.line}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', height: 42, padding: '0 16px', backgroundColor: C.chrome, borderBottom: `1px solid ${C.line}` }}>
           <div style={{ display: 'flex', gap: 7, width: 200 }}>
-            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: '#e2e0dd' }} />
-            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: '#e2e0dd' }} />
-            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: '#e2e0dd' }} />
+            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: C.dot }} />
+            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: C.dot }} />
+            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: C.dot }} />
           </div>
           <div style={{ display: 'flex', flex: 1, justifyContent: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 340, height: 26, borderRadius: 7, backgroundColor: '#f0efed', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: 340, height: 26, borderRadius: 7, backgroundColor: C.bar, justifyContent: 'center' }}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
                 <rect x="5" y="11" width="14" height="10" rx="2" stroke={C.faint} strokeWidth="2.4" />
                 <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke={C.faint} strokeWidth="2.4" />
@@ -151,9 +185,9 @@ export default function ProductLaunchGallery({
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 8, backgroundColor: accent }}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                <path d="M12 5v14M5 12h14" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+                <path d="M12 5v14M5 12h14" stroke={accFg} strokeWidth="2.6" strokeLinecap="round" />
               </svg>
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>New invoice</span>
+              <span style={{ fontSize: 13, fontWeight: 700, color: accFg }}>New invoice</span>
             </div>
           </div>
         </div>
@@ -169,7 +203,7 @@ export default function ProductLaunchGallery({
         </div>
 
         {/* Table */}
-        <div style={{ display: 'flex', padding: '10px 28px', backgroundColor: '#fcfcfb', borderBottom: `1px solid ${C.hair}` }}>
+        <div style={{ display: 'flex', padding: '10px 28px', backgroundColor: C.head, borderBottom: `1px solid ${C.hair}` }}>
           {['Client', 'Number', 'Issued', 'Due', 'Amount'].map((h, i) => (
             <span key={h} style={{ fontSize: 12, color: C.faint, width: COLS[i] }}>{h}</span>
           ))}

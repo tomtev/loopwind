@@ -103,45 +103,45 @@ export async function createSampleConfig(): Promise<void> {
 
   await ensureLoopwindLayout();
 
-  // shadcn/ui design system (zinc theme)
+  // Neutral dark grays with a blue primary (the loopwind look)
   const sampleConfig: DesignConfig = {
     colors: {
       // Primary colors
-      primary: '#18181b',
-      'primary-foreground': '#fafafa',
+      primary: '#5b6cff',
+      'primary-foreground': '#ffffff',
 
       // Secondary colors
-      secondary: '#f4f4f5',
-      'secondary-foreground': '#18181b',
+      secondary: '#1c1c1c',
+      'secondary-foreground': '#ededed',
 
       // Background colors
-      background: '#ffffff',
-      foreground: '#09090b',
+      background: '#0a0a0a',
+      foreground: '#ededed',
 
       // Muted colors
-      muted: '#f4f4f5',
-      'muted-foreground': '#71717a',
+      muted: '#171717',
+      'muted-foreground': '#a1a1a1',
 
       // Accent colors
-      accent: '#f4f4f5',
-      'accent-foreground': '#18181b',
+      accent: '#d4d4d8',
+      'accent-foreground': '#0a0a0a',
 
       // Destructive
-      destructive: '#ef4444',
-      'destructive-foreground': '#fafafa',
+      destructive: '#f87171',
+      'destructive-foreground': '#0b0b0b',
 
       // Border and input
-      border: '#e4e4e7',
-      input: '#e4e4e7',
-      ring: '#18181b',
+      border: '#262626',
+      input: '#262626',
+      ring: '#5b6cff',
 
       // Card
-      card: '#ffffff',
-      'card-foreground': '#09090b',
+      card: '#141414',
+      'card-foreground': '#ededed',
 
       // Popover
-      popover: '#ffffff',
-      'popover-foreground': '#09090b',
+      popover: '#141414',
+      'popover-foreground': '#ededed',
     },
     fonts: {
       sans: ['Inter', 'system-ui', 'sans-serif'],
@@ -206,25 +206,25 @@ export async function createConfigFromDetected(detected: any): Promise<void> {
     // Map common color names to shadcn semantic tokens
     config.colors = {
       // Try to extract shadcn-style colors first
-      primary: tailwindColors.primary || '#18181b',
-      'primary-foreground': tailwindColors['primary-foreground'] || '#fafafa',
-      secondary: tailwindColors.secondary || '#f4f4f5',
-      'secondary-foreground': tailwindColors['secondary-foreground'] || '#18181b',
-      background: tailwindColors.background || '#ffffff',
-      foreground: tailwindColors.foreground || '#09090b',
-      muted: tailwindColors.muted || '#f4f4f5',
-      'muted-foreground': tailwindColors['muted-foreground'] || '#71717a',
-      accent: tailwindColors.accent || '#f4f4f5',
-      'accent-foreground': tailwindColors['accent-foreground'] || '#18181b',
-      destructive: tailwindColors.destructive || '#ef4444',
-      'destructive-foreground': tailwindColors['destructive-foreground'] || '#fafafa',
-      border: tailwindColors.border || '#e4e4e7',
-      input: tailwindColors.input || '#e4e4e7',
-      ring: tailwindColors.ring || '#18181b',
-      card: tailwindColors.card || '#ffffff',
-      'card-foreground': tailwindColors['card-foreground'] || '#09090b',
-      popover: tailwindColors.popover || '#ffffff',
-      'popover-foreground': tailwindColors['popover-foreground'] || '#09090b',
+      primary: tailwindColors.primary || '#5b6cff',
+      'primary-foreground': tailwindColors['primary-foreground'] || '#ffffff',
+      secondary: tailwindColors.secondary || '#1c1c1c',
+      'secondary-foreground': tailwindColors['secondary-foreground'] || '#ededed',
+      background: tailwindColors.background || '#0a0a0a',
+      foreground: tailwindColors.foreground || '#ededed',
+      muted: tailwindColors.muted || '#171717',
+      'muted-foreground': tailwindColors['muted-foreground'] || '#a1a1a1',
+      accent: tailwindColors.accent || '#d4d4d8',
+      'accent-foreground': tailwindColors['accent-foreground'] || '#0a0a0a',
+      destructive: tailwindColors.destructive || '#f87171',
+      'destructive-foreground': tailwindColors['destructive-foreground'] || '#0b0b0b',
+      border: tailwindColors.border || '#262626',
+      input: tailwindColors.input || '#262626',
+      ring: tailwindColors.ring || '#5b6cff',
+      card: tailwindColors.card || '#141414',
+      'card-foreground': tailwindColors['card-foreground'] || '#ededed',
+      popover: tailwindColors.popover || '#141414',
+      'popover-foreground': tailwindColors['popover-foreground'] || '#ededed',
 
       // Include any other custom colors from Tailwind config
       ...Object.fromEntries(
@@ -234,27 +234,27 @@ export async function createConfigFromDetected(detected: any): Promise<void> {
       ),
     };
   } else {
-    // Use shadcn defaults (zinc theme)
+    // Defaults: neutral dark grays with a blue primary
     config.colors = {
-      primary: '#18181b',
-      'primary-foreground': '#fafafa',
-      secondary: '#f4f4f5',
-      'secondary-foreground': '#18181b',
-      background: '#ffffff',
-      foreground: '#09090b',
-      muted: '#f4f4f5',
-      'muted-foreground': '#71717a',
-      accent: '#f4f4f5',
-      'accent-foreground': '#18181b',
-      destructive: '#ef4444',
-      'destructive-foreground': '#fafafa',
-      border: '#e4e4e7',
-      input: '#e4e4e7',
-      ring: '#18181b',
-      card: '#ffffff',
-      'card-foreground': '#09090b',
-      popover: '#ffffff',
-      'popover-foreground': '#09090b',
+      primary: '#5b6cff',
+      'primary-foreground': '#ffffff',
+      secondary: '#1c1c1c',
+      'secondary-foreground': '#ededed',
+      background: '#0a0a0a',
+      foreground: '#ededed',
+      muted: '#171717',
+      'muted-foreground': '#a1a1a1',
+      accent: '#d4d4d8',
+      'accent-foreground': '#0a0a0a',
+      destructive: '#f87171',
+      'destructive-foreground': '#0b0b0b',
+      border: '#262626',
+      input: '#262626',
+      ring: '#5b6cff',
+      card: '#141414',
+      'card-foreground': '#ededed',
+      popover: '#141414',
+      'popover-foreground': '#ededed',
     };
   }
 

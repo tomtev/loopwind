@@ -1,6 +1,6 @@
 export const meta = {
   name: 'shop-the-look',
-  description: 'A 2:3 Pinterest pin: a styled room with pulsing hotspots, where each piece in turn lifts out into a product card while the rest dims, then everything gathers into a shopping list with a total and a call to action',
+  description: 'A 2:3 Pinterest pin: a styled room with pulsing hotspots, where each piece in turn lifts out into a product card while the rest dims, then everything gathers into a shopping list with a total and a call to action. Colours come from loopwind.json: background, foreground, card, border, muted and primary',
   type: 'video',
   size: { width: 1000, height: 1500 },
   // 2400 + 3 x 2100 + 2900 - 4 x 600 (transition overlaps) = 9200ms
@@ -19,16 +19,38 @@ export const meta = {
 
 // Pinterest pin, 2:3 at 1000 x 1500. Key content stays inside 70px side margins and above y = 1400.
 const W = 1000;
-const INK = '#2b2520';
-const MUTED = '#8a7d6f';
-const WALL = '#efe7dc';
-const FLOOR = '#e2d4c1';
-const PAPER = '#fbf8f3';
+// Palette, set from loopwind.json when the template renders (the sub-components read it)
+let INK, MUTED, WALL, FLOOR, PAPER, PHOTO, LINE, HL, HL_CARD, ON_ACCENT;
 const FLOOR_Y = 1040;
 
 const money = (n) => `$${n.toFixed(2)}`;
 
 // Struck-through old price (a drawn line, so it fades with its parent)
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
 function Strike({ text, size, color }) {
   return (
     <div style={{ display: 'flex', position: 'relative', alignItems: 'center' }}>
@@ -50,8 +72,8 @@ function Product({ tw, p, i, size, style = {} }) {
         height: size,
         borderRadius: Math.max(12, Math.round(size * 0.045)),
         overflow: 'hidden',
-        backgroundColor: '#e6ddd0',
-        boxShadow: `0 ${Math.round(size * 0.035)}px ${Math.round(size * 0.08)}px rgba(73,55,36,0.18)`,
+        backgroundColor: PHOTO,
+        boxShadow: `0 ${Math.round(size * 0.035)}px ${Math.round(size * 0.08)}px rgba(0,0,0,0.18)`,
         ...style,
       }}
     >
@@ -89,7 +111,7 @@ function Room({ accent }) {
     <div style={{ display: 'flex', position: 'absolute', left: 0, top: 0, width: W, height: 1500 }}>
       {/* floor */}
       <div style={{ display: 'flex', position: 'absolute', left: 0, top: FLOOR_Y, width: W, height: 1500 - FLOOR_Y, backgroundColor: FLOOR }} />
-      <div style={{ display: 'flex', position: 'absolute', left: 0, top: FLOOR_Y - 14, width: W, height: 14, backgroundColor: '#e8dccc' }} />
+      <div style={{ display: 'flex', position: 'absolute', left: 0, top: FLOOR_Y - 14, width: W, height: 14, backgroundColor: mix(WALL, INK, 0.05) }} />
       {/* arched niche behind the moodboard */}
       <div
         style={{
@@ -101,7 +123,7 @@ function Room({ accent }) {
           height: FLOOR_Y - 14 - 330,
           borderTopLeftRadius: 250,
           borderTopRightRadius: 250,
-          backgroundImage: 'linear-gradient(180deg, #e5d8c6 0%, #e9dece 100%)',
+          backgroundImage: `linear-gradient(180deg, ${mix(WALL, INK, 0.08)} 0%, ${mix(WALL, INK, 0.06)} 100%)`,
         }}
       />
       {/* accent sun, peeking above the tiles */}
@@ -119,7 +141,7 @@ function Hotspot({ tw, x, y, delay }) {
           width: 60,
           height: 60,
           borderRadius: 30,
-          backgroundColor: 'rgba(255,255,255,0.7)',
+          backgroundColor: alpha(PAPER, 0.7),
         }}
       />
       <div
@@ -128,8 +150,8 @@ function Hotspot({ tw, x, y, delay }) {
           width: 30,
           height: 30,
           borderRadius: 15,
-          backgroundColor: '#ffffff',
-          boxShadow: '0 2px 8px rgba(43,37,32,0.3)',
+          backgroundColor: PAPER,
+          boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
         }}
       >
         <div style={{ display: 'flex', width: 12, height: 12, borderRadius: 6, backgroundColor: INK }} />
@@ -164,7 +186,7 @@ function Hero({ tw, brand, title, kicker, products, accent, note }) {
       <Room accent={accent} />
       <Brand tw={tw} brand={brand} accent={accent} />
       <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: 70, top: 150, alignItems: 'flex-start' }}>
-        <span style={{ ...tw('ease-out enter-fade-in/200/500'), fontSize: 22, fontWeight: 700, color: accent, letterSpacing: 4, marginBottom: 16 }}>
+        <span style={{ ...tw('ease-out enter-fade-in/200/500'), fontSize: 22, fontWeight: 700, color: HL, letterSpacing: 4, marginBottom: 16 }}>
           {kicker.toUpperCase()}
         </span>
         <Title tw={tw} title={title} />
@@ -176,7 +198,7 @@ function Hero({ tw, brand, title, kicker, products, accent, note }) {
         return <Hotspot key={i} tw={tw} x={b.left + b.size * sx} y={b.top + b.size * sy} delay={750 + i * 140} />;
       })}
       <div style={{ ...tw('flex items-center ease-out enter-fade-in/800/500 enter-slide-up/800/500'), position: 'absolute', left: 70, top: 1260, gap: 14 }}>
-        <div style={{ display: 'flex', width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', width: 22, height: 22, borderRadius: 11, backgroundColor: PAPER, alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ display: 'flex', width: 9, height: 9, borderRadius: 5, backgroundColor: INK }} />
         </div>
         <span style={{ fontSize: 34, fontWeight: 700, color: INK, letterSpacing: -0.8 }}>{note}</span>
@@ -201,7 +223,7 @@ function Focus({ tw, count, brand, title, kicker, products, accent, index }) {
       <div style={{ display: 'flex', position: 'absolute', left: 0, top: 0, width: W, height: 1500, backgroundColor: WALL, opacity: 0.72 }} />
       <Brand tw={tw} brand={brand} accent={accent} />
       <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: 70, top: 150, alignItems: 'flex-start' }}>
-        <span style={{ fontSize: 22, fontWeight: 700, color: accent, letterSpacing: 4, marginBottom: 16, opacity: 0.5 }}>{kicker.toUpperCase()}</span>
+        <span style={{ fontSize: 22, fontWeight: 700, color: HL, letterSpacing: 4, marginBottom: 16, opacity: 0.5 }}>{kicker.toUpperCase()}</span>
         <Title tw={tw} title={title} />
       </div>
       <Composition tw={tw} products={products} focus={index} />
@@ -215,7 +237,7 @@ function Focus({ tw, count, brand, title, kicker, products, accent, index }) {
           width: 680,
           height: 680,
           borderRadius: 340,
-          backgroundImage: 'radial-gradient(circle, rgba(255,252,246,1) 0%, rgba(255,252,246,0.85) 40%, rgba(255,252,246,0) 70%)',
+          backgroundImage: `radial-gradient(circle, ${alpha(PAPER, 1)} 0%, ${alpha(PAPER, 0.85)} 40%, ${alpha(PAPER, 0)} 70%)`,
         }}
       />
       {/* product card */}
@@ -231,11 +253,11 @@ function Focus({ tw, count, brand, title, kicker, products, accent, index }) {
           borderRadius: 32,
           zIndex: 2,
           backgroundColor: PAPER,
-          boxShadow: '0 18px 40px rgba(73,55,36,0.14)',
+          boxShadow: '0 18px 40px rgba(0,0,0,0.14)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <span style={{ fontSize: 22, fontWeight: 700, color: accent, letterSpacing: 3 }}>
+          <span style={{ fontSize: 22, fontWeight: 700, color: HL_CARD, letterSpacing: 3 }}>
             {`0${index + 1} / 0${products.length}`}
           </span>
           <span style={{ fontSize: 22, fontWeight: 700, color: MUTED, letterSpacing: 3 }}>{(p.category || '').toUpperCase()}</span>
@@ -251,14 +273,14 @@ function Focus({ tw, count, brand, title, kicker, products, accent, index }) {
             ) : null}
             {off > 0 ? (
               <div style={{ ...tw('flex ease-spring enter-scale-in/1100/500'), padding: '6px 12px', borderRadius: 10, backgroundColor: accent }}>
-                <span style={{ fontSize: 22, fontWeight: 700, color: '#fff' }}>-{off}%</span>
+                <span style={{ fontSize: 22, fontWeight: 700, color: ON_ACCENT }}>-{off}%</span>
               </div>
             ) : null}
           </div>
           <div style={{ ...tw('flex items-center ease-spring enter-scale-in/900/600 enter-fade-in/900/200'), gap: 10, padding: '16px 28px', borderRadius: 999, backgroundColor: INK }}>
-            <span style={{ fontSize: 28, fontWeight: 700, color: '#fff', letterSpacing: -0.3 }}>Shop</span>
+            <span style={{ fontSize: 28, fontWeight: 700, color: WALL, letterSpacing: -0.3 }}>Shop</span>
             <svg width="20" height="18" viewBox="0 0 24 20">
-              <path d="M2 10 H21 M13 2 L21 10 L13 18" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M2 10 H21 M13 2 L21 10 L13 18" stroke={WALL} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
         </div>
@@ -287,7 +309,7 @@ function List({ tw, count, brand, title, products, accent, cta, url }) {
       <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: 70, top: 380, width: 860 }}>
         {products.map((p, i) => {
           return (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', height: 176, borderBottom: '2px solid #e2d6c6', gap: 28 }}>
+            <div key={i} style={{ display: 'flex', alignItems: 'center', height: 176, borderBottom: `2px solid ${LINE}`, gap: 28 }}>
               <Product tw={tw} p={p} i={i} size={148} />
               <div style={{ ...tw(`flex flex-col flex-1 ease-out enter-fade-in/${600 + i * 120}/500 enter-slide-left/${600 + i * 120}/500`), gap: 6 }}>
                 <span style={{ fontSize: 36, fontWeight: 700, color: INK, letterSpacing: -1 }}>{p.name}</span>
@@ -303,7 +325,7 @@ function List({ tw, count, brand, title, products, accent, cta, url }) {
         <div style={{ ...tw('flex items-end justify-between ease-out enter-fade-in/1000/500'), marginTop: 34 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span style={{ fontSize: 26, fontWeight: 700, color: MUTED, letterSpacing: 3 }}>TOTAL</span>
-            {was > total ? <span style={{ fontSize: 24, color: accent, fontWeight: 700 }}>You save {money(was - total)}</span> : null}
+            {was > total ? <span style={{ fontSize: 24, color: HL, fontWeight: 700 }}>You save {money(was - total)}</span> : null}
           </div>
           <div style={{ display: 'flex', fontSize: 66, fontWeight: 700, color: INK, letterSpacing: -2.5 }}>
             {count(total, { decimals: 2, prefix: '$', start: 1000, duration: 1200 })}
@@ -318,10 +340,10 @@ function List({ tw, count, brand, title, products, accent, cta, url }) {
             backgroundColor: INK,
           }}
         >
-          <span style={{ fontSize: 36, fontWeight: 700, color: '#fff', letterSpacing: -0.6 }}>{cta}</span>
+          <span style={{ fontSize: 36, fontWeight: 700, color: WALL, letterSpacing: -0.6 }}>{cta}</span>
           <div style={{ display: 'flex', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: accent }}>
             <svg width="26" height="22" viewBox="0 0 24 20">
-              <path d="M2 10 H21 M13 2 L21 10 L13 18" stroke="#fff" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M2 10 H21 M13 2 L21 10 L13 18" stroke={ON_ACCENT} strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
         </div>
@@ -333,6 +355,7 @@ function List({ tw, count, brand, title, products, accent, cta, url }) {
 
 export default function ShopTheLook({
   scenes,
+  config,
   image,
   brand = 'Hearth & Field',
   title = 'The Slow Sunday Corner',
@@ -345,8 +368,17 @@ export default function ShopTheLook({
   note = 'Tap a dot to shop each piece',
   cta = 'Shop the whole look',
   url = 'hearthandfield.co',
-  accent = '#b8683f',
+  accent,
 }) {
+  // Colours from loopwind.json: background for the wall, a deeper mix for the floor, card for the product card,
+  // primary (or the accent prop) for the sun, badges and CTA arrow
+  const c = config.colors;
+  WALL = c.background; INK = c.foreground; MUTED = c['muted-foreground']; PAPER = c.card; PHOTO = c.muted; LINE = c.border;
+  FLOOR = mix(c.background, c.foreground, 0.1);
+  ON_ACCENT = accent ? '#ffffff' : c['primary-foreground'];
+  accent = accent || c.primary;
+  HL = Math.abs(brightness(accent) - brightness(WALL)) > 0.25 ? accent : INK;
+  HL_CARD = Math.abs(brightness(accent) - brightness(PAPER)) > 0.25 ? accent : c['card-foreground'];
   // Resolve the photos up front (image() must run in the template body, not inside a component)
   const list = products.slice(0, 3).map((p) => ({ ...p, src: image(p.image) }));
   const common = { brand, title, kicker, products: list, accent };

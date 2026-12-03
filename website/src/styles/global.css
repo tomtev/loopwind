@@ -14,8 +14,8 @@
   --color-popover: #111111;
   --color-popover-foreground: #ededed;
 
-  --color-primary: #fafafa;
-  --color-primary-foreground: #0a0a0a;
+  --color-primary: #5b6cff;
+  --color-primary-foreground: #ffffff;
 
   --color-secondary: #1a1a1a;
   --color-secondary-foreground: #ededed;
@@ -31,7 +31,7 @@
 
   --color-border: #262626;
   --color-input: #1f1f1f;
-  --color-ring: #fafafa;
+  --color-ring: #5b6cff;
 
   --color-brand-from: #fafafa;
   --color-brand-to: #a1a1a1;
@@ -262,24 +262,24 @@ pre[class*="astro-code"] {
 /* Shiny primary (light) button */
 .shine {
   position: relative;
-  background-image: linear-gradient(to bottom, #ffffff, #e4e4e4);
+  background-image: linear-gradient(to bottom, #6b7bff, #4b5bf0);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-    0 0 0 1px rgba(255, 255, 255, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 0 0 1px rgba(91, 108, 255, 0.5),
     0 1px 2px rgba(0, 0, 0, 0.6),
-    0 4px 14px rgba(255, 255, 255, 0.08);
+    0 4px 14px rgba(91, 108, 255, 0.22);
   transition: box-shadow 0.2s, filter 0.2s;
 }
 
 .shine:hover {
   filter: brightness(1.03);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-    0 0 0 1px rgba(255, 255, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 0 0 1px rgba(91, 108, 255, 0.6),
     0 1px 2px rgba(0, 0, 0, 0.6),
-    0 6px 20px rgba(255, 255, 255, 0.14);
+    0 6px 20px rgba(91, 108, 255, 0.32);
 }
 
 .shine:active,

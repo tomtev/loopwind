@@ -78,7 +78,7 @@ export default function CustomGradient({ title, tw }) {
 
 ## shadcn/ui Design System
 
-loopwind uses **shadcn/ui's design system** by default, providing semantic color tokens for beautiful, consistent designs.
+loopwind uses **shadcn/ui-style semantic color tokens**. The default palette is neutral dark grays with a blue primary; set your own in `loopwind.json`.
 
 ### Default Color Palette
 
@@ -87,35 +87,35 @@ All templates automatically have access to these semantic colors defined in `loo
 ```typescript
 colors: {
   // Primary colors
-  primary: '#18181b',           // Main brand color
-  'primary-foreground': '#fafafa',
+  primary: '#5b6cff',           // Main brand color
+  'primary-foreground': '#ffffff',
 
   // Secondary colors
-  secondary: '#f4f4f5',         // Subtle accents
-  'secondary-foreground': '#18181b',
+  secondary: '#1c1c1c',         // Subtle accents
+  'secondary-foreground': '#ededed',
 
   // Background
-  background: '#ffffff',        // Page background
-  foreground: '#09090b',        // Main text color
+  background: '#0a0a0a',        // Page background
+  foreground: '#ededed',        // Main text color
 
   // Muted
-  muted: '#f4f4f5',            // Subtle backgrounds
-  'muted-foreground': '#71717a', // Muted text
+  muted: '#171717',            // Subtle backgrounds
+  'muted-foreground': '#a1a1a1', // Muted text
 
   // Accent
-  accent: '#f4f4f5',           // Highlight color
-  'accent-foreground': '#18181b',
+  accent: '#d4d4d8',           // Highlight color
+  'accent-foreground': '#0a0a0a',
 
   // Destructive
-  destructive: '#ef4444',       // Error/danger states
-  'destructive-foreground': '#fafafa',
+  destructive: '#f87171',       // Error/danger states
+  'destructive-foreground': '#0b0b0b',
 
   // UI Elements
-  border: '#e4e4e7',           // Border color
-  input: '#e4e4e7',            // Input borders
-  ring: '#18181b',             // Focus rings
-  card: '#ffffff',             // Card background
-  'card-foreground': '#09090b',
+  border: '#262626',           // Border color
+  input: '#262626',            // Input borders
+  ring: '#5b6cff',             // Focus rings
+  card: '#141414',             // Card background
+  'card-foreground': '#ededed',
 }
 ```
 

@@ -1,6 +1,6 @@
 export const meta = {
   name: 'loader-set',
-  description: 'Four looping loading indicators: spinner, bouncing dots, pulse ring and indeterminate progress bar',
+  description: 'Four looping loading indicators: spinner, bouncing dots, pulse ring and indeterminate progress bar. Colours come from loopwind.json',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },
@@ -20,7 +20,9 @@ function easeInOut(x) {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
-export default function LoaderSet({ tw, frame = 0, accent = '#a78bfa', title = 'Loading states', showLabels = true }) {
+export default function LoaderSet({ tw, config, frame = 0, accent, title = 'Loading states', showLabels = true }) {
+  const c = config.colors;
+  accent = accent || c.primary;
   const t = (frame % TOTAL) / TOTAL;
 
   // 1. Spinner arc: 3 rotations per loop
@@ -68,7 +70,7 @@ export default function LoaderSet({ tw, frame = 0, accent = '#a78bfa', title = '
           'spin',
           'Spinner',
           <svg width="96" height="96" viewBox="0 0 96 96" style={{ transform: `rotate(${spinDeg}deg)` }}>
-            <circle cx="48" cy="48" r={R} stroke="#262626" strokeWidth="8" fill="none" />
+            <circle cx="48" cy="48" r={R} stroke={c.border} strokeWidth="8" fill="none" />
             <circle
               cx="48"
               cy="48"
@@ -130,7 +132,7 @@ export default function LoaderSet({ tw, frame = 0, accent = '#a78bfa', title = '
                 ...tw('absolute top-0 h-2 rounded-full'),
                 left: segX,
                 width: segW,
-                backgroundColor: '#fafafa',
+                backgroundColor: c.foreground,
               }}
             />
           </div>

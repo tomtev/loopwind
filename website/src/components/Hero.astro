@@ -12,7 +12,7 @@ const agents = agentNames.map((name) => ({ name, svg: agentLogos.find((l) => l.n
 ---
 
 <div class="hero relative overflow-hidden">
-  <!-- Faded 3D template wall (decorative). One pre-rendered looping video: scripts/build-hero-marquee.py -->
+  <!-- Faded 3D template wall (decorative). One looping video rendered with loopwind: node dist/cli.js render hero-marquee --dir website/loopwind --out website/public/hero-marquee.mp4 -->
   <div class="hero-marquee" aria-hidden="true">
     <div class="hero-marquee-stage">
       <video aria-label="Grid of animated templates made with loopwind" src="/hero-marquee.mp4" poster="/hero-marquee.jpg" data-inview loop muted playsinline preload="auto"></video>

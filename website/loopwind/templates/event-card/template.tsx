@@ -1,6 +1,6 @@
 export const meta = {
   name: 'event-card',
-  description: 'Light webinar or event card with the title, speakers and a calendar column with date, time and place',
+  description: 'Light webinar or event card with the title, speakers and a calendar column with date, time and place. Colours come from loopwind.json',
   type: 'image',
   size: { width: 1200, height: 630 },
   props: {
@@ -17,10 +17,27 @@ export const meta = {
   },
 };
 
-const INK = '#0a0a0a';
-const MUTED = '#57534e';
-const SOFT = '#78716c';
-const LINE = '#dcdad6';
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as a)
+function mix(a, b, t) {
+  const p = (h) => {
+    const x = String(h).replace('#', '');
+    const f = x.length === 3 ? x.split('').map((v) => v + v).join('') : x;
+    return /^[0-9a-f]{6}$/i.test(f) ? [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)) : null;
+  };
+  const [x, y] = [p(a), p(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return 1;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) / 255);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
 
 // Light event card: title and speakers on the left, a calendar column on the right.
 export default function EventCard({
@@ -37,10 +54,18 @@ export default function EventCard({
     { name: 'Tomas Brandt', role: 'Head of product, Ledgerly' },
   ],
   host = 'Ledgerly Sessions',
-  accent = '#dc2626',
+  accent,
+  config,
 }) {
+  const c = config.colors;
+  const INK = c.foreground;
+  const MUTED = c['muted-foreground'];
+  const SOFT = mix(c['muted-foreground'], c.background, 0.2);
+  const LINE = c.border;
+  // Accent: the prop, else primary when it stands out on the background, else the text colour
+  accent = accent || (Math.abs(brightness(c.primary) - brightness(c.background)) > 0.25 ? c.primary : c.foreground);
   return (
-    <div style={{ ...tw('flex w-full h-full'), backgroundColor: '#f5f5f4', position: 'relative' }}>
+    <div style={{ ...tw('flex w-full h-full'), backgroundColor: c.background, position: 'relative' }}>
       {/* Column rule */}
       <div style={{ display: 'flex', position: 'absolute', left: 816, top: 0, width: 1, height: 630, backgroundColor: LINE }} />
 
@@ -48,7 +73,7 @@ export default function EventCard({
       <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: 64, top: 52, bottom: 52, width: 700 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span style={{ fontSize: 22, fontWeight: 700, color: INK, letterSpacing: -0.4 }}>{host}</span>
-          <div style={{ display: 'flex', width: 1, height: 16, backgroundColor: '#c7c5c0' }} />
+          <div style={{ display: 'flex', width: 1, height: 16, backgroundColor: c.border }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
             <div style={{ display: 'flex', width: 8, height: 8, borderRadius: 4, backgroundColor: accent }} />
             <span style={{ fontSize: 20, color: MUTED }}>{eventType}</span>

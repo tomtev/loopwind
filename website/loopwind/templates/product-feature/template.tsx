@@ -1,6 +1,6 @@
 export const meta = {
   name: 'product-feature',
-  description: 'A light feature spotlight that pairs a headline and checklist with a desktop reports dashboard: stats, area chart and project table',
+  description: 'A feature spotlight that pairs a headline and checklist with a desktop reports dashboard: stats, area chart and project table. Colours come from loopwind.json: background, foreground, card, border, muted-foreground and primary',
   type: 'image',
   size: { width: 1600, height: 1000 },
   props: {
@@ -12,17 +12,33 @@ export const meta = {
   },
 };
 
-const C = {
-  page: '#f5f5f4',
-  ink: '#0c0a09',
-  text: '#1c1917',
-  muted: '#78716c',
-  faint: '#a8a29e',
-  line: '#e7e5e4',
-  hair: '#f0efed',
-  panel: '#ffffff',
-  sidebar: '#fafaf9',
-};
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
+// Palette, filled from loopwind.json when the template renders (the sub-components read it)
+const C = {};
 
 function Tick({ color }) {
   return (
@@ -41,7 +57,7 @@ function NavItem({ label, active, icon }) {
         gap: 12,
         padding: '9px 12px',
         borderRadius: 8,
-        backgroundColor: active ? '#efeeec' : 'transparent',
+        backgroundColor: active ? C.active : 'transparent',
       }}
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -57,7 +73,7 @@ function Stat({ label, value, delta, up, last }) {
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: '22px 26px', borderRight: last ? 'none' : `1px solid ${C.line}` }}>
       <span style={{ fontSize: 15, color: C.muted }}>{label}</span>
       <span style={{ fontSize: 34, fontWeight: 700, color: C.ink, marginTop: 8, letterSpacing: -1.2 }}>{value}</span>
-      <span style={{ fontSize: 14, color: up ? '#15803d' : C.muted, marginTop: 4 }}>{delta}</span>
+      <span style={{ fontSize: 14, color: up ? C.up : C.muted, marginTop: 4 }}>{delta}</span>
     </div>
   );
 }
@@ -79,12 +95,33 @@ function Row({ name, owner, hours, share, accent, last }) {
 
 export default function ProductFeature({
   tw,
+  config,
   eyebrow = 'Reports',
   headline = 'Know where every hour goes.',
   description = 'Time from every project rolls up into one live report, so planning starts from facts, not guesses.',
   bullets = ['Updates as your team logs time', 'Split by client, project or person', 'Export to CSV or share a link'],
-  accent = '#2563eb',
+  accent,
 }) {
+  const b = config.colors;
+  const panel = b.card;
+  const text = b['card-foreground'];
+  const hl = Math.abs(brightness(b.primary) - brightness(panel)) > 0.25 ? b.primary : text;
+  Object.assign(C, {
+    page: b.background,
+    ink: b.foreground,
+    text,
+    muted: b['muted-foreground'],
+    faint: mix(b['muted-foreground'], panel, 0.25),
+    line: b.border,
+    hair: mix(panel, text, 0.05),
+    panel,
+    sidebar: mix(panel, b.background, 0.5),
+    active: mix(panel, text, 0.07),
+    dot: mix(panel, text, 0.14),
+    up: accent || hl,
+  });
+  // accent prop overrides the brand's primary
+  accent = accent || hl;
   // Area chart, 30 days
   const pts = [22, 26, 24, 30, 28, 34, 31, 36, 33, 38, 42, 40, 45, 43, 47, 52, 49, 54, 51, 56, 60, 57, 62, 65, 61, 66, 70, 68, 72, 76];
   const W = 640;
@@ -130,13 +167,13 @@ export default function ProductFeature({
         {/* Sidebar */}
         <div style={{ display: 'flex', flexDirection: 'column', width: 200, padding: '22px 12px', backgroundColor: C.sidebar, borderRight: `1px solid ${C.line}` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px' }}>
-            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: '#e2e0dd' }} />
-            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: '#e2e0dd' }} />
-            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: '#e2e0dd' }} />
+            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: C.dot }} />
+            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: C.dot }} />
+            <div style={{ display: 'flex', width: 11, height: 11, borderRadius: 6, backgroundColor: C.dot }} />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 26, padding: '0 10px' }}>
             <div style={{ display: 'flex', width: 24, height: 24, borderRadius: 6, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>H</span>
+              <span style={{ fontSize: 13, fontWeight: 700, color: C.page }}>H</span>
             </div>
             <span style={{ fontSize: 17, fontWeight: 700, color: C.text }}>Hourline</span>
           </div>
@@ -192,7 +229,7 @@ export default function ProductFeature({
                 </defs>
                 <path d={area} fill="url(#fill)" />
                 <path d={line} stroke={accent} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-                <circle cx={last[0] - 4} cy={last[1]} r="5" fill="#fff" stroke={accent} strokeWidth="2.5" />
+                <circle cx={last[0] - 4} cy={last[1]} r="5" fill={C.panel} stroke={accent} strokeWidth="2.5" />
               </svg>
             </div>
           </div>

@@ -516,10 +516,10 @@ function parseClass(
   }
 
   // Negative margins: -mt-4, -mx-2
-  const negMarginMatch = className.match(/^-m(x|y|t|b|l|r)?-(\d+|px)$/);
+  const negMarginMatch = className.match(/^-m(x|y|t|b|l|r)?-(\d+(?:\.\d+)?|px)$/);
   if (negMarginMatch) {
     const [, d, value] = negMarginMatch;
-    const size = '-' + (resolveSpacing(value, tailwindConfig) || SPACING_SCALE[value] || `${parseInt(value) * 0.25}rem`);
+    const size = '-' + (resolveSpacing(value, tailwindConfig) || SPACING_SCALE[value] || `${parseFloat(value) * 0.25}rem`);
     if (!d) return { margin: size };
     if (d === 'x') return { marginLeft: size, marginRight: size };
     if (d === 'y') return { marginTop: size, marginBottom: size };
@@ -528,7 +528,7 @@ function parseClass(
   }
 
   // Parse padding/margin - try Tailwind config spacing first
-  const spacingMatch = className.match(/^(p|m)(x|y|t|b|l|r)?-(\d+|px)$/);
+  const spacingMatch = className.match(/^(p|m)(x|y|t|b|l|r)?-(\d+(?:\.\d+)?|px)$/);
   if (spacingMatch) {
     const [, type, direction, value] = spacingMatch;
 
@@ -537,7 +537,7 @@ function parseClass(
 
     // Fall back to hardcoded scale
     if (!size) {
-      size = SPACING_SCALE[value] || `${parseInt(value) * 0.25}rem`;
+      size = SPACING_SCALE[value] || `${parseFloat(value) * 0.25}rem`;
     }
 
     const prop = type === 'p' ? 'padding' : 'margin';
@@ -555,23 +555,24 @@ function parseClass(
   }
 
   // Parse width/height - try Tailwind config spacing first
-  const sizeMatch = className.match(/^(w|h)-(\d+)$/);
+  const sizeMatch = className.match(/^(w|h|size)-(\d+(?:\.\d+)?)$/);
   if (sizeMatch) {
     const [, prop, value] = sizeMatch;
     let size = resolveSpacing(value, tailwindConfig);
     if (!size) {
-      size = SPACING_SCALE[value] || `${parseInt(value) * 0.25}rem`;
+      size = SPACING_SCALE[value] || `${parseFloat(value) * 0.25}rem`;
     }
+    if (prop === 'size') return { width: size, height: size };
     return { [prop === 'w' ? 'width' : 'height']: size };
   }
 
   // Parse gap - try Tailwind config spacing first
-  const gapMatch = className.match(/^gap(-x|-y)?-(\d+)$/);
+  const gapMatch = className.match(/^gap(-x|-y)?-(\d+(?:\.\d+)?)$/);
   if (gapMatch) {
     const [, direction, value] = gapMatch;
     let size = resolveSpacing(value, tailwindConfig);
     if (!size) {
-      size = SPACING_SCALE[value] || `${parseInt(value) * 0.25}rem`;
+      size = SPACING_SCALE[value] || `${parseFloat(value) * 0.25}rem`;
     }
 
     if (!direction) {
@@ -711,7 +712,7 @@ function parseClass(
   }
 
   // Parse translate (including arbitrary values like translate-x-[896px])
-  const translateMatch = className.match(/^-?translate-(x|y)-(\d+|1\/2|1\/3|2\/3|1\/4|3\/4|full|\[.+\])$/);
+  const translateMatch = className.match(/^-?translate-(x|y)-(\d+(?:\.\d+)?|1\/2|1\/3|2\/3|1\/4|3\/4|full|\[.+\])$/);
   if (translateMatch) {
     const isNegative = className.startsWith('-');
     const [, axis, value] = translateMatch;
@@ -726,7 +727,7 @@ function parseClass(
     else if (value === '1/4') size = '25%';
     else if (value === '3/4') size = '75%';
     else if (value === 'full') size = '100%';
-    else size = resolveSpacing(value, tailwindConfig) || SPACING_SCALE[value] || `${parseInt(value) * 0.25}rem`;
+    else size = resolveSpacing(value, tailwindConfig) || SPACING_SCALE[value] || `${parseFloat(value) * 0.25}rem`;
 
     if (isNegative && !size.startsWith('-')) size = `-${size}`;
 
@@ -1045,6 +1046,7 @@ function mergeTransforms(transforms: string[]): string {
     skewY: 0,
   };
 
+  const percentTranslates: string[] = [];
   // Parse each transform and accumulate values
   for (const transform of transforms) {
     // Match transform functions like "scale(1.05)", "rotate(45deg)", "translateX(10px)"
@@ -1074,11 +1076,15 @@ function mergeTransforms(transforms: string[]): string {
           merged.rotate += numValue;
           break;
         case 'translateX':
-          merged.translateX += numValue;
+        case 'translateY': {
+          // rem/em are 16px; percentages can't be added to px, so they are kept as they are
+          const unit = (value.trim().match(/[a-z%]+$/i) || [''])[0].toLowerCase();
+          if (unit === '%') { percentTranslates.push(fn); break; }
+          const px = unit === 'rem' || unit === 'em' ? numValue * 16 : numValue;
+          if (name === 'translateX') merged.translateX += px;
+          else merged.translateY += px;
           break;
-        case 'translateY':
-          merged.translateY += numValue;
-          break;
+        }
         case 'skewX':
           merged.skewX += numValue;
           break;
@@ -1130,6 +1136,8 @@ function mergeTransforms(transforms: string[]): string {
       parts.push(`translate(${merged.translateX}px, ${merged.translateY}px)`);
     }
   }
+
+  parts.push(...percentTranslates);
 
   if (merged.skewX !== 0) {
     parts.push(`skewX(${merged.skewX}deg)`);

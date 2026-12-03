@@ -1,6 +1,6 @@
 export const meta = {
   name: 'cart-reminder',
-  description: 'A product card beside "Still thinking about it?" morphs into a line item in a cart drawer, a coupon code flies into the discount row while the total counts down, and a pointer taps checkout',
+  description: 'A product card beside "Still thinking about it?" morphs into a line item in a cart drawer, a coupon code flies into the discount row while the total counts down, and a pointer taps checkout. Colours come from loopwind.json: background, foreground, card, border, muted, primary and accent',
   type: 'video',
   size: { width: 1200, height: 628 },
   // 2600 + 2400 + 2300 + 3500 - 3 x 600 (transition overlaps) = 9000ms
@@ -18,16 +18,8 @@ export const meta = {
 };
 
 // Warm, light palette
-const C = {
-  paper: '#f8f1e7',
-  card: '#ffffff',
-  ink: '#2a1f17',
-  text: '#3b2e24',
-  muted: '#8c7b6c',
-  line: '#ecdfcd',
-  hair: '#f3eadc',
-  green: '#2f8a57',
-};
+// Palette, filled from loopwind.json when the template renders (the sub-components read it)
+const C = {};
 
 const W = 1200;
 const H = 628;
@@ -53,6 +45,28 @@ function shade(hex, amt) {
   const mix = (c) => Math.round(c + (t - c) * p);
   return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
 }
+function isHex(c) {
+  return /^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(String(c || ''));
+}
+// Perceived brightness 0-1 (non-hex colours count as light)
+function brightness(c) {
+  if (!isHex(c)) return 1;
+  const [r, g, b] = hexToRgb(c);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+// Blend hex colour a towards b by t (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  if (!isHex(a) || !isHex(b)) return a;
+  const A = hexToRgb(a);
+  const B = hexToRgb(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(c, a) {
+  if (!isHex(c)) return c;
+  const [r, g, b] = hexToRgb(c);
+  return `rgba(${r},${g},${b},${a})`;
+}
 const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Product photo tile (same aspect ratio everywhere it appears, so it morphs cleanly).
@@ -67,7 +81,7 @@ function Thumb({ tw, product, w, morph }) {
         height: h,
         borderRadius: w * 0.07,
         overflow: 'hidden',
-        backgroundColor: '#eceae7',
+        backgroundColor: C.photo,
       }}
     >
       <img src={product.src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -75,7 +89,7 @@ function Thumb({ tw, product, w, morph }) {
   );
 }
 
-function Stars({ size = 18, color = '#f2a33a' }) {
+function Stars({ size = 18, color = C.star }) {
   return (
     <div style={{ display: 'flex', gap: 2 }}>
       {[0, 1, 2, 3, 4].map((i) => (
@@ -92,8 +106,8 @@ function Brand({ tw, brand, accent }) {
     <div style={{ ...tw('flex items-center'), position: 'absolute', left: 64, top: 44, gap: 10 }}>
       <svg width="30" height="30" viewBox="0 0 30 30">
         <circle cx="15" cy="15" r="15" fill={accent} />
-        <path d="M9 18 C11 11 19 11 21 18" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
-        <circle cx="15" cy="9.5" r="2.2" fill="#fff" />
+        <path d="M9 18 C11 11 19 11 21 18" stroke={C.onAccent} strokeWidth="3" fill="none" strokeLinecap="round" />
+        <circle cx="15" cy="9.5" r="2.2" fill={C.onAccent} />
       </svg>
       <span style={{ fontSize: 24, fontWeight: 700, color: C.ink, letterSpacing: -0.6 }}>{brand}</span>
     </div>
@@ -126,7 +140,7 @@ function Drawer({ tw, count, products, accent, cta, enter, code, discount, subto
         height: H,
         padding: D.pad,
         backgroundColor: C.card,
-        boxShadow: '-18px 0 40px rgba(90,60,30,0.10)',
+        boxShadow: '-18px 0 40px rgba(0,0,0,0.10)',
       }}
     >
       {/* Header */}
@@ -174,12 +188,12 @@ function Drawer({ tw, count, products, accent, cta, enter, code, discount, subto
       <div style={{ display: 'flex', flex: 1 }} />
 
       {/* Free shipping meter */}
-      <div style={{ ...tw(`flex flex-col ${appear(850)}`), padding: '12px 16px', borderRadius: 14, backgroundColor: '#f1f8f3', gap: 8 }}>
+      <div style={{ ...tw(`flex flex-col ${appear(850)}`), padding: '12px 16px', borderRadius: 14, backgroundColor: mix(C.card, C.green, 0.1), gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <svg width="18" height="18" viewBox="0 0 24 24">
             <path d="M2 6h12v10H2z M14 9h4l3 3.5V16h-7z" fill={C.green} />
-            <circle cx="6.5" cy="17.5" r="2.2" fill="#ffffff" stroke={C.green} strokeWidth="1.8" />
-            <circle cx="17" cy="17.5" r="2.2" fill="#ffffff" stroke={C.green} strokeWidth="1.8" />
+            <circle cx="6.5" cy="17.5" r="2.2" fill={C.card} stroke={C.green} strokeWidth="1.8" />
+            <circle cx="17" cy="17.5" r="2.2" fill={C.card} stroke={C.green} strokeWidth="1.8" />
           </svg>
           <span style={{ fontSize: 14, fontWeight: 700, color: C.green }}>You’ve unlocked free shipping</span>
         </div>
@@ -205,7 +219,7 @@ function Drawer({ tw, count, products, accent, cta, enter, code, discount, subto
               <span style={{ ...tw('ease-out enter-fade-in/600/300'), fontSize: 16, fontWeight: 700, color: C.green }}>−{money(discount)}</span>
             </div>
           ) : (
-            <span style={{ fontSize: 16, color: '#b8a99a' }}>Add code</span>
+            <span style={{ fontSize: 16, color: C.faint }}>Add code</span>
           )}
         </div>
         <div style={{ display: 'flex', height: 1.5, backgroundColor: C.hair, marginTop: 3, marginBottom: 3 }} />
@@ -231,8 +245,8 @@ function Drawer({ tw, count, products, accent, cta, enter, code, discount, subto
           transform: pressed ? 'scale(0.97)' : 'scale(1)',
         }}
       >
-        {done ? <Check size={20} color="#ffffff" /> : null}
-        <span style={{ fontSize: 19, fontWeight: 700, color: '#ffffff', letterSpacing: -0.2 }}>
+        {done ? <Check size={20} color={done ? C.onGreen : C.onAccent} /> : null}
+        <span style={{ fontSize: 19, fontWeight: 700, color: done ? C.onGreen : C.onAccent, letterSpacing: -0.2 }}>
           {done ? 'Order placed' : cta}
         </span>
       </div>
@@ -255,21 +269,22 @@ function CodeChip({ tw, code, accent, small }) {
         padding: small ? '3px 10px' : '10px 22px',
         gap: small ? 6 : 12,
         borderRadius: small ? 8 : 14,
-        border: small ? `1.5px dashed ${accent}` : '2.5px dashed rgba(255,255,255,0.85)',
-        backgroundColor: small ? shade(accent, 0.88) : 'rgba(255,255,255,0.16)',
+        border: small ? `1.5px dashed ${C.accCard}` : `2.5px dashed ${alpha(C.onAccent, 0.85)}`,
+        backgroundColor: small ? mix(C.card, accent, 0.12) : alpha(C.onAccent, 0.16),
       }}
     >
       <svg width={small ? 13 : 26} height={small ? 13 : 26} viewBox="0 0 24 24">
-        <path d="M3 12 L12 3 L21 3 L21 12 L12 21 Z" fill={small ? accent : '#ffffff'} />
-        <circle cx="16.5" cy="7.5" r="2" fill={small ? shade(accent, 0.88) : accent} />
+        <path d="M3 12 L12 3 L21 3 L21 12 L12 21 Z" fill={small ? C.accCard : C.onAccent} />
+        <circle cx="16.5" cy="7.5" r="2" fill={small ? mix(C.card, accent, 0.12) : accent} />
       </svg>
-      <span style={{ fontSize: small ? 13 : 28, fontWeight: 700, color: small ? accent : '#ffffff', letterSpacing: small ? 0.6 : 2 }}>{code}</span>
+      <span style={{ fontSize: small ? 13 : 28, fontWeight: 700, color: small ? C.accCard : C.onAccent, letterSpacing: small ? 0.6 : 2 }}>{code}</span>
     </div>
   );
 }
 
 export default function CartReminder({
   scenes,
+  config,
   image,
   brand = 'Stride Supply',
   headline = 'Still thinking about it?',
@@ -281,8 +296,27 @@ export default function CartReminder({
   code = 'COMEBACK10',
   percentOff = 10,
   cta = 'Complete checkout',
-  accent = '#e8643c',
+  accent,
 }) {
+  // Colours from loopwind.json: background page, card drawer and product card, primary (or the accent prop) for
+  // the button, ticket and brand mark, primary again for the savings and free-shipping marks
+  const c = config.colors;
+  const far = (a, b) => Math.abs(brightness(a) - brightness(b)) > 0.25;
+  const userAccent = accent;
+  accent = accent || c.primary;
+  const green = far(c.primary, c.card) ? c.primary : c['card-foreground'];
+  Object.assign(C, {
+    paper: c.background, card: c.card, ink: c.foreground, text: c.foreground, muted: c['muted-foreground'],
+    faint: mix(c['muted-foreground'], c.background, 0.3), line: c.border, hair: mix(c.card, c['card-foreground'], 0.06),
+    green, onGreen: green === c.primary ? c['primary-foreground'] : c.card,
+    photo: c.muted,
+    onAccent: userAccent ? '#ffffff' : c['primary-foreground'],
+    accCard: far(accent, c.card) ? accent : c['card-foreground'],
+    accPaper: far(accent, c.background) ? accent : c.foreground,
+    star: far(c.accent, c.background) ? c.accent : far(c.primary, c.background) ? c.primary : c.foreground,
+    dot: far(c.primary, c.foreground) ? c.primary : c.background,
+    glow: c.accent,
+  });
   // Resolve the photos up front (image() must run in the template body, not inside a component)
   const cart = products.slice(0, 3).map((p) => ({ ...p, src: image(p.image) }));
   const hero = cart[0];
@@ -301,13 +335,13 @@ export default function CartReminder({
             <div style={tw('flex w-full h-full relative')}>
               <Brand tw={tw} brand={brand} accent={accent} />
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', position: 'absolute', left: 64, top: 150, width: 560 }}>
-                <div style={{ ...tw('flex items-center ease-out enter-fade-in/100/400 enter-slide-up/100/400'), gap: 8, padding: '7px 14px', borderRadius: 999, backgroundColor: shade(accent, 0.86) }}>
+                <div style={{ ...tw('flex items-center ease-out enter-fade-in/100/400 enter-slide-up/100/400'), gap: 8, padding: '7px 14px', borderRadius: 999, backgroundColor: mix(C.paper, accent, 0.14) }}>
                   <svg width="16" height="16" viewBox="0 0 24 24">
-                    <path d="M3 4h3l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.5L22 8H7" stroke={shade(accent, -0.25)} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                    <circle cx="10" cy="21" r="1.6" fill={shade(accent, -0.25)} />
-                    <circle cx="18" cy="21" r="1.6" fill={shade(accent, -0.25)} />
+                    <path d="M3 4h3l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.5L22 8H7" stroke={C.accPaper} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx="10" cy="21" r="1.6" fill={C.accPaper} />
+                    <circle cx="18" cy="21" r="1.6" fill={C.accPaper} />
                   </svg>
-                  <span style={{ fontSize: 16, fontWeight: 700, color: shade(accent, -0.3) }}>You left something behind</span>
+                  <span style={{ fontSize: 16, fontWeight: 700, color: C.accPaper }}>You left something behind</span>
                 </div>
                 <span style={{ ...tw('ease-out enter-fade-in/200/450 enter-slide-up/200/500'), fontSize: 74, fontWeight: 700, color: C.ink, letterSpacing: -3.2, lineHeight: 1, marginTop: 22 }}>
                   {headline}
@@ -321,7 +355,7 @@ export default function CartReminder({
                     <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>4.8</span>
                     <span style={{ fontSize: 16, color: C.muted }}>(2,140)</span>
                   </div>
-                  <div style={{ display: 'flex', width: 4, height: 4, borderRadius: 2, backgroundColor: '#cbbba8' }} />
+                  <div style={{ display: 'flex', width: 4, height: 4, borderRadius: 2, backgroundColor: C.line }} />
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Check size={16} />
                     <span style={{ fontSize: 16, fontWeight: 700, color: C.text }}>Free shipping</span>
@@ -341,7 +375,7 @@ export default function CartReminder({
                   padding: 20,
                   borderRadius: 30,
                   backgroundColor: C.card,
-                  boxShadow: '0 18px 40px rgba(90,60,30,0.12)',
+                  boxShadow: '0 18px 40px rgba(0,0,0,0.12)',
                 }}
               >
                 <Thumb tw={tw} product={hero} w={384} morph="thumb" />
@@ -352,7 +386,7 @@ export default function CartReminder({
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                     {hero.oldPrice ? (
-                      <span style={{ fontSize: 16, color: '#b8a99a', textDecoration: 'line-through' }}>{money(hero.oldPrice)}</span>
+                      <span style={{ fontSize: 16, color: C.faint, textDecoration: 'line-through' }}>{money(hero.oldPrice)}</span>
                     ) : null}
                     <span style={{ ...tw('morph-[price]'), fontSize: 28, fontWeight: 700, color: C.ink, letterSpacing: -0.6 }}>{money(hero.price)}</span>
                   </div>
@@ -370,8 +404,8 @@ export default function CartReminder({
                   backgroundColor: C.ink,
                 }}
               >
-                <div style={{ display: 'flex', width: 8, height: 8, borderRadius: 4, backgroundColor: '#ff8a5c' }} />
-                <span style={{ fontSize: 14, fontWeight: 700, color: '#ffffff' }}>Only 3 left in your size</span>
+                <div style={{ display: 'flex', width: 8, height: 8, borderRadius: 4, backgroundColor: C.dot }} />
+                <span style={{ fontSize: 14, fontWeight: 700, color: C.paper }}>Only 3 left in your size</span>
               </div>
             </div>
           );
@@ -395,7 +429,7 @@ export default function CartReminder({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 30 }}>
                   {['Free shipping on this order', 'Free 30-day returns'].map((t, i) => (
                     <div key={t} style={{ ...tw(`flex items-center ease-out enter-fade-in/${800 + i * 150}/400 enter-slide-left/${800 + i * 150}/400`), gap: 10 }}>
-                      <div style={{ display: 'flex', width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#dcefe2' }}>
+                      <div style={{ display: 'flex', width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: mix(C.paper, C.green, 0.15) }}>
                         <Check size={15} />
                       </div>
                       <span style={{ fontSize: 19, fontWeight: 700, color: C.text }}>{t}</span>
@@ -436,10 +470,10 @@ export default function CartReminder({
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
-                      <span style={{ fontSize: 68, fontWeight: 700, color: '#ffffff', letterSpacing: -3, lineHeight: 1 }}>{percentOff}% off</span>
-                      <span style={{ fontSize: 20, fontWeight: 700, color: 'rgba(255,255,255,0.85)' }}>your whole cart</span>
+                      <span style={{ fontSize: 68, fontWeight: 700, color: C.onAccent, letterSpacing: -3, lineHeight: 1 }}>{percentOff}% off</span>
+                      <span style={{ fontSize: 20, fontWeight: 700, color: alpha(C.onAccent, 0.85) }}>your whole cart</span>
                     </div>
-                    <div style={{ display: 'flex', width: 460, height: 0, borderTop: '2.5px dashed rgba(255,255,255,0.45)', marginTop: 20, marginBottom: 20 }} />
+                    <div style={{ display: 'flex', width: 460, height: 0, borderTop: `2.5px dashed ${alpha(C.onAccent, 0.45)}`, marginTop: 20, marginBottom: 20 }} />
                     <CodeChip tw={tw} code={code} accent={accent} />
                   </div>
                   {/* notches */}
@@ -479,7 +513,7 @@ export default function CartReminder({
                 <span style={{ ...tw('ease-out enter-fade-in/750/450'), fontSize: 24, color: C.muted, lineHeight: 1.35, marginTop: 18, width: 520 }}>
                   Finish your order today and keep the savings.
                 </span>
-                <div style={{ ...tw('flex items-center ease-spring enter-zoom-in/1000/500'), gap: 10, marginTop: 30, padding: '10px 18px', borderRadius: 999, backgroundColor: '#dcefe2' }}>
+                <div style={{ ...tw('flex items-center ease-spring enter-zoom-in/1000/500'), gap: 10, marginTop: 30, padding: '10px 18px', borderRadius: 999, backgroundColor: mix(C.paper, C.green, 0.15) }}>
                   <Check size={18} />
                   <span style={{ fontSize: 19, fontWeight: 700, color: C.green }}>You save {money(discount)}</span>
                 </div>
@@ -500,7 +534,7 @@ export default function CartReminder({
       background: () => (
         <div style={{ display: 'flex', width: '100%', height: '100%', backgroundColor: C.paper, position: 'relative' }}>
           <div style={{ display: 'flex', position: 'absolute', left: 60, top: 470, width: 560, height: 560, borderRadius: 280, backgroundImage: `radial-gradient(circle, ${shade(accent, 0).replace('rgb', 'rgba').replace(')', ', 0.10)')}, rgba(255,255,255,0) 70%)` }} />
-          <div style={{ display: 'flex', position: 'absolute', left: 380, top: -220, width: 520, height: 520, borderRadius: 260, backgroundImage: 'radial-gradient(circle, rgba(242,163,58,0.12), rgba(242,163,58,0) 70%)' }} />
+          <div style={{ display: 'flex', position: 'absolute', left: 380, top: -220, width: 520, height: 520, borderRadius: 260, backgroundImage: `radial-gradient(circle, ${alpha(C.glow, 0.12)}, ${alpha(C.glow, 0)} 70%)` }} />
         </div>
       ),
       loop: true,

@@ -7,11 +7,22 @@ export const meta = {
   props: { text: 'string?' },
 };
 
+function brightness(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return 1;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) / 255);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
 // Centered text animated in and out with the built-in split() helper
-export default function Template({ tw, split, text = 'Design.\nRender.\nShip.' }) {
+export default function Template({ tw, split, config, text = 'Design.\nRender.\nShip.' }) {
+  // Light canvas in any brand: the lighter of background/foreground from loopwind.json
+  const c = config?.colors || {};
+  const [canvas, ink] = brightness(c.background) >= brightness(c.foreground) ? ['background', 'foreground'] : ['foreground', 'background'];
   return (
-    <div style={{ ...tw('flex w-full h-full items-center justify-center px-20'), backgroundColor: '#f5f5f4' }}>
-      <div style={{ ...tw('flex font-bold tracking-tight leading-none'), fontSize: 96, color: '#0a0a0a' }}>
+    <div style={tw(`flex w-full h-full items-center justify-center px-20 bg-${canvas}`)}>
+      <div style={{ ...tw('flex font-bold tracking-tight leading-none'), fontSize: 96, color: c[ink] }}>
         {split(text, { by: 'lines', preset: 'rise', stagger: 220, duration: 800, ease: 'out-expo', align: 'center', exit: { at: 2600, stagger: 60, duration: 450 } })}
       </div>
     </div>

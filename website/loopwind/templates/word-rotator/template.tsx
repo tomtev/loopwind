@@ -19,6 +19,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) 
 
 export default function WordRotator({
   tw,
+  config,
   frame = 0,
   prefix = 'Build',
   words = ['faster.', 'smarter.', 'together.', 'anywhere.'],
@@ -64,7 +65,7 @@ export default function WordRotator({
                     ...tw('flex text-[104px] font-black text-muted-foreground tracking-tight'),
                     height: LINE,
                     lineHeight: `${LINE}px`,
-                    color: dist < 0.5 ? '#fafafa' : '#a1a1a1',
+                    color: dist < 0.5 ? config.colors.foreground : config.colors['muted-foreground'],
                     opacity,
                   }}
                 >

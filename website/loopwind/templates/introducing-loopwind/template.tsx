@@ -6,7 +6,7 @@ export const meta = {
   video: { fps: 60, duration: 5 },
   props: {
     title: 'string[]?',
-    features: { type: 'list', label: 'Features', optional: true, min: 1, max: 8, item: { icon: 'string', title: 'string', subtitle: 'string', color: { type: 'color' } } },
+    features: { type: 'list', label: 'Features', optional: true, min: 1, max: 8, item: { icon: 'string', title: 'string', subtitle: 'string', color: { type: 'color', optional: true } } },
     brandName: 'string?',
     brandUrl: 'string?',
   },

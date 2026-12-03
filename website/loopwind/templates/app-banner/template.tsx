@@ -1,6 +1,6 @@
 export const meta = {
   name: 'app-banner',
-  description: 'A dark, wide app banner with a glossy icon, headline, store buttons and rating beside three finance-app phone screens',
+  description: 'A dark, wide app banner with a glossy icon, headline, store buttons and rating beside three finance-app phone screens. Colours come from loopwind.json: the darker of background/foreground is the canvas, primary the accent',
   type: 'image',
   size: { width: 1500, height: 500 },
   props: {
@@ -12,22 +12,50 @@ export const meta = {
   },
 };
 
-const C = {
-  bg: '#0a0a0a',
-  screen: '#111111',
-  card: '#1a1a1a',
-  line: '#232323',
-  text: '#f5f5f5',
-  muted: '#8a8a8a',
-  faint: '#5c5c5c',
-};
-
-// Mix two hex colours: t=0 → a, t=1 → b
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
 function mix(a, b, t) {
-  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [x, y] = [p(a), p(b)];
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
+// This design is dark: the darker of the brand's background/foreground is the canvas. When the brand is light,
+// the other surfaces are mixed from those two so the layout keeps its contrast.
+function darkPalette(c) {
+  const own = brightness(c.background) < brightness(c.foreground);
+  const bg = own ? c.background : c.foreground;
+  const fg = own ? c.foreground : c.background;
+  return {
+    bg, fg,
+    card: own ? c.card : mix(bg, fg, 0.06),
+    muted: own ? c['muted-foreground'] : mix(fg, bg, 0.45),
+    border: own ? c.border : mix(bg, fg, 0.14),
+    // primary if it stands out on the canvas, else the light ink
+    hl: Math.abs(brightness(c.primary) - brightness(bg)) > 0.25 ? c.primary : fg,
+    hlFg: Math.abs(brightness(c.primary) - brightness(bg)) > 0.25 ? c['primary-foreground'] : bg,
+  };
+}
+
+// Palette, filled from loopwind.json when the template renders (the sub-components read it)
+const C = {};
 
 // App icon with a Dock-style finish: bright rim at the top fading down, soft top sheen,
 // slightly darker bottom edge, small drop shadow.
@@ -71,12 +99,12 @@ function GlossIcon({ size, color, children }) {
   );
 }
 
-function AppMark({ size, accent }) {
+function AppMark({ size, accent, mark }) {
   return (
     <GlossIcon size={size} color={accent}>
       {/* The loopwind swirl */}
       <svg width={size * 0.58} height={size * 0.58} viewBox="6 3 84 84" fill="none">
-        <path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke="#fff" strokeWidth="8.5" strokeLinecap="round" />
+        <path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke={mark} strokeWidth="8.5" strokeLinecap="round" />
       </svg>
     </GlossIcon>
   );
@@ -85,14 +113,14 @@ function AppMark({ size, accent }) {
 function Star() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-      <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="#e5e5e5" />
+      <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill={C.star} />
     </svg>
   );
 }
 
 function StoreButton({ label, small, icon }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 50, padding: '0 18px 0 14px', borderRadius: 12, border: '1px solid #333', backgroundColor: '#141414' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 50, padding: '0 18px 0 14px', borderRadius: 12, border: `1px solid ${C.btnLine}`, backgroundColor: C.btn }}>
       {icon}
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <span style={{ fontSize: 10, color: C.muted, letterSpacing: 0.2 }}>{small}</span>
@@ -114,16 +142,16 @@ function Phone({ left, top, children }) {
         height: 520,
         borderRadius: 34,
         padding: 6,
-        backgroundColor: '#262626',
-        backgroundImage: 'linear-gradient(180deg, #4d4d4d 0%, #2a2a2a 5%, #262626 100%)',
-        border: '1px solid #333',
+        backgroundColor: C.frame,
+        backgroundImage: `linear-gradient(180deg, ${mix(C.frame, '#ffffff', 0.18)} 0%, ${mix(C.frame, '#ffffff', 0.03)} 5%, ${C.frame} 100%)`,
+        border: `1px solid ${mix(C.frame, '#ffffff', 0.06)}`,
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1, borderRadius: 29, backgroundColor: C.screen, padding: '0 14px', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 30, padding: '0 4px' }}>
           <span style={{ fontSize: 9, fontWeight: 700, color: C.text }}>9:41</span>
           <div style={{ display: 'flex', width: 54, height: 15, borderRadius: 8, backgroundColor: '#000' }} />
-          <div style={{ display: 'flex', width: 14, height: 6, borderRadius: 2, border: '1px solid #8a8a8a' }} />
+          <div style={{ display: 'flex', width: 14, height: 6, borderRadius: 2, border: `1px solid ${C.muted}` }} />
         </div>
         {children}
       </div>
@@ -142,8 +170,8 @@ function Budget({ name, spent, total, pct, accent }) {
         <span style={{ fontSize: 10, color: C.text }}>{name}</span>
         <span style={{ fontSize: 9, color: C.muted }}>{spent} / {total}</span>
       </div>
-      <div style={{ display: 'flex', height: 4, borderRadius: 2, backgroundColor: '#262626', marginTop: 6 }}>
-        <div style={{ display: 'flex', width: `${pct}%`, height: 4, borderRadius: 2, backgroundColor: pct > 90 ? '#e5e5e5' : accent }} />
+      <div style={{ display: 'flex', height: 4, borderRadius: 2, backgroundColor: C.track, marginTop: 6 }}>
+        <div style={{ display: 'flex', width: `${pct}%`, height: 4, borderRadius: 2, backgroundColor: pct > 90 ? C.text : accent }} />
       </div>
     </div>
   );
@@ -159,19 +187,31 @@ function Txn({ name, cat, amount, income }) {
         <span style={{ fontSize: 10, color: C.text }}>{name}</span>
         <span style={{ fontSize: 8, color: C.faint }}>{cat}</span>
       </div>
-      <span style={{ fontSize: 10, fontWeight: 700, color: income ? '#4ade80' : C.text }}>{amount}</span>
+      <span style={{ fontSize: 10, fontWeight: 700, color: income ? C.accent : C.text }}>{amount}</span>
     </div>
   );
 }
 
 export default function AppBanner({
   tw,
+  config,
   appName = 'Ledgerly',
   tagline = 'Money, minus the spreadsheet.',
   rating = '4.9',
   ratingCount = '12K ratings',
-  accent = '#16a34a',
+  accent,
 }) {
+  const p = darkPalette(config.colors);
+  const screen = mix(p.bg, p.fg, 0.04);
+  Object.assign(C, {
+    bg: p.bg, screen, card: mix(screen, p.fg, 0.05), line: mix(screen, p.fg, 0.08), text: p.fg, muted: p.muted, faint: mix(p.muted, screen, 0.35),
+    frame: mix(p.bg, p.fg, 0.14), track: mix(screen, p.fg, 0.1), bar: mix(screen, p.fg, 0.18), star: mix(p.fg, p.bg, 0.08),
+    btn: mix(p.bg, p.fg, 0.05), btnLine: mix(p.bg, p.fg, 0.16),
+  });
+  // accent prop overrides the brand's primary
+  const mark = accent ? '#ffffff' : p.hlFg;
+  accent = accent || p.hl;
+  C.accent = accent;
   const spend = [30, 52, 41, 66, 48, 74, 58, 62, 45, 80, 70, 54];
 
   return (
@@ -179,13 +219,13 @@ export default function AppBanner({
       {/* Copy */}
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 96, width: 760 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <AppMark size={52} accent={accent} />
+          <AppMark size={52} accent={accent} mark={mark} />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: -0.4 }}>{appName}</span>
             <span style={{ fontSize: 14, color: C.muted }}>Personal finance</span>
           </div>
         </div>
-        <span style={{ fontSize: 60, fontWeight: 700, color: '#fafafa', marginTop: 30, letterSpacing: -2.6, lineHeight: 1.05 }}>{tagline}</span>
+        <span style={{ fontSize: 60, fontWeight: 700, color: C.text, marginTop: 30, letterSpacing: -2.6, lineHeight: 1.05 }}>{tagline}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 28, marginTop: 34 }}>
           <div style={{ display: 'flex', gap: 10 }}>
             <StoreButton
@@ -223,10 +263,10 @@ export default function AppBanner({
           <span style={{ fontSize: 26, fontWeight: 700, color: C.text, letterSpacing: -1 }}>$2,418</span>
           <span style={{ fontSize: 10, color: C.muted }}>.60</span>
         </div>
-        <span style={{ fontSize: 9, color: '#4ade80', marginTop: 2 }}>$382 under budget</span>
+        <span style={{ fontSize: 9, color: accent, marginTop: 2 }}>$382 under budget</span>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 70, marginTop: 14 }}>
           {spend.map((h, i) => (
-            <div key={i} style={{ display: 'flex', flex: 1, height: `${h}%`, borderRadius: 2, backgroundColor: i === spend.length - 1 ? accent : '#333' }} />
+            <div key={i} style={{ display: 'flex', flex: 1, height: `${h}%`, borderRadius: 2, backgroundColor: i === spend.length - 1 ? accent : C.bar }} />
           ))}
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>

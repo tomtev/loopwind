@@ -1,6 +1,6 @@
 export const meta = {
   name: 'app-store-preview',
-  description: 'A portrait App Store preview in three scenes: the phone stays put while the headline and screen change from today list to week plan to insights',
+  description: 'A portrait App Store preview in three scenes: the phone stays put while the headline and screen change from today list to week plan to insights. Colours come from loopwind.json: background, foreground, card, muted-foreground and primary',
   type: 'video',
   size: { width: 886, height: 1920 },
   // 3 scenes × 2700ms − 2 transitions × 500ms = 7100ms
@@ -12,16 +12,8 @@ export const meta = {
   },
 };
 
-const C = {
-  page: '#f5f5f4',
-  ink: '#0c0a09',
-  text: '#1c1917',
-  muted: '#8a8580',
-  faint: '#b8b4ae',
-  line: '#e7e5e4',
-  hair: '#f0efed',
-  card: '#f7f7f5',
-};
+// Palette, filled from loopwind.json when the template renders (the sub-components read it)
+const C = {};
 
 // Device geometry (shared by the background frame and every scene's screen)
 const PHONE = { x: 93, y: 650, w: 700, h: 1460, bezel: 18, r: 108 };
@@ -31,11 +23,29 @@ const clamp = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const at = (ms, start, dur) => easeOut(clamp((ms - start) / dur));
 
-// Mix two hex colours: t=0 → a, t=1 → b
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
 function mix(a, b, t) {
-  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [x, y] = [p(a), p(b)];
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
 }
 
 // App icon with a Dock-style finish: bright rim at the top fading down, soft top sheen,
@@ -83,10 +93,10 @@ function GlossIcon({ size, color, children }) {
 function AppRow({ name, accent }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, position: 'absolute', left: 0, top: 82, width: 886 }}>
-      <GlossIcon size={60} color={accent}>
+      <GlossIcon size={60} color={C.icon}>
         {/* The loopwind swirl */}
         <svg width="38" height="38" viewBox="6 3 84 84" fill="none">
-          <path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke="#fff" strokeWidth="8.5" strokeLinecap="round" />
+          <path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke={C.mark} strokeWidth="8.5" strokeLinecap="round" />
         </svg>
       </GlossIcon>
       <span style={{ fontSize: 34, fontWeight: 700, color: C.ink, letterSpacing: -0.8 }}>{name}</span>
@@ -107,15 +117,15 @@ function Device({ name, accent }) {
           width: PHONE.w,
           height: PHONE.h,
           borderRadius: PHONE.r,
-          backgroundColor: '#1c1c1e',
-          backgroundImage: 'linear-gradient(180deg, #4a4a4c 0%, #1c1c1e 3%, #1c1c1e 100%)',
+          backgroundColor: C.bezel,
+          backgroundImage: `linear-gradient(180deg, ${mix(C.bezel, '#ffffff', 0.2)} 0%, ${C.bezel} 3%, ${C.bezel} 100%)`,
           boxShadow: '0 2px 6px rgba(0,0,0,0.08), 0 24px 48px rgba(0,0,0,0.10)',
         }}
       />
-      <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: SCREEN.x, top: SCREEN.y, width: SCREEN.w, height: SCREEN.h, borderRadius: SCREEN.r, backgroundColor: '#ffffff' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', position: 'absolute', left: SCREEN.x, top: SCREEN.y, width: SCREEN.w, height: SCREEN.h, borderRadius: SCREEN.r, backgroundColor: C.screen }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 96, padding: '0 50px 0 62px' }}>
           <span style={{ fontSize: 30, fontWeight: 700, color: C.text }}>9:41</span>
-          <div style={{ display: 'flex', width: 190, height: 56, borderRadius: 28, backgroundColor: '#000' }} />
+          <div style={{ display: 'flex', width: 190, height: 56, borderRadius: 28, backgroundColor: mix(C.bezel, '#000000', 0.6) }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3 }}>
               {[8, 12, 16, 20].map((h) => (
@@ -140,7 +150,7 @@ function Headline({ tw, text, sub }) {
           {l}
         </span>
       ))}
-      <span style={{ ...tw('ease-out enter-fade-in/480/600'), fontSize: 34, color: '#78716c', marginTop: 34, letterSpacing: -0.3 }}>{sub}</span>
+      <span style={{ ...tw('ease-out enter-fade-in/480/600'), fontSize: 34, color: C.sub, marginTop: 34, letterSpacing: -0.3 }}>{sub}</span>
     </div>
   );
 }
@@ -159,7 +169,7 @@ function Check({ t, accent, size = 44 }) {
     <div style={{ display: 'flex', position: 'relative', width: size, height: size }}>
       <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: size, height: size, borderRadius: size / 2, border: `3px solid ${C.line}` }} />
       <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0, width: size, height: size, borderRadius: size / 2, backgroundColor: accent, opacity: t, alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ display: 'flex', width: size * 0.24, height: size * 0.44, marginTop: -size * 0.08, borderRight: '4px solid #fff', borderBottom: '4px solid #fff', transform: 'rotate(45deg)' }} />
+        <div style={{ display: 'flex', width: size * 0.24, height: size * 0.44, marginTop: -size * 0.08, borderRight: `4px solid ${C.check}`, borderBottom: `4px solid ${C.check}`, transform: 'rotate(45deg)' }} />
       </div>
     </div>
   );
@@ -226,7 +236,7 @@ function WeekScreen({ tw, accent }) {
           <div key={n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, width: 70 }}>
             <span style={{ fontSize: 22, color: C.muted }}>{d}</span>
             <div style={{ display: 'flex', width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center', backgroundColor: i === 2 ? C.ink : 'transparent' }}>
-              <span style={{ fontSize: 28, fontWeight: 700, color: i === 2 ? '#fff' : C.text }}>{n}</span>
+              <span style={{ fontSize: 28, fontWeight: 700, color: i === 2 ? C.screen : C.text }}>{n}</span>
             </div>
           </div>
         ))}
@@ -250,14 +260,14 @@ function WeekScreen({ tw, accent }) {
               width: SCREEN.w - 104 - 96,
               height: e.len * ROW - 10,
               borderRadius: 18,
-              backgroundColor: e.hl ? '#f0fdf4' : C.card,
+              backgroundColor: e.hl ? C.hlBg : C.card,
               overflow: 'hidden',
             }}
           >
-            <div style={{ display: 'flex', width: 6, backgroundColor: e.hl ? accent : '#d6d3d1' }} />
+            <div style={{ display: 'flex', width: 6, backgroundColor: e.hl ? accent : C.line }} />
             <div style={{ display: 'flex', flexDirection: 'column', padding: '14px 20px' }}>
-              <span style={{ fontSize: 28, fontWeight: 700, color: e.hl ? '#14532d' : C.text, letterSpacing: -0.4 }}>{e.title}</span>
-              <span style={{ fontSize: 22, color: e.hl ? '#15803d' : C.muted, marginTop: 2 }}>{e.meta}</span>
+              <span style={{ fontSize: 28, fontWeight: 700, color: C.text, letterSpacing: -0.4 }}>{e.title}</span>
+              <span style={{ fontSize: 22, color: e.hl ? accent : C.muted, marginTop: 2 }}>{e.meta}</span>
             </div>
           </div>
         ))}
@@ -297,7 +307,7 @@ function InsightsScreen({ tw, ms, accent }) {
           const g = at(ms, 350 + i * 90, 700);
           return (
             <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', flex: 1, height: 300, gap: 12 }}>
-              <div style={{ display: 'flex', width: '100%', height: Math.max(6, h * 2.4 * g), borderRadius: 10, backgroundColor: i === 5 ? accent : '#e7e5e4' }} />
+              <div style={{ display: 'flex', width: '100%', height: Math.max(6, h * 2.4 * g), borderRadius: 10, backgroundColor: i === 5 ? accent : C.line }} />
               <span style={{ fontSize: 22, color: i === 5 ? C.text : C.muted }}>{days[i]}</span>
             </div>
           );
@@ -320,10 +330,25 @@ function InsightsScreen({ tw, ms, accent }) {
 
 export default function AppStorePreview({
   scenes,
+  config,
   appName = 'Daybook',
-  accent = '#16a34a',
+  accent,
   headlines = ['Your whole day,\none calm list.', 'Plan the week\nin a few taps.', 'See how far\nyou’ve come.'],
 }) {
+  const b = config.colors;
+  const screen = b.card;
+  const text = b['card-foreground'];
+  const hl = Math.abs(brightness(b.primary) - brightness(screen)) > 0.25 ? b.primary : text;
+  Object.assign(C, {
+    page: b.background, ink: b.foreground, sub: b['muted-foreground'], screen, text, muted: b['muted-foreground'],
+    faint: mix(b['muted-foreground'], screen, 0.3), line: mix(screen, text, 0.12), hair: mix(screen, text, 0.06), card: mix(screen, text, 0.04),
+    bezel: mix(brightness(b.background) < brightness(b.foreground) ? b.background : b.foreground, '#ffffff', 0.1),
+    check: accent ? '#ffffff' : hl === b.primary ? b['primary-foreground'] : screen,
+    // accent prop overrides the brand's primary
+    icon: accent || b.primary, mark: accent ? '#ffffff' : b['primary-foreground'],
+    hlBg: alpha(accent || hl, 0.12),
+  });
+  accent = accent || hl;
   const subs = [`${appName} sorts what’s due, so you don’t have to.`, 'Drag tasks into time blocks that fit.', 'Gentle stats that keep you going.'];
   const D = 2700;
   const ms = (frame) => (frame / 30) * 1000;

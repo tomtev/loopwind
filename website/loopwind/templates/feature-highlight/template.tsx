@@ -1,6 +1,6 @@
 export const meta = {
   name: 'feature-highlight',
-  description: 'A product-demo micro-interaction: a cursor glides to Send invoice, presses it, a spinner resolves to Sent and a confirmation toast appears',
+  description: 'A product-demo micro-interaction: a cursor glides to Send invoice, presses it, a spinner resolves to Sent and a confirmation toast appears. Colours come from loopwind.json: background, foreground, card, border, muted-foreground and primary',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 6 },
@@ -14,15 +14,33 @@ export const meta = {
   },
 };
 
-const C = {
-  page: '#f5f5f4',
-  ink: '#0c0a09',
-  text: '#1c1917',
-  muted: '#78716c',
-  faint: '#a8a29e',
-  line: '#e7e5e4',
-  hair: '#f2f1ef',
-};
+// Colour helpers. Every colour comes from loopwind.json (config.colors), so the template follows any brand.
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
+}
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
+function mix(a, b, t) {
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+// A hex colour at the given opacity
+function alpha(color, a) {
+  const c = rgb(color);
+  return c ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : color;
+}
+
+// Palette, filled from loopwind.json when the template renders (the sub-components read it)
+const C = {};
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
@@ -60,13 +78,27 @@ function Pill({ label, fg, bg, dot, border, opacity }) {
 export default function FeatureHighlight({
   frame = 0,
   pointer,
+  config,
   eyebrow = 'Invoicing',
   headline = 'Send an invoice in one click.',
   description = 'Tessel fills in the details, emails your client and follows up until it’s paid.',
   client = 'Northwind Studio',
   amount = '$4,200.00',
-  accent = '#2563eb',
+  accent,
 }) {
+  const b = config.colors;
+  const panel = b.card;
+  const text = b['card-foreground'];
+  Object.assign(C, {
+    page: b.background, ink: b.foreground, text, muted: b['muted-foreground'], faint: mix(b['muted-foreground'], panel, 0.25),
+    line: b.border, hair: mix(panel, text, 0.05), panel,
+  });
+  // The button and its states use primary (or the accent prop); the eyebrow falls back to the ink when primary is too close to the page
+  const btn = accent || b.primary;
+  const btnFg = accent ? '#ffffff' : b['primary-foreground'];
+  const hl = accent || (Math.abs(brightness(b.primary) - brightness(b.background)) > 0.25 ? b.primary : b.foreground);
+  const toastBg = b.foreground;
+  const toastFg = b.background;
   const ms = (frame / 30) * 1000;
 
   // Pointer: rest → button (click) → back to rest, so the loop is seamless
@@ -91,7 +123,7 @@ export default function FeatureHighlight({
     <div style={{ display: 'flex', width: '100%', height: '100%', position: 'relative', overflow: 'hidden', backgroundColor: C.page }}>
       {/* Copy */}
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 80, width: 470 }}>
-        <span style={{ fontSize: 17, fontWeight: 700, color: accent }}>{eyebrow}</span>
+        <span style={{ fontSize: 17, fontWeight: 700, color: hl }}>{eyebrow}</span>
         <span style={{ fontSize: 50, fontWeight: 700, color: C.ink, letterSpacing: -2.2, lineHeight: 1.05, marginTop: 14 }}>{headline}</span>
         <span style={{ fontSize: 19, color: C.muted, lineHeight: 1.45, marginTop: 20 }}>{description}</span>
       </div>
@@ -108,7 +140,7 @@ export default function FeatureHighlight({
           height: P.h,
           padding: 28,
           borderRadius: 16,
-          backgroundColor: '#ffffff',
+          backgroundColor: C.panel,
           border: `1px solid ${C.line}`,
           boxShadow: '0 1px 2px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.06)',
         }}
@@ -116,13 +148,13 @@ export default function FeatureHighlight({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <span style={{ fontSize: 13, color: C.muted }}>INV-0143 · Draft saved 2 min ago</span>
           <div style={{ display: 'flex', position: 'relative', width: 70, height: 24 }}>
-            <Pill label="Draft" fg={C.muted} bg="#ffffff" dot="#d6d3d1" border={C.line} opacity={idle} />
-            <Pill label="Sent" fg="#1d4ed8" bg="#eff6ff" dot={accent} border="#eff6ff" opacity={sent} />
+            <Pill label="Draft" fg={C.muted} bg={C.panel} dot={C.line} border={C.line} opacity={idle} />
+            <Pill label="Sent" fg={mix(btn, text, 0.25)} bg={mix(panel, btn, 0.14)} dot={btn} border={mix(panel, btn, 0.14)} opacity={sent} />
           </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 20 }}>
-          <div style={{ display: 'flex', width: 40, height: 40, borderRadius: 20, backgroundColor: '#f0efed', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', width: 40, height: 40, borderRadius: 20, backgroundColor: mix(panel, text, 0.07), alignItems: 'center', justifyContent: 'center' }}>
             <span style={{ fontSize: 15, fontWeight: 700, color: C.muted }}>{client[0]}</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -168,15 +200,15 @@ export default function FeatureHighlight({
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
-          backgroundColor: press ? '#1d4ed8' : accent,
+          backgroundColor: press ? mix(btn, '#000000', 0.18) : btn,
           transform: `scale(${press ? 0.96 : 1})`,
           opacity: idle,
         }}
       >
         {sending ? (
-          <div style={{ display: 'flex', width: 14, height: 14, borderRadius: 7, border: '2px solid rgba(255,255,255,0.35)', borderTopColor: '#ffffff', transform: `rotate(${spin}deg)` }} />
+          <div style={{ display: 'flex', width: 14, height: 14, borderRadius: 7, border: `2px solid ${alpha(btnFg, 0.35)}`, borderTopColor: btnFg, transform: `rotate(${spin}deg)` }} />
         ) : null}
-        <span style={{ fontSize: 14, fontWeight: 700, color: '#ffffff' }}>{sending ? 'Sending…' : 'Send invoice'}</span>
+        <span style={{ fontSize: 14, fontWeight: 700, color: btnFg }}>{sending ? 'Sending…' : 'Send invoice'}</span>
       </div>
       {/* Primary button: sent state */}
       <div
@@ -191,7 +223,7 @@ export default function FeatureHighlight({
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
-          backgroundColor: '#ffffff',
+          backgroundColor: C.panel,
           border: `1px solid ${C.line}`,
           opacity: sent,
         }}
@@ -213,22 +245,22 @@ export default function FeatureHighlight({
           gap: 12,
           padding: '0 16px',
           borderRadius: 12,
-          backgroundColor: '#0c0a09',
+          backgroundColor: toastBg,
           boxShadow: '0 6px 16px rgba(0,0,0,0.16)',
           opacity: toast,
         }}
       >
-        <div style={{ display: 'flex', width: 20, height: 20, borderRadius: 10, backgroundColor: accent, alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ display: 'flex', width: 20, height: 20, borderRadius: 10, backgroundColor: btn, alignItems: 'center', justifyContent: 'center' }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-            <path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M5 12.5l4.5 4.5L19 7.5" stroke={btnFg} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
-        <span style={{ fontSize: 14, color: '#fafafa', flex: 1 }}>Invoice sent to {client}</span>
-        <span style={{ fontSize: 14, fontWeight: 700, color: '#a8a29e' }}>Undo</span>
+        <span style={{ fontSize: 14, color: toastFg, flex: 1 }}>Invoice sent to {client}</span>
+        <span style={{ fontSize: 14, fontWeight: 700, color: mix(toastFg, toastBg, 0.4) }}>Undo</span>
       </div>
 
       {/* Pointer with click ripple (built-in helper) */}
-      {pointer(stops, { type: 'hand', size: 26, rippleColor: accent })}
+      {pointer(stops, { type: 'hand', size: 26, rippleColor: btn })}
     </div>
   );
 }

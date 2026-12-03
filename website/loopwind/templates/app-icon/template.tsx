@@ -1,6 +1,6 @@
 export const meta = {
   name: 'app-icon',
-  description: 'A 1024px app icon with Dock-style gloss (rim highlight, top sheen, soft shadow), in dark, light or brand-colour variants with a bold geometric glyph',
+  description: 'A 1024px app icon with Dock-style gloss (rim highlight, top sheen, soft shadow), in dark, light or brand-colour variants with a bold geometric glyph. Colours come from loopwind.json: the darker of background/foreground (dark), the lighter (light) or primary (color)',
   type: 'image',
   size: { width: 1024, height: 1024 },
   props: {
@@ -12,11 +12,25 @@ export const meta = {
   },
 };
 
-// Mix two hex colours: t=0 → a, t=1 → b
+// Parse a hex colour (#rgb or #rrggbb) to [r, g, b], or null for anything else
+function rgb(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return null;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+}
+
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as they are)
 function mix(a, b, t) {
-  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [x, y] = [p(a), p(b)];
+  const [x, y] = [rgb(a), rgb(b)];
+  if (!x || !y) return a;
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const c = rgb(color);
+  return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 : 1;
 }
 
 // Simple, bold geometric glyphs on a 100x100 grid.
@@ -75,32 +89,39 @@ function Glyph({ glyph, letter, fg, bg, size }) {
   );
 }
 
-// variant: 'dark' (charcoal tile, white glyph) | 'light' (off-white tile, dark glyph) | 'color' (solid brand colour, white glyph)
+// variant: 'dark' (the darker of background/foreground as the tile, the lighter as glyph) | 'light' (the reverse)
+//        | 'color' (primary tile, primary-foreground glyph). All from loopwind.json; `color` overrides primary.
 // shape: 'macos' (824px tile on the 1024 canvas with a soft drop shadow, like Dock icons) | 'ios' (full-bleed square, no shadow)
 export default function AppIcon({
   tw,
+  config,
   variant = 'dark',
   glyph = 'loopwind',
   letter = 'F',
-  color = '#2563eb',
+  color,
   shape = 'macos',
 }) {
+  const c = config.colors;
+  const brand = color || c.primary;
+  const darkBg = brightness(c.background) < brightness(c.foreground);
+  const dark = darkBg ? c.background : c.foreground;
+  const light = darkBg ? c.foreground : c.background;
   const v = {
     dark: {
-      top: '#2a2a2a', bottom: '#151515', fg: '#ffffff',
-      rimTop: '#8a8a8a', rimBottom: '#050505', sheen: 0.1, edge: 0.12,
+      top: mix(dark, '#ffffff', 0.1), bottom: dark, fg: light,
+      rimTop: mix(dark, '#ffffff', 0.5), rimBottom: mix(dark, '#000000', 0.6), sheen: 0.1, edge: 0.12,
     },
     light: {
-      top: '#ffffff', bottom: '#ebebe8', fg: '#171717',
-      rimTop: '#ffffff', rimBottom: '#c9c9c5', sheen: 0.6, edge: 0.03,
+      top: mix(light, '#ffffff', 0.6), bottom: mix(light, '#000000', 0.06), fg: dark,
+      rimTop: mix(light, '#ffffff', 0.8), rimBottom: mix(light, '#000000', 0.2), sheen: 0.6, edge: 0.03,
     },
     color: {
-      top: mix(color, '#ffffff', 0.1), bottom: mix(color, '#000000', 0.12), fg: '#ffffff',
-      rimTop: mix(color, '#ffffff', 0.55), rimBottom: mix(color, '#000000', 0.4), sheen: 0.16, edge: 0.1,
+      top: mix(brand, '#ffffff', 0.1), bottom: mix(brand, '#000000', 0.12), fg: color ? '#ffffff' : c['primary-foreground'],
+      rimTop: mix(brand, '#ffffff', 0.55), rimBottom: mix(brand, '#000000', 0.4), sheen: 0.16, edge: 0.1,
     },
   }[variant] || null;
   const s = v || {
-    top: '#2a2a2a', bottom: '#151515', fg: '#ffffff', rimTop: '#7a7a7a', rimBottom: '#050505', sheen: 0.1, edge: 0.12,
+    top: mix(dark, '#ffffff', 0.1), bottom: dark, fg: light, rimTop: mix(dark, '#ffffff', 0.45), rimBottom: mix(dark, '#000000', 0.6), sheen: 0.1, edge: 0.12,
   };
 
   const mac = shape !== 'ios';
@@ -165,7 +186,7 @@ export default function AppIcon({
             }}
           />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Glyph glyph={glyph} letter={letter} fg={variant === 'color' ? '#ffffff' : s.fg} bg={variant === 'light' ? '#ffffff' : s.bottom} size={tile * 0.58} />
+            <Glyph glyph={glyph} letter={letter} fg={s.fg} bg={s.bottom} size={tile * 0.58} />
           </div>
         </div>
       </div>

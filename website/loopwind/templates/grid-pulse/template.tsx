@@ -1,6 +1,6 @@
 export const meta = {
   name: 'grid-pulse',
-  description: 'A dot grid with ripples of size, opacity and accent colour moving outward from the centre',
+  description: 'A dot grid with ripples of size, opacity and accent colour moving outward from the centre. Colours come from loopwind.json: foreground dots that light up in primary',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },
@@ -16,16 +16,22 @@ const FPS = 30;
 const DURATION = 3;
 const TOTAL = FPS * DURATION;
 
-function mix(hex, k) {
-  const h = hex.replace('#', '');
-  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
-  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  const base = 250;
-  const [r, g, b] = rgb.map((c) => Math.round(base + (c - base) * k));
-  return `rgb(${r},${g},${b})`;
+// Mix two hex colours: t=0 → a, t=1 → b (non-hex colours are returned as a)
+function mix(a, b, t) {
+  const p = (h) => {
+    const x = String(h).replace('#', '');
+    const f = x.length === 3 ? x.split('').map((v) => v + v).join('') : x;
+    return /^[0-9a-f]{6}$/i.test(f) ? [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)) : null;
+  };
+  const [x, y] = [p(a), p(b)];
+  if (!x || !y) return a;
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
-export default function GridPulse({ tw, frame = 0, spacing = 42, waves = 2, accent = '#38bdf8', text = '' }) {
+export default function GridPulse({ tw, config, frame = 0, spacing = 42, waves = 2, accent, text = '' }) {
+  // Dots go from the foreground colour at rest to the accent (default: primary) at the crest of a ripple
+  const base = config.colors.foreground;
+  accent = accent || config.colors.primary;
   const t = (frame % TOTAL) / TOTAL;
   const W = 1200;
   const H = 630;
@@ -63,7 +69,7 @@ export default function GridPulse({ tw, frame = 0, spacing = 42, waves = 2, acce
             height: size,
             borderRadius: 2 + v * 2,
             opacity,
-            backgroundColor: mix(accent, Math.min(1, v * v * 1.2)),
+            backgroundColor: mix(base, accent, Math.min(1, v * v * 1.2)),
           }}
         />
       );

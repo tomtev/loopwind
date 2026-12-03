@@ -37,45 +37,45 @@ export interface DesignConfig {
 
 }
 
-// shadcn/ui design system defaults (zinc theme)
+// Defaults: neutral dark grays with a blue primary (the loopwind look)
 export const DEFAULT_CONFIG: DesignConfig = {
   colors: {
     // Primary colors
-    primary: '#18181b',
-    'primary-foreground': '#fafafa',
+    primary: '#5b6cff',
+    'primary-foreground': '#ffffff',
 
     // Secondary colors
-    secondary: '#f4f4f5',
-    'secondary-foreground': '#18181b',
+    secondary: '#1c1c1c',
+    'secondary-foreground': '#ededed',
 
     // Background colors
-    background: '#ffffff',
-    foreground: '#09090b',
+    background: '#0a0a0a',
+    foreground: '#ededed',
 
     // Muted colors
-    muted: '#f4f4f5',
-    'muted-foreground': '#71717a',
+    muted: '#171717',
+    'muted-foreground': '#a1a1a1',
 
     // Accent colors
-    accent: '#f4f4f5',
-    'accent-foreground': '#18181b',
+    accent: '#d4d4d8',
+    'accent-foreground': '#0a0a0a',
 
     // Destructive
-    destructive: '#ef4444',
-    'destructive-foreground': '#fafafa',
+    destructive: '#f87171',
+    'destructive-foreground': '#0b0b0b',
 
     // Border and input
-    border: '#e4e4e7',
-    input: '#e4e4e7',
-    ring: '#18181b',
+    border: '#262626',
+    input: '#262626',
+    ring: '#5b6cff',
 
     // Card
-    card: '#ffffff',
-    'card-foreground': '#09090b',
+    card: '#141414',
+    'card-foreground': '#ededed',
 
     // Popover
-    popover: '#ffffff',
-    'popover-foreground': '#09090b',
+    popover: '#141414',
+    'popover-foreground': '#ededed',
   },
   fonts: {
     sans: ['Noto Sans', 'system-ui', '-apple-system', 'sans-serif'],

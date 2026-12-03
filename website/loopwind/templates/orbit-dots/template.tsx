@@ -1,6 +1,6 @@
 export const meta = {
   name: 'orbit-dots',
-  description: 'Dots orbit a glowing core on concentric rings that turn in alternating directions, in a seamless loop',
+  description: 'Dots orbit a glowing core on concentric rings that turn in alternating directions, in a seamless loop. Colours come from loopwind.json: primary core and glow, accent lead dots, foreground dots',
   type: 'video',
   size: { width: 1200, height: 630 },
   video: { fps: 30, duration: 3 },
@@ -11,11 +11,32 @@ export const meta = {
   },
 };
 
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return 1;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) / 255);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
+// A hex colour at the given opacity, as rgba() (non-hex colours are returned unchanged)
+function alpha(color, a) {
+  const x = String(color).replace('#', '');
+  const f = x.length === 3 ? x.split('').map((v) => v + v).join('') : x;
+  if (!/^[0-9a-f]{6}$/i.test(f)) return color;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16));
+  return `rgba(${r},${g},${b},${a})`;
+}
+
 const FPS = 30;
 const DURATION = 3;
 const TOTAL = FPS * DURATION;
 
-export default function OrbitDots({ tw, frame = 0, rings = 4, accent = '#a78bfa', text = '' }) {
+export default function OrbitDots({ tw, config, frame = 0, rings = 4, accent, text = '' }) {
+  const c = config.colors;
+  // Lead dots: the accent prop, else the brand accent when it stands out on the background, else primary
+  accent = accent || (Math.abs(brightness(c.accent) - brightness(c.background)) > 0.25 ? c.accent : c.primary);
   // Loop phase 0..1 (excludes 1, so the last frame flows into the first)
   const t = (frame % TOTAL) / TOTAL;
   const W = 1200;
@@ -43,7 +64,7 @@ export default function OrbitDots({ tw, frame = 0, rings = 4, accent = '#a78bfa'
           top: cy - radius,
           width: radius * 2,
           height: radius * 2,
-          border: '1px solid rgba(255,255,255,0.09)',
+          border: `1px solid ${alpha(c.foreground, 0.12)}`,
         }}
       />
     );
@@ -63,7 +84,7 @@ export default function OrbitDots({ tw, frame = 0, rings = 4, accent = '#a78bfa'
             top: y - s / 2,
             width: s,
             height: s,
-            backgroundColor: isAccent ? accent : `rgba(250,250,250,${0.9 - r * 0.15})`,
+            backgroundColor: isAccent ? accent : alpha(c.foreground, 0.9 - r * 0.15),
             boxShadow: isAccent ? `0 0 24px ${accent}` : 'none',
           }}
         />
@@ -86,7 +107,7 @@ export default function OrbitDots({ tw, frame = 0, rings = 4, accent = '#a78bfa'
           top: cy - halo,
           width: halo * 2,
           height: halo * 2,
-          backgroundImage: `radial-gradient(circle, rgba(255,255,255,${0.18 + pulse * 0.1}) 0%, rgba(255,255,255,0) 70%)`,
+          backgroundImage: `radial-gradient(circle, ${alpha(c.primary, 0.3 + pulse * 0.15)} 0%, ${alpha(c.primary, 0)} 70%)`,
         }}
       />
       <div
