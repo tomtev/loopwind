@@ -209,5 +209,6 @@ scenes(list, {
 ## Tips
 
 - Keep each scene's content in its own component and pass `tw` down: `render: ({ tw }) => <Intro tw={tw} />`.
+- `render` also gets scene-timed `split`, `count`, `pointer`, `video` and `fit`: `render: ({ tw, fit }) => …`. Use these rather than the top-level ones, so their timing starts with the scene.
 - Images still use the top-level `image()` helper; it works inside scenes as normal.
 - To reuse a scene in another video, copy its component. Its timings won't change, because they're relative to the scene.

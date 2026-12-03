@@ -456,7 +456,7 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
     scenes: (list: any[]) =>
       Array.isArray(list)
         ? list.map((scene, index) =>
-            firstPassScenes[firstPassScenes.push(null) - 1] = scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index, count: () => null, video: requestVideo, pointer: () => null, split: () => null })
+            firstPassScenes[firstPassScenes.push(null) - 1] = scene.render({ tw: firstPassTw, frame: 0, progress: 0, durationMs: scene.duration, index, count: () => null, video: requestVideo, pointer: () => null, split: () => null, fit: () => ({}) })
           )
         : null,
     qr: () => '',
@@ -640,6 +640,7 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
     video: (keyOrPath: string, opts: any = {}) => makeVideoHelper(frame)(keyOrPath, opts),
     pointer: (stops: any[], opts: any = {}) => pointerHelper(stops, ((opts.frame ?? frame) / fps) * 1000, opts),
     split: (text: string, opts: any = {}) => splitHelper(text, ((opts.frame ?? frame) / fps) * 1000, opts),
+    makeFit: (sceneTw) => makeFit(finalWidth, sceneTw),
   });
 
   const fullProps = {

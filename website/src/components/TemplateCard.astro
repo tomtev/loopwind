@@ -1,4 +1,5 @@
 ---
+import fs from 'node:fs';
 import { isOffAspect, type GalleryTemplate } from '../data/templates';
 
 interface Props {
@@ -8,6 +9,12 @@ interface Props {
 const { template } = Astro.props;
 const href = `/gallery/${template.category}/${template.name}`;
 const fit = isOffAspect(template) ? 'object-contain p-3' : 'object-cover';
+
+// The grid plays small versions (scripts/build-gallery-thumbs.sh); the full-size preview is the fallback
+const has = (p: string) => fs.existsSync(new URL(`../../public${p}`, import.meta.url));
+const thumb = `/thumbs/${template.name}.${template.type === 'video' ? 'mp4' : 'png'}`;
+const src = has(thumb) ? thumb : template.mediaSrc;
+const poster = has(`/thumbs/${template.name}.jpg`) ? `/thumbs/${template.name}.jpg` : `/posters/${template.name}.jpg`;
 ---
 
 <a
@@ -17,18 +24,18 @@ const fit = isOffAspect(template) ? 'object-contain p-3' : 'object-cover';
   <div class="aspect-[1200/630] bg-background overflow-hidden border-b border-border">
     {template.type === 'video' ? (
       <video
-        src={template.mediaSrc}
+        src={src}
         aria-label={`${template.title} template preview video`}
         data-inview
         loop
         muted
         playsinline
         preload="metadata"
-        poster={`/posters/${template.name}.jpg`}
+        poster={poster}
         class={`w-full h-full ${fit}`}
       />
     ) : (
-      <img src={template.mediaSrc} alt={template.title} loading="lazy" class={`w-full h-full ${fit}`} />
+      <img src={src} alt={template.title} loading="lazy" class={`w-full h-full ${fit}`} />
     )}
   </div>
   <div class="px-4 py-3">

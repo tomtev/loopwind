@@ -47,6 +47,8 @@ export interface SceneContext {
   pointer: (stops: any[], opts?: any) => any;
   /** Stagger-animate text timed from the scene start: split('Hello world', { by: 'chars', preset: 'blur' }) */
   split: (text: string, opts?: any) => any;
+  /** Size text to fit a box, like the template's fit(); className animations are timed from the scene start */
+  fit: (text: unknown, opts?: any) => any;
 }
 
 export interface Scene {
@@ -265,6 +267,8 @@ interface ScenesRuntime {
   pointer?: (stops: any[], opts?: any) => any;
   /** Text splitter, evaluated at a given frame */
   split?: (text: string, opts?: any) => any;
+  /** Makes fit() for a scene, given the scene's tw */
+  makeFit?: (tw: (classes: string) => any) => (text: unknown, opts?: any) => any;
 }
 
 type Ease = CurveName | Bezier;
@@ -401,7 +405,7 @@ export function createScenes(runtime: ScenesRuntime) {
         }
         return style;
       };
-      const content = expand(scene.render({ tw: sceneTw, frame: wholeFrame(frame), progress, durationMs, index: i, count: (to: number, opts: any = {}) => runtime.count?.(to, { frame, ...opts }), video: (keyOrPath: string, opts: any = {}) => runtime.video?.(keyOrPath, { frame, ...opts }) ?? '', pointer: (stops: any[], opts: any = {}) => runtime.pointer?.(stops, { frame, ...opts }) ?? null, split: (text: string, opts: any = {}) => runtime.split?.(text, { frame, ...opts }) ?? null }));
+      const content = expand(scene.render({ tw: sceneTw, frame: wholeFrame(frame), progress, durationMs, index: i, count: (to: number, opts: any = {}) => runtime.count?.(to, { frame, ...opts }), video: (keyOrPath: string, opts: any = {}) => runtime.video?.(keyOrPath, { frame, ...opts }) ?? '', pointer: (stops: any[], opts: any = {}) => runtime.pointer?.(stops, { frame, ...opts }) ?? null, split: (text: string, opts: any = {}) => runtime.split?.(text, { frame, ...opts }) ?? null, fit: runtime.makeFit ? runtime.makeFit(sceneTw) : () => ({}) }));
       return { content, tracker, morphNames };
     };
 

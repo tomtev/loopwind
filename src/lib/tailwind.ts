@@ -1534,7 +1534,8 @@ function parseUtilityAnimation(
   }
 
   // Match scale-{n}
-  const scaleMatch = type.match(/^-?scale-(.+)$/);
+  // Numbers only, so presets like scale-in / scale-out fall through to their own animations
+  const scaleMatch = type.match(/^-?scale-(\d+(?:\.\d+)?)$/);
   if (scaleMatch) {
     const [, value] = scaleMatch;
     const isNegative = type.startsWith('-');
@@ -1554,7 +1555,7 @@ function parseUtilityAnimation(
   }
 
   // Match rotate-{n}
-  const rotateMatch = type.match(/^-?rotate-(.+)$/);
+  const rotateMatch = type.match(/^-?rotate-(\d+(?:\.\d+)?)$/);
   if (rotateMatch) {
     const [, value] = rotateMatch;
     const isNegative = type.startsWith('-');
@@ -1574,7 +1575,7 @@ function parseUtilityAnimation(
   }
 
   // Match skew-x-{n}, skew-y-{n}
-  const skewMatch = type.match(/^-?skew-([xy])-(.+)$/);
+  const skewMatch = type.match(/^-?skew-([xy])-(\d+(?:\.\d+)?)$/);
   if (skewMatch) {
     const [, axis, value] = skewMatch;
     const isNegative = type.startsWith('-');
