@@ -285,6 +285,19 @@ if (Astro.url.pathname !== '/') {
     <script type="application/ld+json" set:html={JSON.stringify(organizationData)} />
     <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
     {extraJsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
+    <script is:inline define:vars={{ section }}>
+      // Switching between Docs, Templates and Platform: the section's links slide in (see .nav-item).
+      try {
+        const last = sessionStorage.getItem('lw-section');
+        if (last && last !== section) document.documentElement.dataset.navEnter = '';
+        sessionStorage.setItem('lw-section', section);
+      } catch {}
+    </script>
+    <style is:global>
+      @keyframes lw-nav-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+      html[data-nav-enter] .nav-item { animation: lw-nav-in 200ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 22ms); }
+      @media (prefers-reduced-motion: reduce) { html[data-nav-enter] .nav-item { animation: none; } }
+    </style>
   </head>
   <body class="antialiased">
   <div class="min-h-screen">
@@ -307,8 +320,8 @@ if (Astro.url.pathname !== '/') {
           <SidebarTabs section={section} />
           <nav>
             <ul class="space-y-1">
-              {navigation.map(item => (
-                <li>
+              {navigation.map((item, i) => (
+                <li class="nav-item" style={`--i:${i}`}>
                   <a 
                     href={item.href}
                     class={`mobile-menu-link block px-3 py-2 rounded-md text-sm transition-colors no-underline ${
@@ -348,8 +361,8 @@ if (Astro.url.pathname !== '/') {
         <SidebarTabs section={section} />
         <nav>
           <ul class="space-y-0">
-            {navigation.map(item => (
-              <li>
+            {navigation.map((item, i) => (
+              <li class="nav-item" style={`--i:${i}`}>
                 <a 
                   href={item.href}
                   class={`block px-3 py-1.5 rounded-md text-sm transition-colors no-underline ${
