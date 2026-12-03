@@ -30,6 +30,12 @@ export function detectTemplateSource(templateSource: string):
   return { type: 'registry', name: templateSource };
 }
 
+const TEXT_EXTENSIONS = new Set(['.tsx', '.ts', '.jsx', '.js', '.mjs', '.json', '.md', '.txt', '.css', '.svg', '.html', '.csv']);
+/** Files sent as text; everything else (images, fonts, video) is sent as base64 */
+function isTextFile(name: string): boolean {
+  return TEXT_EXTENSIONS.has(path.extname(name).toLowerCase());
+}
+
 /**
  * Fetch a template from the registry
  */
@@ -103,20 +109,23 @@ export async function loadFromLocal(localPath: string): Promise<RegistryTemplate
       meta = { name: path.basename(absolutePath) };
     }
 
-    // Read all files in the directory
-    const entries = await fs.readdir(absolutePath, { withFileTypes: true });
-    const files: Array<{ path: string; content: string }> = [];
-
-    for (const entry of entries) {
-      if (entry.isFile() && !entry.name.startsWith('.')) {
-        const filePath = path.join(absolutePath, entry.name);
-        const content = await fs.readFile(filePath, 'utf-8');
-        files.push({
-          path: entry.name,
-          content,
-        });
+    // Every file in the folder, subfolders included: images go along as base64
+    const files: RegistryTemplate['files'] = [];
+    const walk = async (dir: string, rel: string) => {
+      for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+        if (entry.name.startsWith('.')) continue;
+        const full = path.join(dir, entry.name);
+        const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) await walk(full, relPath);
+        else if (entry.isFile()) {
+          const data = await fs.readFile(full);
+          files.push(isTextFile(entry.name)
+            ? { path: relPath, content: data.toString('utf-8') }
+            : { path: relPath, content: data.toString('base64'), encoding: 'base64' });
+        }
       }
-    }
+    };
+    await walk(absolutePath, '');
 
     return {
       name: meta.name || path.basename(absolutePath),
@@ -166,10 +175,15 @@ export async function installTemplate(
   // Create template directory (and loopwind/templates/ if needed)
   await fs.mkdir(templateDir, { recursive: true });
 
-  // Write all files
+  // Write all files, refusing any path that would land outside the template folder
   for (const file of templateData.files) {
-    const filePath = path.join(templateDir, file.path);
-    await fs.writeFile(filePath, file.content, 'utf-8');
+    const filePath = path.resolve(templateDir, file.path);
+    if (!filePath.startsWith(path.resolve(templateDir) + path.sep)) {
+      throw new Error(`Template file path is outside the template folder: ${file.path}`);
+    }
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    if (file.encoding === 'base64') await fs.writeFile(filePath, Buffer.from(file.content, 'base64'));
+    else await fs.writeFile(filePath, file.content, 'utf-8');
   }
 }
 

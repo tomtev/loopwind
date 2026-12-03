@@ -115,7 +115,10 @@ export interface RegistryTemplate {
   version: string;
   description: string;
   files: Array<{
+    /** Path inside the template folder, e.g. template.tsx or products/watch.jpg */
     path: string;
     content: string;
+    /** 'base64' for binary files (images, fonts); text otherwise */
+    encoding?: 'utf-8' | 'base64';
   }>;
 }

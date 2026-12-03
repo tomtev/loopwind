@@ -2,6 +2,8 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import fs from 'fs';
 import path from 'path';
 
+const TEXT_EXTENSIONS = new Set(['.tsx', '.ts', '.jsx', '.js', '.mjs', '.json', '.md', '.txt', '.css', '.svg', '.html', '.csv']);
+
 // Pre-generate static JSON for all templates at build time
 export const getStaticPaths: GetStaticPaths = async () => {
   const templatesDir = path.join(process.cwd(), 'loopwind', 'templates');
@@ -30,21 +32,37 @@ export const GET: APIRoute = async ({ params }) => {
     });
   }
 
-  const templatePath = path.join(process.cwd(), 'loopwind', 'templates', name, 'template.tsx');
+  const templateDir = path.join(process.cwd(), 'loopwind', 'templates', name);
 
   try {
-    const content = fs.readFileSync(templatePath, 'utf-8');
+    if (!fs.existsSync(path.join(templateDir, 'template.tsx'))) throw new Error('not found');
+
+    // Every file in the template folder (images, sub-folders, JSON data), not just template.tsx:
+    // templates that load ./photo.jpg need it installed next to them. Binary files go as base64.
+    const files: Array<{ path: string; content: string; encoding?: 'base64' }> = [];
+    const walk = (dir: string, rel: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        if (entry.name.startsWith('.')) continue;
+        const full = path.join(dir, entry.name);
+        const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) walk(full, relPath);
+        else if (entry.isFile()) {
+          const data = fs.readFileSync(full);
+          files.push(TEXT_EXTENSIONS.has(path.extname(entry.name).toLowerCase())
+            ? { path: relPath, content: data.toString('utf-8') }
+            : { path: relPath, content: data.toString('base64'), encoding: 'base64' });
+        }
+      }
+    };
+    walk(templateDir, '');
+    // template.tsx first, so older CLIs that only expect it still find it
+    files.sort((a, b) => (a.path === 'template.tsx' ? -1 : b.path === 'template.tsx' ? 1 : 0));
 
     const templateJson = {
       name,
       version: '1.0.0',
       description: `${name} template from loopwind.dev`,
-      files: [
-        {
-          path: 'template.tsx',
-          content
-        }
-      ]
+      files,
     };
 
     return new Response(JSON.stringify(templateJson, null, 2), {
