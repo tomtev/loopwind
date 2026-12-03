@@ -53,6 +53,10 @@ program
   // FFmpeg is used automatically when installed; the flag is still accepted for old scripts
   .addOption(new Option('--ffmpeg').hideHelp())
   .option('--debug', 'Show element bounding boxes')
+  .option('--at <time>', 'Video: render one frame to a PNG instead (1.2s, 1200ms or 50%)')
+  .option('--sheet [count]', 'Video: render a contact sheet PNG of evenly spaced frames instead (default 12)')
+  .option('--draft', 'Video: half frame rate and half size, for a quick timing check')
+  .option('--open', 'Open the result when done')
   .addHelpText('after', `
 Examples:
   Render a file directly:
@@ -66,6 +70,11 @@ Examples:
   Video options:
     $ loopwind render video.tsx '{"title":"Test"}' --crf 20      # Higher quality
     $ loopwind render video.tsx props.json --frames-only         # Just export frames
+
+  Check a video without playing it:
+    $ loopwind render promo --sheet          # 12 frames in one PNG grid, with timestamps
+    $ loopwind render promo --at 1.2s        # the frame at 1.2 seconds as a PNG
+    $ loopwind render promo --draft --open   # quick half-size render, then open it
 `)
   .action(renderCommand);
 

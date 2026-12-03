@@ -961,6 +961,11 @@ loopwind render my-video props.json --crf 18   # Higher quality (lower CRF = bet
 
 # Export frames only (for manual encoding)
 loopwind render my-video props.json --frames-only -o frames/
+
+# Check a video without playing it
+loopwind render my-video props.json --sheet        # contact sheet PNG of 12 frames
+loopwind render my-video props.json --at 1.2s      # one frame as a PNG
+loopwind render my-video props.json --draft        # half size, half frame rate
 ```
 
 **Output formats:**

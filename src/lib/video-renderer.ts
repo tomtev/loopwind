@@ -142,29 +142,67 @@ async function* renderRgbaFrames(
   templateName: string,
   props: TemplateProps,
   totalFrames: number,
-  options: { config?: any; debug?: boolean; sharedCache: { qr: Map<string, string>; image: Map<string, string> }; onFrame?: (done: number) => void }
+  options: {
+    config?: any;
+    debug?: boolean;
+    sharedCache: { qr: Map<string, string>; image: Map<string, string> };
+    onFrame?: (done: number) => void;
+    /** Render every `step`-th frame (draft mode uses 2) */
+    step?: number;
+    /** Output scale (draft mode uses 0.5); frames are padded to even sizes for H.264 */
+    scale?: number;
+    size?: { width: number; height: number };
+  }
 ): AsyncGenerator<Uint8Array> {
   const batchSize = 32;
+  const step = options.step ?? 1;
+  const scale = options.scale ?? 1;
+  const count = Math.ceil(totalFrames / step);
   let done = 0;
-  for (let start = 0; start < totalFrames; start += batchSize) {
-    const end = Math.min(start + batchSize, totalFrames);
+  for (let start = 0; start < count; start += batchSize) {
+    const end = Math.min(start + batchSize, count);
     const batch = await Promise.all(
       Array.from({ length: end - start }, async (_, k) => {
-        const frame = start + k;
+        const frame = (start + k) * step;
         const progress = totalFrames > 1 ? frame / (totalFrames - 1) : 0;
         const rgba = await renderToRaster(templateName, { ...props, frame, progress }, {
           format: 'raw',
-          scale: 1,
+          scale,
           config: options.config,
           debug: options.debug,
           sharedCache: options.sharedCache,
         });
         options.onFrame?.(++done);
-        return rgba;
+        return scale === 1 || !options.size ? rgba : padEven(rgba, options.size.width, options.size.height);
       })
     );
     yield* batch;
   }
+}
+
+/** Size of a frame rendered at a scale (as Takumi rounds it) */
+const scaledSize = (width: number, height: number, scale: number) => ({ width: Math.round(width * scale), height: Math.round(height * scale) });
+
+/** Pad an RGBA frame to even width/height (H.264 needs even sizes) by repeating the last row/column */
+function padEven(rgba: Uint8Array, width: number, height: number): Uint8Array {
+  const w2 = width + (width % 2), h2 = height + (height % 2);
+  if (w2 === width && h2 === height) return rgba;
+  const out = new Uint8Array(w2 * h2 * 4);
+  for (let y = 0; y < h2; y++) {
+    const sy = Math.min(y, height - 1);
+    out.set(rgba.subarray(sy * width * 4, (sy + 1) * width * 4), y * w2 * 4);
+    if (w2 > width) out.set(rgba.subarray(((sy + 1) * width - 1) * 4, (sy + 1) * width * 4), (y * w2 + width) * 4);
+  }
+  return out;
+}
+
+/** Draft mode: half the frame rate and half the size, for quick timing checks */
+function draftSettings(fps: number, width: number, height: number, draft?: boolean) {
+  if (!draft) return { step: 1, scale: 1, fps, width, height, size: undefined };
+  const step = fps >= 20 ? 2 : 1;
+  const scale = 0.5;
+  const size = scaledSize(width, height, scale);
+  return { step, scale, fps: fps / step, width: size.width + (size.width % 2), height: size.height + (size.height % 2), size };
 }
 
 /** Encoder for MP4: ffmpeg when installed (fastest), else the bundled WASM encoder. LOOPWIND_ENCODER=wasm forces WASM. */
@@ -277,6 +315,8 @@ export async function renderVideo(
     onFrameProgress?: (frame: number, total: number, phase?: 'svg' | 'encode') => void;
     config?: any;
     debug?: boolean;
+    /** Half frame rate, half size: a quick check of timing */
+    draft?: boolean;
   } = {}
 ): Promise<void> {
   const { quality = 23, fast = false, onFrameProgress, config, debug } = options;
@@ -306,15 +346,20 @@ export async function renderVideo(
   };
 
   const startTotal = Date.now();
+  const d = draftSettings(fps, width, height, options.draft);
+  const frameCount = Math.ceil(totalFrames / d.step);
 
   // Render frames to raw RGBA and stream them into the encoder
   const rgbaFrames = renderRgbaFrames(templateName, props, totalFrames, {
     config,
     debug,
     sharedCache,
-    onFrame: (done) => onFrameProgress?.(done, totalFrames, 'svg'),
+    step: d.step,
+    scale: d.scale,
+    size: d.size,
+    onFrame: (done) => onFrameProgress?.(done, frameCount, 'svg'),
   });
-  const encodeOptions = { fps, width, height, quality };
+  const encodeOptions = { fps: d.fps, width: d.width, height: d.height, quality };
   if (useFFmpeg) await encodeWithFFmpeg(rgbaFrames, outputPath, encodeOptions);
   else await encodeWithWasm(rgbaFrames, outputPath, encodeOptions);
   if (process.env.DEBUG) console.log(`Rendered and encoded ${totalFrames} frames in ${Date.now() - startTotal}ms (${useFFmpeg ? 'ffmpeg' : 'wasm'})`);
@@ -331,6 +376,7 @@ export async function renderVideoToGif(
     onFrameProgress?: (frame: number, total: number, phase?: 'svg' | 'encode') => void;
     config?: any;
     debug?: boolean;
+    draft?: boolean;
   } = {}
 ): Promise<void> {
   const { onFrameProgress, config, debug } = options;
@@ -358,11 +404,16 @@ export async function renderVideoToGif(
 
   const startTotal = Date.now();
 
+  const d = draftSettings(fps, width, height, options.draft);
+  const frameCount = Math.ceil(totalFrames / d.step);
   const rgbaBuffers = renderRgbaFrames(templateName, props, totalFrames, {
+    step: d.step,
+    scale: d.scale,
+    size: d.size,
     config,
     debug,
     sharedCache,
-    onFrame: (done) => onFrameProgress?.(done, totalFrames, 'svg'),
+    onFrame: (done) => onFrameProgress?.(done, frameCount, 'svg'),
   });
 
   // Encode as frames arrive (gifenc, pure JS)
@@ -372,7 +423,7 @@ export async function renderVideoToGif(
   const gif = GIFEncoder();
 
   // Calculate delay in centiseconds (GIF uses 1/100th of a second)
-  const delay = Math.round(100 / fps);
+  const delay = Math.round(100 / d.fps);
 
   // Add each frame to the GIF
   for await (const rgba of rgbaBuffers) {
@@ -384,7 +435,7 @@ export async function renderVideoToGif(
     const index = applyPalette(rgba, palette);
 
     // Write frame to GIF
-    gif.writeFrame(index, width, height, {
+    gif.writeFrame(index, d.width, d.height, {
       palette,
       delay,
     });

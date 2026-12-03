@@ -9,6 +9,8 @@ import { renderVideo, renderVideoFrames, renderVideoToGif } from '../lib/video-r
 import { CWD, getOutputDir } from '../lib/constants.js';
 import { validateTemplateForRendering, enhanceRenderError } from '../lib/template-validator.js';
 import { checkForUpdates } from '../lib/version-check.js';
+import { renderStill, renderSheet } from '../lib/preview.js';
+import { spawn } from 'child_process';
 
 interface RenderOptions {
   props?: string;
@@ -18,6 +20,21 @@ interface RenderOptions {
   crf?: number;
   ffmpeg?: boolean;
   debug?: boolean;
+  at?: string;
+  sheet?: string | boolean;
+  draft?: boolean;
+  open?: boolean;
+}
+
+/** Open a file with the system viewer (macOS open, Windows start, Linux xdg-open) */
+function openFile(file: string) {
+  const cmd = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
+  const args = process.platform === 'win32' ? ['/c', 'start', '', file] : [file];
+  try {
+    spawn(cmd, args, { stdio: 'ignore', detached: true }).unref();
+  } catch {
+    // No viewer available: the path is printed anyway
+  }
 }
 
 export async function renderCommand(
@@ -152,6 +169,32 @@ export async function renderCommand(
         // videoFormat is already set based on options.format
       }
 
+      // Previews: one frame (--at) and/or a contact sheet (--sheet), as PNGs instead of the video
+      if (options.at !== undefined || options.sheet !== undefined) {
+        const written: string[] = [];
+        if (options.at !== undefined) {
+          spinner.text = `Rendering the frame at ${options.at}...`;
+          const out = options.out && options.sheet === undefined ? options.out : await defaultOut(`${baseName}-at-${String(options.at).replace(/[^\w.%-]/g, '')}.png`);
+          const { frame, ms } = await renderStill(templateName, props, String(options.at), out);
+          spinner.succeed(chalk.green(`Frame ${frame} (${(ms / 1000).toFixed(2)}s) → ${chalk.bold(out)}`));
+          written.push(out);
+          if (options.sheet !== undefined) spinner.start();
+        }
+        if (options.sheet !== undefined) {
+          const count = options.sheet === true ? 12 : parseInt(String(options.sheet), 10) || 12;
+          spinner.text = `Rendering a contact sheet of ${count} frames...`;
+          const out = options.out && options.at === undefined ? options.out : await defaultOut(`${baseName}-sheet.png`);
+          const { frames, fps } = await renderSheet(templateName, props, count, out);
+          spinner.succeed(chalk.green(`Contact sheet of ${frames.length} frames → ${chalk.bold(out)}`));
+          console.log(chalk.dim(`Frames ${frames.join(', ')} at ${fps}fps`));
+          written.push(out);
+        }
+        console.log(chalk.dim(`\nOutput: ${written.map((f) => path.resolve(f)).join('\n        ')}\n`));
+        if (options.open) written.forEach(openFile);
+        await showUpdateNotification();
+        return;
+      }
+
       // Frames-only mode
       if (options.framesOnly) {
         const framesDir = options.out || await defaultOut(`${baseName}-frames`);
@@ -203,6 +246,7 @@ export async function renderCommand(
             }
           },
           debug: options.debug,
+          draft: options.draft,
         });
       } else {
         await renderVideo(templateName, props, outputPath, {
@@ -219,10 +263,12 @@ export async function renderCommand(
             }
           },
           debug: options.debug,
+          draft: options.draft,
         });
       }
 
-      spinner.succeed(chalk.green(`Successfully rendered ${videoFormat.toUpperCase()} to ${chalk.bold(outputPath)}`));
+      spinner.succeed(chalk.green(`Successfully rendered ${videoFormat.toUpperCase()}${options.draft ? ' (draft: half size, half frame rate)' : ''} to ${chalk.bold(outputPath)}`));
+      if (options.open) openFile(outputPath);
 
       console.log(chalk.dim(`\nTemplate: ${templateName}`));
       console.log(chalk.dim(`Format: ${videoFormat.toUpperCase()}`));
@@ -251,6 +297,10 @@ export async function renderCommand(
     });
 
     spinner.succeed(chalk.green(`Successfully rendered to ${chalk.bold(outputPath)}`));
+    if (options.at !== undefined || options.sheet !== undefined || options.draft) {
+      console.log(chalk.dim('(--at, --sheet and --draft are for video templates and were ignored)'));
+    }
+    if (options.open) openFile(outputPath);
 
     console.log(chalk.dim(`\nTemplate: ${templateName}`));
     console.log(chalk.dim(`Format: ${imageFormat.toUpperCase()}`));

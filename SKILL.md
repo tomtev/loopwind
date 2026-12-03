@@ -22,6 +22,9 @@ loopwind add <template>                          # Install template from registr
 loopwind list                                    # List installed templates
 loopwind render <name> '{"prop":"value"}'        # Render image
 loopwind render <name> '{"prop":"value"}' --format gif  # Render as GIF
+loopwind render <name> '{"prop":"value"}' --sheet       # Video: contact sheet PNG of 12 frames with timestamps
+loopwind render <name> '{"prop":"value"}' --at 1.2s     # Video: the frame at 1.2s as a PNG (also 1200ms, 50%)
+loopwind render <name> '{"prop":"value"}' --draft       # Video: half size, half frame rate, quick timing check
 loopwind validate [template]                     # Validate template metadata
 ```
 
@@ -254,3 +257,4 @@ Templates render with Takumi (Rust, no browser). Every element is a flex contain
 4. Image props auto-detected by file extension (.jpg, .png, etc.)
 5. Default output: `loopwind/out/` (`loopwind/out/my-template.png` or `loopwind/out/my-video.mp4`); use `--out` to write elsewhere
 6. Templates use React/JSX but render to static images/videos (no browser, no React DOM)
+7. Check your work before you finish: open the rendered PNG, and for videos render `--sheet` (and `--at <time>` for moments that matter) and look at it. Fix overlaps, cut-off text, empty frames and animations that end too early, then render the final video

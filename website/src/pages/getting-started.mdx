@@ -158,8 +158,28 @@ loopwind render banner-hero '{"title":"Hello"}' --format jpeg
 
 Options:
 - `--out, -o` - Output filename (default: `loopwind/out/<template>.<ext>`)
-- `--format` - Output format: `png`, `jpeg`, `svg` (images only)
-- `--quality` - JPEG quality 1-100 (default: 92)
+- `--format` - `png`, `jpg`, `webp` or `svg` for images; `mp4` or `gif` for videos
+- `--crf` - MP4 quality, 0–51, lower is better (default: 23)
+- `--frames-only` - Write every video frame as a PNG instead of encoding
+- `--open` - Open the result when it's done
+
+### Check a video without playing it
+
+Rendering is the preview. These options write PNGs you (or your agent) can look at in a second:
+
+```bash
+# Contact sheet: 12 evenly spaced frames in one image, each labelled with its time
+loopwind render promo --sheet
+loopwind render promo --sheet 20
+
+# One frame: the moment at 1.2 seconds (also 1200ms or 50%)
+loopwind render promo --at 1.2s
+
+# Draft: half size and half frame rate, for a quick check of the timing
+loopwind render promo --draft --open
+```
+
+A contact sheet shows the whole video at a glance: overlapping elements, empty frames, text that's cut off and animations that end too early. AI agents can't watch a video, but they can read a contact sheet, so the loopwind skill tells them to check their work this way before they finish.
 
 ### `loopwind validate <template>`
 
