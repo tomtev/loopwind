@@ -5,7 +5,7 @@ import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-pr
 import { decideLogin, findLogin, listCliTokens, revokeCliToken } from './lib/cli-auth';
 import { PLANS, PRICING, balance, formatBalance, billingEnabled, isMetered, checkoutUrl, formatUsd, planFor, portalUrl, recentGrants, topupUrl, usage } from './lib/billing';
 import { type Env, type Project, type Role, type Team, type User, HttpError } from './lib/env';
-import { type Raw, esc, formatBytes, html, logo, page, raw, redirect, siteTabs, timeAgo } from './lib/html';
+import { type Raw, esc, formatBytes, html, logo, page, raw, redirect, siteTabs, teamAvatar, timeAgo } from './lib/html';
 import { loadLibrary, search } from './lib/library';
 import { projectZipResponse } from './lib/zip';
 import { loadBundle } from './lib/project';
@@ -18,7 +18,7 @@ import {
 import { templateInfo } from './lib/template-meta';
 import { propsForm, propsFromForm } from './lib/props-form';
 import { configFromThemeForm, themeForm } from './lib/theme-form';
-import { currentUser, endSession, githubCallback, githubEnabled, githubRedirect, safeNext, startSession, upsertUser } from './lib/users';
+import { currentUser, endSession, githubCallback, githubEnabled, githubRedirect, safeNext, startSession, upsertUser, cookie, LAST_TEAM_COOKIE, lastTeamFirst, lastTeamSlug } from './lib/users';
 import { type RenderResult, copyProjectTemplate, saveProjectConfig, deleteTemplate, describeTemplates, parseProps, recentRenders, renderTemplate, useLibraryTemplate, type RenderRow } from './render';
 
 interface Ctx {
@@ -104,10 +104,10 @@ function shell(c: Ctx, active: string, title: string, body: Raw, status = 200): 
     ${logo}
     ${siteTabs}
     <details class="team-switch">
-      <summary><span class="team-name">${c.team.name}</span><span class="dim small">${c.team.plan === 'base' ? 'Base' : ''}</span>
+      <summary>${teamAvatar(c.team)}<span class="team-name">${c.team.name}</span><span class="dim small">${c.team.plan === 'base' ? 'Base' : ''}</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></summary>
       <div class="team-menu">
-        ${c.teams.map((t) => html`<a href="/platform/${t.slug}" class="${t.id === c.team.id ? 'on' : ''}"><span>${t.name}</span>${t.id === c.team.id ? html`<span aria-hidden="true">✓</span>` : ''}</a>`)}
+        ${c.teams.map((t) => html`<a href="/platform/${t.slug}" class="${t.id === c.team.id ? 'on' : ''}"><span class="row" style="gap:8px;min-width:0">${teamAvatar(t, 18)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.name}</span></span>${t.id === c.team.id ? html`<span aria-hidden="true">✓</span>` : ''}</a>`)}
         <a href="/platform/new" class="dim">+ New team</a>
       </div>
     </details>
@@ -668,7 +668,7 @@ async function authorize(req: Request, env: Env, url: URL): Promise<Response> {
   try {
     if (req.method === 'GET') {
       const authReq = await oauth.parseAuthRequest(req);
-      const teams = await teamsForUser(env, user.id);
+      const teams = lastTeamFirst(req, await teamsForUser(env, user.id));
       if (!teams.length) return redirect(`/platform/new?next=${encodeURIComponent(url.pathname + url.search)}`);
       const d = await oauth.describeConsent(authReq);
       const consent = await oauth.beginConsent(authReq);
@@ -684,7 +684,7 @@ ${d.redirectIsLoopback ? html`<div class="notice">This sends access to an app on
     <div class="team-picks">
     ${teams.map((t, i) => html`<label class="team-pick">
       <input type="checkbox" name="team" value="${t.id}" ${i === 0 ? 'checked' : ''}>
-      <span class="team-avatar">${t.name.slice(0, 1).toUpperCase()}</span>
+      ${teamAvatar(t, 34)}
       <span class="team-pick-name"><strong>${t.name}</strong><span class="dim small">${t.slug}</span></span>
       <span class="pill">${t.role}</span>
       <span class="team-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 5"/></svg></span>
@@ -807,7 +807,8 @@ ${inv.email && inv.email !== user.email ? errorBox(`This invite is for ${inv.ema
     if (path === '/platform/cli') return await cliPage(req, env, url, user);
 
     const teams = await teamsForUser(env, user.id);
-    if (path === '/platform/app') return redirect(teams.length ? `/platform/${teams[0].slug}` : '/platform/new');
+    // The team you last had open, else your first.
+    if (path === '/platform/app') return redirect(teams.length ? `/platform/${lastTeamFirst(req, teams)[0].slug}` : '/platform/new');
     if (path === '/platform/new') {
       if (!post) return newTeamPage(url, !teams.length);
       const form = await req.formData().catch(() => new FormData());
@@ -830,7 +831,12 @@ ${inv.email && inv.email !== user.email ? errorBox(`This invite is for ${inv.ema
     const base = `/platform/${c.team.slug}`;
 
     try {
-      return await teamRoute(c, rest, base, post, ctx);
+      const res = await teamRoute(c, rest, base, post, ctx);
+      if (lastTeamSlug(req) === c.team.slug) return res;
+      // Remember this team for next time (a year).
+      const out = new Response(res.body, res);
+      out.headers.append('set-cookie', cookie(req, LAST_TEAM_COOKIE, c.team.slug, 365 * 86400));
+      return out;
     } catch (e) {
       if (e instanceof HttpError && e.status < 500) {
         return shell(c, '', 'Error', html`<h1>${e.status === 404 ? 'Not found' : 'Something went wrong'}</h1>${errorBox(e.message)}<a class="btn" href="${base}">Back</a>`, e.status);

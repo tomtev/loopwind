@@ -14,7 +14,7 @@ export function cookies(req: Request): Record<string, string> {
   return out;
 }
 
-function cookie(req: Request, name: string, value: string, maxAge: number): string {
+export function cookie(req: Request, name: string, value: string, maxAge: number): string {
   const secure = new URL(req.url).protocol === 'https:' ? '; Secure' : '';
   return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
 }
@@ -123,4 +123,14 @@ export async function githubCallback(req: Request, env: Env): Promise<{ userId: 
     email, name: profile.name ?? profile.login, avatarUrl: profile.avatar_url, githubId: String(profile.id),
   });
   return { userId, next: safeNext(next), clearState: cookie(req, STATE_COOKIE, '', 0) };
+}
+
+/** The team you last had open, so /platform/app (and the consent page) start there. */
+export const LAST_TEAM_COOKIE = 'lw_team';
+export const lastTeamSlug = (req: Request): string | undefined => cookies(req)[LAST_TEAM_COOKIE] || undefined;
+/** Put the last-used team first. */
+export function lastTeamFirst<T extends { slug: string }>(req: Request, teams: T[]): T[] {
+  const last = lastTeamSlug(req);
+  const i = teams.findIndex((t) => t.slug === last);
+  return i > 0 ? [teams[i], ...teams.slice(0, i), ...teams.slice(i + 1)] : teams;
 }

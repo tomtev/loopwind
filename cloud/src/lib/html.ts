@@ -208,7 +208,6 @@ p{margin:0 0 12px}
 .team-pick+.team-pick{border-top:1px solid var(--border)}
 .team-pick:hover{background:rgb(255 255 255/.03)}
 .team-pick input{position:absolute;opacity:0;pointer-events:none}
-.team-avatar{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:600;background:linear-gradient(145deg,#fbbf24,#ea580c);color:#1a0d00}
 .team-pick-name{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.3}
 .team-check{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border);display:grid;place-items:center;color:transparent;transition:all .15s}
 .team-pick:has(input:checked){background:rgb(251 191 36/.06)}
@@ -273,6 +272,7 @@ p{margin:0 0 12px}
 .history-row.on .mono:first-child{color:var(--fg)}
 .props-line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:11.5px}
 .team-switch{position:relative}
+.avatar{flex:none;display:inline-grid;place-items:center;width:var(--s,22px);height:var(--s,22px);border-radius:calc(var(--s,22px) * .3);background:var(--av);color:#fff;font-weight:600;font-size:calc(var(--s,22px) * .48);line-height:1;text-shadow:0 1px 1px rgb(0 0 0/.25);box-shadow:inset 0 0 0 1px rgb(255 255 255/.12)}
 .team-switch summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--fg)}
 .team-switch summary::-webkit-details-marker{display:none}
 .team-switch summary:hover,.team-switch[open] summary{background:var(--card2)}
@@ -361,3 +361,18 @@ td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
 .tabs a.on{color:var(--fg);border-color:var(--accent)}
 @media (max-width:820px){.preview-col{position:static;max-height:none}.shell{grid-template-columns:1fr}.side{position:static;height:auto}.main{padding:24px 18px}.split{grid-template-columns:1fr}}
 `;
+
+/** Colors for team avatars: picked from the team id, so a team always gets the same one. */
+const AVATAR_COLORS = [
+  ['#f59e0b', '#ea580c'], ['#f43f5e', '#be123c'], ['#8b5cf6', '#6d28d9'], ['#3b82f6', '#1d4ed8'], ['#06b6d4', '#0e7490'],
+  ['#10b981', '#047857'], ['#84cc16', '#4d7c0f'], ['#ec4899', '#be185d'], ['#6366f1', '#4338ca'], ['#14b8a6', '#0f766e'],
+];
+
+/** A small square with the team's initial on its color. */
+export function teamAvatar(team: { id: string; name: string }, size = 22): Raw {
+  let h = 0;
+  for (const ch of team.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const [a, b] = AVATAR_COLORS[h % AVATAR_COLORS.length];
+  const initial = (team.name.trim()[0] ?? '?').toUpperCase();
+  return html`<span class="avatar" style="--s:${size}px;--av:linear-gradient(145deg,${a},${b})" aria-hidden="true">${initial}</span>`;
+}
