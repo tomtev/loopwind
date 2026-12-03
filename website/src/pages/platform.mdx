@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/DocsLayout.astro
 title: API & MCP - loopwind
-description: Hosted rendering and an MCP server for loopwind templates. Shared team templates, rendered in the cloud, with links ready to share.
+description: An API for automated image and video generation, plus an MCP server for agents. Render React + Tailwind templates in the cloud to PNG, MP4 or GIF, with links ready to share.
 ---
 
 import PlatformFeatures from '../components/PlatformFeatures.astro';
@@ -23,6 +23,36 @@ curl -X POST https://<your-platform-url>/render \
 
 # → { "url": "https://…/v/3f9a…e72b.mp4", "cached": false }
 ```
+
+## API for automated image and video generation
+
+Make every image and video your product needs from data, without a designer in the loop. Design a template once, then send props from your app, a cron job, a CMS webhook, Zapier or n8n, and get back a finished file.
+
+- **Open Graph images** for every blog post, docs page or product, generated on publish.
+- **Product ads** for a whole catalog: one template, one request per product with its name, price and photo.
+- **Personalized videos**: a welcome clip, year-in-review or milestone video with each customer's name and numbers.
+- **Social posts and stories** in every size from the same props: 1:1, 4:5, 9:16 and 16:9.
+- **App Store and Play Store screenshots** for every language, with your translated headlines.
+- **Charts and reports** turned into shareable images or short videos every week.
+
+```js
+// Node.js, Bun, Deno, edge functions: any language that can make an HTTP request
+const res = await fetch('https://loopwind.dev/platform/api/projects/default/render', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${process.env.LOOPWIND_API_KEY}`, 'content-type': 'application/json' },
+  body: JSON.stringify({
+    template: 'dynamic-product-ad',
+    props: { products: [{ name: 'Canvas Tote', price: 58, image: 'https://shop.example/tote.jpg' }] },
+    format: 'mp4',
+  }),
+});
+const { url } = await res.json(); // a permanent link to the video
+```
+
+- **Images and video from one API:** PNG, JPEG, WebP and SVG for images, MP4 and GIF for video.
+- **Cached by props:** the same template and props come back instantly and aren't charged again, so you can call it on every page view or rebuild.
+- **The same engine as the CLI:** build and preview templates locally for free, then push them. What you see locally is what the API renders.
+- **Every template in the [gallery](/gallery)** can be added to your project in one click and rendered by API straight away.
 
 ## Pricing
 
