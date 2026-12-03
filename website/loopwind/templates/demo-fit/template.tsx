@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: fit() picks the largest font size at which a text fits its box',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 120, duration: 6 },
+  video: { fps: 60, duration: 6 },
   props: {},
 };
 

@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: scene transitions: fade, slide, push, zoom and blur',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 120, duration: 5.1 },
+  video: { fps: 60, duration: 5.1 },
   props: {},
 };
 

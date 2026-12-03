@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: pointer() glides a cursor between points and clicks, on the travel curve',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 120, duration: 4.6 },
+  video: { fps: 60, duration: 4.6 },
   props: {},
 };
 

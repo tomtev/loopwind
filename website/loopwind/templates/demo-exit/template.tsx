@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: exit-* animation classes',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 120, duration: 3.4 },
+  video: { fps: 60, duration: 3.4 },
   props: {},
 };
 

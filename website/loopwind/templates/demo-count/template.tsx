@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: count() rolls numbers like an odometer, with no width jitter',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 120, duration: 5 },
+  video: { fps: 60, duration: 5 },
   props: {},
 };
 

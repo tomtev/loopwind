@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: the same banner in six languages, every headline sized by fit()',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 120, duration: 6.6 },
+  video: { fps: 60, duration: 6.6 },
   props: {},
 };
 

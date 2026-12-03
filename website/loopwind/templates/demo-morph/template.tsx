@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: morph-[name] flies an element from one scene to the next',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 120, duration: 4.5 },
+  video: { fps: 60, duration: 4.5 },
   props: {},
 };
 
