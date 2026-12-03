@@ -53,6 +53,26 @@ async function saveBundle(env: Env, projectId: string, files: Files, etag: strin
   return result !== null;
 }
 
+/**
+ * Replace the whole bundle (`loopwind push`). With `baseVersion`, only if nobody changed the project
+ * since that version; returns the new version.
+ */
+export async function replaceBundle(env: Env, projectId: string, files: Files, baseVersion?: string | null): Promise<string> {
+  const text = JSON.stringify({ files });
+  if (text.length > MAX_BUNDLE_BYTES) throw new HttpError(413, `Project too large (max ${MAX_BUNDLE_BYTES / 1024 / 1024} MB)`);
+  let onlyIf: R2Conditional | undefined;
+  if (baseVersion !== undefined) {
+    const current = await env.RENDERS.head(bundleKey(projectId));
+    if ((current?.etag ?? null) !== (baseVersion || null)) {
+      throw new HttpError(409, 'The project changed on the platform since your last pull or push.', { version: current?.etag ?? null });
+    }
+    if (current) onlyIf = { etagMatches: current.etag };
+  }
+  const result = await env.RENDERS.put(bundleKey(projectId), text, { httpMetadata: { contentType: 'application/json' }, onlyIf });
+  if (!result) throw new HttpError(409, 'The project changed on the platform while pushing. Pull and try again.');
+  return result.etag;
+}
+
 /** Read-modify-write with optimistic concurrency; retries if another write won the race. */
 export async function updateBundle(env: Env, projectId: string, change: (files: Files) => Files): Promise<Files> {
   for (let attempt = 0; attempt < 5; attempt++) {

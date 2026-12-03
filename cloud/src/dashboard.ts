@@ -121,6 +121,7 @@ function shell(c: Ctx, active: string, title: string, body: Raw, status = 200): 
     <div class="user">
       ${c.user.avatar_url ? html`<img src="${c.user.avatar_url}" alt="">` : ''}
       <span style="flex:1;overflow:hidden;text-overflow:ellipsis">${c.user.name ?? c.user.email}</span>
+      <a class="btn ghost sm" href="/platform/cli" title="Devices signed in with loopwind login">CLI</a>
       <form method="post" action="/platform/logout"><button class="btn ghost sm">Sign out</button></form>
     </div>
   </aside>

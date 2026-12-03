@@ -5,10 +5,11 @@
  */
 import { cancelJob, getJob, jobJson, renderAndWait, teamJobs } from './jobs';
 import { projectZipResponse } from './lib/zip';
-import { createProject, getProject, listProjects, authenticateApiKey, createTeam, createApiKey, requireAdmin } from './lib/teams';
-import { type Env, HttpError, json, readJson } from './lib/env';
+import { createProject, getProject, listProjects, teamForApiKey, createTeam, createApiKey, requireAdmin, membership, teamsForUser, requireRole } from './lib/teams';
+import { startLogin, pollLogin, userForCliToken, revokeCliTokenByValue } from './lib/cli-auth';
+import { type Env, type Role, type Team, type User, HttpError, json, readJson } from './lib/env';
 import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
-import { listTemplates, updateBundle, validateFiles, loadBundle } from './lib/project';
+import { listTemplates, updateBundle, validateFiles, loadBundle, replaceBundle } from './lib/project';
 import { templateInfo } from './lib/template-meta';
 import { balance, isMetered, planFor, usage } from './lib/billing';
 import {
@@ -18,7 +19,7 @@ import {
 const LEGACY = /^\/(project|templates(?:\/[^/]+)?|render|renders)$/;
 
 export const isApiPath = (path: string) =>
-  path === '/me' || path.startsWith('/projects') || path.startsWith('/library') || path.startsWith('/admin/') || LEGACY.test(path);
+  path === '/me' || path === '/teams' || path.startsWith('/cli/') || path.startsWith('/projects') || path.startsWith('/library') || path.startsWith('/admin/') || LEGACY.test(path);
 
 export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, origin: string): Promise<Response> {
   const url = new URL(req.url);
@@ -43,13 +44,58 @@ export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, o
     return json(await createApiKey(env, adminKey[1], name), 201);
   }
 
-  const team = await authenticateApiKey(req, env, ctx);
+  // `loopwind login` (device sign-in): no key yet.
+  if (path === '/cli/login' && method === 'POST') {
+    const { name } = await readJson<{ name?: string }>(req).catch(() => ({ name: undefined }));
+    return json(await startLogin(env, origin, String(name ?? 'loopwind CLI')));
+  }
+  if (path === '/cli/token' && method === 'POST') {
+    const { deviceCode } = await readJson<{ deviceCode?: string }>(req);
+    return json(await pollLogin(env, String(deviceCode ?? '')));
+  }
+
+  // Team API keys (lw_…) act as their team. Personal CLI tokens (lwu_…) act as the person, in the team
+  // named by the x-loopwind-team header (a slug), with their role there.
+  const token = req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1] ?? '';
+  const user = await userForCliToken(env, token, ctx);
+  if (user) {
+    if (path === '/cli/logout' && method === 'POST') {
+      await revokeCliTokenByValue(env, token);
+      return json({ ok: true });
+    }
+    if (path === '/teams' && method === 'POST') {
+      const { name } = await readJson<{ name?: string }>(req);
+      const t = await createTeam(env, String(name ?? ''), user.id);
+      return json({ slug: t.slug, name: t.name, role: 'owner' }, 201);
+    }
+    if (path === '/teams' && method === 'GET') {
+      const teams = await teamsForUser(env, user.id);
+      return json({ teams: teams.map((t) => ({ slug: t.slug, name: t.name, role: t.role })) });
+    }
+    const slug = req.headers.get('x-loopwind-team');
+    if (path === '/me' && method === 'GET' && !slug) {
+      return json({ user: { email: user.email, name: user.name }, teams: (await teamsForUser(env, user.id)).map((t) => ({ slug: t.slug, name: t.name, role: t.role })) });
+    }
+    if (!slug) throw new HttpError(400, 'Pick a team: send the x-loopwind-team header (run `loopwind link`).');
+    const m = await membership(env, user.id, slug);
+    if (!m) throw new HttpError(404, `You're not a member of team "${slug}"`);
+    return teamRoutes(req, env, url, origin, m.team, m.role, user);
+  }
+  const keyTeam = await teamForApiKey(env, token, ctx);
+  if (!keyTeam) throw new HttpError(401, 'Missing or invalid API key');
+  return teamRoutes(req, env, url, origin, keyTeam, 'owner', null);
+}
+
+async function teamRoutes(req: Request, env: Env, url: URL, origin: string, team: Team, role: Role, user: User | null): Promise<Response> {
+  const { pathname: path } = url;
+  const method = req.method;
 
   if (path === '/me' && method === 'GET') {
     const plan = planFor(team);
     const use = await usage(env, team.id);
     return json({
       team: { id: team.id, name: team.name, slug: team.slug },
+      ...(user ? { user: { email: user.email, name: user.name }, role } : {}),
       plan: isMetered(env, team) ? { id: plan.id, name: plan.name } : { id: 'unmetered', name: 'Unmetered' },
       creditUsd: isMetered(env, team) ? balance(team) / 1e6 : null,
       thisMonth: { renders: use.renders, cached: use.cached, renderSeconds: use.renderSeconds, spentUsd: use.spentMicros / 1e6 },
@@ -84,6 +130,7 @@ export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, o
     return json({ projects: (await listProjects(env, team.id)).map((p) => ({ slug: p.slug, name: p.name })) });
   }
   if (path === '/projects' && method === 'POST') {
+    requireRole(role, 'admin');
     const { name } = await readJson<{ name?: string }>(req);
     const p = await createProject(env, team, String(name ?? ''));
     return json({ slug: p.slug, name: p.name }, 201);
@@ -95,11 +142,22 @@ export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, o
   if (scoped) [, slug, rest] = scoped;
   const project = await getProject(env, team.id, decodeURIComponent(slug));
 
+  if (rest === '/project' && method === 'GET') {
+    // The whole loopwind folder and its version (what `loopwind pull` reads).
+    const { files, etag } = await loadBundle(env, project.id);
+    return json({ project: { slug: project.slug, name: project.name }, version: etag, files });
+  }
   if (rest === '/project' && method === 'PUT') {
-    // Replace the project's whole loopwind folder (what `loopwind push` does).
-    const files = validateFiles((await readJson<{ files?: unknown }>(req)).files);
+    // Replace the project's whole loopwind folder (what `loopwind push` does). With baseVersion, refuse
+    // to overwrite changes made on the platform since (409 with the current version).
+    const body = await readJson<{ files?: unknown; baseVersion?: string | null }>(req);
+    const files = validateFiles(body.files);
+    if ('baseVersion' in body) {
+      const version = await replaceBundle(env, project.id, files, body.baseVersion ?? null);
+      return json({ templates: listTemplates(files), version });
+    }
     const saved = await updateBundle(env, project.id, () => files);
-    return json({ templates: listTemplates(saved) });
+    return json({ templates: listTemplates(saved), version: (await loadBundle(env, project.id)).etag });
   }
   if (rest === '/download' && method === 'GET') {
     // The project as a zip of loopwind/… (unzip in a repo, then render locally with the CLI).

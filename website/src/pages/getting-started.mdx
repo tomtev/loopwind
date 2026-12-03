@@ -181,6 +181,20 @@ loopwind render promo --draft --open
 
 A contact sheet shows the whole video at a glance: overlapping elements, empty frames, text that's cut off and animations that end too early. AI agents can't watch a video, but they can read a contact sheet, so the loopwind skill tells them to check their work this way before they finish.
 
+### Cloud: `loopwind login`, `link`, `push`, `pull`
+
+Connect your `loopwind/` folder to a team and project on the [loopwind platform](/platform), then sync templates and render in the cloud:
+
+```bash
+loopwind login                 # sign in with the browser
+loopwind link                  # pick a team and project (saved in loopwind.json)
+loopwind push                  # upload templates
+loopwind pull                  # download changes from teammates and agents
+loopwind render promo --cloud  # render on the platform and get a permanent link
+```
+
+See [Platform → From the CLI](/platform#from-the-cli) for how push and pull handle conflicts.
+
 ### `loopwind validate <template>`
 
 Validate a template:

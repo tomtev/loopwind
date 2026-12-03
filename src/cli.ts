@@ -7,6 +7,7 @@ import { renderCommand } from './commands/render.js';
 import { validateCommand } from './commands/validate.js';
 import { initCommand } from './commands/init.js';
 import { defaultCommand } from './commands/default.js';
+import { cloudAction, linkCommand, loginCommand, logoutCommand, pullCommand, pushCommand, whoamiCommand } from './commands/cloud.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -57,6 +58,7 @@ program
   .option('--sheet [count]', 'Video: render a contact sheet PNG of evenly spaced frames instead (default 12)')
   .option('--draft', 'Video: half frame rate and half size, for a quick timing check')
   .option('--open', 'Open the result when done')
+  .option('--cloud', 'Render on the loopwind platform (after loopwind login + link) and print a shareable link')
   .addHelpText('after', `
 Examples:
   Render a file directly:
@@ -75,8 +77,47 @@ Examples:
     $ loopwind render promo --sheet          # 12 frames in one PNG grid, with timestamps
     $ loopwind render promo --at 1.2s        # the frame at 1.2 seconds as a PNG
     $ loopwind render promo --draft --open   # quick half-size render, then open it
+
+  On the platform (after loopwind login and loopwind link):
+    $ loopwind render promo --cloud          # renders your local files, prints a permanent link
 `)
   .action(renderCommand);
+
+// Cloud: sign in, link this folder to a team + project, sync templates
+program
+  .command('login')
+  .description('Sign in to the loopwind platform (opens the browser)')
+  .action(cloudAction(loginCommand));
+
+program
+  .command('logout')
+  .description("Sign out and revoke this device's token")
+  .action(cloudAction(logoutCommand));
+
+program
+  .command('whoami')
+  .description('Show who you are signed in as and the linked project')
+  .action(cloudAction(whoamiCommand));
+
+program
+  .command('link')
+  .description('Link this loopwind folder to a team and project on the platform')
+  .option('--team <slug>', 'Team (skips the picker)')
+  .option('--project <slug>', 'Project (created if it does not exist)')
+  .option('-y, --yes', "Don't prompt: use --team/--project or the current link")
+  .action(cloudAction(linkCommand));
+
+program
+  .command('push')
+  .description("Upload this folder's templates to the linked project")
+  .option('-f, --force', "Replace the platform's version even if it changed since your last pull")
+  .action(cloudAction(pushCommand));
+
+program
+  .command('pull')
+  .description("Download the linked project's templates into this folder")
+  .option('-f, --force', "Take the platform's version of files you also changed")
+  .action(cloudAction(pullCommand));
 
 // design validate
 program

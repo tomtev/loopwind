@@ -11,6 +11,7 @@ import { validateTemplateForRendering, enhanceRenderError } from '../lib/templat
 import { checkForUpdates } from '../lib/version-check.js';
 import { renderStill, renderSheet } from '../lib/preview.js';
 import { spawn } from 'child_process';
+import { renderCloud, cloudAction } from './cloud.js';
 
 interface RenderOptions {
   props?: string;
@@ -24,6 +25,7 @@ interface RenderOptions {
   sheet?: string | boolean;
   draft?: boolean;
   open?: boolean;
+  cloud?: boolean;
 }
 
 /** Open a file with the system viewer (macOS open, Windows start, Linux xdg-open) */
@@ -66,6 +68,12 @@ export async function renderCommand(
       console.log(chalk.dim(`Run: ${chalk.cyan('curl -fsSL https://loopwind.dev/install.sh | bash')}\n`));
     }
   };
+
+  if (options.cloud) {
+    await cloudAction(async () => renderCloud(templateName, await parseProps(propsArg || options.props), options))();
+    await showUpdateNotification();
+    return;
+  }
 
   const purpleIndigo = gradient(['#a855f7', '#6366f1', '#8b5cf6']);
 

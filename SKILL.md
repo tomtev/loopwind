@@ -26,6 +26,14 @@ loopwind render <name> '{"prop":"value"}' --sheet       # Video: contact sheet P
 loopwind render <name> '{"prop":"value"}' --at 1.2s     # Video: the frame at 1.2s as a PNG (also 1200ms, 50%)
 loopwind render <name> '{"prop":"value"}' --draft       # Video: half size, half frame rate, quick timing check
 loopwind validate [template]                     # Validate template metadata
+
+# loopwind platform (hosted rendering): sign in once, link the folder, then sync and render
+loopwind login                                   # Browser sign-in (the person approves a code; ask them to)
+loopwind link --team <slug> --project <slug>     # Link this folder (no flags: interactive picker)
+loopwind push                                    # Upload templates; stops if the platform changed (pull first)
+loopwind pull                                    # Download changes; keeps local edits, stops on real conflicts
+loopwind render <name> '{"prop":"value"}' --cloud  # Render on the platform → permanent shareable URL
+loopwind whoami                                  # Signed-in user, linked project, credit
 ```
 
 Templates live in `loopwind/templates/` and renders go to `loopwind/out/` (unless `--out` is given). The loopwind folder is `loopwind/` by default, or whichever top-level folder contains `loopwind.json`. Use `--dir <path>` on any command to point somewhere else.
