@@ -47,9 +47,9 @@ unprefixed API paths working.
   When Takumi lands, renders get faster and therefore cheaper automatically.
 
 ### To switch on in production
-- [ ] GitHub OAuth app → `wrangler secret put GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`
+- [x] GitHub OAuth app → `wrangler secret put GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`
       (callback `https://loopwind.dev/platform/auth/github/callback`).
-- [ ] Stripe: product "loopwind Base" with a $10/month price → `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BASE`; webhook to
+- [x] Stripe (live, 2026-12-03, via `node scripts/stripe-setup.mjs`): product "loopwind Base" with a $10/month price → `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BASE`; webhook to
       `https://loopwind.dev/platform/stripe/webhook` (checkout.session.completed, invoice.paid,
       customer.subscription.*) → `STRIPE_WEBHOOK_SECRET`. Enable the Customer Portal.
 - [ ] Later: auto-reload (top up automatically below a threshold, up to a monthly limit), yearly plan (2 months free).
