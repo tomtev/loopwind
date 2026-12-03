@@ -113,7 +113,7 @@ All templates receive these props:
 | `qr(text)` | Generate QR code as data URI |
 | `image(propKey)` | Load image prop as data URI |
 | `video(propKey, opts)` | Embed a video clip: returns the frame for the current time (video only, needs ffmpeg). Options: start, speed, loop, width |
-| `pointer(stops, opts)` | Animated mouse cursor: glides between `{x, y, at, click}` stops with smooth easing (`ease`: 'smooth', 'in-out-cubic', 'out-expo', 'natural' or a cubic-bezier array), bounces and ripples on click (video only) |
+| `pointer(stops, opts)` | Animated mouse cursor: glides between `{x, y, at, click}` stops (`type`: 'arrow', 'hand' or 'touch'; `ease`: 'travel' default, 'trip', 'natural', any curve name or a cubic-bezier array), bounces and ripples on click (video only) |
 | `split(text, opts)` | Stagger-animate text by chars/words/lines. Presets: fade, fade-up, blur, rise, drop, scale, rotate, typewriter; `exit: { at }` to animate out (video only) |
 | `template(name, props)` | Embed another template |
 | `count(to, opts)` | Smooth number counter: odometer roll, crossfade, motion blur, no width jitter (video only) |
@@ -200,17 +200,24 @@ Utilities: `translate-x-{n}`, `translate-y-{n}`, `opacity-{n}`, `scale-{n}`, `ro
 
 ### Easing
 
+Defaults are tuned, so usually leave easing out: `enter-*` arrives (fast in, long soft settle) and `exit-*` leaves (gathers speed and goes). Scene transitions, morphs, `pointer()`, `split()` and `count()` also have tuned curves.
+
 ```tsx
-<h1 style={tw('ease-out-cubic enter-bounce-in/0/500')}>With easing</h1>
+<h1 style={tw('enter-fade-in-up/0/900')}>Arrives and settles</h1>
+<div style={tw('ease-in-out enter-slide-left/0/1000')}>Travels to its place</div>
+<div style={tw('ease-[0.3,0.75,0.1,1] enter-scale-in/0/500')}>Custom cubic-bezier</div>
 <h1 style={tw('ease-spring enter-bounce-in/0/500')}>Spring physics</h1>
-<h1 style={tw('ease-spring/1/170/8 enter-scale-in/0/800')}>Custom spring</h1>
 ```
 
-Global: `linear`, `ease-in`, `ease-out`, `ease-in-out`, `ease-in-cubic`, `ease-out-cubic`, `ease-in-out-cubic`, `ease-in-quart`, `ease-out-quart`, `ease-in-out-quart`
+Motion curves (from stageshow): `ease-arrive` = `ease-out`, `ease-travel` = `ease-in-out`, `ease-leave` = `ease-in`, `ease-settle`, `ease-through`, `ease-house`, `ease-quick`, `ease-trip`, `ease-fade`, custom `ease-[x1,y1,x2,y2]`
+
+Classic: `linear`, `ease-in-cubic`, `ease-out-cubic`, `ease-in-out-cubic`, `ease-in-quart`, `ease-out-quart`, `ease-in-out-quart`
 
 Per-type: `enter-ease-*`, `exit-ease-*`, `loop-ease-*`
 
-Spring: `ease-spring` (default), `ease-spring/mass/stiffness/damping`
+Spring: `ease-spring`, `ease-spring/mass/stiffness/damping`
+
+Motion that looks good: arrivals take 0.8–1 s, stagger 40–80 ms, things arrive by moving (not only fading), no bounce unless it's playful, exits are quicker than entrances.
 
 ## Scenes (video only)
 
@@ -227,7 +234,7 @@ export default function Video({ scenes }) {
 
 Transitions: `fade`, `slide-{left|right|up|down}`, `push-{left|right|up|down}`, `zoom`, `blur`, `none`. Total length = sum of durations − sum of transition durations; set `meta.video.duration` to match. `render` also gets `frame`, `progress`, `durationMs`, `index` (all scene-relative).
 
-- **Morph:** give an element the same `morph-[name]` class in two consecutive scenes and it flies/resizes from one to the other with a crossfade (like View Transitions). Duration = the incoming scene's transition (override with `morphDuration`).
+- **Morph:** give an element the same `morph-[name]` class in two consecutive scenes and it flies/resizes from one to the other with a crossfade (like View Transitions). Duration = the incoming scene's transition (override with `morphDuration`); curve `travel` (override with `morphEase`). Transitions pick a curve per type; override with `transitionEase`.
 - **Overlapping exits:** a scene stays until its last `exit-*` finishes, even past `duration`, drawn above the next scene.
 - **Shared background:** `scenes(list, { background: 'bg-black' })`. Keep scenes transparent so morphs and overlapping exits aren't covered.
 

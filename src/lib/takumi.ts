@@ -73,7 +73,7 @@ export interface TakumiRenderOptions {
 export async function renderElement(element: React.ReactNode, fonts: FontDef[], options: TakumiRenderOptions): Promise<Buffer> {
   const renderer = await getRenderer(fonts);
   const scale = options.scale ?? 1;
-  const out = await takumiRender(element as any, {
+  const out = await takumiRender(smoothTransforms(element) as any, {
     renderer,
     // devicePixelRatio scales the content; the canvas is given in output pixels
     width: Math.round(options.width * scale),
@@ -91,13 +91,40 @@ export async function renderElement(element: React.ReactNode, fonts: FontDef[], 
 /** Render a React element to an SVG document */
 export async function renderElementSvg(element: React.ReactNode, fonts: FontDef[], options: { width: number; height: number }): Promise<string> {
   const renderer = await getRenderer(fonts);
-  return takumiRenderSvg(element as any, {
+  return takumiRenderSvg(smoothTransforms(element) as any, {
     renderer,
     width: options.width,
     height: options.height,
     jsx: JSX_OPTIONS,
     images: { throwOnError: false },
   } as any);
+}
+
+// ── Sub-pixel text ──────────────────────────────────────────────────────────
+// Takumi draws text that is only translated or scaled snapped to whole pixels, so text that moves
+// slowly (the last part of every ease-out) steps a pixel at a time instead of gliding. Any rotation
+// takes its smooth path, so transformed elements get a rotation far too small to see
+// (0.0001deg is 0.002px across 1000px).
+
+const SMOOTH = ' rotate(0.0001deg)';
+
+function smoothTransforms(node: any): any {
+  if (node === null || node === undefined || typeof node === 'boolean' || typeof node === 'string' || typeof node === 'number') return node;
+  if (Array.isArray(node)) return node.map(smoothTransforms);
+  if (!React.isValidElement(node)) return node;
+  const el = node as React.ReactElement<any>;
+  if (typeof el.type === 'function') {
+    const Comp = el.type as any;
+    if (Comp.prototype?.isReactComponent) return el;
+    return smoothTransforms(Comp(el.props));
+  }
+  const props = el.props ?? {};
+  const children = props.children === undefined ? undefined : smoothTransforms(props.children);
+  const style = props.style;
+  const t = style && typeof style === 'object' ? style.transform : undefined;
+  const extra = typeof t === 'string' && t !== 'none' && !/rotate|skew|matrix/.test(t) ? { style: { ...style, transform: t + SMOOTH } } : {};
+  // children go in as a prop: as extra arguments React would check every list for keys and warn
+  return React.cloneElement(el, children === undefined ? extra : { ...extra, children });
 }
 
 // ── Morph measurement ────────────────────────────────────────────────────────
@@ -129,7 +156,8 @@ function tagMorphs(node: any): any {
     extra.style = { ...style, transform: 'none', rotate: undefined, scale: undefined, translate: undefined };
     if (name) (extra.style as any)[MORPH_KEY] = name;
   }
-  return React.cloneElement(el, extra, ...(children === undefined ? [] : Array.isArray(children) ? children : [children]));
+  // children go in as a prop: as extra arguments React would check every list for keys and warn
+  return React.cloneElement(el, children === undefined ? extra : { ...extra, children });
 }
 
 interface MeasuredLike {

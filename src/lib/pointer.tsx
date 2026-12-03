@@ -16,8 +16,8 @@ export interface PointerStop {
 }
 
 export interface PointerOptions {
-  /** 'arrow' (mouse cursor, default) or 'touch' (finger dot) */
-  type?: 'arrow' | 'touch';
+  /** 'arrow' (mouse cursor, default), 'hand' (the pointing hand over links and buttons) or 'touch' (finger dot) */
+  type?: 'arrow' | 'hand' | 'touch';
   /** Cursor size in px (default 32) */
   size?: number;
   /** Cursor fill (default '#0a0a0a') */
@@ -194,6 +194,12 @@ export function pointerState(stops: PointerStop[], ms: number, options: PointerO
   return { x, y, scale, ripples, opacity };
 }
 
+/** Pointing-hand cursor on a 24px grid: index finger up, three folded fingers, thumb out to the left */
+const HAND =
+  'M9.1 3.4 C9.1 2.6 9.7 2 10.45 2 C11.2 2 11.8 2.6 11.8 3.4 L11.8 8.9 C12.6 8.3 13.9 8.5 14.1 9.6 ' +
+  'C14.9 9 16.2 9.3 16.3 10.4 C17.1 9.9 18.4 10.3 18.4 11.5 L18.4 15.2 C18.4 18 16.6 20.5 13.6 20.5 ' +
+  'L11.9 20.5 C10.2 20.5 9 19.7 8 18.3 L5.2 14.4 C4.6 13.6 4.8 12.6 5.6 12.2 C6.3 11.8 7.2 12 7.7 12.7 L9.1 14.6 Z';
+
 /** Render the pointer. Place it inside a `relative` container; coordinates are in that container's px. */
 export function pointer(stops: PointerStop[], ms: number, options: PointerOptions = {}) {
   const {
@@ -252,6 +258,21 @@ export function pointer(stops: PointerStop[], ms: number, options: PointerOption
           border: `2px solid ${outline}`,
         }}
       />
+    );
+  } else if (type === 'hand') {
+    const s = size * scale;
+    // Hotspot (index fingertip) sits at x, y
+    cursor = (
+      <div
+        key="c"
+        style={{ display: 'flex', position: 'absolute', left: 0, top: 0, transform: `translate(${(state.x - s * 0.435).toFixed(2)}px, ${(state.y - s * 0.085).toFixed(2)}px)`, width: s, height: s, opacity: state.opacity ?? 1 }}
+      >
+        <svg width={s} height={s} viewBox="0 0 24 24">
+          <path d={HAND} fill="#000000" fillOpacity="0.12" stroke="#000000" strokeOpacity="0.12" strokeWidth="3.2" strokeLinejoin="round" transform="translate(0.6 1.1)" />
+          <path d={HAND} fill={color} stroke={outline} strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M11.8 9.2 V13 M14.1 9.8 V13.2 M16.3 10.6 V13.4" stroke={outline} strokeWidth="1" strokeLinecap="round" />
+        </svg>
+      </div>
     );
   } else {
     const s = size * scale;
