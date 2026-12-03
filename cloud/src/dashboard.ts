@@ -317,6 +317,15 @@ function jobCard(c: Ctx, j: JobRow): Raw {
 </script>`;
 }
 
+/** The API request body that reproduces a dashboard render; pretty-printed once it gets long. */
+function apiRenderBody(template: string, props: Record<string, unknown>, format: string | undefined, optimize: boolean): string {
+  const body: Record<string, unknown> = { template, props, ...(format ? { format } : {}), ...(optimize ? { optimize: true } : {}) };
+  const one = JSON.stringify(body);
+  return one.length > 90 ? JSON.stringify(body, null, 2) : one;
+}
+/** Single-quoted for the shell: ' becomes '\''. */
+const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
 async function templatePage(c: Ctx, project: Project, name: string, opts: { values?: Record<string, unknown>; result?: RenderResult; error?: string; log?: string; format?: string; shownKey?: string; projects?: Project[]; job?: JobRow; optimize?: boolean } = {}): Promise<Response> {
   const [{ files }, projects] = await Promise.all([loadBundle(c.env, project.id), listProjects(c.env, c.team.id)]);
   opts.projects = projects;
@@ -335,7 +344,7 @@ async function templatePage(c: Ctx, project: Project, name: string, opts: { valu
 ${errorBox(opts.error)}
 ${opts.log ? html`<pre style="margin-bottom:18px;max-height:220px">${opts.log}</pre>` : ''}
 <div class="split">
-  <form method="post" action="${base}/t/${name}/render" class="card stack">
+  <form method="post" action="${base}/t/${name}/render" class="card stack" id="render-form" data-props="${base}/t/${name}/props">
     <div class="spread"><h2 style="margin:0">Props</h2><span class="dim small">from meta.props and defaults</span></div>
     ${propsForm(info.props, opts.values ?? {})}
     <div class="row render-bar" style="justify-content:flex-end">
@@ -368,9 +377,34 @@ ${info.type !== 'video' ? html`<label class="check small muted" title="Re-compre
   </div>
 </div>
 <details style="margin-top:28px"><summary class="muted" style="cursor:pointer">Source${others.length ? ` (+ ${others.join(', ')})` : ''}</summary><pre style="margin-top:10px;max-height:520px">${source}</pre></details>
-<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Render from the API</summary><pre style="margin-top:10px">curl -X POST ${c.url.origin}/platform/api/projects/${project.slug}/render \\
+<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Render from the API</summary><p class="dim small" style="margin:8px 0 0">The props set in the form above (values equal to the default are left out), so this renders exactly what Render does.</p><pre style="margin-top:10px">curl -X POST ${c.url.origin}/platform/api/projects/${project.slug}/render \\
   -H "Authorization: Bearer $LOOPWIND_API_KEY" \\
-  -d '${JSON.stringify({ template: name, props: opts.values ?? {}, format: opts.format ?? formats[0] })}'</pre></details>
+  -H "content-type: application/json" \\
+  -d <span id="api-body">${shellQuote(apiRenderBody(name, opts.values ?? {}, opts.format ?? formats[0], !!opts.optimize && info.type !== 'video'))}</span></pre></details>
+<script>
+  // Keep the curl example in step with the form: the server canonicalizes props exactly as Render does.
+  (() => {
+    const form = document.getElementById('render-form'), out = document.getElementById('api-body');
+    if (!form || !out) return;
+    let timer, seq = 0;
+    const update = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const id = ++seq;
+        try {
+          const r = await fetch(form.dataset.props, { method: 'POST', body: new FormData(form) });
+          if (!r.ok || id !== seq || !out.isConnected) return;
+          out.textContent = (await r.json()).shell;
+        } catch {}
+      }, 250);
+    };
+    form.addEventListener('input', update);
+    form.addEventListener('change', update);
+    // List add / remove / reorder buttons change the form without an input event.
+    form.addEventListener('click', (e) => { if (e.target.closest('[data-list-add],[data-list-remove],[data-list-move]')) setTimeout(update); });
+    update();
+  })();
+</script>
 ${opts.projects && opts.projects.length > 1 ? html`<form method="post" action="${base}/t/${name}/copy" class="inline" style="margin-top:28px">
   <span class="muted small">Copy to</span>
   <select name="to" style="width:auto">${opts.projects.filter((p) => p.id !== project.id).map((p) => html`<option value="${p.slug}">${p.name}</option>`)}</select>
@@ -768,7 +802,7 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
       await deleteProject(env, project);
       return redirect(base);
     }
-    const tm = sub.match(/^\/t\/([\w.-]+)(\/render|\/delete|\/copy)?$/);
+    const tm = sub.match(/^\/t\/([\w.-]+)(\/render|\/delete|\/copy|\/props)?$/);
     if (tm) {
       const name = tm[1];
       if (!tm[2] && !post) {
@@ -792,6 +826,16 @@ async function teamRoute(c: Ctx, rest: string, base: string, post: boolean, _ctx
         requireRole(c.role, 'admin');
         await deleteTemplate(env, project, name);
         return redirect(`${base}/p/${project.slug}`);
+      }
+      if (tm[2] === '/props' && post) {
+        // The canonical request body for the current form (the template page's curl example).
+        const { files } = await loadBundle(env, project.id);
+        const src = files[`templates/${name}/template.tsx`];
+        if (!src) throw new HttpError(404, `Template not found: ${name}`);
+        const info = templateInfo(src);
+        const { props, errors } = propsFromForm(info.props, form!);
+        const body = apiRenderBody(name, props, field('format') || undefined, field('optimize') === '1');
+        return Response.json({ body, shell: shellQuote(body), errors }, { headers: { 'cache-control': 'no-store' } });
       }
       if (tm[2] === '/render' && post) {
         const { files } = await loadBundle(env, project.id);
