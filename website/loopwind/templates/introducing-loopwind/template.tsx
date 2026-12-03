@@ -12,20 +12,42 @@ export const meta = {
   },
 };
 
+// Icon tiles without a color use foreground, primary, accent and a lighter primary from loopwind.json
 const defaultFeatures = [
-  { icon: '{ }', title: 'React + Tailwind', subtitle: 'Write code, get visuals', color: '#fafafa' },
-  { icon: '60', title: 'WASM-Powered', subtitle: 'Blazing fast rendering', color: '#a78bfa' },
-  { icon: 'AI', title: 'Agent Ready', subtitle: 'Built for automation', color: '#f472b6' },
-  { icon: '0', title: 'Zero Config', subtitle: 'Works out of the box', color: '#fbbf24' },
+  { icon: '{ }', title: 'React + Tailwind', subtitle: 'Write code, get visuals' },
+  { icon: '60', title: 'WASM-Powered', subtitle: 'Blazing fast rendering' },
+  { icon: 'AI', title: 'Agent Ready', subtitle: 'Built for automation' },
+  { icon: '0', title: 'Zero Config', subtitle: 'Works out of the box' },
 ];
 
+// Perceived brightness 0-1 of a hex colour (non-hex colours count as light)
+function brightness(color) {
+  const h = String(color || '').replace('#', '');
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return 1;
+  const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16) / 255);
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+// Mix two hex colours: t = 0 is a, t = 1 is b
+function mix(a, b, t) {
+  const rgb = (c) => { const h = c.replace('#', ''); const f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.slice(0, 6); return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)); };
+  const [x, y] = [rgb(a), rgb(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
 export default function IntroducingLoopwind({
+  config,
   tw,
   title = ['Generate Images', '& Videos with Code'],
   features = defaultFeatures,
   brandName = 'loopwind',
   brandUrl = 'loopwind.dev',
 }) {
+  const c = config.colors;
+  const tileColors = [c.foreground, c.primary, c.accent, mix(c.primary, c.foreground, 0.45)];
+  const tile = (feature, i) => feature.color || tileColors[i % tileColors.length];
+  // Icon text: background or foreground, whichever stands out more on the tile
+  const onTile = (bg) => (Math.abs(brightness(bg) - brightness(c.background)) > Math.abs(brightness(bg) - brightness(c.foreground)) ? c.background : c.foreground);
   return (
     <div style={tw('flex w-full h-full bg-background')}>
       {/* Left side - Content */}
@@ -46,8 +68,8 @@ export default function IntroducingLoopwind({
                 key={i}
                 style={tw(`flex items-center gap-4 bg-card rounded-2xl p-4 pr-8 ease-out enter-fade-in/${400 + i * 150}/600 enter-slide-up/${400 + i * 150}/500`)}
               >
-                <div style={{ ...tw(`flex items-center justify-center w-14 h-14 rounded-xl ease-out enter-scale-in/${500 + i * 150}/400`), backgroundColor: feature.color }}>
-                  <span style={tw('text-background font-black text-lg')}>{feature.icon}</span>
+                <div style={{ ...tw(`flex items-center justify-center w-14 h-14 rounded-xl ease-out enter-scale-in/${500 + i * 150}/400`), backgroundColor: tile(feature, i) }}>
+                  <span style={{ ...tw('font-black text-lg'), color: onTile(tile(feature, i)) }}>{feature.icon}</span>
                 </div>
                 <div style={tw('flex flex-col')}>
                   <span style={tw('text-xl text-foreground font-bold')}>{feature.title}</span>
@@ -63,8 +85,8 @@ export default function IntroducingLoopwind({
                 key={i + 2}
                 style={tw(`flex items-center gap-4 bg-card rounded-2xl p-4 pr-8 ease-out enter-fade-in/${700 + i * 150}/600 enter-slide-up/${700 + i * 150}/500`)}
               >
-                <div style={{ ...tw(`flex items-center justify-center w-14 h-14 rounded-xl ease-out enter-scale-in/${800 + i * 150}/400`), backgroundColor: feature.color }}>
-                  <span style={tw('text-background font-black text-lg')}>{feature.icon}</span>
+                <div style={{ ...tw(`flex items-center justify-center w-14 h-14 rounded-xl ease-out enter-scale-in/${800 + i * 150}/400`), backgroundColor: tile(feature, i + 2) }}>
+                  <span style={{ ...tw('font-black text-lg'), color: onTile(tile(feature, i + 2)) }}>{feature.icon}</span>
                 </div>
                 <div style={tw('flex flex-col')}>
                   <span style={tw('text-xl text-foreground font-bold')}>{feature.title}</span>
@@ -82,7 +104,7 @@ export default function IntroducingLoopwind({
           <svg width="200" height="200" viewBox="0 0 100 100" fill="none">
             <path
               d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42"
-              stroke="#fafafa"
+              stroke={config.colors.foreground}
               strokeWidth="8"
               strokeLinecap="round"
               fill="none"

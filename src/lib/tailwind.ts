@@ -457,6 +457,24 @@ function parseClass(
     if (direction === '-y') return { rowGap: value };
   }
 
+  // Side and corner radius: rounded-t-xl, rounded-l-[36px], rounded-tr-2xl, rounded-b
+  const sideRoundedMatch = className.match(/^rounded-(t|r|b|l|tl|tr|br|bl)(?:-(none|sm|md|lg|xl|2xl|3xl|full|\[.+\]))?$/);
+  if (sideRoundedMatch) {
+    const [, side, size] = sideRoundedMatch;
+    const radius = !size
+      ? resolveBorderRadius('DEFAULT', tailwindConfig) || '0.25rem'
+      : size.startsWith('[')
+        ? size.slice(1, -1)
+        : size === 'none'
+          ? '0'
+          : resolveBorderRadius(size, tailwindConfig) || (TAILWIND_MAP[`rounded-${size}`] as any)?.borderRadius;
+    const corners: Record<string, string[]> = {
+      t: ['TopLeft', 'TopRight'], r: ['TopRight', 'BottomRight'], b: ['BottomLeft', 'BottomRight'], l: ['TopLeft', 'BottomLeft'],
+      tl: ['TopLeft'], tr: ['TopRight'], br: ['BottomRight'], bl: ['BottomLeft'],
+    };
+    if (radius) return Object.fromEntries(corners[side].map((c) => [`border${c}Radius`, radius]));
+  }
+
   const arbitraryRoundedMatch = className.match(/^rounded-\[(.+)\]$/);
   if (arbitraryRoundedMatch) {
     return { borderRadius: arbitraryRoundedMatch[1] };

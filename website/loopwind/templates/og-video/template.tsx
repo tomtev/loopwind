@@ -11,7 +11,7 @@ export const meta = {
   },
 };
 
-export default function OGVideo({ tw, image, title, description, cover }) {
+export default function OGVideo({ config, tw, image, title, description, cover }) {
   const coverSrc = cover
     ? image('cover')
     : 'http://localhost:4321/og-cover.png';
@@ -25,7 +25,7 @@ export default function OGVideo({ tw, image, title, description, cover }) {
           <svg width="40" height="40" viewBox="0 0 100 100" fill="none">
             <path
               d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42"
-              stroke="#fafafa"
+              stroke={config.colors.foreground}
               strokeWidth="8"
               strokeLinecap="round"
               fill="none"

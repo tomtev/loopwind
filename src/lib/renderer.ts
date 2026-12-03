@@ -691,10 +691,20 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
   }
   let childElement: any;
   let finalElement: any;
+  // Components defined inside a template (<Tile />) are called here, while the template renders, so the
+  // fit() and morph calls inside them are seen before measuring rather than when the frame is drawn.
+  const expand = (node: any): any => {
+    if (Array.isArray(node)) return node.map(expand);
+    if (!React.isValidElement(node)) return node;
+    const el = node as React.ReactElement<any>;
+    if (typeof el.type === 'function' && !(el.type as any).prototype?.isReactComponent) return expand((el.type as any)(el.props));
+    const children = el.props?.children;
+    return children === undefined ? el : React.cloneElement(el, { children: expand(children) });
+  };
   const renderAll = () => {
     fitSeen.clear();
-    childElement = Component(fullProps);
-    finalElement = LayoutComponent ? LayoutComponent({ ...fullProps, children: childElement }) : childElement;
+    childElement = expand(Component(fullProps));
+    finalElement = LayoutComponent ? expand(LayoutComponent({ ...fullProps, children: childElement })) : childElement;
   };
   renderAll();
 

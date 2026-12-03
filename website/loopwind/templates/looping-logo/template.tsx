@@ -9,7 +9,7 @@ export const meta = {
   },
 };
 
-export default function LoopingLogo({ tw, text = 'loopwind' }) {
+export default function LoopingLogo({ config, tw, text = 'loopwind' }) {
   const letters = text.split('');
   return (
     <div style={tw('flex flex-col items-center justify-center w-full h-full bg-background')}>
@@ -18,7 +18,7 @@ export default function LoopingLogo({ tw, text = 'loopwind' }) {
         <svg width="120" height="120" viewBox="0 0 100 100" fill="none">
           <path
             d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42"
-            stroke="#fafafa"
+            stroke={config.colors.foreground}
             strokeWidth="8"
             strokeLinecap="round"
             fill="none"
