@@ -1,4 +1,4 @@
-// Prompt users paste into their local AI agent (Claude Code, Codex, Cursor, …).
+// Prompt users paste into their local AI agent (Claude Code, Codex, …).
 // Used by the homepage hero and the Getting Started page.
 export const agentPrompt = `Set up loopwind (https://loopwind.dev) in this project — a fast CLI for generating images and looping videos from React + Tailwind CSS templates.
 

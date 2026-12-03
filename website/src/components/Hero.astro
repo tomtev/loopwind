@@ -5,7 +5,7 @@ import agentLogos from '../data/agent-logos.json';
 import { agentPrompt } from '../data/agent-prompt';
 
 // Agents cycled in the hero title; the first one is what crawlers and screen readers get
-const agentNames = ['Claude', 'Codex', 'ChatGPT', 'Grok', 'Cursor', 'Gemini CLI', 'Claude Code'];
+const agentNames = ['Claude', 'Codex', 'ChatGPT', 'Grok', 'Gemini CLI', 'Claude Code'];
 const agents = agentNames.map((name) => ({ name, svg: agentLogos.find((l) => l.name === name)?.svg ?? '' }));
 
 
