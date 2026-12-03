@@ -1,3 +1,4 @@
+import { bezier, toEase, type Bezier, type CurveName } from './easing.js';
 import React from 'react';
 import type { CSSProperties } from 'react';
 
@@ -57,6 +58,10 @@ export interface Scene {
   transitionDuration?: number;
   /** How long morphs into this scene take in ms. Default: the transition duration (or 600 for `none`) */
   morphDuration?: number;
+  /** Easing of the transition into this scene: a curve name ('house', 'settle', 'fade'…) or [x1, y1, x2, y2] */
+  transitionEase?: Ease;
+  /** Easing of morphs into this scene. Default: 'travel' */
+  morphEase?: Ease;
   render: (ctx: SceneContext) => any;
 }
 
@@ -67,6 +72,11 @@ export interface ScenesOptions {
   transitionDuration?: number;
   /** Default morph length in ms. Default: each scene's transition duration */
   morphDuration?: number;
+  /** Default transition easing. Default: a symmetric fade for fade/blur, 'travel' for pushes, and for slides
+   *  and zoom 'through' on the outgoing scene and 'settle' on the incoming one */
+  transitionEase?: Ease;
+  /** Default morph easing. Default: 'travel' */
+  morphEase?: Ease;
   /** Transition from the last scene back into the first for seamless loops. Default: false */
   loop?: boolean;
   /**
@@ -98,6 +108,15 @@ const MORPH_CLASS = /^morph-(?:\[([^\]]+)\]|([\w-]+))$/;
 export const MORPH_KEY = Symbol.for('loopwind.morph');
 
 /** The morph name of a style object, if it has one */
+/**
+ * Scene-relative frame as a whole number. Scene offsets are in ms, so the frame count picks up
+ * floating-point error (2.9999999 instead of 3); a plain floor would then repeat one frame and
+ * skip the next, making frame-driven animation stall and jump.
+ */
+function wholeFrame(frame: number): number {
+  return Math.floor(frame + 1e-6);
+}
+
 export function morphNameOf(style: any): string | undefined {
   return style && typeof style === 'object' ? style[MORPH_KEY] : undefined;
 }
@@ -248,7 +267,20 @@ interface ScenesRuntime {
   split?: (text: string, opts?: any) => any;
 }
 
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+type Ease = CurveName | Bezier;
+const FADE = bezier('fade');
+/**
+ * Default transition curves, per stageshow: across a cut the outgoing scene accelerates into it
+ * ('through') and the incoming one arrives at speed and settles ('settle'). Pushes move both scenes
+ * as one piece, so they share 'travel'; crossfades use a symmetric fade.
+ */
+function transitionCurves(type: SceneTransition, ease?: Ease): { in: (t: number) => number; out: (t: number) => number } {
+  const custom = toEase(ease);
+  if (custom) return { in: custom, out: custom };
+  if (type === 'fade' || type === 'blur' || type === 'none') return { in: FADE, out: FADE };
+  if (type.startsWith('push-')) return { in: bezier('travel'), out: bezier('travel') };
+  return { in: bezier('settle'), out: bezier('through') };
+}
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
 /** Styles for the scene leaving (p: 0 → 1) */
@@ -316,12 +348,13 @@ export function createScenes(runtime: ScenesRuntime) {
     // Scenes are back to back; scene i+1 starts `transitionDuration` before scene i ends,
     // so the two overlap during the transition.
     const starts: number[] = [];
-    const transitions: { type: SceneTransition; ms: number }[] = [];
+    const transitions: { type: SceneTransition; ms: number; ease: { in: (t: number) => number; out: (t: number) => number } }[] = [];
     let cursor = 0;
     list.forEach((scene, i) => {
       const t = {
         type: scene.transition ?? defaultTransition,
         ms: scene.transition === 'none' ? 0 : scene.transitionDuration ?? defaultTransitionMs,
+        ease: transitionCurves(scene.transition ?? defaultTransition, scene.transitionEase ?? options.transitionEase),
       };
       transitions.push(t);
       if (i > 0) cursor -= Math.min(t.ms, list[i - 1].duration);
@@ -368,7 +401,7 @@ export function createScenes(runtime: ScenesRuntime) {
         }
         return style;
       };
-      const content = expand(scene.render({ tw: sceneTw, frame: Math.floor(frame), progress, durationMs, index: i, count: (to: number, opts: any = {}) => runtime.count?.(to, { frame, ...opts }), video: (keyOrPath: string, opts: any = {}) => runtime.video?.(keyOrPath, { frame, ...opts }) ?? '', pointer: (stops: any[], opts: any = {}) => runtime.pointer?.(stops, { frame, ...opts }) ?? null, split: (text: string, opts: any = {}) => runtime.split?.(text, { frame, ...opts }) ?? null }));
+      const content = expand(scene.render({ tw: sceneTw, frame: wholeFrame(frame), progress, durationMs, index: i, count: (to: number, opts: any = {}) => runtime.count?.(to, { frame, ...opts }), video: (keyOrPath: string, opts: any = {}) => runtime.video?.(keyOrPath, { frame, ...opts }) ?? '', pointer: (stops: any[], opts: any = {}) => runtime.pointer?.(stops, { frame, ...opts }) ?? null, split: (text: string, opts: any = {}) => runtime.split?.(text, { frame, ...opts }) ?? null }));
       return { content, tracker, morphNames };
     };
 
@@ -414,7 +447,8 @@ export function createScenes(runtime: ScenesRuntime) {
         const boxesA = runtime.getBoxes!(`${activePair.from}@${activePair.fromMs}`, layer('measure', a.content, {}), a.morphNames);
         const boxesB = runtime.getBoxes!(`${activePair.to}@${activePair.toMs}`, layer('measure', b.content, {}), b.morphNames);
         if (boxesA && boxesB) {
-          const e = easeInOutCubic(clamp01((timeMs - activePair.start) / activePair.ms));
+          const morphEase = toEase(list[activePair.to].morphEase ?? options.morphEase) ?? bezier('travel');
+          const e = morphEase(clamp01((timeMs - activePair.start) / activePair.ms));
           const names = shared.filter((name) => boxesA.has(name) && boxesB.has(name));
           const hidden = new Set(names);
           hiddenByScene.set(activePair.from, hidden);
@@ -465,7 +499,7 @@ export function createScenes(runtime: ScenesRuntime) {
       // Transition in (not for the first scene)
       const tIn = transitions[i];
       if (i > 0 && tIn.ms > 0 && localMs < tIn.ms) {
-        style = incomingStyle(tIn.type, easeInOutCubic(clamp01(localMs / tIn.ms)), width, height);
+        style = incomingStyle(tIn.type, tIn.ease.in(clamp01(localMs / tIn.ms)), width, height);
       }
 
       // Transition out (into the next scene, or back to the first when looping).
@@ -484,9 +518,9 @@ export function createScenes(runtime: ScenesRuntime) {
           order = i + 1.5;
           const fadeMs = Math.max(1, Math.min(next.ms || 300, tracker.lastExitEnd - outStartLocal));
           const fadeStart = tracker.lastExitEnd - fadeMs;
-          style = { ...style, opacity: 1 - easeInOutCubic(clamp01((localMs - fadeStart) / fadeMs)) };
+          style = { ...style, opacity: 1 - FADE(clamp01((localMs - fadeStart) / fadeMs)) };
         } else if (next.ms > 0) {
-          style = { ...style, ...outgoingStyle(next.type, easeInOutCubic(clamp01((timeMs - outStart) / next.ms)), width, height) };
+          style = { ...style, ...outgoingStyle(next.type, next.ease.out(clamp01((timeMs - outStart) / next.ms)), width, height) };
         }
       }
 
@@ -495,7 +529,7 @@ export function createScenes(runtime: ScenesRuntime) {
 
     // Looping: bring the first scene (frozen at its start) back in over the last scene
     if (loopT && loopT.ms > 0 && timeMs >= loopStart) {
-      const p = easeInOutCubic(clamp01((timeMs - loopStart) / loopT.ms));
+      const p = loopT.ease.in(clamp01((timeMs - loopStart) / loopT.ms));
       const first = renderScene(0, 0);
       const hidden = hiddenByScene.get(0);
       const content = hidden ? hideMorphs(first.content, first.morphNames, hidden) : first.content;
@@ -513,7 +547,7 @@ export function createScenes(runtime: ScenesRuntime) {
       const bgTw = makeTw({ frame: (timeMs / 1000) * fps, totalFrames: Math.max(1, (cursor / 1000) * fps), durationMs: cursor, progress: clamp01(timeMs / cursor) });
       const bgContent =
         typeof options.background === 'function'
-          ? options.background({ tw: bgTw, frame: Math.floor((timeMs / 1000) * fps), progress: clamp01(timeMs / cursor) })
+          ? options.background({ tw: bgTw, frame: wholeFrame((timeMs / 1000) * fps), progress: clamp01(timeMs / cursor) })
           : React.createElement('div', { style: { display: 'flex', width, height, ...bgTw(options.background) } as CSSProperties });
       background = layer('scenes-background', bgContent, {});
     }

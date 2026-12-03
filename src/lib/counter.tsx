@@ -6,9 +6,10 @@
  * trail while they move fast, and new leading digits/separators grow in smoothly
  * (99 → 100 widens gradually instead of snapping).
  */
+import { bezier, toEase, type Bezier, type CurveName } from './easing.js';
 import React from 'react';
 
-export type CountEase = 'linear' | 'out-cubic' | 'out-quart' | 'out-expo' | 'in-out-cubic';
+export type CountEase = 'linear' | 'out-cubic' | 'out-quart' | 'out-expo' | 'in-out-cubic' | CurveName | Bezier;
 
 export interface CounterOptions {
   /** Digits after the decimal point (default 0) */
@@ -50,7 +51,7 @@ export interface CountOptions extends CounterOptions {
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
-const EASES: Record<CountEase, (t: number) => number> = {
+const EASES: Record<string, (t: number) => number> = {
   linear: (t) => t,
   'out-cubic': (t) => 1 - Math.pow(1 - t, 3),
   'out-quart': (t) => 1 - Math.pow(1 - t, 4),
@@ -224,9 +225,10 @@ export function counter(value: number, options: CounterOptions = {}) {
 
 /** Value of an eased count at a given time in ms */
 export function countValue(to: number, ms: number, options: CountOptions = {}) {
-  const { from = 0, start = 0, duration = 1500, ease = 'out-quart' } = options;
+  const { from = 0, start = 0, duration = 1500, ease = 'arrive' } = options;
   const t = clamp01((ms - start) / Math.max(1, duration));
-  return from + (to - from) * EASES[ease](t);
+  const fn = (typeof ease === 'string' && EASES[ease]) || toEase(ease) || bezier('arrive');
+  return from + (to - from) * fn(t);
 }
 
 /** Animated counter from `from` to `to`, evaluated at the current (or given) frame */

@@ -2,10 +2,11 @@
  * Text splitter: animate text in (and out) piece by piece — characters, words or lines —
  * with a stagger. Styles are computed per frame, so it works anywhere (and inside scenes).
  */
+import { bezier, toEase, type Bezier, type CurveName } from './easing.js';
 import React from 'react';
 
 export type SplitPreset = 'fade' | 'fade-up' | 'fade-down' | 'blur' | 'scale' | 'rotate' | 'drop' | 'rise' | 'typewriter';
-export type SplitEase = 'linear' | 'out-cubic' | 'out-quart' | 'out-expo' | 'out-back' | 'in-out-cubic';
+export type SplitEase = 'linear' | 'out-cubic' | 'out-quart' | 'out-expo' | 'out-back' | 'in-out-cubic' | CurveName | Bezier;
 export type SplitOrder = 'start' | 'end' | 'center' | 'edges' | 'random';
 
 export interface SplitExit {
@@ -50,7 +51,7 @@ export interface SplitOptions {
 }
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
-const EASES: Record<SplitEase, (t: number) => number> = {
+const EASES: Record<string, (t: number) => number> = {
   linear: (t) => t,
   'out-cubic': (t) => 1 - Math.pow(1 - t, 3),
   'out-quart': (t) => 1 - Math.pow(1 - t, 4),
@@ -62,6 +63,9 @@ const EASES: Record<SplitEase, (t: number) => number> = {
   },
   'in-out-cubic': (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
 };
+
+/** A split ease name, curve name or [x1, y1, x2, y2] → function */
+const easeOf = (e: SplitEase) => (typeof e === 'string' && EASES[e]) || toEase(e) || bezier('arrive');
 
 /** Position of piece i in the animation order (0 = first) */
 function orderIndex(i: number, n: number, order: SplitOrder): number {
@@ -141,7 +145,7 @@ export function split(text: string, ms: number, options: SplitOptions = {}) {
   // Line height (in em) of each piece, used to express em distances as transform percentages
   const lhRaw = (pieceStyle as any)?.lineHeight ?? (style as any)?.lineHeight;
   const lineHeight = typeof lhRaw === 'number' && lhRaw > 0 && lhRaw < 4 ? lhRaw : 1.2;
-  const ease = EASES[options.ease ?? (preset === 'drop' ? 'out-back' : 'out-cubic')];
+  const ease = easeOf(options.ease ?? (preset === 'drop' ? 'out-back' : 'arrive'));
 
   // Lines → words → pieces. Pieces keep their word together so text still wraps at spaces.
   const lines = String(text ?? '').split('\n');
@@ -169,7 +173,7 @@ export function split(text: string, ms: number, options: SplitOptions = {}) {
     let exitPreset: SplitPreset | null = null;
     let ep = 0;
     if (exit) {
-      const xEase = EASES[exit.ease ?? 'in-out-cubic'];
+      const xEase = easeOf(exit.ease ?? 'leave');
       const xStagger = exit.stagger ?? stagger;
       const xDuration = exit.duration ?? duration;
       const exitAt = exit.at + orderIndex(index, n, exit.order ?? order) * xStagger;

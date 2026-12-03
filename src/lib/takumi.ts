@@ -9,7 +9,7 @@ import React from 'react';
 import { Renderer } from '@takumi-rs/core';
 import { render as takumiRender, renderSvg as takumiRenderSvg } from 'takumi-js';
 import { fromJsx } from 'takumi-js/helpers/jsx';
-import { morphNameOf, type MorphBox } from './scenes.js';
+import { MORPH_KEY, morphNameOf, type MorphBox } from './scenes.js';
 
 import { ELEMENT_DEFAULTS } from './takumi-presets.js';
 
@@ -102,8 +102,8 @@ export async function renderElementSvg(element: React.ReactNode, fonts: FontDef[
 
 // ── Morph measurement ────────────────────────────────────────────────────────
 // Scenes mark morphing elements with a Symbol style key, which the JSX conversion drops. Before
-// measuring, those elements get an id; the converted node tree and the measured tree have the
-// same shape, so walking both finds each id's box.
+// measuring, those elements get an id and lose their transforms (see tagMorphs); the converted node
+// tree and the measured tree have the same shape, so walking both finds each id's box.
 
 const MORPH_ID = '__loopwind_morph:';
 
@@ -118,9 +118,17 @@ function tagMorphs(node: any): any {
     return tagMorphs(Comp(el.props));
   }
   const props = el.props ?? {};
-  const name = morphNameOf(props.style);
+  const style = props.style;
+  const name = morphNameOf(style);
   const children = props.children === undefined ? undefined : tagMorphs(props.children);
   const extra: Record<string, unknown> = name ? { id: MORPH_ID + name } : {};
+  // Morph boxes are layout boxes: Takumi's measure includes CSS transforms (a skewed title would
+  // measure 20px off and jump when the morph hands over), so measure with transforms removed.
+  // Transforms never affect layout, so nothing else moves.
+  if (style && typeof style === 'object' && (style.transform || style.rotate || style.scale || style.translate)) {
+    extra.style = { ...style, transform: 'none', rotate: undefined, scale: undefined, translate: undefined };
+    if (name) (extra.style as any)[MORPH_KEY] = name;
+  }
   return React.cloneElement(el, extra, ...(children === undefined ? [] : Array.isArray(children) ? children : [children]));
 }
 

@@ -1,4 +1,5 @@
 import type { TailwindConfig } from './tailwind/types.js';
+import { bezier, parseBezier, CURVES, type CurveName } from './easing.js';
 import {
   resolveColor,
   resolveSpacing,
@@ -1117,9 +1118,12 @@ function mergeTransforms(transforms: string[]): string {
 // Easing functions for animations
 const easingFunctions: Record<string, (t: number) => number> = {
   'linear': (t) => t,
-  'ease-in': (t) => t * t,
-  'ease-out': (t) => t * (2 - t),
-  'ease-in-out': (t) => t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t,
+  // The familiar names use the motion curves, so every move ends in a long, soft settle
+  'ease-in': bezier('leave'),
+  'ease-out': bezier('arrive'),
+  'ease-in-out': bezier('travel'),
+  // Motion curves by name (see easing.ts): ease-arrive is the default for enter-*, ease-leave for exit-*
+  ...Object.fromEntries((Object.keys(CURVES) as CurveName[]).map((n) => [`ease-${n}`, bezier(n)])),
   'ease-in-cubic': (t) => t * t * t,
   'ease-out-cubic': (t) => (--t) * t * t + 1,
   'ease-in-out-cubic': (t) => t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1,
@@ -1186,7 +1190,7 @@ function parseAnimationClass(
 ): { opacity?: number; transform?: string; transformOrigin?: string; strokeDasharray?: number | string; strokeDashoffset?: number } | null {
   const { frame = 0, totalFrames = 100, durationMs = 3000 } = context;
   const allEasingFunctions = { ...easingFunctions, ...customEasingFunctions };
-  const easeFn = allEasingFunctions[easing] || allEasingFunctions['ease-out'];
+  const easeFn = allEasingFunctions[easing] || allEasingFunctions['ease-arrive'];
 
   // Convert current frame to milliseconds
   const currentMs = (frame / totalFrames) * durationMs;
@@ -1803,8 +1807,9 @@ export function tw(
   let opacityModifiers: any = {};
   let animationOpacities: number[] = [];  // Collect animation opacities to multiply
 
-  // Default easing (backwards compatible - applies to all animations)
-  let defaultEasing = 'ease-out';
+  // Easing set by an ease-* class (applies to all animations). Without one, enter-* arrives (ease-arrive)
+  // and exit-* leaves (ease-leave).
+  let defaultEasing: string | null = null;
 
   // Per-animation-type easing (overrides default for specific types)
   let enterEasing: string | null = null;
@@ -1837,6 +1842,21 @@ export function tw(
         } else {
           defaultEasing = customKey;
         }
+      }
+      continue;
+    }
+
+    // Custom curve: ease-[0.25,0.8,0.25,1], also enter-ease-[...], exit-ease-[...], loop-ease-[...]
+    const bezierMatch = className.match(/^(enter-|exit-|loop-)?ease-(\[.+\])$/);
+    if (bezierMatch) {
+      const curve = parseBezier(bezierMatch[2]);
+      if (curve) {
+        const key = `ease-${bezierMatch[2]}`;
+        customEasingFunctions[key] = bezier(curve);
+        if (bezierMatch[1] === 'enter-') enterEasing = key;
+        else if (bezierMatch[1] === 'exit-') exitEasing = key;
+        else if (bezierMatch[1] === 'loop-') loopEasing = key;
+        else defaultEasing = key;
       }
       continue;
     }
@@ -1876,7 +1896,7 @@ export function tw(
     }
 
     // Determine which easing to use for this animation class
-    let currentEasing = defaultEasing;
+    let currentEasing = defaultEasing ?? (className.startsWith('exit-') ? 'ease-leave' : 'ease-arrive');
     if (className.startsWith('enter-') && enterEasing) {
       currentEasing = enterEasing;
     } else if (className.startsWith('exit-') && exitEasing) {

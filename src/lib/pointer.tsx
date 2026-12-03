@@ -3,6 +3,7 @@
  * Moves smoothly between waypoints along a gentle curve, presses on click
  * and leaves a ripple.
  */
+import { bezier, toEase, type Bezier, type CurveName } from './easing.js';
 import React from 'react';
 
 export interface PointerStop {
@@ -29,8 +30,9 @@ export interface PointerOptions {
    */
   move?: number;
   /**
-   * Easing for each move (default 'smooth', an ease-in-out with a soft landing).
-   * 'smooth' | 'linear' | 'in-out-cubic' | 'in-out-quart' | 'out-cubic' | 'out-expo' | 'natural'
+   * Easing for each move. Default 'travel': a soft start, clear travel and a soft landing.
+   * Any curve name ('travel', 'trip' for one long move across the frame, 'quick', 'arrive'…),
+   * 'linear' | 'in-out-cubic' | 'in-out-quart' | 'out-cubic' | 'out-expo' | 'natural'
    * (bell-shaped hand speed), or a CSS-style cubic-bezier as [x1, y1, x2, y2].
    */
   ease?: PointerEase;
@@ -55,37 +57,20 @@ export interface PointerOptions {
 }
 
 export type PointerEase =
-  | 'smooth'
+  | CurveName
   | 'linear'
   | 'in-out-cubic'
   | 'in-out-quart'
   | 'out-cubic'
   | 'out-expo'
   | 'natural'
-  | [number, number, number, number];
+  | Bezier;
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
-/** CSS cubic-bezier(x1, y1, x2, y2) as a function of t */
-function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
-  const bx = (t: number) => 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t;
-  const by = (t: number) => 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t;
-  return (x: number) => {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    let lo = 0;
-    let hi = 1;
-    for (let i = 0; i < 30; i++) {
-      const mid = (lo + hi) / 2;
-      if (bx(mid) < x) lo = mid;
-      else hi = mid;
-    }
-    return by((lo + hi) / 2);
-  };
-}
-
 function easing(ease: PointerEase): (t: number) => number {
-  if (Array.isArray(ease)) return cubicBezier(...ease);
+  const curve = toEase(ease);
+  if (curve) return curve;
   switch (ease) {
     case 'linear':
       return (t) => t;
@@ -99,9 +84,8 @@ function easing(ease: PointerEase): (t: number) => number {
       return (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
     case 'natural':
       return minJerk;
-    case 'smooth':
     default:
-      return SMOOTH;
+      return bezier('travel');
   }
 }
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -124,8 +108,6 @@ const RIPPLE_MS = 650;
 
 /** Minimum-jerk profile: the bell-shaped speed curve of human reaching movements */
 const minJerk = (t: number) => t * t * t * (10 - 15 * t + 6 * t * t);
-/** Default: eases in gently, travels, and lands softly */
-const SMOOTH = cubicBezier(0.55, 0, 0.15, 1);
 
 /** Natural move duration for a distance (Fitts-like: grows with the log of the distance) */
 function autoDuration(distance: number) {
@@ -135,7 +117,7 @@ function autoDuration(distance: number) {
 /** Position of the pointer at a time, plus click state */
 export function pointerState(stops: PointerStop[], ms: number, options: PointerOptions = {}) {
   const { curve = 0.08, overshoot = false, drift = 0 } = options;
-  const ease = easing(options.ease ?? 'smooth');
+  const ease = easing(options.ease ?? 'travel');
   if (stops.length === 0) return { x: 0, y: 0, scale: 1, ripples: [] as { x: number; y: number; t: number }[], opacity: 1 };
 
   // Fill in missing arrival times: each move after the previous stop, plus a short pause
