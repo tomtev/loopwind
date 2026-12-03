@@ -84,10 +84,9 @@ function AppRow({ name, accent }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, position: 'absolute', left: 0, top: 82, width: 886 }}>
       <GlossIcon size={60} color={accent}>
-        {/* Sunrise over a horizon line */}
-        <svg width="38" height="38" viewBox="0 0 100 100" fill="none">
-          <path d="M24 62 A26 26 0 0 1 76 62" stroke="#fff" strokeWidth="11" strokeLinecap="round" />
-          <path d="M14 80 H86" stroke="#fff" strokeWidth="11" strokeLinecap="round" />
+        {/* The loopwind swirl */}
+        <svg width="38" height="38" viewBox="6 3 84 84" fill="none">
+          <path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke="#fff" strokeWidth="8.5" strokeLinecap="round" />
         </svg>
       </GlossIcon>
       <span style={{ fontSize: 34, fontWeight: 700, color: C.ink, letterSpacing: -0.8 }}>{name}</span>

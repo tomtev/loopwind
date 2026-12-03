@@ -79,7 +79,7 @@ Set a default for all scenes in the options, or per scene with `transition` and 
 | `blur` | Blurred crossfade |
 | `none` | Hard cut |
 
-Transitions use ease-in-out and run 500ms by default.
+Transitions run 500ms by default, each with a curve that suits it: `fade` and `blur` crossfade on a symmetric curve, `push-*` moves both scenes together with `travel`, and `slide-*` and `zoom` accelerate the old scene into the cut (`through`) while the new one arrives and settles (`settle`). Set `transitionEase` on a scene, or in the options, to use another curve: a name like `'house'` or `[x1, y1, x2, y2]`.
 
 ## Morphing elements between scenes
 
@@ -115,7 +115,7 @@ scenes([
 How it works:
 
 - The morph starts when the next scene starts, and lasts as long as its transition. Set `morphDuration` on a scene, or in the options, to change it.
-- The element's box is measured in both scenes with the real layout. During the morph it moves along a straight line and resizes, with ease-in-out.
+- The element's box is measured in both scenes with the real layout. During the morph it moves along a straight line and resizes on the `travel` curve: soft start, clear travel, soft landing. Set `morphEase` to change it.
 - The old version fades out while the new one fades in, so colors, radius and text styles blend too.
 - While it morphs, the element is hidden in both scenes and drawn above everything else. The rest of each scene still uses the scene transition.
 - Use `morph-logo` or `morph-[logo]`. Names only need to match between consecutive scenes, and you can morph several elements at once.
@@ -186,12 +186,14 @@ scenes(list, {
   transition: 'fade',      // default transition between scenes
   transitionDuration: 500, // default transition length in ms
   morphDuration: 500,      // default morph length in ms (defaults to each scene's transition length)
+  transitionEase: 'house', // default transition curve (defaults to one that suits each transition)
+  morphEase: 'travel',     // default morph curve
   background: 'bg-black',  // shared background behind every scene (classes or a render function)
   loop: false,             // transition from the last scene back to the first
 });
 
 // Per scene
-{ duration, render, transition, transitionDuration, morphDuration }
+{ duration, render, transition, transitionDuration, morphDuration, transitionEase, morphEase }
 ```
 
 ## Tips

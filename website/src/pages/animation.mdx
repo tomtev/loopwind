@@ -390,34 +390,40 @@ When duration is omitted (`loop-bounce`), it defaults to 1000ms (1 second).
 
 ## Easing Functions
 
-Add an easing class **before** the animation class to control the timing curve.
+You rarely need an easing class. Without one, `enter-*` animations **arrive** (fast in, then a long, soft settle) and `exit-*` animations **leave** (gather speed and go). Add an easing class **before** the animation class to pick another curve.
 
 ```tsx
-// Ease in (accelerate)
-<h1 style={tw('ease-in enter-fade-in/0/1000')}>Accelerating</h1>
+// No class: arrives and settles softly
+<h1 style={tw('enter-fade-in-up/0/900')}>Arriving</h1>
 
-// Ease out (decelerate) - default
-<h1 style={tw('ease-out enter-fade-in/0/1000')}>Decelerating</h1>
+// Same curve, written out
+<h1 style={tw('ease-out enter-fade-in-up/0/900')}>Arriving</h1>
 
-// Ease in-out (smooth)
-<h1 style={tw('ease-in-out enter-fade-in/0/1000')}>Smooth</h1>
+// Moves from one place to another: soft start, clear travel, soft landing
+<div style={tw('ease-in-out enter-slide-left/0/1000')}>Travelling</div>
 
-// Strong cubic easing
-<h1 style={tw('ease-out-cubic enter-bounce-in/0/500')}>Dramatic</h1>
+// Your own cubic-bezier
+<div style={tw('ease-[0.3,0.75,0.1,1] enter-scale-in/0/500')}>Custom</div>
 ```
 
-| Class | Description | Best For |
-|-------|-------------|----------|
+The motion curves come from Benji Taylor's [stageshow](https://github.com/benjitaylor/skills/tree/main/stageshow) skill, where they were measured from product launch films. `ease-out`, `ease-in-out` and `ease-in` use them too.
+
+| Class | Curve | Best For |
+|-------|-------|----------|
+| `ease-out`, `ease-arrive` | Arrives with speed, long soft settle (default for `enter-*`) | Anything appearing. 0.8–1 s reads best |
+| `ease-in-out`, `ease-travel` | Soft start, clear travel, soft landing | Moving something to a new place |
+| `ease-in`, `ease-leave` | Gathers speed and goes (default for `exit-*`) | Anything leaving |
+| `ease-settle` | Arrives at speed right away, then settles | The first move after a cut |
+| `ease-through` | Accelerates into the end | A move that ends in a cut |
+| `ease-house` | Long move inside one shot, long tail | Push-ins, pans, 1.4–2.7 s |
+| `ease-quick` | iOS-quick response | UI feedback, 0.3–0.5 s |
+| `ease-trip` | One long trip across the frame | Long pointer moves |
+| `ease-fade` | Symmetric, no lurch | Crossfades |
+| `ease-[x1,y1,x2,y2]` | Any CSS cubic-bezier | Your own curve |
 | `linear` | Constant speed | Mechanical motion |
-| `ease-in` | Slow start, fast end | Exit animations |
-| `ease-out` | Fast start, slow end (default) | Enter animations |
-| `ease-in-out` | Slow start and end | Subtle transitions |
-| `ease-in-cubic` | Strong slow start | Dramatic exits |
-| `ease-out-cubic` | Strong fast start | Impactful entrances |
-| `ease-in-out-cubic` | Strong both ends | Emphasis animations |
-| `ease-in-quart` | Very strong slow start | Powerful exits |
-| `ease-out-quart` | Very strong fast start | Punchy entrances |
-| `ease-in-out-quart` | Very strong both ends | Maximum drama |
+| `ease-in-cubic`, `ease-out-cubic`, `ease-in-out-cubic` | Cubic power curves | Classic easing |
+| `ease-in-quart`, `ease-out-quart`, `ease-in-out-quart` | Quartic power curves | Stronger classic easing |
+| `ease-spring` | Spring with a small overshoot | Playful pops (see below) |
 
 ### Per-Animation-Type Easing
 
@@ -458,6 +464,8 @@ You can apply **different easing functions** to enter, exit, and loop animations
 | `ease-in` | `enter-ease-in` | `exit-ease-in` | `loop-ease-in` |
 | `ease-out` | `enter-ease-out` | `exit-ease-out` | `loop-ease-out` |
 | `ease-in-out` | `enter-ease-in-out` | `exit-ease-in-out` | `loop-ease-in-out` |
+| `ease-arrive`, `ease-travel`, `ease-settle`… | `enter-ease-arrive`… | `exit-ease-leave`… | `loop-ease-travel`… |
+| `ease-[x1,y1,x2,y2]` | `enter-ease-[…]` | `exit-ease-[…]` | `loop-ease-[…]` |
 | `ease-in-cubic` | `enter-ease-in-cubic` | `exit-ease-in-cubic` | `loop-ease-in-cubic` |
 | `ease-out-cubic` | `enter-ease-out-cubic` | `exit-ease-out-cubic` | `loop-ease-out-cubic` |
 | `ease-in-out-cubic` | `enter-ease-in-out-cubic` | `exit-ease-in-out-cubic` | `loop-ease-in-out-cubic` |

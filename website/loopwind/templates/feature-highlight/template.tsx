@@ -228,7 +228,7 @@ export default function FeatureHighlight({
       </div>
 
       {/* Pointer with click ripple (built-in helper) */}
-      {pointer(stops, { size: 26, rippleColor: accent })}
+      {pointer(stops, { type: 'hand', size: 26, rippleColor: accent })}
     </div>
   );
 }

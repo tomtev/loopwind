@@ -20,13 +20,26 @@ function mix(a, b, t) {
 }
 
 // Simple, bold geometric glyphs on a 100x100 grid.
-// glyph: 'focus' | 'stack' | 'check' | 'wave' | 'letter'
+// glyph: 'loopwind' | 'focus' | 'stack' | 'check' | 'wave' | 'letter'
 function Glyph({ glyph, letter, fg, bg, size }) {
   if (glyph === 'letter') {
     return (
       <span style={{ fontSize: size * 0.9, fontWeight: 700, color: fg, lineHeight: 1, letterSpacing: -size * 0.04, marginTop: -size * 0.05 }}>
         {letter}
       </span>
+    );
+  }
+  if (glyph === 'loopwind') {
+    // The loopwind swirl, centred on its own bounds
+    return (
+      <svg width={size} height={size} viewBox="6 3 84 84" fill="none">
+        <path
+          d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42"
+          stroke={fg}
+          strokeWidth="8.5"
+          strokeLinecap="round"
+        />
+      </svg>
     );
   }
   if (glyph === 'stack') {
@@ -53,7 +66,7 @@ function Glyph({ glyph, letter, fg, bg, size }) {
       </svg>
     );
   }
-  // focus (default): a three-quarter ring with a solid dot — reads as a timer / focus mark
+  // focus: a three-quarter ring with a solid dot — reads as a timer / focus mark
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
       <path d="M50 17 A33 33 0 1 1 17 50" stroke={fg} strokeWidth="14" strokeLinecap="round" />
@@ -67,7 +80,7 @@ function Glyph({ glyph, letter, fg, bg, size }) {
 export default function AppIcon({
   tw,
   variant = 'dark',
-  glyph = 'focus',
+  glyph = 'loopwind',
   letter = 'F',
   color = '#2563eb',
   shape = 'macos',

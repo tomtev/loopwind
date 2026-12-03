@@ -583,6 +583,7 @@ export default function CartReminder({
               <Drawer tw={tw} count={ctx.count} {...shared} phase={4} totalLive clickAt={clickAt} ms={ms} />
               {pointer([rest, { ...target, at: clickAt, click: true }, { x: 1120, y: 600, at: 3000 }], {
                 move: 900,
+                type: 'hand',
                 size: 26,
                 rippleColor: accent,
               })}

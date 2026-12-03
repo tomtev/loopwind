@@ -50,7 +50,7 @@ The number inherits the font, size and color of its parent.
 | `from` | `0` | Start value |
 | `start` | `0` | Delay before counting starts (ms) |
 | `duration` | `1500` | Counting duration (ms) |
-| `ease` | `'out-quart'` | `linear`, `out-cubic`, `out-quart`, `out-expo` or `in-out-cubic` |
+| `ease` | `'arrive'` | A [motion curve](/animation#easing-functions) (`arrive`, `travel`, `settle`, `quick`…), `linear`, `out-cubic`, `out-quart`, `out-expo`, `in-out-cubic`, or a cubic-bezier `[x1, y1, x2, y2]` |
 | `decimals` | `0` | Digits after the decimal point |
 | `prefix` / `suffix` | `''` | Text around the number, such as `'$'` or `'%'` |
 | `separator` | `','` | Thousands separator (`''` for none) |
@@ -105,7 +105,7 @@ split('Ship faster than ever', { preset: 'blur', exit: { at: 2600 } })
 | `start` | `0` | Delay before the first piece (ms) |
 | `stagger` | 30 / 80 / 160 | Delay between pieces (ms) for chars / words / lines |
 | `duration` | `600` | Duration of each piece's animation (ms) |
-| `ease` | `'out-cubic'` | `linear`, `out-cubic`, `out-quart`, `out-expo`, `out-back` or `in-out-cubic` |
+| `ease` | `'arrive'` (`'out-back'` for `drop`; exits `'leave'`) | A [motion curve](/animation#easing-functions) (`arrive`, `travel`, `settle`, `leave`…), `linear`, `out-cubic`, `out-quart`, `out-expo`, `out-back`, `in-out-cubic`, or a cubic-bezier `[x1, y1, x2, y2]` |
 | `order` | `'start'` | `start`, `end`, `center` (middle first), `edges` (ends first) or `random` |
 | `distance` | `0.4` | How far pieces travel, in em |
 | `blur` | `12` | Max blur in px for the `blur` preset |
@@ -143,10 +143,10 @@ Put it inside a `relative` container, last, so it is drawn on top. `x` and `y` a
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `type` | `'arrow'` | `'arrow'` (mouse) or `'touch'` (finger dot for mobile demos) |
+| `type` | `'arrow'` | `'arrow'` (mouse), `'hand'` (the pointing hand over links and buttons) or `'touch'` (finger dot for mobile demos) |
 | `size` | `32` | Pointer size in px |
 | `color` / `outline` | `'#0a0a0a'` / `'#ffffff'` | Fill and outline |
-| `ease` | `'smooth'` | `smooth`, `linear`, `in-out-cubic`, `in-out-quart`, `out-cubic`, `out-expo`, `natural` (hand-like speed curve), or a cubic-bezier `[x1, y1, x2, y2]` |
+| `ease` | `'travel'` | A [motion curve](/animation#easing-functions) (`travel`, `trip` for one long move across the frame, `quick`…), `linear`, `in-out-cubic`, `in-out-quart`, `out-cubic`, `out-expo`, `natural` (hand-like speed curve), or a cubic-bezier `[x1, y1, x2, y2]` |
 | `move` | auto | How long each move takes (ms); by default longer moves take a bit longer. Moves end at the stop's `at` |
 | `curve` | `0.08` | Arc of the path (`0` = straight line) |
 | `overshoot` | `false` | Overshoot the target slightly on long moves and settle back |

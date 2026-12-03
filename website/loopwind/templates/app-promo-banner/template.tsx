@@ -168,9 +168,9 @@ export default function AppPromoBanner({
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 90, width: 600 }}>
         <div style={tw('flex items-center gap-4 ease-out enter-fade-in/0/600 exit-fade-out/5150/450')}>
           <GlossIcon size={48} color={accent}>
-            <svg width="28" height="28" viewBox="0 0 100 100" fill="none">
-              <path d="M28 18 H62 L76 32 V82 H28 Z" stroke="#fff" strokeWidth="10" strokeLinejoin="round" />
-              <path d="M40 50 H64 M40 66 H56" stroke="#fff" strokeWidth="10" strokeLinecap="round" />
+            {/* The loopwind swirl */}
+            <svg width="28" height="28" viewBox="6 3 84 84" fill="none">
+              <path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke="#fff" strokeWidth="8.5" strokeLinecap="round" />
             </svg>
           </GlossIcon>
           <span style={{ fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: -0.4 }}>{appName}</span>

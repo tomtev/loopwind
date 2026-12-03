@@ -63,10 +63,9 @@ function GlossIcon({ size, color, children }) {
 function AppMark({ size, accent }) {
   return (
     <GlossIcon size={size} color={accent}>
-      {/* Runner's route: a single bold stroke with a start dot */}
-      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 100 100" fill="none">
-        <path d="M22 74 C22 52, 46 60, 50 42 C53 28, 70 24, 78 30" stroke="#fff" strokeWidth="11" strokeLinecap="round" />
-        <circle cx="22" cy="74" r="9" fill="#fff" />
+      {/* The loopwind swirl */}
+      <svg width={size * 0.62} height={size * 0.62} viewBox="6 3 84 84" fill="none">
+        <path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke="#fff" strokeWidth="8.5" strokeLinecap="round" />
       </svg>
     </GlossIcon>
   );

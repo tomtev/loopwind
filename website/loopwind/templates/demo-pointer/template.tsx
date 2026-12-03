@@ -40,7 +40,7 @@ export default function DemoPointer({ tw, pointer, frame }) {
           );
         })}
       </div>
-      {pointer(stops, { rippleColor: '#16a34a' })}
+      {pointer(stops, { type: 'hand', rippleColor: '#16a34a' })}
     </div>
   );
 }

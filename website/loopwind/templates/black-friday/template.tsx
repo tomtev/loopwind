@@ -500,7 +500,7 @@ export default function BlackFriday({
                   { x: 1010, y: 440, at: clickAt, click: true },
                   { x: 1120, y: 600, at: 2850 },
                 ],
-                { color: '#ffffff', outline: '#0a0a0a', rippleColor: '#ffffff', fade: true, move: 800 }
+                { type: 'hand', color: '#ffffff', outline: '#0a0a0a', rippleColor: '#ffffff', fade: true, move: 800 }
               )}
             </div>
           );

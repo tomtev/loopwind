@@ -80,9 +80,9 @@ function GlossIcon({ size, color, children }) {
 function AppMark({ size, accent }) {
   return (
     <GlossIcon size={size} color={accent}>
-      <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 100 100" fill="none">
-        <rect x="16" y="16" width="68" height="68" rx="20" stroke="#fff" strokeWidth="10" />
-        <path d="M34 51 L45 62 L67 39" stroke="#fff" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+      {/* The loopwind swirl */}
+      <svg width={size * 0.6} height={size * 0.6} viewBox="6 3 84 84" fill="none">
+        <path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke="#fff" strokeWidth="8.5" strokeLinecap="round" />
       </svg>
     </GlossIcon>
   );
