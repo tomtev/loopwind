@@ -28,6 +28,12 @@ export function cloudAction<A extends unknown[]>(fn: (...args: A) => Promise<voi
     } catch (e) {
       if (e instanceof CloudError) {
         console.error(chalk.red(`\n✖ ${e.message}\n`));
+        // A failed render sends back the renderer's output: show its last lines, where the error is
+        const log = (e as any).data?.log;
+        if (typeof log === 'string' && log.trim()) {
+          const lines = log.trim().split('\n').filter((l: string) => l.trim()).slice(-12);
+          console.error(chalk.dim(lines.join('\n')) + '\n');
+        }
         process.exit(1);
       }
       throw e;
