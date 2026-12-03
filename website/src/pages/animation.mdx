@@ -724,7 +724,7 @@ For complete control beyond animation classes, use `progress` and `frame` direct
 
 | Prop | Type | Description |
 |------|------|-------------|
-| `progress` | `number` | 0 to 1 through the video (0% to 100%) |
+| `progress` | `number` | 0 up to (not including) 1 through the video: the frame after the last is frame 0, so motion driven by `progress` loops seamlessly |
 | `frame` | `number` | Current frame number (0, 1, 2, ... totalFrames-1) |
 
 These are **only available in video templates**. Use them when animation classes aren't flexible enough.
