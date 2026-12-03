@@ -57,6 +57,7 @@ async function run(args, cwd, opts = {}) {
 
 function runNow(args, cwd, { jobId, onProgress } = {}) {
   return new Promise((resolve) => {
+    const started = Date.now(); // render time is billed: count from here, not from the wait for a slot
     const child = spawn(process.execPath, [CLI, ...args], {
       cwd,
       env: { ...process.env, LOOPWIND_DIR: path.join(cwd, 'loopwind'), FORCE_COLOR: '0', CI: '1', LOOPWIND_PROGRESS: onProgress ? '1' : '0' },
@@ -81,7 +82,7 @@ function runNow(args, cwd, { jobId, onProgress } = {}) {
     child.on('close', (code, signal) => {
       clearTimeout(timer);
       if (jobId) running.delete(jobId);
-      resolve({ code, cancelled: signal === 'SIGTERM', output: output.slice(-8000) });
+      resolve({ code, cancelled: signal === 'SIGTERM', output: output.slice(-8000), renderMs: Date.now() - started });
     });
   });
 }
@@ -127,7 +128,6 @@ async function handleRender(req, res) {
     catch { await fs.writeFile(path.join(projectDir, 'loopwind.json'), '{}'); }
 
     const outFile = path.join(work, `out.${format}`);
-    const started = Date.now();
     const args = ['render', template, JSON.stringify(props), '--format', format, '--out', outFile];
     if (format === 'mp4') args.push('--ffmpeg'); // ffmpeg is installed in the image
     const summary = (output) => output.split('\n').filter((l) => /encoder|SVG \+ RGBA|ms$/i.test(l)).join(' | ').slice(0, 500);
@@ -139,8 +139,7 @@ async function handleRender(req, res) {
       const send = (event) => res.write(JSON.stringify(event) + '\n');
       res.on('close', () => { if (!res.writableEnded) running.get(jobId)?.kill('SIGTERM'); }); // caller went away
       send({ type: 'progress', stage: 'Starting' });
-      const { code, cancelled, output } = await run(args, work, { jobId, onProgress: (p) => send({ type: 'progress', ...p }) });
-      const renderMs = Date.now() - started;
+      const { code, cancelled, output, renderMs } = await run(args, work, { jobId, onProgress: (p) => send({ type: 'progress', ...p }) });
       let data;
       try { data = await fs.readFile(outFile); } catch { data = null; }
       if (cancelled) send({ type: 'cancelled' });
@@ -153,8 +152,7 @@ async function handleRender(req, res) {
       return res.end();
     }
 
-    const { code, output } = await run(args, work, { jobId });
-    const renderMs = Date.now() - started;
+    const { code, output, renderMs } = await run(args, work, { jobId });
 
     let data;
     try { data = await fs.readFile(outFile); } catch { data = null; }
