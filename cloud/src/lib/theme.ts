@@ -51,3 +51,26 @@ export async function effectiveFiles(env: Env, teamId: string, files: Files): Pr
   if (!teamText) return { files, changed: false };
   return { files: { ...files, 'loopwind.json': JSON.stringify(mergeConfig(teamText, files['loopwind.json']), null, 2) + '\n' }, changed: true };
 }
+
+/**
+ * The reverse of effectiveFiles, for `loopwind push`: a pulled folder has the merged theme in
+ * loopwind.json, so values equal to the team theme are dropped and only real overrides are kept.
+ */
+export async function withoutTeamTheme(env: Env, teamId: string, files: Files): Promise<Files> {
+  const teamText = await loadTeamConfig(env, teamId);
+  if (!teamText || !files['loopwind.json']) return files;
+  const team = parseObject(teamText);
+  const own = parseObject(files['loopwind.json']);
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const out: Config = {};
+  for (const [k, v] of Object.entries(own)) {
+    if (k === 'colors' || k === 'fonts') {
+      const base = (team[k] ?? {}) as Record<string, unknown>;
+      const kept = Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).filter(([n, x]) => !same(base[n], x)));
+      if (Object.keys(kept).length) out[k] = kept;
+    } else if (!same(team[k], v)) out[k] = v;
+  }
+  const next = { ...files };
+  if (Object.keys(out).length) next['loopwind.json'] = JSON.stringify(out, null, 2) + '\n'; else delete next['loopwind.json'];
+  return next;
+}

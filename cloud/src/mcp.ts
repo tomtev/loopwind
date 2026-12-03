@@ -41,6 +41,8 @@ Most tools take an optional "project" (default: "default").
 Brand colors and fonts: set them once for the team with set_theme (scope "team"); every project uses them, as
 bg-primary, text-foreground, bg-brand… A project can override single values (scope "project"). get_theme shows them.
 If the connection covers several teams, list_teams shows them and every tool takes an optional "team" (slug; default: the first).
+For many rounds of edits, if you can run shell commands: the loopwind CLI renders locally in about a second for free
+(loopwind pull, edit, loopwind render, then loopwind push). The skill shows how.
 The full guide is the loopwind skill (skill://loopwind/SKILL.md), or the get_template_guide tool.`;
 
 // Tools, plus the Agent Skill as resources (io.modelcontextprotocol/skills).

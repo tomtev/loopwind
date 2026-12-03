@@ -3,6 +3,7 @@
  * Project routes live under /projects/<slug>/...; the unprefixed ones (/templates, /render, ...)
  * use the team's "default" project, so older clients keep working.
  */
+import { effectiveFiles, withoutTeamTheme } from './lib/theme';
 import { cancelJob, getJob, jobJson, renderAndWait, teamJobs } from './jobs';
 import { projectZipResponse } from './lib/zip';
 import { createProject, getProject, listProjects, teamForApiKey, createTeam, createApiKey, requireAdmin, membership, teamsForUser, requireRole } from './lib/teams';
@@ -144,14 +145,17 @@ async function teamRoutes(req: Request, env: Env, url: URL, origin: string, team
 
   if (rest === '/project' && method === 'GET') {
     // The whole loopwind folder and its version (what `loopwind pull` reads).
-    const { files, etag } = await loadBundle(env, project.id);
+    // loopwind.json comes with the team's brand theme merged in, so local renders match the platform.
+    const { files: stored, etag } = await loadBundle(env, project.id);
+    const { files } = await effectiveFiles(env, team.id, stored);
     return json({ project: { slug: project.slug, name: project.name }, version: etag, files });
   }
   if (rest === '/project' && method === 'PUT') {
     // Replace the project's whole loopwind folder (what `loopwind push` does). With baseVersion, refuse
     // to overwrite changes made on the platform since (409 with the current version).
     const body = await readJson<{ files?: unknown; baseVersion?: string | null }>(req);
-    const files = validateFiles(body.files);
+    // Values the same as the team theme (merged in by pull) are not saved as project overrides.
+    const files = await withoutTeamTheme(env, team.id, validateFiles(body.files));
     if ('baseVersion' in body) {
       const version = await replaceBundle(env, project.id, files, body.baseVersion ?? null);
       return json({ templates: listTemplates(files), version });
@@ -160,8 +164,8 @@ async function teamRoutes(req: Request, env: Env, url: URL, origin: string, team
     return json({ templates: listTemplates(saved), version: (await loadBundle(env, project.id)).etag });
   }
   if (rest === '/download' && method === 'GET') {
-    // The project as a zip of loopwind/… (unzip in a repo, then render locally with the CLI).
-    const { files } = await loadBundle(env, project.id);
+    // The project as a zip of loopwind/… (unzip in a repo, then render locally with the CLI), team theme included.
+    const { files } = await effectiveFiles(env, team.id, (await loadBundle(env, project.id)).files);
     return projectZipResponse(files, `${team.slug}-${project.slug}`);
   }
   if (rest === '/templates' && method === 'GET') {

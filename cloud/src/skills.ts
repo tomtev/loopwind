@@ -50,6 +50,24 @@ projects; each project is a folder of templates that can embed each other with \
    (default), jpg, webp or svg. Omitted props use the template's defaults.
 5. **Iterate.** When a render fails, the error includes the CLI log: fix the template and render again.
 
+## Faster iteration on your own machine
+
+If you can run shell commands, build the template locally and upload it when it's done. Local renders are
+free and take about a second (a 10-second video in under 2 seconds), so you can render after every change and
+look at the result:
+
+\`\`\`bash
+curl -fsSL https://loopwind.dev/install.sh | bash   # the loopwind CLI (needs Node.js 18+)
+loopwind login                                     # opens the browser to sign in
+loopwind link --team <team> --project <project> -y # links this folder (the project is created if needed)
+loopwind pull                                      # templates + the team's brand theme into ./loopwind
+loopwind render <template> '{"title":"Hi"}' --out out.mp4   # repeat while you edit
+loopwind push                                      # upload the finished templates
+\`\`\`
+
+Then \`loopwind render <template> '{…}' --cloud\`, or \`render\` over MCP, for the hosted, shareable URL. Use this when a template needs
+many rounds of changes; for a quick edit or a single render, the MCP tools alone are simpler.
+
 Most tools take an optional \`project\` (default: "default"). Renders are billed by render time
 (about $0.002 for a 6-second 1080p video); asking for the same template + props again is free and instant.
 
