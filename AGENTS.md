@@ -18,44 +18,35 @@ npm run build        # tsc + copy assets (fonts, default-templates)
 
 ## Releasing a new version
 
-### 1. Bump version
-
-Update `version` in `package.json`.
-
-### 2. Build the tarball
+One command does the whole release:
 
 ```bash
-bash scripts/build-tarball.sh
+npm run release -- 0.32.0             # bump to 0.32.0, then release
+npm run release -- 0.32.0 notes.md    # with release notes (default: generated from commits)
+npm run release                       # release the version already in package.json
+CLOUD=1 npm run release -- 0.32.0     # also deploy the cloud platform with the new CLI
 ```
 
-This produces `loopwind-<os>-<arch>.tar.gz` in the repo root. The tarball contains `dist/`, `package.json`, and prod-only `node_modules/`. Currently only builds for the current platform (e.g. `darwin-arm64`).
+`scripts/release.sh`:
 
-### 3. Commit, push, and create a GitHub release
+1. Stops if the CLI files (`src/`, `package.json`, `scripts/`) have uncommitted changes. Other folders may hold other sessions' work in progress.
+2. Optionally bumps and commits the version.
+3. Builds and runs the template tests.
+4. Builds `loopwind-<os>-<arch>.tar.gz` and checks it is under Cloudflare's 25 MiB per-file limit.
+5. Pushes and creates the GitHub release.
+6. Copies the tarball to `website/public/releases/latest/`, which is where `install.sh` downloads from because the GitHub repo is private.
+7. Deploys the website.
+8. Checks that loopwind.dev serves the new tarball.
+
+`website/public/releases/` is gitignored: it is deployed, never committed. The tarball is built for the current platform only (e.g. `darwin-arm64`).
+
+### Deploying the website only
 
 ```bash
-git add -A && git commit -m "v<version>"
-git push origin main
-gh release create v<version> ./loopwind-<os>-<arch>.tar.gz \
-  --title "v<version>" \
-  --notes "Release notes here"
+cd website && CLOUDFLARE_ACCOUNT_ID=374f89a2f5f0683bb6fca2812de2ff25 npm run deploy
 ```
 
-Then copy the tarball into the website so it is served at `https://loopwind.dev/releases/latest/` (this is where `install.sh` downloads from, because the GitHub repo is private):
-
-```bash
-mkdir -p website/public/releases/latest
-cp loopwind-<os>-<arch>.tar.gz website/public/releases/latest/
-```
-
-`website/public/releases/` is gitignored. It is only deployed, never committed. Deploy the website (step 4) after every release. Cloudflare's per-file limit is 25 MiB, so keep the tarball under that.
-
-### 4. Deploy the website
-
-```bash
-cd website && npm run deploy
-```
-
-This runs `astro build && wrangler deploy` to Cloudflare Workers. Always deploy after updating any page in `website/src/`.
+This runs `astro build && wrangler deploy` to Cloudflare Workers. Always deploy after updating any page in `website/src/`. The account id is needed because the Cloudflare login has two accounts.
 
 ## Install flow (for users)
 
