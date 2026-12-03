@@ -99,14 +99,13 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
   const started = Date.now();
   if (input.job) return finishStreamed(env, team, project, container, input.job, { files, template, props, format, url, key, id, log, started, optimize });
 
-  const res = await container.fetch(new Request('http://container/render', {
+  const res = await fetchRender(container, () => new Request('http://container/render', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ files, template, props, format }),
   }));
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string; log?: string };
-    throw new HttpError(res.status === 422 ? 422 : 502, body.error ?? `Render failed (${res.status})`, body.log ? { log: body.log } : undefined);
+    throw await containerError(res);
   }
 
   const bytes = await storeOutput(env, key, await res.arrayBuffer(), format, optimize);
@@ -138,6 +137,42 @@ function assertWithinLimits(template: string, info: ReturnType<typeof templateIn
 
 type Stub = ReturnType<typeof getContainer>;
 
+/** Container start failures the platform reports as text (not our server's JSON). */
+const NO_INSTANCE = /no Container instance available|max concurrent instance/i;
+const START_FAILED = /^Failed to start container|suddenly disconnected/i;
+
+/**
+ * Send a request to the team's container. Starting a container can fail when every instance is busy
+ * (max_instances) or while it's provisioning: wait and try again a couple of times before giving up.
+ */
+async function fetchRender(container: Stub, request: () => Request): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await container.fetch(request());
+    if (res.ok || attempt >= 2 || (res.headers.get('content-type') ?? '').includes('json')) return res;
+    const text = await res.clone().text().catch(() => '');
+    if (!(res.status === 503 && NO_INSTANCE.test(text)) && !START_FAILED.test(text)) return res;
+    console.warn(`Container start failed (attempt ${attempt + 1}), retrying: ${text.slice(0, 200)}`);
+    await new Promise((r) => setTimeout(r, 3000 * (attempt + 1)));
+  }
+}
+
+/** A failed container response as an HttpError, keeping the container's own message. */
+async function containerError(res: Response): Promise<HttpError> {
+  const text = await res.text().catch(() => '');
+  let body: { error?: string; log?: string } = {};
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // The container runtime answers in plain text
+  }
+  if (res.status === 503 || NO_INSTANCE.test(text)) {
+    return new HttpError(503, 'All render machines are busy right now. Try again in a minute.');
+  }
+  const message = body.error ?? (text.trim() ? text.trim().split('\n')[0].slice(0, 300) : `Render failed (${res.status})`);
+  if (!body.error) console.error(`Container error ${res.status}: ${text.slice(0, 500)}`);
+  return new HttpError(res.status === 422 ? 422 : 502, message, body.log ? { log: body.log } : undefined);
+}
+
 const OPTIMIZABLE = new Set(['png', 'jpg', 'webp']);
 
 /**
@@ -166,14 +201,13 @@ async function finishStreamed(
   r: { files: Files; template: string; props: Record<string, unknown>; format: string; url: string; key: string; id: string; started: number; optimize: boolean;
     log: (bytes: number | null, renderMs: number | null, cached: boolean, cost?: number | null) => Promise<unknown> },
 ): Promise<RenderResult> {
-  const res = await container.fetch(new Request('http://container/render', {
+  const res = await fetchRender(container, () => new Request('http://container/render', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ files: r.files, template: r.template, props: r.props, format: r.format, jobId: job.id, stream: true }),
   }));
   if (!res.ok || !res.body) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string; log?: string };
-    throw new HttpError(res.status === 422 ? 422 : 502, body.error ?? `Render failed (${res.status})`, body.log ? { log: body.log } : undefined);
+    throw await containerError(res);
   }
   if (!(res.headers.get('content-type') ?? '').includes('ndjson')) {
     // A container from before progress streaming (during a deploy rollout): it answered with the file.

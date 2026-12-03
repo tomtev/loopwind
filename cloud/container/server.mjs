@@ -173,7 +173,7 @@ async function handleRender(req, res) {
   }
 }
 
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   if (req.method === 'GET' && req.url === '/health') {
     return json(res, 200, { ok: true, node: process.version, cli: CLI });
   }
@@ -193,3 +193,15 @@ http.createServer((req, res) => {
   }
   json(res, 404, { error: 'Not found' });
 }).listen(PORT, () => console.log(`loopwind render container on :${PORT}`));
+
+// The platform stops an idle container with SIGTERM (sleepAfter). Node running as PID 1 ignores
+// SIGTERM unless it handles it, so without this the container never stops: it kept running (and
+// billing) and held one of the max_instances slots, so other teams' containers couldn't start.
+function shutdown(signal) {
+  console.log(`${signal}: stopping ${running.size} render(s) and exiting`);
+  for (const child of running.values()) child.kill('SIGTERM');
+  server.close();
+  setTimeout(() => process.exit(0), running.size ? 2000 : 0).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
