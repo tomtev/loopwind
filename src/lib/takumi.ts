@@ -25,7 +25,7 @@ console.warn = (...args: unknown[]) => {
   warn(...args);
 };
 
-interface FontDef {
+export interface FontDef {
   name: string;
   data: Buffer | Uint8Array | ArrayBuffer;
   weight?: number;
@@ -37,6 +37,11 @@ const renderers = new Map<string, Promise<Renderer>>();
 
 function fontKey(fonts: FontDef[]): string {
   return fonts.map((f) => `${f.name}|${f.weight ?? 400}|${f.style ?? 'normal'}|${(f.data as any).byteLength ?? 0}`).join(';');
+}
+
+/** Font signature: fit() results are cached per font set */
+export function fontSignature(fonts: FontDef[]): string {
+  return fontKey(fonts);
 }
 
 export function getRenderer(fonts: FontDef[]): Promise<Renderer> {

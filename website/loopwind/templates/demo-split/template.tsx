@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: split() staggers text in and out, by character, word or line',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 30, duration: 4.4 },
+  video: { fps: 120, duration: 4.4 },
   props: {},
 };
 

@@ -1,0 +1,8 @@
+{
+  "en": { "lang": "EN", "eyebrow": "Summer sale", "headline": "Everything you need for summer, now 30% off", "cta": "Shop now" },
+  "de": { "lang": "DE", "eyebrow": "Sommerschlussverkauf", "headline": "Alles, was Sie für den Sommer brauchen, jetzt 30\u00a0% günstiger", "cta": "Jetzt einkaufen" },
+  "fr": { "lang": "FR", "eyebrow": "Soldes d'été", "headline": "Tout ce qu'il vous faut pour l'été, maintenant à −30\u00a0%", "cta": "Acheter maintenant" },
+  "es": { "lang": "ES", "eyebrow": "Rebajas de verano", "headline": "Todo lo que necesitas para el verano, ahora con un 30\u00a0% de descuento", "cta": "Comprar ahora" },
+  "nb": { "lang": "NO", "eyebrow": "Sommersalg", "headline": "Alt du trenger til sommeren, nå 30\u00a0% rabatt", "cta": "Handle nå" },
+  "fi": { "lang": "FI", "eyebrow": "Kesäale", "headline": "Kaikki mitä tarvitset kesään, nyt 30\u00a0% alennuksella", "cta": "Osta nyt" }
+}

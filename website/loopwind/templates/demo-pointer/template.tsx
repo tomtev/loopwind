@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: pointer() glides a cursor between points and clicks, on the travel curve',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 30, duration: 4.6 },
+  video: { fps: 120, duration: 4.6 },
   props: {},
 };
 
@@ -38,7 +38,7 @@ function Frame({ name, label, code, full, children }: { name: string; label: str
 
 // Clicks at 1000ms (button) and 2200ms (toggle); the pointer uses the 'travel' curve by default
 export default function DemoPointer({ pointer, frame }) {
-  const t = (frame / 30) * 1000;
+  const t = (frame / meta.video.fps) * 1000;
   const ramp = (from: number, ms = 220) => Math.min(1, Math.max(0, (t - from) / ms));
   const pressed = t >= 1000 && t < 1160;
   const on = ramp(2200) * (1 - ramp(4250));

@@ -1,6 +1,6 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: "Helpers: Counters, Text Splitter, Pointer & QR | loopwind"
+title: "Helpers: Counters, Text Fit, Text Splitter, Pointer & QR | loopwind"
 description: "Built-in helpers for loopwind templates: odometer number counters, staggered text animations, an animated mouse pointer, QR codes and templates inside templates."
 ---
 
@@ -16,6 +16,7 @@ Beyond the basics, loopwind provides:
 - `count()` - Smooth animated number counters (video)
 - `pointer()` - Animated mouse pointer with click ripples (video)
 - `split()` - Stagger text in and out by character, word or line (video)
+- `fit()` - The largest font size at which a text fits its box
 - `config` - Access user configuration
 
 For image embedding, see the [Images](/images) page.
@@ -157,6 +158,112 @@ Put it inside a `relative` container, last, so it is drawn on top. `x` and `y` a
 | `fade` | `false` | Fade in at the start and out after the last stop |
 
 Inside [scenes](/scenes), use the `pointer` from the scene's render context so its timing starts with the scene.
+
+## Fit Text
+
+`fit()` finds the largest font size at which a text fits the element it sits in, measured with your template's real fonts. Use it for any text that comes from props, such as titles, product names and translations, so long text shrinks and short text stays big.
+
+<figure class="not-prose my-6">
+  <video aria-label="demo fit example video" src="/examples/demo-fit.mp4" poster="/examples/demo-fit.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">Rendered with <code>fit()</code>: four titles in the same box, each at the largest size that fits in two lines.</figcaption>
+</figure>
+
+```tsx
+export default function Card({ fit, title }) {
+  return (
+    <div style={tw('flex w-full h-full p-16 bg-black text-white')}>
+      <span style={fit(title, { lines: 2, max: 140, min: 40, className: 'font-bold tracking-tight text-balance' })}>
+        {title}
+      </span>
+    </div>
+  );
+}
+```
+
+The text fits its parent element: the parent's width minus padding and border, and its height when the parent has a set height (a fixed `h-*`, or a `flex-1` area in a fixed-height column). A parent whose height grows with its content puts no limit on height. Pass `width` and `height` to fit a box of your own instead.
+
+`fit()` returns a style object: the styles from `className` plus the `fontSize` it picked. Put the text's font classes in `className` rather than on the element, so the text is measured exactly as it's drawn.
+
+| Option | Default | Description |
+|---|---|---|
+| `width` | the parent's width | Width in px to fit, instead of the parent's |
+| `height` | the parent's height, if it's set | Height in px to fit, instead of the parent's |
+| `lines` | `1` | Most lines the text may wrap to. It's a limit, not a target: text that is bigger on fewer lines uses fewer |
+| `max` | `160` | Largest font size in px |
+| `min` | `12` | Smallest font size in px |
+| `step` | `1` | Precision in px |
+| `lineHeight` | `leading-*` from `className`, else `1.2` | Line height as a multiple of the font size |
+| `className` | | Tailwind classes for the text (font, weight, tracking, `text-balance`, colour, animations) |
+| `style` | | Extra inline style, measured and returned the same way |
+
+### One banner in every language
+
+Translations vary a lot in length: German and Spanish often run 30–40% longer than English. With `fit()`, one template works for all of them: each headline gets the largest size that fits, and long button labels shrink instead of spilling out.
+
+<figure class="not-prose my-6">
+  <video aria-label="the same banner in six languages" src="/examples/demo-fit-languages.mp4" poster="/examples/demo-fit-languages.jpg" data-inview loop muted playsinline preload="metadata" class="w-full rounded-xl border border-border"></video>
+  <figcaption class="mt-2 text-xs text-muted-foreground">The same template with six translations as props. Nothing in the layout changes per language.</figcaption>
+</figure>
+
+<div class="not-prose my-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
+  <figure class="m-0">
+    <img src="/examples/fit-banner-en.jpg" alt="Sale banner in English, headline sized with fit()" width="1200" height="630" loading="lazy" class="w-full rounded-lg border border-border" />
+    <figcaption class="mt-1 text-xs text-muted-foreground">English</figcaption>
+  </figure>
+  <figure class="m-0">
+    <img src="/examples/fit-banner-de.jpg" alt="Sale banner in German, headline sized with fit()" width="1200" height="630" loading="lazy" class="w-full rounded-lg border border-border" />
+    <figcaption class="mt-1 text-xs text-muted-foreground">German</figcaption>
+  </figure>
+  <figure class="m-0">
+    <img src="/examples/fit-banner-fr.jpg" alt="Sale banner in French, headline sized with fit()" width="1200" height="630" loading="lazy" class="w-full rounded-lg border border-border" />
+    <figcaption class="mt-1 text-xs text-muted-foreground">French</figcaption>
+  </figure>
+  <figure class="m-0">
+    <img src="/examples/fit-banner-es.jpg" alt="Sale banner in Spanish, headline sized with fit()" width="1200" height="630" loading="lazy" class="w-full rounded-lg border border-border" />
+    <figcaption class="mt-1 text-xs text-muted-foreground">Spanish</figcaption>
+  </figure>
+  <figure class="m-0">
+    <img src="/examples/fit-banner-nb.jpg" alt="Sale banner in Norwegian, headline sized with fit()" width="1200" height="630" loading="lazy" class="w-full rounded-lg border border-border" />
+    <figcaption class="mt-1 text-xs text-muted-foreground">Norwegian</figcaption>
+  </figure>
+  <figure class="m-0">
+    <img src="/examples/fit-banner-fi.jpg" alt="Sale banner in Finnish, headline sized with fit()" width="1200" height="630" loading="lazy" class="w-full rounded-lg border border-border" />
+    <figcaption class="mt-1 text-xs text-muted-foreground">Finnish</figcaption>
+  </figure>
+</div>
+
+The headline and the button label each use `fit()`:
+
+```tsx
+// The headline sits in a 1040 × 300 area, the button label in a 360px button with 40px padding
+const headlineStyle = fit(headline, { lines: 3, max: 110, min: 40, className: 'font-bold tracking-tight text-balance', lineHeight: 1.05 });
+const ctaStyle = fit(cta, { max: 34, min: 18, className: 'font-semibold' });
+```
+
+Render one file per language by passing each translation as props:
+
+```bash
+loopwind render fit-banner '{"headline":"Alles, was Sie für den Sommer brauchen, jetzt 30 % günstiger","cta":"Jetzt einkaufen"}' --out banner-de.png
+```
+
+Without `fit()`, the size that suits English is too big for German, and the headline runs into the button:
+
+<div class="not-prose my-6 grid grid-cols-2 gap-4">
+  <figure class="m-0">
+    <img src="/examples/fit-banner-de-fixed.jpg" alt="German banner at a fixed font size: the headline runs into the button" width="1200" height="630" loading="lazy" class="w-full rounded-lg border border-border" />
+    <figcaption class="mt-1 text-xs text-muted-foreground">Fixed <code>text-[110px]</code></figcaption>
+  </figure>
+  <figure class="m-0">
+    <img src="/examples/fit-banner-de.jpg" alt="German banner with fit(): the headline fits its area" width="1200" height="630" loading="lazy" class="w-full rounded-lg border border-border" />
+    <figcaption class="mt-1 text-xs text-muted-foreground">With <code>fit()</code></figcaption>
+  </figure>
+</div>
+
+Tip: put a non-breaking space between a number and its unit (`30\u00a0%` in JSON), so the line never breaks between them.
+
+If the text doesn't fit even at `min`, it's drawn at `min` and the CLI prints a warning naming the text, so you can allow more lines, lower `min` or widen the box.
+
+Add `text-balance` to even out the lines of a headline (the wrapping is measured too). `fit()` works in images and videos, inside `scenes()`, in layouts and in embedded templates. Sizes are measured once and cached, so in a video every frame uses the same size with no extra cost.
 
 ## Template Composition
 

@@ -51,11 +51,11 @@ export async function validateTemplateForRendering(
 
     // Validate video settings
     if (meta.video) {
-      if (meta.video.fps > 60) {
+      if (meta.video.fps > 120) {
         errors.push({
           field: 'video.fps',
-          message: `FPS cannot exceed 60 (got ${meta.video.fps})`,
-          suggestion: 'Set fps to 60 or lower in your template meta: video: { fps: 60, duration: 3 }',
+          message: `FPS cannot exceed 120 (got ${meta.video.fps})`,
+          suggestion: 'Set fps to 120 or lower in your template meta: video: { fps: 60, duration: 3 }',
         });
       }
       if (meta.video.fps < 1) {

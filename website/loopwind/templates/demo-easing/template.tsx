@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: the default motion curves (from stageshow) against linear',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 30, duration: 4.2 },
+  video: { fps: 120, duration: 4.2 },
   props: {},
 };
 

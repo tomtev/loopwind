@@ -121,9 +121,11 @@ const TAILWIND_MAP: Record<string, Record<string, any>> = {
   'text-right': { textAlign: 'right' },
   'text-justify': { textAlign: 'justify' },
 
-  // Text Wrap (wrap, balance)
+  // Text Wrap (wrap, balance, pretty)
   'text-wrap': { textWrap: 'wrap' },
   'text-balance': { textWrap: 'balance' },
+  'text-pretty': { textWrap: 'pretty' },
+  'text-nowrap': { textWrap: 'nowrap' },
 
   // Text Transform
   'uppercase': { textTransform: 'uppercase' },

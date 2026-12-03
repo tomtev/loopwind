@@ -4,7 +4,7 @@ import os from 'os';
 import crypto from 'crypto';
 import { pathToFileURL, fileURLToPath } from 'url';
 import { build } from 'esbuild';
-import React from 'react';
+import React, { type CSSProperties } from 'react';
 import { createScenes, morphNameOf, type MorphBox } from './scenes.js';
 import { createHash } from 'crypto';
 import { getTemplatePath, getTemplatePathAsync, loadTemplateMeta } from './utils.js';
@@ -17,7 +17,8 @@ import { count as countHelper, counter as counterHelper } from './counter.js';
 import { pointer as pointerHelper } from './pointer.js';
 import { split as splitHelper } from './split.js';
 import { decodeVideo, frameAt, getDecodedVideo, videoCacheKey, type VideoOptions } from './video-frames.js';
-import { measureMorphs, renderElement, renderElementSvg, type RasterFormat } from './takumi.js';
+import { fontSignature, measureMorphs, renderElement, renderElementSvg, type RasterFormat } from './takumi.js';
+import { FIT_KEY, fitKey, fitRequest, fitStyle, measureFit, measureFitBoxes, type FitBox, type FitOptions, type FitRequest, type FitResult } from './fit.js';
 import type { TemplateProps } from '../types/template.js';
 import { LIMITS, fetchLimited } from './fetch-limited.js';
 
@@ -42,6 +43,11 @@ const loadingPromises = new Map<string, Promise<{ module: any; templatePath: str
  */
 // Morph layout boxes, measured once per scene snapshot and reused across frames
 const morphBoxCache = new Map<string, Map<string, MorphBox>>();
+// fit() sizes, by text + box + style + fonts: measured once per process, so video frames reuse them
+const fitCache = new Map<string, FitResult>();
+const fitWarned = new Set<string>();
+// Available boxes for fit() texts without an explicit width/height, by template + props + text
+const fitBoxCache = new Map<string, FitBox>();
 
 export function clearTemplateCache(): void {
   templateCache.clear();
@@ -376,6 +382,7 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
         template: createTemplateHelper(cached.templatePath), // Allow nested templates with proper context
         count: (to: number, opts: any = {}) => countHelper(to, cached.meta.video?.fps || 30, embeddedFrame || 0, opts),
         counter: counterHelper,
+        fit: (text: unknown, opts: FitOptions = {}) => makeFit(cached.meta.size.width, embeddedTw)(text, opts),
         config: loopwindConfig,
         path: embeddedPath,
         textPath: {
@@ -456,6 +463,7 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
     split: () => null,
     count: () => null,
     counter: () => null,
+    fit: () => ({}),
     image: imageHelper,
     template: templateHelper,
     config: loopwindConfig,
@@ -561,6 +569,46 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
     followArc,
   };
 
+  // fit(): the largest font size that fits a box. Unknown texts are recorded here, drawn at max,
+  // measured after the first render, and the template is rendered again with the sizes.
+  const fitRequests = new Map<string, FitRequest>();
+  const fitBoxRequests = new Set<string>();
+  // The same text with the same options can appear more than once: number the occurrences per render
+  const fitSeen = new Map<string, number>();
+  let fontSig = '';
+  let fitScope = '';
+  const makeFit = (canvasWidth: number, styleTw: (classes: string) => CSSProperties) =>
+    (text: unknown, opts: FitOptions = {}): CSSProperties => {
+      opts = opts ?? {};
+      let req = fitRequest(text, opts, opts.className ? styleTw(opts.className) : {}, canvasWidth);
+      // No width or height: fit the space the text's parent gives it (measured below)
+      if (opts.width === undefined || opts.height === undefined) {
+        if (!fitScope) {
+          const { frame: _f, progress: _p, ...stableProps } = props;
+          fitScope = createHash('sha1').update(`${currentTemplatePath}|${finalWidth}x${finalHeight}|${JSON.stringify(stableProps)}`).digest('hex');
+        }
+        const base = `${fitScope}|${fitKey(req, fontSig)}`;
+        const n = fitSeen.get(base) ?? 0;
+        fitSeen.set(base, n + 1);
+        const boxKey = `${base}#${n}`;
+        const box = fitBoxCache.get(boxKey);
+        if (!box) {
+          fitBoxRequests.add(boxKey);
+          return { ...fitStyle(req, req.min), [FIT_KEY]: boxKey } as CSSProperties;
+        }
+        req = {
+          ...req,
+          width: opts.width !== undefined ? req.width : box.width >= 1 ? box.width : canvasWidth,
+          height: opts.height !== undefined ? req.height : box.height,
+        };
+      }
+      const key = fitKey(req, fontSig);
+      const hit = fitCache.get(key);
+      if (hit) return fitStyle(req, hit.size);
+      fitRequests.set(key, req);
+      return fitStyle(req, req.max);
+    };
+
   // Scenes: scene-relative tw/frame/progress with transitions between scenes.
   // Morphing needs real layout boxes, which only the layout engine knows: scenes() asks for them with
   // getBoxes(); missing ones are measured below and the template is rendered again.
@@ -610,6 +658,8 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
     // Smooth number counters (odometer roll, crossfade, motion blur, smooth width)
     count: (to: number, opts: any = {}) => countHelper(to, fps, frame, opts),
     counter: counterHelper,
+    // Largest font size that fits a box, measured with the real fonts
+    fit: makeFit(finalWidth, mainTw),
     // Path following helpers for animations
     path: mainPath,
     // Text on path helpers
@@ -630,8 +680,55 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
   // Load fonts (template-specific or default)
   const fonts = await loadTemplateFonts(templateName, meta, loopwindConfig);
 
-  // Render child component
-  let childElement = Component(fullProps);
+  fontSig = fontSignature(fonts);
+
+  // Render the template (and its layout, which gets the same helpers plus children)
+  const LayoutComponent = layoutModule ? layoutModule.module.default : null;
+  if (layoutModule && !LayoutComponent) {
+    throw new Error(`Layout ${meta.layout} does not export a default component`);
+  }
+  let childElement: any;
+  let finalElement: any;
+  const renderAll = () => {
+    fitSeen.clear();
+    childElement = Component(fullProps);
+    finalElement = LayoutComponent ? LayoutComponent({ ...fullProps, children: childElement }) : childElement;
+  };
+  renderAll();
+
+  // fit() without width/height: measure the space each text's parent gives it, then render again
+  if (fitBoxRequests.size > 0) {
+    const boxes = await measureFitBoxes(finalElement, fonts, finalWidth, finalHeight);
+    if (fitBoxCache.size > 2000) fitBoxCache.clear();
+    for (const key of fitBoxRequests) fitBoxCache.set(key, boxes.get(key) ?? { width: 0 });
+    fitBoxRequests.clear();
+    fitRequests.clear();
+    morphRequests.length = 0;
+    renderAll();
+  }
+
+  // fit(): measure texts that aren't cached yet, then render again with their sizes. Morph boxes from
+  // that first render were laid out at placeholder sizes, so they're dropped and asked for again.
+  if (fitRequests.size > 0) {
+    const pending = [...fitRequests.entries()];
+    fitRequests.clear();
+    await Promise.all(
+      pending.map(async ([key, req]) => {
+        const result = await measureFit(req, fonts);
+        if (fitCache.size > 2000) fitCache.clear();
+        fitCache.set(key, result);
+        if (!result.fits && !fitWarned.has(key)) {
+          fitWarned.add(key);
+          const shown = req.text.length > 40 ? req.text.slice(0, 40) + '…' : req.text;
+          console.warn(
+            `fit(): "${shown}" doesn't fit ${req.width}px${req.height ? ` × ${req.height}px` : ''} in ${req.lines} line${req.lines === 1 ? '' : 's'} even at min ${req.min}px; drawn at ${req.min}px. Allow more lines, a lower min or a wider box.`
+          );
+        }
+      })
+    );
+    morphRequests.length = 0;
+    renderAll();
+  }
 
   // Measure morph snapshots that aren't cached yet, then render again with their boxes
   if (morphRequests.length > 0) {
@@ -640,24 +737,7 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
       if (morphBoxCache.size > 500) morphBoxCache.clear();
       morphBoxCache.set(request.cacheKey, boxes);
     }
-    childElement = Component(fullProps);
-  }
-
-  // Wrap with layout if specified
-  let finalElement;
-  if (layoutModule) {
-    const LayoutComponent = layoutModule.module.default;
-    if (!LayoutComponent) {
-      throw new Error(`Layout ${meta.layout} does not export a default component`);
-    }
-    // Layout receives same helpers plus children prop
-    const layoutProps = {
-      ...fullProps,
-      children: childElement,
-    };
-    finalElement = LayoutComponent(layoutProps);
-  } else {
-    finalElement = childElement;
+    renderAll();
   }
 
   return { element: finalElement, fonts, width: finalWidth, height: finalHeight, meta };

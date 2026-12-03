@@ -26,6 +26,8 @@ poster_at() {
     demo-count | demo-qr | demo-split) echo '2.6s' ;;
     demo-morph) echo '3s' ;;
     demo-easing) echo '1s' ;;
+    demo-fit) echo '2.4s' ;;
+    demo-fit-languages) echo '1.9s' ;;
     demo-exit) echo '1s' ;;
     *) echo '50%' ;;
   esac
@@ -53,4 +55,21 @@ for n in "${names[@]}"; do
     fails=$((fails + 1)); echo "FAIL  $n (run: node dist/cli.js render $n in website/ to see why)"
   fi
 done
+# fit() docs: the fit-banner template in every language from its languages.json, plus German at a
+# fixed size to show the overflow fit() prevents. Only when rendering everything.
+if [ $# -eq 0 ]; then
+  for lang in $(node -e "console.log(Object.keys(require('./loopwind/templates/fit-banner/languages.json')).join(' '))"); do
+    p=$(node -e "process.stdout.write(JSON.stringify(require('./loopwind/templates/fit-banner/languages.json')['$lang']))")
+    out="$OUT/fit-banner-$lang"
+    if node ../dist/cli.js render fit-banner "$p" --out "$out.png" >/dev/null 2>&1; then
+      sips -s format jpeg -s formatOptions 88 "$out.png" --out "$out.jpg" >/dev/null && rm -f "$out.png"
+      echo "ok    $out.jpg"
+    else fails=$((fails + 1)); echo "FAIL  fit-banner $lang"; fi
+  done
+  p=$(node -e "process.stdout.write(JSON.stringify({ ...require('./loopwind/templates/fit-banner/languages.json').de, fixed: true }))")
+  node ../dist/cli.js render fit-banner "$p" --out "$OUT/fit-banner-de-fixed.png" >/dev/null 2>&1 \
+    && sips -s format jpeg -s formatOptions 88 "$OUT/fit-banner-de-fixed.png" --out "$OUT/fit-banner-de-fixed.jpg" >/dev/null \
+    && rm -f "$OUT/fit-banner-de-fixed.png" && echo "ok    $OUT/fit-banner-de-fixed.jpg"
+fi
+
 [ "$fails" -eq 0 ] || { echo "$fails failed"; exit 1; }

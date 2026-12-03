@@ -76,6 +76,18 @@ export interface TemplateProps {
   }) => string; // QR code generator (returns data URI)
   image?: (pathOrUrl: string, transform?: ImageTransformOptions) => string; // Image loader with optional transforms (returns data URI)
   template?: (name: string, props?: Record<string, any>) => string; // Embed another template (returns data URI)
+  /** Largest font size at which `text` fits a box (measured with the real fonts). Returns the text style with fontSize. */
+  fit?: (text: string, options?: {
+    width?: number; // box width in px (default: canvas width)
+    height?: number; // box height in px (optional)
+    lines?: number; // most lines (default 1)
+    max?: number; // largest font size in px (default 160)
+    min?: number; // smallest font size in px (default 12)
+    step?: number; // precision in px (default 1)
+    lineHeight?: number; // multiple of the font size (default: leading-* from className, else 1.2)
+    className?: string; // Tailwind classes for the text, measured and returned in the style
+    style?: Record<string, any>; // extra inline style, measured and returned
+  }) => Record<string, any>;
   path?: {
     followLine: (p0: { x: number; y: number }, p1: { x: number; y: number }, t: number) => { x: number; y: number; angle: number };
     followQuadratic: (p0: { x: number; y: number }, p1: { x: number; y: number }, p2: { x: number; y: number }, t: number) => { x: number; y: number; angle: number };

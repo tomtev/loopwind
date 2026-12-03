@@ -49,6 +49,7 @@ fi
 step "Building and testing $TAG"
 npm run build >/dev/null
 bash test-templates/run-tests.sh >/dev/null 2>&1 || fail "Template tests failed (run: bash test-templates/run-tests.sh)"
+node --test 'test/*.test.mjs' >/dev/null 2>&1 || fail "Unit tests failed (run: npm test)"
 git checkout -- test-templates/output/ 2>/dev/null || true
 
 step "Building the tarball"

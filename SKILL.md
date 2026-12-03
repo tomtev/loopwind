@@ -128,6 +128,7 @@ All templates receive these props:
 | `split(text, opts)` | Stagger-animate text by chars/words/lines. Presets: fade, fade-up, blur, rise, drop, scale, rotate, typewriter; `exit: { at }` to animate out (video only) |
 | `template(name, props)` | Embed another template |
 | `count(to, opts)` | Smooth number counter: odometer roll, crossfade, motion blur, no width jitter (video only) |
+| `fit(text, opts)` | Largest font size at which `text` fits the element it sits in (its width minus padding, and its height if set), measured with the real fonts. Returns a style (className styles + fontSize). Options: lines, max, min, className, lineHeight; width/height to fit another box |
 | `config` | Access loopwind.json config |
 | `frame` | Current frame number (video only) |
 | `progress` | Animation progress 0-1 (video only) |
@@ -146,6 +147,9 @@ All templates receive these props:
 
 // video() - Embed a video clip (prop value: "./video.mp4"), no sound
 <img src={video('background')} style={{ ...tw('absolute inset-0 w-full h-full'), objectFit: 'cover' }} />
+
+// fit() - Text from props that must fit a box (titles, product names, translations)
+<span style={fit(title, { lines: 2, max: 140, min: 40, className: 'font-bold tracking-tight text-balance' })}>{title}</span>
 
 // count() - Smooth counter (use the scene ctx's count inside scenes())
 <div style={tw('flex text-8xl font-bold')}>{count(12400, { start: 300, duration: 1800, suffix: '+' })}</div>
@@ -266,3 +270,4 @@ Templates render with Takumi (Rust, no browser). Every element is a flex contain
 5. Default output: `loopwind/out/` (`loopwind/out/my-template.png` or `loopwind/out/my-video.mp4`); use `--out` to write elsewhere
 6. Templates use React/JSX but render to static images/videos (no browser, no React DOM)
 7. Check your work before you finish: open the rendered PNG, and for videos render `--sheet` (and `--at <time>` for moments that matter) and look at it. Fix overlaps, cut-off text, empty frames and animations that end too early, then render the final video
+8. Text that comes from props (titles, product names, translations) can be any length: size it with `fit(text, { lines, max, min, className })` instead of a fixed `text-*` size, so long text shrinks and short text stays big. It fits the element the text sits in, so give that element the size you want the text to fill

@@ -3,7 +3,7 @@ export const meta = {
   description: 'Feature showcase: textPath lays text along a circle or any path',
   type: 'video',
   size: { width: 1920, height: 1080 },
-  video: { fps: 30, duration: 6 },
+  video: { fps: 120, duration: 6 },
   props: {},
 };
 
