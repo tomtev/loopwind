@@ -34,7 +34,7 @@ CLOUD=1 npm run release -- 0.32.0     # also deploy the cloud platform with the 
 3. Builds and runs the template tests.
 4. Builds `loopwind-<os>-<arch>.tar.gz` and checks it is under Cloudflare's 25 MiB per-file limit.
 5. Pushes and creates the GitHub release.
-6. Copies the tarball to `website/public/releases/latest/`, which is where `install.sh` downloads from because the GitHub repo is private.
+6. Copies the tarball to `website/public/releases/latest/`, which is where `install.sh` downloads from.
 7. Deploys the website.
 8. Checks that loopwind.dev serves the new tarball.
 

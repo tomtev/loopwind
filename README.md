@@ -1028,4 +1028,8 @@ loopwind add my-template --registry https://my-registry.com
 
 ## License
 
-MIT
+loopwind is open source.
+
+- The CLI, templates and docs site: [MIT](LICENSE)
+- The cloud platform in [`cloud/`](cloud): [AGPL-3.0](cloud/LICENSE)
+- Bundled fonts: Inter and Geist Mono, [SIL Open Font License](src/assets/fonts)
