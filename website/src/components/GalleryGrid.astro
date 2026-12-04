@@ -1,0 +1,43 @@
+---
+// Homepage: one card per gallery category, each playing a wall of its templates
+// (public/marquees/<slug>.mp4, rendered with the gallery-marquee template), linking to the category.
+import { categories, templates, templatesIn } from '../data/templates';
+
+const cat = (slug: string) => categories.find((c) => c.slug === slug)!;
+const count = (...slugs: string[]) => slugs.reduce((n, s) => n + templatesIn(s).length, 0);
+const cards = [
+  { slug: 'ecommerce', href: '/gallery/ecommerce', title: cat('ecommerce').title, text: 'Product, sale and cart ads for stories, feeds, Pinterest and display.', count: count('ecommerce') },
+  { slug: 'saas', href: '/gallery/saas', title: cat('saas').title, text: 'Changelogs, feature launches, product updates and tours.', count: count('saas') },
+  { slug: 'social', href: '/gallery/social', title: cat('social').title, text: 'TikTok, Reels and Shorts, stories, feed posts and OG images.', count: count('social') },
+  { slug: 'app', href: '/gallery/app', title: cat('app').title, text: 'App Store screenshots, store graphics and app preview videos.', count: count('app') },
+  { slug: 'scenes', href: '/gallery/scenes', title: cat('scenes').title, text: 'Multi-scene videos: intros, text animations, social proof and stories.', count: count('scenes') },
+  { slug: 'all', href: '/gallery', title: 'All templates', text: 'Every template, in a light and a dark brand.', count: templates.length },
+];
+---
+
+<div class="not-prose grid grid-cols-1 sm:grid-cols-2 gap-5 mt-6 mb-4">
+  {cards.map((c) => (
+    <a href={c.href} class="group block no-underline rounded-xl border border-border bg-card overflow-hidden transition-colors hover:border-muted-foreground/40">
+      <div class="aspect-[1200/750] overflow-hidden border-b border-border bg-background">
+        <video
+          src={`/marquees/${c.slug}.mp4`}
+          poster={`/marquees/${c.slug}.jpg`}
+          aria-label={`${c.title} templates`}
+          data-inview
+          loop
+          muted
+          playsinline
+          preload="metadata"
+          class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+        />
+      </div>
+      <div class="px-5 py-4">
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-base font-medium text-foreground">{c.title}</span>
+          <span class="text-sm text-muted-foreground">{c.count} templates →</span>
+        </div>
+        <p class="mt-1 mb-0 text-sm leading-6 text-muted-foreground">{c.text}</p>
+      </div>
+    </a>
+  ))}
+</div>

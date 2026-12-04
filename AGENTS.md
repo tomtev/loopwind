@@ -57,7 +57,7 @@ ONLY=names.txt node --experimental-strip-types scripts/render-gallery.mjs      #
 scripts/build-gallery-thumbs.sh                                               # small versions for the grid
 ```
 
-Templates render in the site's dark brand (`website/loopwind/loopwind.json`). eCommerce renders in the light store brand (`website/loopwind-light/loopwind.json`; its `templates` is a symlink to the same templates). After changing gallery templates, also run `cd cloud && node scripts/build-library.mjs`.
+Templates render in the site's dark brand (`website/loopwind/loopwind.json`). eCommerce renders in the light store brand (`website/loopwind-light/loopwind.json`; its `templates` is a symlink to the same templates). After changing gallery templates, also run `cd cloud && node scripts/build-library.mjs`. The homepage category cards play walls of templates from `scripts/render-home-marquees.mjs` (public/marquees/).
 
 ## Install flow (for users)
 

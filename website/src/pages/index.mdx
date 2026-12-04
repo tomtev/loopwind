@@ -4,90 +4,18 @@ title: "loopwind: Images & Video Loops from React + Tailwind"
 description: "A fast CLI that renders React + Tailwind templates to PNG images and MP4 or GIF video loops: OG images, ads, App Store screenshots and more. Built for AI agents."
 ---
 
-import ExampleTabs from '../components/ExampleTabs.astro';
+import GalleryGrid from '../components/GalleryGrid.astro';
 import FeatureGrid from '../components/FeatureGrid.astro';
+
+## Templates
+
+Hundreds of ready-made templates for ads, product releases, social posts and app stores. Each one takes your text, images and brand colours as props and renders to PNG, MP4 or GIF.
+
+<GalleryGrid />
 
 ## What you get
 
 <FeatureGrid />
-
-## Example use cases
-
-<ExampleTabs
-  name="logo-intro"
-  title="Logo Intro with Scenes & Morphing"
-  mediaSrc="/templates/logo-intro.mp4"
-  mediaType="video"
-  props={{ name: "loopwind", tagline: "Dynamic graphics & video loops from code", url: "loopwind.dev" }}
-/>
-
-<ExampleTabs
-  name="looping-logo"
-  title="Looping Logo Animation"
-  mediaSrc="/looping-logo.mp4"
-  mediaType="video"
-  props={{ text: "loopwind" }}
-/>
-
-<ExampleTabs
-  name="introducing-loopwind"
-  title="Product Introduction"
-  mediaSrc="/introducing-loopwind.mp4"
-  mediaType="video"
-  props={{
-    title: ["Generate Images", "& Videos with Code"],
-    features: [
-      { icon: "{ }", title: "React + Tailwind", subtitle: "Write code, get visuals" },
-      { icon: "60", title: "WASM-Powered", subtitle: "Blazing fast rendering" },
-      { icon: "AI", title: "Agent Ready", subtitle: "Built for automation" },
-      { icon: "0", title: "Zero Config", subtitle: "Works out of the box" }
-    ],
-    brandName: "loopwind",
-    brandUrl: "loopwind.dev"
-  }}
-/>
-
-<ExampleTabs
-  name="new-version"
-  title="New Version (Scenes)"
-  mediaSrc="/templates/new-version.mp4"
-  mediaType="video"
-  props={{
-    product: "Acme",
-    version: "v2.4",
-    items: ["Faster renders with a new cache", "Dark mode for every template", "Export straight to GIF", "Smarter text wrapping"]
-  }}
-/>
-
-<ExampleTabs
-  name="og-image"
-  title="Open Graph Image"
-  mediaSrc="/demo-og-image.png"
-  mediaType="image"
-  props={{
-    title: "Generate Images & Videos",
-    description: "With React + Tailwind templates. Perfect for marketing automation and dynamic content."
-  }}
-/>
-
-<ExampleTabs
-  name="og-video"
-  title="Animated Open Graph Video"
-  mediaSrc="/og-video.mp4"
-  mediaType="video"
-  props={{
-    title: "Generate Images & Videos",
-    description: "With React + Tailwind templates. Perfect for marketing automation and dynamic content."
-  }}
-/>
-
-<ExampleTabs
-  name="staggered-logo"
-  title="Staggered Logo Animation"
-  mediaSrc="/staggered-logo.mp4"
-  mediaType="video"
-  props={{ text: "loopwind" }}
-/>
 
 ---
 
