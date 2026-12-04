@@ -31,9 +31,9 @@ export default function TitleCard({
         duration: 2800,
         render: ({ tw }) => (
           <div style={tw('flex flex-col w-full h-full items-center justify-center px-20')}>
-            <div style={tw('flex items-center gap-3 px-5 py-2 rounded-full border border-border bg-card ease-out enter-fade-in/100/500 enter-slide-down/100/500')}>
+            <div style={tw('flex items-center gap-3 ease-out enter-fade-in/100/500 enter-slide-down/100/500')}>
               <div style={tw('flex w-2.5 h-2.5 rounded-full bg-primary')} />
-              <span style={tw('text-xl font-medium text-muted-foreground tracking-wide')}>{eyebrow}</span>
+              <span style={tw('text-2xl font-medium text-muted-foreground')}>{eyebrow}</span>
             </div>
             <span style={tw('text-8xl font-bold text-foreground tracking-tight mt-8 morph-[title]')}>
               {title}

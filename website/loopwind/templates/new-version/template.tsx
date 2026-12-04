@@ -34,9 +34,9 @@ export default function NewVersion({
         render: ({ tw }) => (
           <div style={tw('flex flex-col w-full h-full items-center justify-center ease-in exit-fade-out/1600/700 exit-scale-out/1600/700')}>
             <div style={tw('flex mb-6 ease-out enter-fade-in/100/500 enter-slide-up/100/500')}>
-              <div style={tw('flex items-center gap-3 px-5 py-2 rounded-full border border-border bg-card')}>
+              <div style={tw('flex items-center gap-3')}>
                 <div style={tw('flex w-2.5 h-2.5 rounded-full bg-primary')} />
-                <span style={tw('text-xl font-medium text-muted-foreground')}>{product}</span>
+                <span style={tw('text-2xl font-medium text-muted-foreground')}>{product}</span>
               </div>
             </div>
             <span style={tw('text-8xl font-bold text-foreground tracking-tight ease-spring enter-fade-in/250/500 enter-scale-in/250/700')}>
@@ -44,7 +44,7 @@ export default function NewVersion({
             </span>
             {/* morph-[version] flies this into the badge in scene 2 */}
             <div style={tw('flex mt-4 ease-out enter-fade-in/600/500 enter-slide-up/600/500')}>
-              <div style={tw('flex px-4 py-1 rounded-lg bg-card morph-[version]')}>
+              <div style={tw('flex morph-[version]')}>
                 <span style={tw('text-4xl font-semibold text-muted-foreground')}>{version}</span>
               </div>
             </div>
