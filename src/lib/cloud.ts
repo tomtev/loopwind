@@ -1,5 +1,5 @@
 /**
- * The loopwind platform from the CLI: sign-in, the link between a loopwind folder and a cloud
+ * loopwind Cloud from the CLI: sign-in, the link between a loopwind folder and a cloud
  * project, and syncing the folder (push/pull) with conflict checks.
  *
  *   ~/.config/loopwind/auth.json          personal CLI token from `loopwind login` (not in ~/.loopwind,

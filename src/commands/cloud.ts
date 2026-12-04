@@ -181,7 +181,7 @@ export async function linkCommand(options: LinkOptions): Promise<void> {
   const localCount = Object.keys(await collectFiles()).filter((p) => p.endsWith('/template.tsx')).length;
   if (remoteCount && !localCount) console.log(`  The project has ${remoteCount} template${remoteCount === 1 ? '' : 's'}. Run ${chalk.cyan('loopwind pull')} to download them.`);
   else if (localCount && !remoteCount) console.log(`  Run ${chalk.cyan('loopwind push')} to upload your ${localCount} template${localCount === 1 ? '' : 's'}.`);
-  else if (localCount && remoteCount) console.log(`  Both have templates: ${chalk.cyan('loopwind pull')} to take the platform's, or ${chalk.cyan('loopwind push --force')} to replace them with yours.`);
+  else if (localCount && remoteCount) console.log(`  Both have templates: ${chalk.cyan('loopwind pull')} to take the cloud's, or ${chalk.cyan('loopwind push --force')} to replace them with yours.`);
   console.log(chalk.dim(`  Dashboard: ${CLOUD_URL}/platform/${team.slug}\n`));
 }
 
@@ -192,7 +192,7 @@ const projectRoute = (slug: string) => `/projects/${encodeURIComponent(slug)}/pr
 export async function pushCommand(options: { force?: boolean }): Promise<void> {
   requireAuth();
   const link = await requireLink();
-  const spinner = ora('Comparing with the platform...').start();
+  const spinner = ora('Comparing with the cloud...').start();
   const local = withoutLink(await collectFiles());
   if (!Object.keys(local).some((p) => p.endsWith('/template.tsx'))) {
     spinner.fail(chalk.red(`No templates in ${rel(getLoopwindDir())}/templates to push.`));
@@ -203,13 +203,13 @@ export async function pushCommand(options: { force?: boolean }): Promise<void> {
   const remoteHashes = hashFiles(withoutLink(remote.files));
   const localHashes = hashFiles(local);
 
-  // Someone changed the project on the platform since this folder last synced
+  // Someone changed the project in the cloud since this folder last synced
   const remoteChanged = state ? state.version !== remote.version : Object.keys(remote.files).some((p) => p !== 'loopwind.json');
   const theirs = diffFiles(state?.files ?? {}, remoteHashes);
   if (remoteChanged && !options.force && !isEmptyDiff(diffFiles(localHashes, remoteHashes))) {
-    spinner.fail(chalk.red(state ? 'The project changed on the platform since your last push or pull.' : 'The project already has templates on the platform.'));
+    spinner.fail(chalk.red(state ? 'The project changed in the cloud since your last push or pull.' : 'The project already has templates in the cloud.'));
     if (state && !isEmptyDiff(theirs)) console.log(chalk.dim(`  Their changes: ${describeDiff(theirs)}`));
-    console.log(`  Run ${chalk.cyan('loopwind pull')} first, or ${chalk.cyan('loopwind push --force')} to replace the platform's version with yours.\n`);
+    console.log(`  Run ${chalk.cyan('loopwind pull')} first, or ${chalk.cyan('loopwind push --force')} to replace the cloud's version with yours.\n`);
     process.exit(1);
   }
 
@@ -223,7 +223,7 @@ export async function pushCommand(options: { force?: boolean }): Promise<void> {
   const saved = await api('PUT', projectRoute(link.project), { team: link.team, body: { files: local, baseVersion: remote.version } });
   await writeSync({ ...link, version: saved.version, files: localHashes });
   spinner.succeed(chalk.green(`Pushed ${describeDiff(changes)} to ${chalk.bold(`${link.team}/${link.project}`)}`));
-  console.log(chalk.dim(`  ${saved.templates.length} template${saved.templates.length === 1 ? '' : 's'} on the platform · ${CLOUD_URL}/platform/${link.team}\n`));
+  console.log(chalk.dim(`  ${saved.templates.length} template${saved.templates.length === 1 ? '' : 's'} in the cloud · ${CLOUD_URL}/platform/${link.team}\n`));
 }
 
 export async function pullCommand(options: { force?: boolean }): Promise<void> {
@@ -239,7 +239,7 @@ export async function pullCommand(options: { force?: boolean }): Promise<void> {
   const remoteHashes2 = hashFiles(remoteFiles);
   const base = state?.files;
 
-  // Three-way: take the platform's version where only it changed, keep local edits where only you
+  // Three-way: take the cloud's version where only it changed, keep local edits where only you
   // changed, and stop on files both sides changed differently (unless --force).
   const write: Record<string, string> = {};
   const removed: string[] = [];
@@ -249,15 +249,15 @@ export async function pullCommand(options: { force?: boolean }): Promise<void> {
     if (r === l) continue;
     if (base && r === b) continue; // only you changed it
     const takeRemote = (base && l === b) || (!base && l === undefined) || options.force;
-    if (!base && r === undefined) continue; // a local file the platform never had
+    if (!base && r === undefined) continue; // a local file the cloud never had
     if (!takeRemote) { conflicts.push(p); continue; }
     if (r === undefined) removed.push(p);
     else write[p] = remoteFiles[p];
   }
   if (conflicts.length) {
-    spinner.fail(chalk.red(`You and the platform both changed ${conflicts.length} file${conflicts.length === 1 ? '' : 's'}:`));
+    spinner.fail(chalk.red(`You and the cloud both changed ${conflicts.length} file${conflicts.length === 1 ? '' : 's'}:`));
     for (const p of conflicts.slice(0, 10)) console.log(chalk.dim(`  ${p}`));
-    console.log(`  Run ${chalk.cyan('loopwind pull --force')} to take the platform's version, or ${chalk.cyan('loopwind push --force')} to keep yours.\n`);
+    console.log(`  Run ${chalk.cyan('loopwind pull --force')} to take the cloud's version, or ${chalk.cyan('loopwind push --force')} to keep yours.\n`);
     process.exit(1);
   }
   const changes = { added: Object.keys(write).filter((p) => !(p in localHashes)), changed: Object.keys(write).filter((p) => p in localHashes), removed };
@@ -267,7 +267,7 @@ export async function pullCommand(options: { force?: boolean }): Promise<void> {
     return;
   }
   await writeFiles(write, removed);
-  // loopwind.json came from the platform without the link: put it back
+  // loopwind.json came from the cloud without the link: put it back
   await saveLink(link);
   await writeSync({ ...link, version: remote.version, files: remoteHashes2 });
   spinner.succeed(chalk.green(`Pulled ${describeDiff(changes)} from ${chalk.bold(`${link.team}/${link.project}`)}`));
@@ -277,7 +277,7 @@ export async function pullCommand(options: { force?: boolean }): Promise<void> {
 // ── render --cloud ───────────────────────────────────────────────────────────
 
 /**
- * Render on the platform: sends this folder's templates as they are (no push needed; the linked
+ * Render in the cloud: sends this folder's templates as they are (no push needed; the linked
  * project isn't changed), prints the permanent link and saves the file like a local render.
  */
 export async function renderCloud(templateName: string, props: Record<string, unknown>, options: { out?: string; format?: string; open?: boolean }): Promise<void> {
@@ -292,7 +292,7 @@ export async function renderCloud(templateName: string, props: Record<string, un
     spinner.fail(chalk.red(`Template not found: templates/${templateName}/template.tsx`));
     process.exit(1);
   }
-  // --format defaults to png locally; leave it out so the platform picks png or mp4 by template type
+  // --format defaults to png locally; leave it out so the cloud picks png or mp4 by template type
   const format = options.format && options.format !== 'png' ? options.format : undefined;
   const r = await api('POST', `/projects/${encodeURIComponent(link.project)}/render`, {
     team: link.team,
@@ -304,7 +304,7 @@ export async function renderCloud(templateName: string, props: Record<string, un
   await fsp.mkdir(path.dirname(path.resolve(out)), { recursive: true });
   await fsp.writeFile(out, Buffer.from(await res.arrayBuffer()));
   const how = r.cached ? 'cached, free' : `${((r.renderMs ?? 0) / 1000).toFixed(1)}s${r.costMicros ? `, $${(r.costMicros / 1e6).toFixed(4)}` : ''}`;
-  spinner.succeed(chalk.green(`Rendered on the platform (${how})`));
+  spinner.succeed(chalk.green(`Rendered in the cloud (${how})`));
   console.log(`  ${chalk.bold(r.url)}`);
   console.log(chalk.dim(`  Saved to ${rel(out)}\n`));
   if (options.open) open(r.url).catch(() => {});

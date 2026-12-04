@@ -807,7 +807,7 @@ export async function handleDashboard(req: Request, env: Env, ctx: ExecutionCont
     if (path === '/platform/logout' && post) return redirect('/platform/login', { 'set-cookie': await endSession(req, env) });
 
     const user = await currentUser(req, env);
-    // The template gallery's "Install to Platform" (website): teams and projects, loaded when the Install tab opens.
+    // The template gallery's "Add to Cloud" (website): teams and projects, loaded when the Install tab opens.
     if (path === '/platform/app/projects.json' && !post) {
       const headers = { 'cache-control': 'private, no-store' };
       if (!user) return Response.json({ signedIn: false }, { headers });

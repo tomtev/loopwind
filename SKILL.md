@@ -27,12 +27,12 @@ loopwind render <name> '{"prop":"value"}' --at 1.2s     # Video: the frame at 1.
 loopwind render <name> '{"prop":"value"}' --draft       # Video: half size, half frame rate, quick timing check
 loopwind validate [template]                     # Validate template metadata
 
-# loopwind platform (hosted rendering): sign in once, link the folder, then sync and render
+# loopwind Cloud (hosted rendering): sign in once, link the folder, then sync and render
 loopwind login                                   # Browser sign-in (the person approves a code; ask them to)
 loopwind link --team <slug> --project <slug>     # Link this folder (no flags: interactive picker)
-loopwind push                                    # Upload templates; stops if the platform changed (pull first)
+loopwind push                                    # Upload templates; stops if the cloud changed (pull first)
 loopwind pull                                    # Download changes; keeps local edits, stops on real conflicts
-loopwind render <name> '{"prop":"value"}' --cloud  # Render on the platform → permanent shareable URL
+loopwind render <name> '{"prop":"value"}' --cloud  # Render in the cloud → permanent shareable URL
 loopwind whoami                                  # Signed-in user, linked project, credit
 ```
 

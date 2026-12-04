@@ -58,7 +58,7 @@ program
   .option('--sheet [count]', 'Video: render a contact sheet PNG of evenly spaced frames instead (default 12)')
   .option('--draft', 'Video: half frame rate and half size, for a quick timing check')
   .option('--open', 'Open the result when done')
-  .option('--cloud', 'Render on the loopwind platform (after loopwind login + link) and print a shareable link')
+  .option('--cloud', 'Render on loopwind Cloud (after loopwind login + link) and print a shareable link')
   .addHelpText('after', `
 Examples:
   Render a file directly:
@@ -78,7 +78,7 @@ Examples:
     $ loopwind render promo --at 1.2s        # the frame at 1.2 seconds as a PNG
     $ loopwind render promo --draft --open   # quick half-size render, then open it
 
-  On the platform (after loopwind login and loopwind link):
+  On the cloud (after loopwind login and loopwind link):
     $ loopwind render promo --cloud          # renders your local files, prints a permanent link
 `)
   .action(renderCommand);
@@ -86,7 +86,7 @@ Examples:
 // Cloud: sign in, link this folder to a team + project, sync templates
 program
   .command('login')
-  .description('Sign in to the loopwind platform (opens the browser)')
+  .description('Sign in to loopwind Cloud (opens the browser)')
   .action(cloudAction(loginCommand));
 
 program
@@ -101,7 +101,7 @@ program
 
 program
   .command('link')
-  .description('Link this loopwind folder to a team and project on the platform')
+  .description('Link this loopwind folder to a team and project in the cloud')
   .option('--team <slug>', 'Team (skips the picker)')
   .option('--project <slug>', 'Project (created if it does not exist)')
   .option('-y, --yes', "Don't prompt: use --team/--project or the current link")
@@ -110,13 +110,13 @@ program
 program
   .command('push')
   .description("Upload this folder's templates to the linked project")
-  .option('-f, --force', "Replace the platform's version even if it changed since your last pull")
+  .option('-f, --force', "Replace the cloud's version even if it changed since your last pull")
   .action(cloudAction(pushCommand));
 
 program
   .command('pull')
   .description("Download the linked project's templates into this folder")
-  .option('-f, --force', "Take the platform's version of files you also changed")
+  .option('-f, --force', "Take the cloud's version of files you also changed")
   .action(cloudAction(pullCommand));
 
 // design validate

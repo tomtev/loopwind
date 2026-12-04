@@ -27,19 +27,19 @@ curl -X POST https://loopwind.dev/platform/api/projects/default/render \
 
 ## From the CLI
 
-The CLI connects a local `loopwind/` folder to a project on the platform, like `vercel link`:
+The CLI connects a local `loopwind/` folder to a project in the cloud, like `vercel link`:
 
 ```bash
 loopwind login                  # sign in with the browser (shows a code to check)
 loopwind link                   # pick a team and a project, or create them
 loopwind push                   # upload your templates
 loopwind pull                   # download what teammates or agents changed
-loopwind render promo --cloud   # render on the platform, get a permanent link
+loopwind render promo --cloud   # render in the cloud, get a permanent link
 loopwind whoami                 # who you are, the linked project and your credit
 ```
 
 - **`link`** saves the team and project in `loopwind.json`. Commit it, and everyone who clones the repo is linked to the same project. In scripts, use `loopwind link --team acme --project marketing`.
-- **`push` and `pull` don't overwrite each other's work.** If the project changed on the platform since your last sync, `push` stops and asks you to pull first. `pull` takes the platform's changes, keeps your local edits, and stops only on files both sides changed. Add `--force` to override.
+- **`push` and `pull` don't overwrite each other's work.** If the project changed in the cloud since your last sync, `push` stops and asks you to pull first. `pull` takes the cloud's changes, keeps your local edits, and stops only on files both sides changed. Add `--force` to override.
 - **`render --cloud`** renders your local files exactly as they are (no push needed) and prints the permanent link. It also saves the file to `loopwind/out/` like a local render.
 - **Sign-in is per device.** `loopwind login` works over SSH and in remote sessions too: open the link on any device. See and revoke your devices under **CLI** in the dashboard. In CI, skip the login and set `LOOPWIND_API_KEY` to a team API key.
 
@@ -79,4 +79,4 @@ Pay for what you render: the Base plan is $10/month and includes $10 of usage. S
 
 ## Status
 
-The platform is in early access. The [CLI](/getting-started) is free and runs everything locally today, and every template you build for it works on the platform unchanged.
+loopwind Cloud is in early access. The [CLI](/getting-started) is free and runs everything locally today, and every template you build for it works in the cloud unchanged.

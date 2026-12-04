@@ -286,7 +286,7 @@ if (Astro.url.pathname !== '/') {
     <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
     {extraJsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
     <script is:inline define:vars={{ section }}>
-      // Switching between Docs, Templates and Platform: the section's links slide in (see .nav-item).
+      // Switching between Docs, Templates and Cloud: the section's links slide in (see .nav-item).
       try {
         const last = sessionStorage.getItem('lw-section');
         if (last && last !== section) document.documentElement.dataset.navEnter = '';

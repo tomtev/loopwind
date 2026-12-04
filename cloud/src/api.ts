@@ -156,14 +156,14 @@ async function teamRoutes(req: Request, env: Env, url: URL, origin: string, team
 
   if (rest === '/project' && method === 'GET') {
     // The whole loopwind folder and its version (what `loopwind pull` reads).
-    // loopwind.json comes with the team's brand theme merged in, so local renders match the platform.
+    // loopwind.json comes with the team's brand theme merged in, so local renders match the cloud.
     const { files: stored, etag } = await loadBundle(env, project.id);
     const { files } = await effectiveFiles(env, team.id, stored);
     return json({ project: { slug: project.slug, name: project.name }, version: etag, files });
   }
   if (rest === '/project' && method === 'PUT') {
     // Replace the project's whole loopwind folder (what `loopwind push` does). With baseVersion, refuse
-    // to overwrite changes made on the platform since (409 with the current version).
+    // to overwrite changes made in the cloud since (409 with the current version).
     const body = await readJson<{ files?: unknown; baseVersion?: string | null }>(req);
     // Values the same as the team theme (merged in by pull) are not saved as project overrides.
     const files = await withoutTeamTheme(env, team.id, validateFiles(body.files));

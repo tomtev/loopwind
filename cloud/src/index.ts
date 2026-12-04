@@ -98,7 +98,7 @@ const mcpHandler = {
 };
 
 // One provider for the server's public address (PUBLIC_URL, e.g. https://loopwind.dev): OAuth
-// resources and issuers are absolute URLs, so the platform has exactly one canonical origin.
+// resources and issuers are absolute URLs, so the cloud has exactly one canonical origin.
 let provider: OAuthProvider<Env> | null = null;
 
 function providerFor(origin: string): OAuthProvider<Env> {

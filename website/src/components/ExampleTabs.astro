@@ -28,7 +28,7 @@ try {
 const uniqueId = `example-${name}-${Math.random().toString(36).slice(2, 9)}`;
 const outputFile = mediaType === 'video' ? `${name}.mp4` : `${name}.png`;
 
-// Use tab, API section: the same render on the hosted platform (the body matches the dashboard's "Render from the API")
+// Use tab, API section: the same render on loopwind Cloud (the body matches the dashboard's "Render from the API")
 const apiBody = { template: name, props: exampleProps ?? {}, format: mediaType === 'video' ? 'mp4' : 'png' };
 const apiJson = JSON.stringify(apiBody).length > 90 ? JSON.stringify(apiBody, null, 2) : JSON.stringify(apiBody);
 const apiCommand = `curl -X POST https://loopwind.dev/platform/api/projects/default/render \\
@@ -177,12 +177,12 @@ const mcpPrompt = `Render the ${name} template with loopwind`;
       <div class="border-t border-border pt-5 space-y-5">
       <p class="text-sm font-medium text-foreground">Render it from the API</p>
       <p class="text-sm text-muted-foreground">
-        Render this template from your app, a workflow or an agent with the hosted loopwind platform:
+        Render this template from your app, a workflow or an agent with loopwind Cloud:
         same engine as the CLI, no servers or ffmpeg to run, and every render comes back as a link to share or embed.
       </p>
 
       <div>
-        <p class="text-sm text-muted-foreground mb-2"><span class="text-foreground font-medium">1.</span> Add it to a platform project:</p>
+        <p class="text-sm text-muted-foreground mb-2"><span class="text-foreground font-medium">1.</span> Add it to a cloud project:</p>
         <div class="platform-install" data-name={name}>
           <div class="platform-install-body text-sm text-muted-foreground">Loading…</div>
         </div>
@@ -334,7 +334,7 @@ const mcpPrompt = `Render the ${name} template with loopwind`;
     });
   }
 
-  // "Install to Platform": the signed-in person's teams and projects, fetched once, the first time a
+  // "Add to Cloud": the signed-in person's teams and projects, fetched once, the first time a
   // Use tab opens (nothing is requested for people who never open it).
   let platformData: Promise<any> | null = null;
   const loadPlatform = () => (platformData ??= fetch('/platform/app/projects.json', { credentials: 'same-origin' })
@@ -361,12 +361,12 @@ const mcpPrompt = `Render the ${name} template with loopwind`;
       const next = location.pathname + location.search;
       const a = el('a', { href: `/platform/auth/github?next=${encodeURIComponent(next)}`, class: 'inline-flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-primary-foreground font-medium hover:opacity-90 no-underline' });
       a.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
-      a.append('Sign in to add it to the platform');
+      a.append('Sign in to add it to the cloud');
       body.append(a);
       return;
     }
     if (!data.teams?.length) {
-      body.append(el('a', { href: '/platform/new', class: 'underline' }, 'Create a team'), ' to add templates to the platform.');
+      body.append(el('a', { href: '/platform/new', class: 'underline' }, 'Create a team'), ' to add templates to the cloud.');
       return;
     }
 
@@ -387,7 +387,7 @@ const mcpPrompt = `Render the ${name} template with loopwind`;
       el('input', { type: 'hidden', name: 'from', value: 'gallery' }),
       team,
       project,
-      el('button', { type: 'submit', class: 'h-9 px-4 rounded-md bg-primary text-primary-foreground font-medium hover:opacity-90' }, 'Add to Platform'),
+      el('button', { type: 'submit', class: 'h-9 px-4 rounded-md bg-primary text-primary-foreground font-medium hover:opacity-90' }, 'Add to Cloud'),
     );
     form.addEventListener('submit', () => {
       const b = form.querySelector('button')!;

@@ -64,12 +64,12 @@ export async function replaceBundle(env: Env, projectId: string, files: Files, b
   if (baseVersion !== undefined) {
     const current = await env.RENDERS.head(bundleKey(projectId));
     if ((current?.etag ?? null) !== (baseVersion || null)) {
-      throw new HttpError(409, 'The project changed on the platform since your last pull or push.', { version: current?.etag ?? null });
+      throw new HttpError(409, 'The project changed in the cloud since your last pull or push.', { version: current?.etag ?? null });
     }
     if (current) onlyIf = { etagMatches: current.etag };
   }
   const result = await env.RENDERS.put(bundleKey(projectId), text, { httpMetadata: { contentType: 'application/json' }, onlyIf });
-  if (!result) throw new HttpError(409, 'The project changed on the platform while pushing. Pull and try again.');
+  if (!result) throw new HttpError(409, 'The project changed in the cloud while pushing. Pull and try again.');
   return result.etag;
 }
 

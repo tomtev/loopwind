@@ -12,7 +12,7 @@ export interface Env {
   OAUTH_KV: KVNamespace;
   /** Set by OAuthProvider for every non-API request. */
   OAUTH_PROVIDER: OAuthHelpers;
-  /** The platform's public address, e.g. https://loopwind.dev (dashboard, API, MCP and video links live under /platform/). */
+  /** The cloud's public address, e.g. https://loopwind.dev (dashboard, API, MCP and video links live under /platform/). */
   PUBLIC_URL?: string;
   ADMIN_TOKEN?: string;
   /** GitHub OAuth app for signing in to the dashboard. */
