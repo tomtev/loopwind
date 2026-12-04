@@ -1,12 +1,11 @@
 ---
-// Dark / Light switch for gallery previews. "Auto" shows each template in its category's default
-// brand (eCommerce light, the rest dark). The choice is remembered; every preview on the page follows.
+// Light / Dark switch for gallery previews. Light is the default; the choice is remembered and every
+// preview on the page follows.
 ---
 
 <div class="brand-switch not-prose inline-flex items-center gap-0.5 rounded-lg border border-border bg-card p-0.5 text-xs" role="group" aria-label="Preview brand">
-  <button type="button" data-brand-choice="auto" class="px-2.5 py-1 rounded-md">Auto</button>
-  <button type="button" data-brand-choice="dark" class="px-2.5 py-1 rounded-md">Dark</button>
   <button type="button" data-brand-choice="light" class="px-2.5 py-1 rounded-md">Light</button>
+  <button type="button" data-brand-choice="dark" class="px-2.5 py-1 rounded-md">Dark</button>
 </div>
 
 <style>
@@ -17,11 +16,11 @@
 
 <script>
   const KEY = 'loopwind-preview-brand';
-  const read = () => { try { return localStorage.getItem(KEY) || 'auto'; } catch { return 'auto'; } };
+  const read = () => { try { return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } };
 
   function apply(choice: string) {
     for (const el of document.querySelectorAll<HTMLVideoElement | HTMLImageElement>('[data-brand]')) {
-      const brand = choice === 'auto' ? el.dataset.brand! : choice;
+      const brand = choice;
       const src = el.dataset[`src${brand === 'dark' ? 'Dark' : 'Light'}`];
       if (!src || el.getAttribute('src') === src) continue;
       if (el instanceof HTMLVideoElement) {

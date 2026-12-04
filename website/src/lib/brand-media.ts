@@ -29,5 +29,7 @@ export function brandMedia(t: GalleryTemplate, size: 'thumb' | 'full') {
     attrs[`data-src-${b}`] = src;
     if (isVideo) attrs[`data-poster-${b}`] = posterOf(b);
   }
-  return { src: srcOf(def), poster: isVideo ? posterOf(def) : undefined, attrs };
+  // Pages open on the light version (the switch's default), else the one that exists
+  const first: PreviewBrand = attrs['data-src-light'] ? 'light' : def;
+  return { src: srcOf(first), poster: isVideo ? posterOf(first) : undefined, attrs };
 }
