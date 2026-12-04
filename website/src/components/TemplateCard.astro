@@ -1,6 +1,6 @@
 ---
-import fs from 'node:fs';
 import { isOffAspect, type GalleryTemplate } from '../data/templates';
+import { brandMedia } from '../lib/brand-media';
 
 interface Props {
   template: GalleryTemplate;
@@ -10,11 +10,8 @@ const { template } = Astro.props;
 const href = `/gallery/${template.category}/${template.name}`;
 const fit = isOffAspect(template) ? 'object-contain p-3' : 'object-cover';
 
-// The grid plays small versions (scripts/build-gallery-thumbs.sh); the full-size preview is the fallback
-const has = (p: string) => fs.existsSync(new URL(`../../public${p}`, import.meta.url));
-const thumb = `/thumbs/${template.name}.${template.type === 'video' ? 'mp4' : 'png'}`;
-const src = has(thumb) ? thumb : template.mediaSrc;
-const poster = has(`/thumbs/${template.name}.jpg`) ? `/thumbs/${template.name}.jpg` : `/posters/${template.name}.jpg`;
+// The grid plays small versions (scripts/build-gallery-thumbs.sh), in both brands for the Dark / Light switch
+const { src, poster, attrs } = brandMedia(template, 'thumb');
 ---
 
 <a
@@ -33,9 +30,10 @@ const poster = has(`/thumbs/${template.name}.jpg`) ? `/thumbs/${template.name}.j
         preload="metadata"
         poster={poster}
         class={`w-full h-full ${fit}`}
+        {...attrs}
       />
     ) : (
-      <img src={src} alt={template.title} loading="lazy" class={`w-full h-full ${fit}`} />
+      <img src={src} alt={template.title} loading="lazy" class={`w-full h-full ${fit}`} {...attrs} />
     )}
   </div>
   <div class="px-4 py-3">

@@ -1,5 +1,6 @@
 ---
 import DocsLayout from '../../../layouts/DocsLayout.astro';
+import BrandSwitch from '../../../components/BrandSwitch.astro';
 import TemplateCard from '../../../components/TemplateCard.astro';
 import { categories, templatesIn } from '../../../data/templates';
 import { seoForCategory, SITE } from '../../../data/seo';
@@ -57,7 +58,7 @@ const groups = category.subcategories
   toc={false}
 >
   <p class="text-sm"><a href="/gallery">Templates</a> / {category.title}</p>
-  <h1>{category.title}</h1>
+  <div class="flex items-center justify-between gap-4 flex-wrap"><h1>{category.title}</h1><BrandSwitch /></div>
   <p>{seo.intro[0]}</p>
 
   {groups ? (

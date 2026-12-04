@@ -1,6 +1,7 @@
 ---
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import TemplateCard from '../../components/TemplateCard.astro';
+import BrandSwitch from '../../components/BrandSwitch.astro';
 import { categories, templatesIn } from '../../data/templates';
 ---
 
@@ -10,7 +11,7 @@ import { categories, templatesIn } from '../../data/templates';
   keywords={['react image templates', 'tailwind templates', 'open graph image template', 'og image generator', 'social media templates', 'ad templates', 'app store screenshot template', 'video templates', 'animated logo', 'loopwind']}
   toc={false}
 >
-  <h1>Templates</h1>
+  <div class="flex items-center justify-between gap-4 flex-wrap"><h1>Templates</h1><BrandSwitch /></div>
   <p>
     Free templates for Open Graph images, social media posts and banners, eCommerce ads, App Store screenshots,
     animated logos and marketing videos. Each one is a React component styled with Tailwind CSS. Install one with

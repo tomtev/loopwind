@@ -3,7 +3,8 @@
 #   <name>.mp4  video previews, fit within 720×720, 30fps, no audio, faststart
 #   <name>.jpg  poster for the video (middle frame), same size
 #   <name>.png  image previews, fit within 720×720 (PNG keeps transparency)
-# The template pages keep the full-size previews in public/templates/.
+# The template pages keep the full-size previews in public/templates/. Previews in the other brand
+# (public/templates/light/, public/templates/dark/) get thumbs in public/thumbs/light/ and /dark/.
 # Only rebuilds a thumb when its source is newer, so re-running is cheap.
 #
 #   scripts/build-gallery-thumbs.sh
@@ -33,7 +34,11 @@ one() {
 export -f one
 export FIT
 
-find "$SRC" -maxdepth 1 -type f \( -name '*.mp4' -o -name '*.png' -o -name '*.jpg' \) -print0 \
-  | xargs -0 -P "$(sysctl -n hw.ncpu 2>/dev/null || nproc)" -I{} bash -c 'one "$1" "$2"' _ {} "$OUT"
+for sub in "" light dark; do
+  [ -d "$SRC/$sub" ] || continue
+  mkdir -p "$OUT/$sub"
+  find "$SRC/$sub" -maxdepth 1 -type f \( -name '*.mp4' -o -name '*.png' -o -name '*.jpg' \) -print0 \
+    | xargs -0 -P "$(sysctl -n hw.ncpu 2>/dev/null || nproc)" -I{} bash -c 'one "$1" "$2"' _ {} "$OUT/$sub"
+done
 
-echo "$(ls "$OUT" | wc -l | tr -d ' ') thumbs in website/public/thumbs ($(du -sh "$OUT" | cut -f1)); full-size previews: $(du -sh "$SRC" | cut -f1)"
+echo "$(find "$OUT" -type f | wc -l | tr -d ' ') thumbs in website/public/thumbs ($(du -sh "$OUT" | cut -f1)); full-size previews: $(du -sh "$SRC" | cut -f1)"

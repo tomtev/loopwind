@@ -48,6 +48,17 @@ cd website && CLOUDFLARE_ACCOUNT_ID=374f89a2f5f0683bb6fca2812de2ff25 npm run dep
 
 This runs `astro build && wrangler deploy` to Cloudflare Workers. Always deploy after updating any page in `website/src/`. The account id is needed because the Cloudflare login has two accounts.
 
+## Gallery previews
+
+```bash
+node --experimental-strip-types scripts/render-gallery.mjs                   # every preview + poster
+CATEGORY=ecommerce node --experimental-strip-types scripts/render-gallery.mjs  # one category
+ONLY=names.txt node --experimental-strip-types scripts/render-gallery.mjs      # listed names
+scripts/build-gallery-thumbs.sh                                               # small versions for the grid
+```
+
+Templates render in the site's dark brand (`website/loopwind/loopwind.json`). eCommerce renders in the light store brand (`website/loopwind-light/loopwind.json`; its `templates` is a symlink to the same templates). After changing gallery templates, also run `cd cloud && node scripts/build-library.mjs`.
+
 ## Install flow (for users)
 
 Users install with:

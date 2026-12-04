@@ -286,3 +286,13 @@ pre[class*="astro-code"] {
 .emboss:active {
   transform: translateY(0.5px);
 }
+
+/* Gallery sidebar: the subcategory you're in (template page) or scrolling through (category page) */
+.sub-link.is-active {
+  color: var(--color-foreground, #ededed);
+  background-color: rgba(255, 255, 255, 0.06);
+  font-weight: 500;
+}
+.sub-link.is-active span:last-child {
+  color: var(--color-muted-foreground, #a1a1a1);
+}

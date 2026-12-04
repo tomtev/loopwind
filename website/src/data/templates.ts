@@ -37,7 +37,29 @@ export function isOffAspect(t: GalleryTemplate): boolean {
   return Math.abs(t.width / t.height - 1200 / 630) > 0.15;
 }
 
+// Every template follows the brand in loopwind.json, so each gallery preview exists in a dark and a
+// light brand (website/loopwind and website/loopwind-light). Each category has a default:
+// mediaSrc is the default version; the other one is under /templates/<brand>/ (posters, thumbs alike).
+export type PreviewBrand = 'dark' | 'light';
+export const lightCategories = ['ecommerce'];
+export const defaultBrand = (t: { category: string }): PreviewBrand => (lightCategories.includes(t.category) ? 'light' : 'dark');
+/** A preview path (/templates/x.mp4, /posters/x.jpg, /thumbs/x.mp4) in the given brand */
+export function brandPath(t: { category: string }, p: string, brand: PreviewBrand): string {
+  return brand === defaultBrand(t) ? p : p.replace(/^\/(templates|posters|thumbs)\//, `/$1/${brand}/`);
+}
+
 export const categories: TemplateCategory[] = [
+  {
+    slug: 'ecommerce',
+    navTitle: 'eCommerce',
+    title: 'eCommerce ads',
+    description: 'Dynamic product ads for stories, feeds, Pinterest, video and display: sales, price drops, bundles, cart reminders and collections, driven by product props.',
+    subcategories: [
+      { slug: 'stories', title: 'Stories & short video', description: 'Vertical 9:16 ads for Stories, Reels, Shorts and shoppable video.' },
+      { slug: 'feed', title: 'Feed, catalog & pins', description: 'Square, 4:5 and 2:3 ads for feeds, product catalogs and Pinterest.' },
+      { slug: 'link', title: 'Link, video & display', description: 'Landscape link and in-stream video ads, and display banners.' },
+    ],
+  },
   {
     slug: 'saas',
     navTitle: 'SaaS & releases',
@@ -84,17 +106,6 @@ export const categories: TemplateCategory[] = [
       { slug: 'intros', title: 'Intros & outros', description: 'Openers, title cards, chapter dividers, lower thirds and end cards.' },
       { slug: 'social-proof', title: 'Social proof & stats', description: 'Quotes, reviews, customer stories, teams and numbers.' },
       { slug: 'stories', title: 'Stories & content', description: 'Blog posts, showcases and other content announcements.' },
-    ],
-  },
-  {
-    slug: 'ecommerce',
-    navTitle: 'eCommerce',
-    title: 'eCommerce ads',
-    description: 'Dynamic product ads for stories, feeds, Pinterest, video and display: sales, price drops, bundles, cart reminders and collections, driven by product props.',
-    subcategories: [
-      { slug: 'stories', title: 'Stories & short video', description: 'Vertical 9:16 ads for Stories, Reels, Shorts and shoppable video.' },
-      { slug: 'feed', title: 'Feed, catalog & pins', description: 'Square, 4:5 and 2:3 ads for feeds, product catalogs and Pinterest.' },
-      { slug: 'link', title: 'Link, video & display', description: 'Landscape link and in-stream video ads, and display banners.' },
     ],
   },
   {
@@ -278,7 +289,6 @@ export const templates: GalleryTemplate[] = [
   // @@scenes
 
   // eCommerce ads
-  {"name": "flash-sale-story", "sub": "stories", "title": "Flash Sale Story", "description": "A FLASH SALE hook counts the discount up in a starburst, the badge shrinks into a corner sticker as three products drop to their sale prices, then a ticking countdown appears and a finger taps Shop the sale.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/flash-sale-story.mp4", "props": {}, "width": 720, "height": 1280},
   {"name": "dynamic-product-ad", "sub": "feed", "title": "Dynamic Product Ad", "description": "A catalog grid opens up as one product morphs into a big hero card, then the product and its price tag morph through every item in turn before everything settles back into the grid with Shop now.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/dynamic-product-ad.mp4", "props": {}, "width": 1080, "height": 1080},
   {"name": "bundle-deal", "sub": "feed", "title": "Bundle Deal", "description": "Three skincare products appear one by one with their prices, join with plus signs into a $147 sum, then morph into a single bundle box as the total is struck and the price counts down to $109 with a Save 25% badge, ending on a tapped add-to-bag CTA.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/bundle-deal.mp4", "props": {}, "width": 1080, "height": 1080},
   {"name": "new-collection", "sub": "feed", "title": "New Collection", "description": "An editorial 4:5 home-goods launch: each product lifts from a grid into a large arch with its material, colour swatches and a counting price, then the collection lines up on a shelf and a finger taps Shop the collection.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/new-collection.mp4", "props": {}, "width": 1080, "height": 1350},
@@ -286,7 +296,6 @@ export const templates: GalleryTemplate[] = [
   {"name": "price-drop", "sub": "link", "title": "Price Drop Video Ad", "description": "A price drop alert appears beside the product, the old price shrinks into a struck-through tag while the new price counts down, then a savings badge and CTA pop in before everything morphs into a compact end card.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/price-drop.mp4", "props": {}, "width": 1280, "height": 720},
   {"name": "black-friday", "sub": "link", "title": "Black Friday Sale", "description": "A bold BLACK FRIDAY wordmark rises in and shrinks into a header, spend tiers deal in and the 40% tier morphs up big, sale products scroll past, and the wordmark morphs into a headline over a ticking countdown, promo code and CTA.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/black-friday.mp4", "props": {}, "width": 1200, "height": 630},
   {"name": "display-banner", "sub": "link", "title": "Display Banner (300x250)", "description": "A medium-rectangle sale banner at 2x: the product moves aside for a bursting Up to 30% off badge, the badge shrinks onto the product while the price counts down, then the logo grows above a pulsing Shop now button.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/display-banner.mp4", "props": {}, "width": 600, "height": 500},
-  {"name": "shoppable-video-ad", "sub": "stories", "title": "Shoppable Video Ad", "description": "A vertical social-commerce ad: a bold caption hook, the product zooms in with a sold counter, stars and review bubbles, a finger taps Add to cart, the product flies into the cart as its badge ticks up, and an offer ends with Shop now.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/shoppable-video-ad.mp4", "props": {}, "width": 720, "height": 1280},
   {"name": "shop-the-look", "sub": "feed", "title": "Shop the Look Pin", "description": "A 2:3 Pinterest pin: a styled room with pulsing hotspots, where each piece in turn lifts out into a product card while the rest dims, then everything gathers into a shopping list with a total and a call to action.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/shop-the-look.mp4", "props": {}, "width": 1000, "height": 1500},
   {"name": "black-friday-feed", "sub": "feed", "title": "Black Friday Feed Ad", "description": "A square Black Friday feed ad in your brand colours: the wordmark rises in over an inverted brand background, four products drop in with struck prices and discount badges, then a promo code and a Shop the sale button close it.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/black-friday-feed.mp4", "props": {}, "width": 1080, "height": 1080},
   {"name": "product-orbit-loop", "sub": "feed", "title": "Product Orbit Loop", "description": "A seamless square loop: smaller products orbit a hero product on a tilted ellipse, growing as they pass in front and shrinking behind it, under a fixed headline with the hero name, price and a Shop button.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/product-orbit-loop.mp4", "props": {}, "width": 1080, "height": 1080},

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://loopwind.dev/schema.json",
+  "colors": {
+    "background": "#f4f5f7",
+    "foreground": "#15171c",
+    "card": "#ffffff",
+    "card-foreground": "#15171c",
+    "primary": "#5b6cff",
+    "primary-foreground": "#ffffff",
+    "secondary": "#e9ebf0",
+    "secondary-foreground": "#15171c",
+    "muted": "#eceffd",
+    "muted-foreground": "#5f6890",
+    "accent": "#ffd84d",
+    "accent-foreground": "#15171c",
+    "destructive": "#dc2626",
+    "destructive-foreground": "#ffffff",
+    "border": "#dfe2e8",
+    "ring": "#5b6cff"
+  }
+}

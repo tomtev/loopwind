@@ -104,14 +104,14 @@ function Brand({ tw, brand, accent, size = 22 }) {
 
 function AlertPill({ tw, accent, alert, className = '' }) {
   return (
-    <div style={{ ...tw(`flex items-center ${className}`), gap: 10, padding: '8px 16px 8px 10px', borderRadius: 999, backgroundColor: alpha(accent, 0.12), border: `1.5px solid ${alpha(accent, 0.45)}` }}>
+    <div style={{ ...tw(`flex items-center ${className}`), gap: 10 }}>
       <div style={{ display: 'flex', width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: accent }}>
         <svg width="14" height="14" viewBox="0 0 24 24">
           <path d="M12 3 C8 3 6 6 6 9.5 V14 L4 17 H20 L18 14 V9.5 C18 6 16 3 12 3 Z" fill={C.onAccent} />
           <circle cx="12" cy="20" r="2.2" fill={C.onAccent} />
         </svg>
       </div>
-      <span style={{ fontSize: 17, fontWeight: 700, color: accent, letterSpacing: 1.6 }}>{alert.toUpperCase()}</span>
+      <span style={{ fontSize: 22, fontWeight: 700, color: accent }}>{alert}</span>
     </div>
   );
 }

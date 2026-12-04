@@ -1,5 +1,7 @@
 ---
 import DocsLayout from '../../../layouts/DocsLayout.astro';
+import BrandSwitch from '../../../components/BrandSwitch.astro';
+import { brandMedia } from '../../../lib/brand-media';
 import ExampleTabs from '../../../components/ExampleTabs.astro';
 import TemplateCard from '../../../components/TemplateCard.astro';
 import { templates, categoryOf, templatesIn } from '../../../data/templates';
@@ -55,6 +57,7 @@ const jsonLd = [
   },
 ];
 const faq = catSeo.faq.slice(0, 3);
+const preview = brandMedia(template, 'full');
 ---
 
 <DocsLayout
@@ -67,6 +70,7 @@ const faq = catSeo.faq.slice(0, 3);
   keywords={seo.keywords}
   jsonLd={jsonLd}
   toc={false}
+  activeSub={template.sub}
 >
   <p class="text-sm">
     <a href="/gallery">Templates</a> / <a href={`/gallery/${category.slug}`}>{category.title}</a>
@@ -77,11 +81,14 @@ const faq = catSeo.faq.slice(0, 3);
     {seo.format.charAt(0).toUpperCase() + seo.format.slice(1)} template · React + Tailwind CSS{seo.sizeLabel ? ` · ${seo.sizeLabel}` : ''}{isVideo && seo.facts.duration ? ` · ${seo.facts.duration} s` : ''}
   </p>
 
-  <div class="not-prose mt-8">
+  <div class="not-prose mt-8 flex justify-end mb-2"><BrandSwitch /></div>
+  <div class="not-prose">
     <ExampleTabs
       name={template.name}
       title={template.title}
-      mediaSrc={template.mediaSrc}
+      mediaSrc={preview.src}
+      poster={preview.poster}
+      mediaAttrs={preview.attrs}
       mediaType={template.type}
       props={template.props}
     />

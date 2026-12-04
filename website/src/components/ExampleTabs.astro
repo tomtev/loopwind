@@ -7,11 +7,14 @@ interface Props {
   name: string;
   title: string;
   mediaSrc: string;
+  /** Poster and data-* attributes for the Dark / Light switch (gallery template pages) */
+  poster?: string;
+  mediaAttrs?: Record<string, string>;
   mediaType: 'video' | 'image';
   props: Record<string, any>;
 }
 
-const { name, title, mediaSrc, mediaType, props: exampleProps } = Astro.props;
+const { name, title, mediaSrc, mediaType, props: exampleProps, poster, mediaAttrs = {} } = Astro.props;
 const propsJson = JSON.stringify(exampleProps);
 const renderCommand = `loopwind render ${name} '${propsJson}'`;
 const installCommand = `loopwind add ${name}`;
@@ -94,10 +97,12 @@ const mcpPrompt = `Render the ${name} template with loopwind`;
         muted
         playsinline
         controls
+        poster={poster}
         class="w-full max-h-[70vh] object-contain"
+        {...mediaAttrs}
       />
     ) : (
-      <img src={mediaSrc} alt={title} class="w-full max-h-[70vh] object-contain" />
+      <img src={mediaSrc} alt={title} class="w-full max-h-[70vh] object-contain" {...mediaAttrs} />
     )}
   </div>
 

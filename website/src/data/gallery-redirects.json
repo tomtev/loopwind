@@ -15,5 +15,7 @@
   "/gallery/scenes/product-showcase": "/gallery/saas/product-showcase",
   "/gallery/scenes/steps-timeline": "/gallery/saas/steps-timeline",
   "/gallery/scenes/before-after": "/gallery/saas/before-after",
-  "/gallery/scenes/launch-recap-video": "/gallery/saas/launch-recap-video"
+  "/gallery/scenes/launch-recap-video": "/gallery/saas/launch-recap-video",
+  "/gallery/ecommerce/flash-sale-story": "/gallery/ecommerce",
+  "/gallery/ecommerce/shoppable-video-ad": "/gallery/ecommerce"
 }

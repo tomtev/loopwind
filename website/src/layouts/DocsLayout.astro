@@ -36,6 +36,8 @@ interface Props {
   jsonLd?: object[];
   type?: string;
   toc?: boolean;
+  /** Gallery subcategory to mark in the sidebar (a template page passes its own) */
+  activeSub?: string;
   article?: {
     publishedTime?: string;
     modifiedTime?: string;
@@ -115,6 +117,10 @@ const navigation: NavItem[] =
 
 // Normalize trailing slashes when matching the active link
 const normalize = (p: string) => (p.length > 1 ? p.replace(/\/$/, '') : p);
+// Subcategory links: the template page's own subcategory is marked when the page is built; on a
+// category page, a script marks the one being scrolled through (see sub-link below)
+const activeSub = Astro.props.activeSub;
+const isActiveSub = (href: string) => !!activeSub && href.endsWith(`#${activeSub}`);
 const isActive = (href: string) => {
   const path = normalize(currentPath);
   if (section === 'templates' && href !== '/gallery') return path === href || path.startsWith(href + '/');
@@ -336,7 +342,7 @@ if (Astro.url.pathname !== '/') {
                     <ul class="ml-3 mt-1 mb-2 pl-3 border-l border-border space-y-0">
                       {item.children.map((child) => (
                         <li>
-                          <a href={child.href} class="mobile-menu-link flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent/50 no-underline">
+                          <a href={child.href} data-sub={child.href.split('#')[1]} class={`sub-link mobile-menu-link flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent/50 no-underline ${isActiveSub(child.href) ? 'is-active' : ''}`}>
                             <span>{child.title}</span><span class="text-xs text-muted-foreground/60">{child.count}</span>
                           </a>
                         </li>
@@ -377,7 +383,7 @@ if (Astro.url.pathname !== '/') {
                   <ul class="ml-3 mt-1 mb-2 pl-3 border-l border-border space-y-0">
                     {item.children.map((child) => (
                       <li>
-                        <a href={child.href} class="flex items-center justify-between gap-2 px-3 py-1 rounded-md text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent/50 no-underline">
+                        <a href={child.href} data-sub={child.href.split('#')[1]} class={`sub-link flex items-center justify-between gap-2 px-3 py-1 rounded-md text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent/50 no-underline ${isActiveSub(child.href) ? 'is-active' : ''}`}>
                           <span>{child.title}</span><span class="text-xs text-muted-foreground/60">{child.count}</span>
                         </a>
                       </li>
@@ -450,6 +456,28 @@ if (Astro.url.pathname !== '/') {
         { rootMargin: '100px 0px', threshold: 0.01 }
       );
       videos.forEach((video) => observer.observe(video));
+    }
+  </script>
+  <script>
+    // Gallery category page: mark the subcategory being scrolled through in the sidebar
+    {
+      const sections = Array.from(document.querySelectorAll<HTMLElement>('main section[id]'));
+      const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a.sub-link[data-sub]'));
+      const ids = new Set(links.map((a) => a.dataset.sub));
+      const watched = sections.filter((s) => ids.has(s.id));
+      if (watched.length) {
+        const mark = () => {
+          // The last section whose top has passed a line a third down the screen
+          const line = window.innerHeight / 3;
+          let current = watched[0].id;
+          for (const s of watched) if (s.getBoundingClientRect().top <= line) current = s.id;
+          if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = watched[watched.length - 1].id;
+          for (const a of links) a.classList.toggle('is-active', a.dataset.sub === current);
+        };
+        mark();
+        window.addEventListener('scroll', mark, { passive: true });
+        window.addEventListener('resize', mark);
+      }
     }
   </script>
 </body>
