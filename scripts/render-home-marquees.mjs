@@ -43,7 +43,9 @@ const sets = {
 };
 for (const [k, pool] of Object.entries(sets)) {
   const { rows, widths } = pick(pool);
-  fs.writeFileSync(`${OUT}/marquee-${k}.json`, JSON.stringify({ rows }));
+  // Gaps in the website's background colour, so the tiles read as separate cards on the page
+  const siteBg = JSON.parse(fs.readFileSync('loopwind/loopwind.json', 'utf8')).colors.background;
+  fs.writeFileSync(`${OUT}/marquee-${k}.json`, JSON.stringify({ gap: siteBg, rows }));
   console.log(k, rows.map((r) => r.length).join('/'), widths.join('/'));
 }
 
