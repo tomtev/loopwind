@@ -97,7 +97,7 @@ export function displayUpdateNotification(result: VersionCheckResult): void {
  * Simple semver comparison
  * Returns: -1 if v1 < v2, 0 if v1 === v2, 1 if v1 > v2
  */
-function compareVersions(v1: string, v2: string): number {
+export function compareVersions(v1: string, v2: string): number {
   const parts1 = v1.split('.').map(Number);
   const parts2 = v2.split('.').map(Number);
 
@@ -110,4 +110,10 @@ function compareVersions(v1: string, v2: string): number {
   }
 
   return 0;
+}
+
+/** The installed CLI's version (package.json) */
+export async function cliVersion(): Promise<string> {
+  const packageJson = JSON.parse(await fs.readFile(path.join(__dirname, '../../package.json'), 'utf-8'));
+  return packageJson.version;
 }

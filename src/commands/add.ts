@@ -3,6 +3,16 @@ import ora from 'ora';
 import { fetchTemplate, installTemplate, detectTemplateSource, installDefaultTemplate } from '../lib/installer.js';
 import { isTemplateInstalled } from '../lib/utils.js';
 import { DEFAULT_REGISTRY } from '../lib/constants.js';
+import { cliVersion, compareVersions } from '../lib/version-check.js';
+
+/** A template can need a newer renderer than the installed CLI (new fonts, classes or helpers) */
+async function warnIfCliTooOld(templateName: string, minCliVersion?: string) {
+  if (!minCliVersion) return;
+  const current = await cliVersion();
+  if (compareVersions(current, minCliVersion) >= 0) return;
+  console.log(chalk.yellow(`\n${templateName} needs loopwind ${minCliVersion} or newer to render as intended; you have ${current}.`));
+  console.log(chalk.yellow(`Update: ${chalk.cyan('curl -fsSL https://loopwind.dev/install.sh | bash')}`));
+}
 import { getResolvedPaths } from '../lib/config.js';
 
 interface AddOptions {
@@ -86,6 +96,7 @@ export async function addCommand(
     await installTemplate(templateData);
 
     spinner.succeed(chalk.green(`Successfully installed ${chalk.bold(templateName)}`));
+    await warnIfCliTooOld(templateName, templateData.minCliVersion);
 
     const paths = await getResolvedPaths();
     const rootPath = paths.templates.replace(process.cwd() + '/', '');

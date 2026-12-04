@@ -7,6 +7,8 @@ export interface TemplateMeta {
   name: string;
   description: string;
   type?: TemplateType; // Defaults to "image"
+  /** Oldest loopwind CLI that renders this template as intended, e.g. '0.39.0' when it uses a newer feature */
+  minCli?: string;
   size: {
     width: number;
     height: number;
@@ -114,6 +116,8 @@ export interface RegistryTemplate {
   name: string;
   version: string;
   description: string;
+  /** Oldest CLI version that renders this template as intended (newer renderer features, fonts) */
+  minCliVersion?: string;
   files: Array<{
     /** Path inside the template folder, e.g. template.tsx or products/watch.jpg */
     path: string;

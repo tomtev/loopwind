@@ -27,7 +27,17 @@ Install any template from the [template gallery](/gallery) by name:
 loopwind add looping-logo
 ```
 
-This fetches `https://loopwind.dev/r/looping-logo.json`.
+This fetches `https://loopwind.dev/r/looping-logo.json`. New gallery templates are available as soon as they're published there, without updating the CLI.
+
+A template can need a newer renderer than the CLI you have, for example a font or Tailwind class added in a later version. `loopwind add` then prints the version it needs and the update command. In your own templates, set it with `minCli` in `meta`:
+
+```tsx
+export const meta = {
+  name: 'my-template',
+  minCli: '0.38.0',
+  // ...
+};
+```
 
 ### Direct URLs
 

@@ -29,6 +29,10 @@ function validateMeta(meta: any, templateName: string): string[] {
     errors.push(...checkPropSpecs(meta.props));
   }
 
+  if (meta.minCli !== undefined && !/^\d+\.\d+\.\d+$/.test(String(meta.minCli))) {
+    errors.push(`minCli must be a version like '0.38.0' (got ${JSON.stringify(meta.minCli)})`);
+  }
+
   // Check type (optional, defaults to "image")
   const validTypes = ['image', 'video', 'website'];
   if (meta.type && !validTypes.includes(meta.type)) {

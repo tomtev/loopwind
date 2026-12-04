@@ -59,6 +59,12 @@ scripts/build-gallery-thumbs.sh                                               # 
 
 Templates render in the site's dark brand (`website/loopwind/loopwind.json`). eCommerce renders in the light store brand (`website/loopwind-light/loopwind.json`; its `templates` is a symlink to the same templates). After changing gallery templates, also run `cd cloud && node scripts/build-library.mjs`. The homepage category cards play walls of templates from `scripts/render-home-marquees.mjs` (public/marquees/).
 
+## Template registry
+
+`loopwind add <name>` downloads `https://loopwind.dev/r/<name>.json`, built from `website/loopwind/templates/` by `website/src/pages/r/[name].json.ts`. New or changed templates only need a website deploy, not a CLI release.
+
+Each JSON carries `minCliVersion`: the higher of `MIN_CLI` in that file and the template's own `meta.minCli`. `loopwind add` warns when the installed CLI is older. When a template relies on a renderer change from a newer release, set `meta.minCli` on it (or raise `MIN_CLI` when the whole gallery does).
+
 ## Install flow (for users)
 
 Users install with:
