@@ -14,7 +14,7 @@ RUN apt-get update \
 COPY loopwind.tgz ./
 RUN npm init -y >/dev/null && npm install --omit=dev ./loopwind.tgz && rm loopwind.tgz
 
-COPY server.mjs ./
+COPY server.mjs warm.mjs ./
 
 EXPOSE 8080
 CMD ["node", "server.mjs"]

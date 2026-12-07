@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const CLI = path.join(path.dirname(require.resolve('loopwind/package.json')), 'dist', 'cli.js');
@@ -55,13 +56,32 @@ async function run(args, cwd, opts = {}) {
   try { return await runNow(args, cwd, opts); } finally { release(); }
 }
 
+// A CLI process that has already loaded (warm.mjs) waits for the next render, so a render skips
+// the CLI's ~0.5s start. It runs one render and exits; the next spare starts at once.
+const WARM = path.join(path.dirname(fileURLToPath(import.meta.url)), 'warm.mjs');
+const startWarm = () => {
+  const child = spawn(process.execPath, [WARM], { env: { ...process.env, FORCE_COLOR: '0', CI: '1' } });
+  child.on('error', () => {});
+  return child;
+};
+let spare = startWarm();
+function takeWarm() {
+  let child = spare;
+  if (child.exitCode !== null || child.signalCode !== null) child = startWarm(); // the spare died: use a fresh one
+  spare = startWarm();
+  return child;
+}
+
 function runNow(args, cwd, { jobId, onProgress } = {}) {
   return new Promise((resolve) => {
     const started = Date.now(); // render time is billed: count from here, not from the wait for a slot
-    const child = spawn(process.execPath, [CLI, ...args], {
+    const child = takeWarm();
+    // Absolute paths only: the warm process loaded before it knew this cwd
+    child.stdin.end(JSON.stringify({
+      args,
       cwd,
-      env: { ...process.env, LOOPWIND_DIR: path.join(cwd, 'loopwind'), FORCE_COLOR: '0', CI: '1', LOOPWIND_PROGRESS: onProgress ? '1' : '0' },
-    });
+      env: { LOOPWIND_DIR: path.join(cwd, 'loopwind'), LOOPWIND_PROGRESS: onProgress ? '1' : '0' },
+    }) + '\n');
     if (jobId) running.set(jobId, child);
     let output = '';
     let pending = '';
@@ -200,6 +220,7 @@ const server = http.createServer((req, res) => {
 function shutdown(signal) {
   console.log(`${signal}: stopping ${running.size} render(s) and exiting`);
   for (const child of running.values()) child.kill('SIGTERM');
+  spare.kill('SIGTERM');
   server.close();
   setTimeout(() => process.exit(0), running.size ? 2000 : 0).unref();
 }
