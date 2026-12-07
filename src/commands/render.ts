@@ -9,9 +9,7 @@ import { renderVideo, renderVideoFrames, renderVideoToGif } from '../lib/video-r
 import { CWD, getOutputDir } from '../lib/constants.js';
 import { validateTemplateForRendering, enhanceRenderError } from '../lib/template-validator.js';
 import { checkForUpdates } from '../lib/version-check.js';
-import { renderStill, renderSheet } from '../lib/preview.js';
 import { spawn } from 'child_process';
-import { renderCloud, cloudAction } from './cloud.js';
 
 interface RenderOptions {
   props?: string;
@@ -70,6 +68,7 @@ export async function renderCommand(
   };
 
   if (options.cloud) {
+    const { renderCloud, cloudAction } = await import('./cloud.js');
     await cloudAction(async () => renderCloud(templateName, await parseProps(propsArg || options.props), options))();
     await showUpdateNotification();
     return;
@@ -185,6 +184,7 @@ export async function renderCommand(
         if (options.at !== undefined) {
           spinner.text = `Rendering the frame at ${options.at}...`;
           const out = options.out && options.sheet === undefined ? options.out : await defaultOut(`${baseName}-at-${String(options.at).replace(/[^\w.%-]/g, '')}.png`);
+          const { renderStill } = await import('../lib/preview.js');
           const { frame, ms } = await renderStill(templateName, props, String(options.at), out);
           spinner.succeed(chalk.green(`Frame ${frame} (${(ms / 1000).toFixed(2)}s) → ${chalk.bold(out)}`));
           written.push(out);
@@ -194,6 +194,7 @@ export async function renderCommand(
           const count = options.sheet === true ? 12 : parseInt(String(options.sheet), 10) || 12;
           spinner.text = `Rendering a contact sheet of ${count} frames...`;
           const out = options.out && options.at === undefined ? options.out : await defaultOut(`${baseName}-sheet.png`);
+          const { renderSheet } = await import('../lib/preview.js');
           const { frames, fps } = await renderSheet(templateName, props, count, out);
           spinner.succeed(chalk.green(`Contact sheet of ${frames.length} frames → ${chalk.bold(out)}`));
           console.log(chalk.dim(`Frames ${frames.join(', ')} at ${fps}fps`));

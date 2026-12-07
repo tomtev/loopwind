@@ -1,13 +1,6 @@
 #!/usr/bin/env node
 
 import { Command, Option } from 'commander';
-import { addCommand } from './commands/add.js';
-import { listCommand } from './commands/list.js';
-import { renderCommand } from './commands/render.js';
-import { validateCommand } from './commands/validate.js';
-import { initCommand } from './commands/init.js';
-import { defaultCommand } from './commands/default.js';
-import { cloudAction, linkCommand, loginCommand, logoutCommand, pullCommand, pushCommand, whoamiCommand } from './commands/cloud.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -15,6 +8,16 @@ import { dirname, join } from 'path';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const packageJson = JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf-8'));
+
+// Each command's module loads only when that command runs: a render doesn't pay for the cloud,
+// add or init code (startup counts on every render, and on a 1 vCPU render server it's ~0.5s).
+const lazy = <M,>(load: () => Promise<M>, name: keyof M) =>
+  async (...args: unknown[]) => ((await load())[name] as any)(...args);
+const cloud = (name: string) =>
+  async (...args: unknown[]) => {
+    const m: any = await import('./commands/cloud.js');
+    return m.cloudAction(m[name])(...args);
+  };
 
 const program = new Command();
 
@@ -27,20 +30,20 @@ program
     const dir = thisCommand.opts().dir;
     if (dir) process.env.LOOPWIND_DIR = dir;
   })
-  .action(defaultCommand);
+  .action(lazy(() => import('./commands/default.js'), 'defaultCommand'));
 
 // design add <template>
 program
   .command('add <template>')
   .description('Install a template from the registry')
   .option('-r, --registry <url>', 'Custom registry URL', 'https://loopwind.dev/r')
-  .action(addCommand);
+  .action(lazy(() => import('./commands/add.js'), 'addCommand'));
 
 // design list
 program
   .command('list')
   .description('List all installed templates')
-  .action(listCommand);
+  .action(lazy(() => import('./commands/list.js'), 'listCommand'));
 
 // design render <template> [props]
 program
@@ -81,23 +84,23 @@ Examples:
   On the cloud (after loopwind login and loopwind link):
     $ loopwind render promo --cloud          # renders your local files, prints a permanent link
 `)
-  .action(renderCommand);
+  .action(lazy(() => import('./commands/render.js'), 'renderCommand'));
 
 // Cloud: sign in, link this folder to a team + project, sync templates
 program
   .command('login')
   .description('Sign in to loopwind Cloud (opens the browser)')
-  .action(cloudAction(loginCommand));
+  .action(cloud('loginCommand'));
 
 program
   .command('logout')
   .description("Sign out and revoke this device's token")
-  .action(cloudAction(logoutCommand));
+  .action(cloud('logoutCommand'));
 
 program
   .command('whoami')
   .description('Show who you are signed in as and the linked project')
-  .action(cloudAction(whoamiCommand));
+  .action(cloud('whoamiCommand'));
 
 program
   .command('link')
@@ -105,30 +108,30 @@ program
   .option('--team <slug>', 'Team (skips the picker)')
   .option('--project <slug>', 'Project (created if it does not exist)')
   .option('-y, --yes', "Don't prompt: use --team/--project or the current link")
-  .action(cloudAction(linkCommand));
+  .action(cloud('linkCommand'));
 
 program
   .command('push')
   .description("Upload this folder's templates to the linked project")
   .option('-f, --force', "Replace the cloud's version even if it changed since your last pull")
-  .action(cloudAction(pushCommand));
+  .action(cloud('pushCommand'));
 
 program
   .command('pull')
   .description("Download the linked project's templates into this folder")
   .option('-f, --force', "Take the cloud's version of files you also changed")
-  .action(cloudAction(pullCommand));
+  .action(cloud('pullCommand'));
 
 // design validate
 program
   .command('validate [template]')
   .description('Validate template metadata')
-  .action(validateCommand);
+  .action(lazy(() => import('./commands/validate.js'), 'validateCommand'));
 
 // design init
 program
   .command('init [dir]')
   .description('Create loopwind/ with loopwind.json, templates/ and out/ (or <dir>)')
-  .action(initCommand);
+  .action(lazy(() => import('./commands/init.js'), 'initCommand'));
 
 program.parse();

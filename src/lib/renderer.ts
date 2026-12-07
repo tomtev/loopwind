@@ -1,4 +1,5 @@
 import fs from 'fs/promises';
+import { existsSync } from 'fs';
 import { normalizeConfigColors } from './color.js';
 import path from 'path';
 import os from 'os';
@@ -82,61 +83,67 @@ export async function loadTemplate(
   const loadingPromise = (async () => {
   const templatePath = await getTemplatePathAsync(templateName, relativeTo);
 
-  // Create a temporary output file in OS temp directory
-  // Use hash of template path to create unique but consistent filename
-  const pathHash = crypto.createHash('md5').update(templatePath).digest('hex').slice(0, 8);
-  const baseName = path.basename(templatePath, '.tsx');
+  // Compiled templates live in the OS temp dir, named by a hash of the source (and the React they
+  // resolve to): an unchanged template is compiled once and later renders, even in new processes,
+  // import it straight away instead of starting esbuild. Same content, same file, so nothing piles up.
+  const baseName = path.basename(templatePath, path.extname(templatePath));
   const tmpDir = path.join(os.tmpdir(), 'loopwind');
-  const tmpFile = path.join(tmpDir, `${baseName}-${pathHash}-${Date.now()}.mjs`);
 
   try {
-    // Ensure tmp directory exists
-    await fs.mkdir(tmpDir, { recursive: true });
-
-    // Transpile TSX to JS using esbuild
-    await build({
-      entryPoints: [templatePath],
-      bundle: false, // Don't bundle - just transpile
-      format: 'esm',
-      outfile: tmpFile,
-      jsx: 'automatic', // Use automatic JSX runtime
-      jsxImportSource: 'react',
-      platform: 'node',
-      target: 'node18',
-    });
-
-    // Read the transpiled file and inject React at runtime
-    let code = await fs.readFile(tmpFile, 'utf-8');
-
-    // Replace react imports with dynamically resolved imports
+    const source = await fs.readFile(templatePath);
     const reactPath = await import.meta.resolve('react');
     const jsxRuntimePath = await import.meta.resolve('react/jsx-runtime');
+    const hash = crypto.createHash('sha256')
+      .update(`v1\0${reactPath}\0${jsxRuntimePath}\0`)
+      .update(source)
+      .digest('hex')
+      .slice(0, 16);
+    const outFile = path.join(tmpDir, `${baseName}-${hash}.mjs`);
 
-    code = code.replace(/from\s+["']react["']/g, `from "${reactPath}"`);
-    code = code.replace(/from\s+["']react\/jsx-runtime["']/g, `from "${jsxRuntimePath}"`);
+    if (!existsSync(outFile)) {
+      await fs.mkdir(tmpDir, { recursive: true });
+      // Written under a unique name, then renamed: renders running at once never read a half-written file
+      const partFile = `${outFile}.${process.pid}.${Date.now()}.part.mjs`;
 
-    // If React.createElement is used but React is not imported, inject it
-    // Check for actual React import statement, not just "from" which may appear in class names
-    const hasReactImport = /import\s+.*\s+from\s+["']react["']/.test(code) ||
-                           /import\s+.*\s+from\s+["']file:\/\/.*react/.test(code);
-    if (code.includes('React.createElement') && !hasReactImport) {
-      code = `import * as React from "${reactPath}";\n` + code;
+      // Transpile TSX to JS using esbuild
+      await build({
+        entryPoints: [templatePath],
+        bundle: false, // Don't bundle - just transpile
+        format: 'esm',
+        outfile: partFile,
+        jsx: 'automatic', // Use automatic JSX runtime
+        jsxImportSource: 'react',
+        platform: 'node',
+        target: 'node18',
+      });
+
+      // Read the transpiled file and inject React at runtime
+      let code = await fs.readFile(partFile, 'utf-8');
+
+      // Replace react imports with dynamically resolved imports
+      code = code.replace(/from\s+["']react["']/g, `from "${reactPath}"`);
+      code = code.replace(/from\s+["']react\/jsx-runtime["']/g, `from "${jsxRuntimePath}"`);
+
+      // If React.createElement is used but React is not imported, inject it
+      // Check for actual React import statement, not just "from" which may appear in class names
+      const hasReactImport = /import\s+.*\s+from\s+["']react["']/.test(code) ||
+                             /import\s+.*\s+from\s+["']file:\/\/.*react/.test(code);
+      if (code.includes('React.createElement') && !hasReactImport) {
+        code = `import * as React from "${reactPath}";\n` + code;
+      }
+
+      await fs.writeFile(partFile, code);
+      await fs.rename(partFile, outFile);
     }
 
-    // Write back the modified code
-    await fs.writeFile(tmpFile, code);
-
-    // Import the transpiled file
-    const fileUrl = pathToFileURL(tmpFile).href;
-    const module = await import(fileUrl + '?t=' + Date.now()); // Cache busting
+    // Import the compiled file (a changed template has a new hash, so a new URL)
+    const module = await import(pathToFileURL(outFile).href);
 
     const result = { module, templatePath };
 
     // Cache the result for reuse (especially important for video rendering)
     templateCache.set(cacheKey, result);
 
-    // Don't clean up - we need the transpiled files for the cache
-    // They'll be cleaned up when the process exits or can be manually removed from .tmp directories
 
     return result;
   } catch (error) {
