@@ -4,7 +4,8 @@
 // argv: <dist dir> <loopwind dir>
 // stdin, one JSON job per line:
 //   { "id": 1, "cmd": "meta",   "template": "x" }
-//   { "id": 2, "cmd": "frame",  "template": "x", "frame": 12, "width": 120 }   → raw RGBA, `width` px wide
+//   { "id": 2, "cmd": "frame",  "template": "x", "frame": 12, "width": 120, "props": {} } → raw RGBA, `width` px wide
+//     Required props missing from `props` get example values (the ones `loopwind list` shows).
 //   { "id": 3, "cmd": "reload" }                                              → forget compiled templates
 // stdout, one JSON reply per line: { "id", "ok": true, ... } or { "id", "ok": false, "error" }
 import path from 'node:path';
@@ -21,9 +22,19 @@ const load = (rel) => import(pathToFileURL(path.join(distDir, rel)).href);
 const renderer = await load('lib/renderer.js');
 const utils = await load('lib/utils.js');
 const takumi = await load('lib/takumi.js');
+const propSpec = await load('lib/prop-spec.js');
 try { await takumi.getRenderer(await renderer.loadDefaultFonts()); } catch {}
 
 const send = (msg) => reply(JSON.stringify(msg) + '\n');
+
+/** The given props, plus an example value for each required prop they leave out */
+function withExamples(spec = {}, given = {}) {
+  const props = { ...given };
+  for (const [name, p] of Object.entries(spec)) {
+    if (props[name] === undefined && propSpec.isRequired(p)) props[name] = propSpec.exampleValue(name, p);
+  }
+  return props;
+}
 
 async function meta(template) {
   const m = await utils.loadTemplateMeta(template);
@@ -39,8 +50,10 @@ async function meta(template) {
 
 async function frame(job) {
   const m = await meta(job.template);
+  const spec = (await utils.loadTemplateMeta(job.template)).props;
   const scale = Math.max(0.02, job.width / m.width);
-  const props = m.type === 'video' ? { frame: job.frame, progress: job.frame / m.frames } : {};
+  const props = withExamples(spec, job.props);
+  if (m.type === 'video') Object.assign(props, { frame: job.frame, progress: job.frame / m.frames });
   const buf = await renderer.renderToRaster(job.template, props, { format: 'raw', scale });
   const w = Math.round(m.width * scale);
   const h = Math.floor(buf.length / 4 / w);

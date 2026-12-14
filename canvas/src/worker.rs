@@ -41,6 +41,7 @@ pub struct Job {
     /// The card's version when asked: bumped when its file changes, so stale results are dropped
     pub version: u64,
     pub kind: JobKind,
+    pub props: Option<Value>,
 }
 
 pub enum Reply {
@@ -185,7 +186,7 @@ fn run_worker(
                 Reply::Meta(job, r)
             }
             JobKind::Frame { frame, width } => {
-                let r = call(&mut stdin, &mut stdout, json!({ "cmd": "frame", "template": job.card, "frame": frame, "width": width }))
+                let r = call(&mut stdin, &mut stdout, json!({ "cmd": "frame", "template": job.card, "frame": frame, "width": width, "props": job.props.clone().unwrap_or(json!({})) }))
                     .and_then(|v| {
                         let rgba = base64::engine::general_purpose::STANDARD
                             .decode(v["rgba"].as_str().unwrap_or(""))

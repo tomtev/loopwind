@@ -14,6 +14,13 @@ loopwind canvas                 # or: canvas/target/release/loopwind-canvas --di
 - `f` zooms to the selected template, `0` shows everything, Tab cycles through what's on screen, `q` quits.
 - Positions, scrub frames, stacking order and the camera are saved to `<loopwind>/loopwind-canvas.json`.
 - Editing a template's files (or loopwind.json) re-renders it.
+- Templates render with example values for their required props (the ones `loopwind list` shows).
+  To use real ones, add `props` to the template's entry in `loopwind-canvas.json`; saving the file
+  re-renders it:
+
+  ```json
+  { "name": "changelog-video", "x": 0, "y": 0, "props": { "version": "v1.2", "title": "What's new", "changes": ["feat: …"] } }
+  ```
 
 Rendering runs in a few warm Node processes (`worker.mjs`) that use the CLI's `dist/` renderer and
 return raw RGBA at the size the card takes on screen. Only templates on screen are rendered; a newer

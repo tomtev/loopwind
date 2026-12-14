@@ -1,5 +1,5 @@
 //! loopwind-canvas.json: where each template sits on the canvas (in template pixels), its scrub
-//! position, and the camera. Cards are a list so their stacking order survives too.
+//! position, the props to render it with, and the camera. Cards are a list so their stacking order survives too.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -33,6 +33,9 @@ pub struct CardPos {
     pub y: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame: Option<usize>,
+    /// Props to render with; required props left out get example values
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub props: Option<serde_json::Value>,
 }
 
 pub fn load(path: &Path) -> Store {

@@ -55,11 +55,12 @@ struct Card {
     /// Last frame received, shown until the wanted one arrives
     shown: Option<(usize, Image)>,
     error: Option<String>,
+    props: Option<serde_json::Value>,
 }
 
 impl Card {
-    fn new(name: String, x: f64, y: f64, frame: Option<usize>) -> Card {
-        Card { name, x, y, version: 0, meta: None, meta_asked: None, frame, asked: None, cache: HashMap::new(), shown: None, error: None }
+    fn new(name: String, x: f64, y: f64, frame: Option<usize>, props: Option<serde_json::Value>) -> Card {
+        Card { name, x, y, version: 0, meta: None, meta_asked: None, frame, asked: None, cache: HashMap::new(), shown: None, error: None, props }
     }
     fn size(&self) -> (f64, f64) {
         self.meta.as_ref().map(|m| (m.width as f64, m.height as f64)).unwrap_or((1920.0, 1080.0))
@@ -146,10 +147,8 @@ fn main() -> anyhow::Result<()> {
         }
     })?;
     watcher.watch(&templates_dir, RecursiveMode::Recursive)?;
-    let config = args.dir.join("loopwind.json");
-    if config.exists() {
-        let _ = watcher.watch(&config, RecursiveMode::NonRecursive);
-    }
+    // loopwind.json and loopwind-canvas.json (watched as a folder: saving replaces the file)
+    watcher.watch(&args.dir, RecursiveMode::NonRecursive)?;
 
     let mut app = App {
         templates_dir,
@@ -242,7 +241,7 @@ impl App {
         self.cards.retain(|c| present.contains(&c.name));
         for p in saved {
             if present.contains(&p.name) && !self.cards.iter().any(|c| c.name == p.name) {
-                self.cards.push(Card::new(p.name.clone(), p.x, p.y, p.frame));
+                self.cards.push(Card::new(p.name.clone(), p.x, p.y, p.frame, p.props.clone()));
             }
         }
         let mut slot = 0usize;
@@ -261,7 +260,7 @@ impl App {
                     break (x, y);
                 }
             };
-            self.cards.push(Card::new(name, x, y, None));
+            self.cards.push(Card::new(name, x, y, None, None));
         }
         if let Some(sel) = &self.selected {
             if !self.cards.iter().any(|c| &c.name == sel) {
@@ -276,7 +275,7 @@ impl App {
             cards: self
                 .cards
                 .iter()
-                .map(|c| CardPos { name: c.name.clone(), x: c.x.round(), y: c.y.round(), frame: c.frame })
+                .map(|c| CardPos { name: c.name.clone(), x: c.x.round(), y: c.y.round(), frame: c.frame, props: c.props.clone() })
                 .collect(),
         };
         if let Err(e) = store::save(&self.store_path, &store) {
@@ -318,12 +317,12 @@ impl App {
             visible.insert(c.name.clone());
             let urgent = self.selected.as_deref() == Some(&c.name);
             if c.meta_asked != Some(c.version) {
-                jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Meta }, urgent));
+                jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Meta, props: None }, urgent));
             }
             if c.meta.is_some() {
                 let key = (c.current_frame(), (g.cols as u32).clamp(2, 800), c.version);
                 if c.asked != Some(key) && !c.cache.contains_key(&(key.0, key.1)) {
-                    jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Frame { frame: key.0, width: key.1 } }, urgent));
+                    jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Frame { frame: key.0, width: key.1 }, props: c.props.clone() }, urgent));
                 }
             }
         }
@@ -371,12 +370,41 @@ impl App {
         }
     }
 
+    /// Someone edited loopwind-canvas.json: re-render the templates whose props changed there.
+    /// (Our own saves write the props we already have, so they change nothing.)
+    fn reload_props(&mut self) {
+        let saved = store::load(&self.store_path);
+        let mut updated = Vec::new();
+        for p in saved.cards {
+            if let Some(c) = self.cards.iter_mut().find(|c| c.name == p.name) {
+                if c.props != p.props {
+                    c.props = p.props;
+                    c.version += 1;
+                    c.cache.clear();
+                    c.error = None;
+                    updated.push(c.name.clone());
+                }
+            }
+        }
+        match updated.len() {
+            0 => {}
+            1 => self.flash(format!("↻ {} props changed, re-rendering", updated[0])),
+            n => self.flash(format!("↻ props of {n} templates changed")),
+        }
+    }
+
     fn on_msg(&mut self, msg: Msg) {
         match msg {
             Msg::Fs(paths) => {
                 for p in paths {
                     let Ok(rel) = p.strip_prefix(&self.templates_dir) else {
-                        self.changed.insert(String::new()); // loopwind.json: everything
+                        match p.file_name().and_then(|n| n.to_str()) {
+                            Some("loopwind.json") => {
+                                self.changed.insert(String::new()); // config: everything
+                            }
+                            Some("loopwind-canvas.json") => self.reload_props(),
+                            _ => continue,
+                        }
                         continue;
                     };
                     if let Some(first) = rel.components().next() {
