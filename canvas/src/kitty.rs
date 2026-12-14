@@ -103,11 +103,11 @@ pub struct Place {
     pub z: i32,
 }
 
-/// Show image `id` (placement 1, replacing an earlier one) scaled into the given cells
-pub fn place(out: &mut Vec<u8>, id: u32, p: Place) {
+/// Show image `id` as placement `pid` (replacing an earlier one with that id) scaled into the given cells
+pub fn place(out: &mut Vec<u8>, id: u32, pid: usize, p: Place) {
     let _ = write!(
         out,
-        "\x1b7\x1b[{};{}H\x1b_Ga=p,i={id},p=1,c={},r={},x={},y={},w={},h={},z={},C=1,q=2\x1b\\\x1b8",
+        "\x1b7\x1b[{};{}H\x1b_Ga=p,i={id},p={pid},c={},r={},x={},y={},w={},h={},z={},C=1,q=2\x1b\\\x1b8",
         p.row + 1,
         p.col + 1,
         p.cols,
@@ -118,6 +118,11 @@ pub fn place(out: &mut Vec<u8>, id: u32, p: Place) {
         p.h.max(1),
         p.z
     );
+}
+
+/// Remove one placement of image `id`
+pub fn unplace(out: &mut Vec<u8>, id: u32, pid: usize) {
+    let _ = write!(out, "\x1b_Ga=d,d=i,i={id},p={pid},q=2\x1b\\");
 }
 
 /// Forget image `id` and its placements

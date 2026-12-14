@@ -65,7 +65,6 @@ pub struct Pool {
     queue: Arc<(Mutex<QueueState>, Condvar)>,
     /// Bumped when templates change on disk: each worker forgets its compiled templates before its next job
     generation: Arc<AtomicU64>,
-    busy: Arc<AtomicU64>,
     children: Vec<Child>,
 }
 
@@ -73,7 +72,6 @@ impl Pool {
     pub fn start(count: usize, worker: &Path, dist: &Path, loopwind_dir: &Path, tx: Sender<crate::Msg>) -> anyhow::Result<Pool> {
         let queue = Arc::new((Mutex::new(QueueState::default()), Condvar::new()));
         let generation = Arc::new(AtomicU64::new(0));
-        let busy = Arc::new(AtomicU64::new(0));
         let mut children = Vec::new();
         for _ in 0..count.max(1) {
             let mut child = Command::new("node")
@@ -87,11 +85,11 @@ impl Pool {
                 .map_err(|e| anyhow::anyhow!("could not start node ({e}): loopwind canvas needs Node.js"))?;
             let stdin = child.stdin.take().unwrap();
             let stdout = BufReader::new(child.stdout.take().unwrap());
-            let (q, g, b, tx) = (queue.clone(), generation.clone(), busy.clone(), tx.clone());
-            thread::spawn(move || run_worker(stdin, stdout, q, g, b, tx));
+            let (q, g, tx) = (queue.clone(), generation.clone(), tx.clone());
+            thread::spawn(move || run_worker(stdin, stdout, q, g, tx));
             children.push(child);
         }
-        Ok(Pool { queue, generation, busy, children })
+        Ok(Pool { queue, generation, children })
     }
 
     /// Queue a job. It replaces a waiting job of the same kind for the same card, so scrubbing never
@@ -119,10 +117,6 @@ impl Pool {
     pub fn reload(&self) {
         self.generation.fetch_add(1, Ordering::SeqCst);
     }
-
-    pub fn pending(&self) -> usize {
-        self.queue.0.lock().unwrap().jobs.len() + self.busy.load(Ordering::SeqCst) as usize
-    }
 }
 
 impl Drop for Pool {
@@ -140,7 +134,6 @@ fn run_worker(
     mut stdout: BufReader<ChildStdout>,
     queue: Arc<(Mutex<QueueState>, Condvar)>,
     generation: Arc<AtomicU64>,
-    busy: Arc<AtomicU64>,
     tx: Sender<crate::Msg>,
 ) {
     let mut seen_gen = 0u64;
@@ -170,7 +163,6 @@ fn run_worker(
                     return;
                 }
                 if let Some(j) = st.jobs.pop_front() {
-                    busy.fetch_add(1, Ordering::SeqCst);
                     break j;
                 }
                 st = cvar.wait(st).unwrap();
@@ -209,7 +201,6 @@ fn run_worker(
                 Reply::Frame(job, r)
             }
         };
-        busy.fetch_sub(1, Ordering::SeqCst);
         let stopped = matches!(&reply, Reply::Meta(_, Err(e)) | Reply::Frame(_, Err(e)) if e.starts_with("worker stopped"));
         if tx.send(crate::Msg::Reply(reply)).is_err() || stopped {
             return;

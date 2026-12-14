@@ -19,6 +19,7 @@ use ratatui::crossterm::event::{
 use ratatui::crossterm::execute;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
+use ratatui::widgets::{Block, BorderType, Clear, Widget};
 use ratatui::Frame;
 
 use store::{Camera, CardPos, Store};
@@ -58,8 +59,9 @@ struct Card {
     props: Option<serde_json::Value>,
     /// Kitty image ids are 2*slot+1 and 2*slot+2: a new frame goes to the other one, then the old is dropped
     slot: u32,
-    /// Kitty: (image id, image serial, placement) last sent to the terminal
-    placed: Option<(u32, u64, kitty::Place)>,
+    /// Kitty: (image id, image serial, placements) last sent to the terminal. Usually one placement;
+    /// up to four when an open menu cuts a hole in the image.
+    placed: Option<(u32, u64, Vec<kitty::Place>)>,
     /// Frames queued ahead of playback: (frame, width, version)
     prefetched: HashSet<(usize, u32, u64)>,
 }
@@ -126,6 +128,61 @@ enum Drag {
     Scrub { name: String },
 }
 
+/// The right-click menu of a template
+struct Menu {
+    card: String,
+    col: u16,
+    row: u16,
+    items: Vec<MenuItem>,
+    hover: usize,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum MenuItem {
+    CopyPath,
+    CopyTime,
+}
+
+impl MenuItem {
+    fn label(self) -> &'static str {
+        match self {
+            MenuItem::CopyPath => "Copy path",
+            MenuItem::CopyTime => "Copy timestamp",
+        }
+    }
+}
+
+/// The parts of rect `r` (col0, row0, col1, row1) outside all `holes`
+fn around_all(r: (i32, i32, i32, i32), holes: &[(i32, i32, i32, i32)]) -> Vec<(i32, i32, i32, i32)> {
+    holes.iter().fold(vec![r], |parts, h| parts.into_iter().flat_map(|p| around(p, Some(*h))).collect())
+}
+
+/// The parts of rect `r` (col0, row0, col1, row1) outside `hole`: up to four, `r` itself without one
+fn around(r: (i32, i32, i32, i32), hole: Option<(i32, i32, i32, i32)>) -> Vec<(i32, i32, i32, i32)> {
+    let (c0, r0, c1, r1) = r;
+    let Some((hc0, hr0, hc1, hr1)) = hole.filter(|h| h.0 < c1 && h.2 > c0 && h.1 < r1 && h.3 > r0) else { return vec![r] };
+    let (mr0, mr1) = (hr0.max(r0), hr1.min(r1));
+    [(c0, r0, c1, hr0), (c0, hr1, c1, r1), (c0, mr0, hc0, mr1), (hc1, mr0, c1, mr1)]
+        .into_iter()
+        .filter(|p| p.2 > p.0 && p.3 > p.1)
+        .collect()
+}
+
+/// Put text on the clipboard: pbcopy on macOS, the terminal's clipboard (OSC 52) elsewhere
+fn copy(text: &str) -> std::io::Result<()> {
+    if cfg!(target_os = "macos") {
+        use std::io::Write;
+        let mut p = std::process::Command::new("pbcopy").stdin(std::process::Stdio::piped()).spawn()?;
+        p.stdin.take().unwrap().write_all(text.as_bytes())?;
+        p.wait()?;
+        Ok(())
+    } else {
+        use base64::Engine;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(text);
+        std::io::Write::write_all(&mut std::io::stdout(), format!("\x1b]52;c;{b64}\x07").as_bytes())
+    }
+}
+
 struct Playing {
     name: String,
     started: Instant,
@@ -148,6 +205,7 @@ struct App {
     changed: HashSet<String>,
     changed_at: Option<Instant>,
     quit: bool,
+    menu: Option<Menu>,
     /// Inside a terminal reply (ESC _ … ESC \\) arriving as keys: ignored, not taken as key presses
     in_reply: bool,
     /// Terminal cell size in pixels
@@ -208,6 +266,7 @@ fn main() -> anyhow::Result<()> {
         changed: HashSet::new(),
         changed_at: None,
         quit: false,
+        menu: None,
         in_reply: false,
         cell,
         ratio: cell.0 / cell.1,
@@ -627,6 +686,19 @@ impl App {
     }
 
     fn on_key(&mut self, code: KeyCode, mods: KeyModifiers) {
+        if let Some(menu) = &mut self.menu {
+            let n = menu.items.len();
+            match code {
+                KeyCode::Up => menu.hover = (menu.hover + n - 1) % n,
+                KeyCode::Down | KeyCode::Tab => menu.hover = (menu.hover + 1) % n,
+                KeyCode::Enter => {
+                    let i = menu.hover;
+                    self.run_menu_item(i);
+                }
+                _ => self.menu = None,
+            }
+            return;
+        }
         let pan = 8.0;
         match code {
             KeyCode::Char('q') => self.quit = true,
@@ -644,6 +716,10 @@ impl App {
             KeyCode::Char('+') | KeyCode::Char('=') => self.zoom_at(1.25, None),
             KeyCode::Char('-') | KeyCode::Char('_') => self.zoom_at(0.8, None),
             KeyCode::Char('0') => self.overview(),
+            KeyCode::Char('1') => {
+                let target = 1.0 / self.cell.0;
+                self.zoom_at(target / self.zoom(), None);
+            }
             KeyCode::Char('f') => self.focus_selected(),
             KeyCode::Tab | KeyCode::BackTab => self.cycle_selection(code == KeyCode::BackTab),
             KeyCode::Char(' ') => self.toggle_play(),
@@ -661,17 +737,105 @@ impl App {
         }
     }
 
+    /// Zoom as design tools show it: 100% is a template at its own pixel size on screen
+    fn zoom_percent(&self) -> f64 {
+        self.zoom() * self.cell.0 * 100.0
+    }
+
+    fn zoom_label(&self) -> String {
+        format!(" {:.0}% ", self.zoom_percent())
+    }
+
+    /// The zoom label, top right of the canvas
+    fn zoom_rect(&self) -> Rect {
+        let a = self.area;
+        let w = (self.zoom_label().chars().count() as u16).min(a.width);
+        Rect { x: a.x + a.width - w, y: a.y, width: w, height: 1.min(a.height) }
+    }
+
+    /// The topmost card at a cell (its title, image or scrub bar)
+    fn hit(&self, col: u16, row: u16) -> Option<usize> {
+        self.cards.iter().rposition(|c| {
+            let g = self.geo(c);
+            let bottom = if c.video().is_some() { g.scrub_row() } else { g.scrub_row() - 1 };
+            g.contains_col(col as i32) && (row as i32) >= g.title_row() && (row as i32) <= bottom
+        })
+    }
+
+    /// Where the menu sits: at the click, moved in so it fits on the canvas
+    fn menu_rect(&self, m: &Menu) -> Rect {
+        let a = self.area;
+        let w = m.items.iter().map(|i| i.label().len() as u16).max().unwrap_or(0) + 4;
+        let h = m.items.len() as u16 + 2;
+        let x = m.col.min((a.x + a.width).saturating_sub(w)).max(a.x);
+        let y = m.row.min((a.y + a.height).saturating_sub(h)).max(a.y);
+        Rect { x, y, width: w.min(a.width), height: h.min(a.height) }
+    }
+
+    /// The menu item at a cell
+    fn menu_item_at(&self, col: u16, row: u16) -> Option<usize> {
+        let m = self.menu.as_ref()?;
+        let r = self.menu_rect(m);
+        (col > r.x && col + 1 < r.x + r.width && row > r.y && row + 1 < r.y + r.height).then(|| (row - r.y - 1) as usize)
+    }
+
+    fn open_menu(&mut self, col: u16, row: u16) {
+        self.menu = None;
+        let Some(i) = self.hit(col, row) else { return };
+        let card = self.cards.remove(i);
+        let name = card.name.clone();
+        let mut items = vec![MenuItem::CopyPath];
+        if card.video().is_some() {
+            items.push(MenuItem::CopyTime);
+        }
+        self.cards.push(card);
+        self.selected = Some(name.clone());
+        self.menu = Some(Menu { card: name, col, row, items, hover: 0 });
+    }
+
+    fn run_menu_item(&mut self, index: usize) {
+        let Some(menu) = self.menu.take() else { return };
+        let Some(&item) = menu.items.get(index) else { return };
+        let Some(c) = self.cards.iter().find(|c| c.name == menu.card) else { return };
+        let text = match item {
+            MenuItem::CopyPath => self.templates_dir.join(&c.name).join("template.tsx").to_string_lossy().to_string(),
+            MenuItem::CopyTime => {
+                let Some(m) = c.video() else { return };
+                fmt_time(c.current_frame(), m.fps)
+            }
+        };
+        match copy(&text) {
+            Ok(()) => self.flash(format!("Copied {text}")),
+            Err(e) => self.flash(format!("Could not copy: {e}")),
+        }
+    }
+
     fn on_mouse(&mut self, m: MouseEvent) {
         let (col, row) = (m.column, m.row);
+        if self.menu.is_some() {
+            match m.kind {
+                MouseEventKind::Moved => {
+                    if let (Some(i), Some(menu)) = (self.menu_item_at(col, row), self.menu.as_mut()) {
+                        menu.hover = i;
+                    }
+                    return;
+                }
+                MouseEventKind::Down(MouseButton::Left) => {
+                    match self.menu_item_at(col, row) {
+                        Some(i) => self.run_menu_item(i),
+                        None => self.menu = None,
+                    }
+                    return;
+                }
+                MouseEventKind::Down(MouseButton::Right) => {}
+                _ => return,
+            }
+        }
         match m.kind {
+            MouseEventKind::Down(MouseButton::Right) => self.open_menu(col, row),
             MouseEventKind::Down(MouseButton::Left) => {
                 self.drag = Drag::Pan { col, row };
-                let hit = self.cards.iter().rposition(|c| {
-                    let g = self.geo(c);
-                    let bottom = if c.video().is_some() { g.scrub_row() } else { g.scrub_row() - 1 };
-                    g.contains_col(col as i32) && (row as i32) >= g.title_row() && (row as i32) <= bottom
-                });
-                let Some(i) = hit else {
+                let Some(i) = self.hit(col, row) else {
                     self.selected = None;
                     return;
                 };
@@ -850,6 +1014,12 @@ impl App {
     /// and the old one is dropped after, so playback doesn't flicker.
     fn place_images(&mut self) -> std::io::Result<()> {
         let a = self.area;
+        // Text drawn over the canvas: images leave holes for it
+        let edges = |r: Rect| (r.x as i32, r.y as i32, (r.x + r.width) as i32, (r.y + r.height) as i32);
+        let mut holes = vec![edges(self.zoom_rect())];
+        if let Some(m) = &self.menu {
+            holes.push(edges(self.menu_rect(m)));
+        }
         let mut out = Vec::new();
         for i in 0..self.cards.len() {
             let c = &self.cards[i];
@@ -862,43 +1032,57 @@ impl App {
             };
             let (c0, c1) = (g.col.max(a.x as i32), (g.col + g.cols).min((a.x + a.width) as i32));
             let (r0, r1) = (g.row.max(a.y as i32), (g.row + g.rows).min((a.y + a.height) as i32));
-            let place = img.as_ref().filter(|_| c1 > c0 && r1 > r0).map(|img| {
-                let (fx, fy) = (img.width as f64 / g.cols as f64, img.height as f64 / g.rows as f64);
-                let x = (((c0 - g.col) as f64 * fx).round() as u32).min(img.width - 1);
-                let y = (((r0 - g.row) as f64 * fy).round() as u32).min(img.height - 1);
-                kitty::Place {
-                    col: c0 as u16,
-                    row: r0 as u16,
-                    cols: (c1 - c0) as u16,
-                    rows: (r1 - r0) as u16,
-                    x,
-                    y,
-                    w: (((c1 - c0) as f64 * fx).round() as u32).min(img.width - x),
-                    h: (((r1 - r0) as f64 * fy).round() as u32).min(img.height - y),
-                    z: i as i32 + 1,
-                }
-            });
-            let c = &mut self.cards[i];
-            match (place, img) {
-                (Some(p), Some(img)) => match c.placed {
-                    Some((id, serial, old)) if serial == img.serial => {
-                        if old != p {
-                            kitty::place(&mut out, id, p);
-                            c.placed = Some((id, serial, p));
+            let pieces = if c1 > c0 && r1 > r0 { around_all((c0, r0, c1, r1), &holes) } else { Vec::new() };
+            let places: Vec<kitty::Place> = match &img {
+                Some(img) => pieces
+                    .into_iter()
+                    .map(|(c0, r0, c1, r1)| {
+                        let (fx, fy) = (img.width as f64 / g.cols as f64, img.height as f64 / g.rows as f64);
+                        let x = (((c0 - g.col) as f64 * fx).round() as u32).min(img.width - 1);
+                        let y = (((r0 - g.row) as f64 * fy).round() as u32).min(img.height - 1);
+                        kitty::Place {
+                            col: c0 as u16,
+                            row: r0 as u16,
+                            cols: (c1 - c0) as u16,
+                            rows: (r1 - r0) as u16,
+                            x,
+                            y,
+                            w: (((c1 - c0) as f64 * fx).round() as u32).min(img.width - x),
+                            h: (((r1 - r0) as f64 * fy).round() as u32).min(img.height - y),
+                            z: i as i32 + 1,
                         }
+                    })
+                    .collect(),
+                None => Vec::new(),
+            };
+            let c = &mut self.cards[i];
+            match img.filter(|_| !places.is_empty()) {
+                Some(img) => match c.placed.take() {
+                    Some((id, serial, old)) if serial == img.serial => {
+                        for (k, p) in places.iter().enumerate() {
+                            if old.get(k) != Some(p) {
+                                kitty::place(&mut out, id, k + 1, *p);
+                            }
+                        }
+                        for k in places.len()..old.len() {
+                            kitty::unplace(&mut out, id, k + 1);
+                        }
+                        c.placed = Some((id, serial, places));
                     }
                     prev => {
                         let base = c.slot * 2 + 1;
-                        let id = if prev.is_some_and(|(id, _, _)| id == base) { base + 1 } else { base };
+                        let id = if prev.as_ref().is_some_and(|(id, _, _)| *id == base) { base + 1 } else { base };
                         kitty::transmit(&mut out, id, &img.png);
-                        kitty::place(&mut out, id, p);
+                        for (k, p) in places.iter().enumerate() {
+                            kitty::place(&mut out, id, k + 1, *p);
+                        }
                         if let Some((old, _, _)) = prev {
                             kitty::delete(&mut out, old);
                         }
-                        c.placed = Some((id, img.serial, p));
+                        c.placed = Some((id, img.serial, places));
                     }
                 },
-                _ => {
+                None => {
                     if let Some((id, _, _)) = c.placed.take() {
                         kitty::delete(&mut out, id);
                     }
@@ -946,36 +1130,62 @@ impl App {
             }
         }
 
+        // Zoom, top right (images leave a hole for it, see place_images)
+        let zr = self.zoom_rect();
+        buf.set_stringn(zr.x, zr.y, self.zoom_label(), zr.width as usize, Style::default().bg(Color::Rgb(28, 28, 32)).fg(TEXT));
+
+        // Right-click menu (images leave a hole for it, see place_images)
+        if let Some(menu) = &self.menu {
+            let r = self.menu_rect(menu);
+            let panel = Color::Rgb(30, 30, 35);
+            Clear.render(r, buf);
+            Block::bordered()
+                .border_type(BorderType::Rounded)
+                .border_style(Style::default().fg(Color::Rgb(70, 70, 80)))
+                .style(Style::default().bg(panel))
+                .render(r, buf);
+            for (i, item) in menu.items.iter().enumerate() {
+                let y = r.y + 1 + i as u16;
+                let line = Rect { x: r.x + 1, y, width: r.width.saturating_sub(2), height: 1 };
+                let style =
+                    if i == menu.hover { Style::default().bg(ACCENT).fg(Color::White) } else { Style::default().bg(panel).fg(TEXT) };
+                buf.set_style(line, style);
+                buf.set_stringn(line.x + 1, y, item.label(), line.width as usize, style);
+            }
+        }
+
         // Status bar
         let bar = Rect { y: full.y + full.height.saturating_sub(1), height: 1, ..full };
         buf.set_style(bar, Style::default().bg(Color::Rgb(28, 28, 32)).fg(TEXT));
-        // Fixed-width fields, so nothing shifts while a video plays
-        let mut left = format!(" loopwind canvas · {} templates · {:>4.0}%", self.cards.len(), self.zoom() / DEFAULT_ZOOM * 100.0);
-        if let Some((msg, _)) = &self.status {
-            left += &format!(" · {msg}");
-        } else if let Some(c) = self.selected.as_ref().and_then(|n| self.cards.iter().find(|c| &c.name == n)) {
-            left += &format!(" · {}", c.name);
-            if let Some(m) = c.video() {
-                let last = m.frames - 1;
-                let w = last.to_string().len();
-                left += &format!("  frame {:>w$}/{last}", c.current_frame());
-            }
-        }
-        if self.playing.is_none() {
-            let pending = self.pool.pending();
-            if pending > 0 {
-                left += &format!(" · rendering {pending}");
-            }
-        }
-        // Help on the right; the left part is drawn over it when the bar is too narrow for both
-        let help = "drag move · wheel zoom · space play · ,/. step · f focus · 0 all · q quit ";
+        // Help on the right; the logo and any brief message are drawn over it when the bar is narrow
+        let help = "drag move · right-click menu · wheel zoom · space play · ,/. step · f focus · 0 all · 1 100% · q quit ";
         let hw = help.chars().count() as u16;
         if hw < bar.width {
             buf.set_string(bar.x + bar.width - hw, bar.y, help, Style::default().fg(DIM));
         }
-        let lw = (left.chars().count() + 2).min(bar.width as usize);
-        buf.set_stringn(bar.x, bar.y, format!("{left:<lw$}"), bar.width as usize, Style::default().fg(TEXT));
+        let mut x = bar.x + 1;
+        for (i, ch) in "loopwind".chars().enumerate() {
+            if x >= bar.x + bar.width {
+                break;
+            }
+            buf.set_string(x, bar.y, ch.to_string(), Style::default().fg(brand_gradient(i as f64 / 7.0)).add_modifier(Modifier::BOLD));
+            x += 1;
+        }
+        if let Some((msg, _)) = &self.status {
+            let text = format!("  {msg}  ");
+            buf.set_stringn(x, bar.y, &text, (bar.x + bar.width).saturating_sub(x) as usize, Style::default().fg(TEXT));
+        }
     }
+}
+
+/// The CLI's brand gradient (#a855f7 → #6366f1 → #8b5cf6) at t in 0..1
+fn brand_gradient(t: f64) -> Color {
+    const STOPS: [(f64, f64, f64); 3] = [(168.0, 85.0, 247.0), (99.0, 102.0, 241.0), (139.0, 92.0, 246.0)];
+    let t = t.clamp(0.0, 1.0) * 2.0;
+    let i = (t.floor() as usize).min(1);
+    let (a, b, f) = (STOPS[i], STOPS[i + 1], t - i as f64);
+    let mix = |x: f64, y: f64| (x + (y - x) * f).round() as u8;
+    Color::Rgb(mix(a.0, b.0), mix(a.1, b.1), mix(a.2, b.2))
 }
 
 /// Write a string at (col, row), clipped to `area`
