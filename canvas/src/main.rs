@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use notify::{RecursiveMode, Watcher};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{
-    self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+    self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture, Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 use ratatui::crossterm::execute;
 use ratatui::layout::Rect;
@@ -22,12 +22,15 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::widgets::{Block, BorderType, Clear, Widget};
 use ratatui::Frame;
 
+use serde_json::Value;
 use store::{Camera, CardPos, Store};
 use worker::{Image, Job, JobKind, Meta, Pool, Reply};
 
 pub enum Msg {
     Reply(Reply),
     Fs(Vec<PathBuf>),
+    /// An export finished: the template, and the file written or the error
+    Exported(String, Result<PathBuf, String>),
 }
 
 const BG: (u8, u8, u8) = (16, 16, 18);
@@ -64,6 +67,25 @@ struct Card {
     placed: Option<(u32, u64, Vec<kitty::Place>)>,
     /// Frames queued ahead of playback: (frame, width, version)
     prefetched: HashSet<(usize, u32, u64)>,
+}
+
+/// A rendered image of `frame` sharp enough for `need` pixels wide (at least 80% of it): the
+/// smallest such, else None
+fn sharp_image(c: &Card, frame: usize, need: u32) -> Option<&Image> {
+    c.cache
+        .iter()
+        .filter(|((f, w), _)| *f == frame && *w as f64 >= need as f64 * 0.8)
+        .min_by_key(|((_, w), _)| *w)
+        .map(|(_, img)| img)
+}
+
+/// The image to show for a card: a sharp one of its frame, else the sharpest of its frame, else the
+/// last one received (scaled by the terminal until a better one arrives)
+fn best_image(c: &Card, need: u32) -> Option<&Image> {
+    let frame = c.current_frame();
+    sharp_image(c, frame, need)
+        .or_else(|| c.cache.iter().filter(|((f, _), _)| *f == frame).max_by_key(|((_, w), _)| *w).map(|(_, i)| i))
+        .or(c.shown.as_ref().map(|(_, i)| i))
 }
 
 impl Card {
@@ -139,17 +161,145 @@ struct Menu {
 
 #[derive(Clone, Copy, PartialEq)]
 enum MenuItem {
+    EditProps,
+    Export,
+    ExportFrame,
     CopyPath,
     CopyTime,
+    ZoomIn,
+    ZoomOut,
+    ZoomFit,
+    ZoomSelection,
+    /// Zoom to this percent
+    Zoom(u32),
 }
 
 impl MenuItem {
-    fn label(self) -> &'static str {
+    fn label(self) -> String {
         match self {
-            MenuItem::CopyPath => "Copy path",
-            MenuItem::CopyTime => "Copy timestamp",
+            MenuItem::EditProps => "Edit props".into(),
+            MenuItem::Export => "Export".into(),
+            MenuItem::ExportFrame => "Export frame".into(),
+            MenuItem::CopyPath => "Copy path".into(),
+            MenuItem::CopyTime => "Copy timestamp".into(),
+            MenuItem::ZoomIn => "Zoom in".into(),
+            MenuItem::ZoomOut => "Zoom out".into(),
+            MenuItem::ZoomFit => "Zoom to fit".into(),
+            MenuItem::ZoomSelection => "Zoom to selection".into(),
+            MenuItem::Zoom(p) => format!("{p}%"),
         }
     }
+
+    /// The key that does the same, shown on the right
+    fn shortcut(self) -> &'static str {
+        match self {
+            MenuItem::EditProps => "e",
+            MenuItem::ZoomIn => "+",
+            MenuItem::ZoomOut => "-",
+            MenuItem::ZoomFit => "0",
+            MenuItem::ZoomSelection => "f",
+            MenuItem::Zoom(100) => "1",
+            _ => "",
+        }
+    }
+}
+
+/// One prop in the props editor, as the template's meta.props declares it
+struct Field {
+    name: String,
+    kind: String,
+    required: bool,
+    options: Vec<String>,
+}
+
+/// The props editor panel for one template
+struct Editor {
+    card: String,
+    fields: Vec<Field>,
+    /// The props as set (in the props file or loopwind-canvas.json)
+    given: serde_json::Map<String, Value>,
+    /// What renders: `given` plus example values for missing required props
+    values: serde_json::Map<String, Value>,
+    /// Props showing an example value
+    invented: HashSet<String>,
+    row: usize,
+    /// The text being typed, while a prop is being edited
+    input: Option<String>,
+    loaded: bool,
+    error: Option<String>,
+}
+
+/// A prop value as text: strings as they are, anything else as JSON
+fn show_value(v: Option<&Value>) -> String {
+    match v {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::String(s)) => s.clone(),
+        Some(v) => v.to_string(),
+    }
+}
+
+/// Write JSON in the indent the file already uses (two spaces for a new file), keys in their order
+fn write_json(path: &Path, v: &Value) -> std::io::Result<()> {
+    use serde::Serialize;
+    let old = std::fs::read_to_string(path).unwrap_or_default();
+    let indent: String = old
+        .lines()
+        .nth(1)
+        .map(|l| l.chars().take_while(|c| *c == ' ' || *c == '\t').collect::<String>())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "  ".into());
+    let mut buf = Vec::new();
+    let mut ser = serde_json::Serializer::with_formatter(&mut buf, serde_json::ser::PrettyFormatter::with_indent(indent.as_bytes()));
+    v.serialize(&mut ser)?;
+    buf.push(b'\n');
+    std::fs::write(path, buf)
+}
+
+/// A template's props with example values for required ones not set, as the canvas renders it:
+/// asks a one-off worker (a second or so)
+fn props_with_examples(worker: &Path, dist: &Path, dir: &Path, name: &str, props: &Value) -> Result<Value, String> {
+    use std::io::{BufRead, Write};
+    let mut child = std::process::Command::new("node")
+        .arg(worker)
+        .arg(dist)
+        .arg(dir)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    let req = serde_json::json!({ "id": 1, "cmd": "props", "template": name, "props": props });
+    let mut stdin = child.stdin.take().unwrap();
+    writeln!(stdin, "{req}").map_err(|e| e.to_string())?;
+    let mut line = String::new();
+    std::io::BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).map_err(|e| e.to_string())?;
+    let _ = child.kill();
+    let v: Value = serde_json::from_str(&line).map_err(|e| e.to_string())?;
+    match v["ok"].as_bool() {
+        Some(true) => Ok(v["values"].clone()),
+        _ => Err(v["error"].as_str().unwrap_or("could not read the props").to_string()),
+    }
+}
+
+/// The last line of a command's output that says something, without colour codes
+fn last_line(out: &[u8]) -> String {
+    let text = String::from_utf8_lossy(out);
+    let mut plain = String::new();
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\x1b' {
+            while let Some(c) = chars.next() {
+                if c.is_ascii_alphabetic() {
+                    break;
+                }
+            }
+        } else {
+            plain.push(ch);
+        }
+    }
+    let lines: Vec<&str> = plain.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    // The CLI marks the reason with ✗; otherwise the last thing it said
+    lines.iter().find(|l| l.starts_with('✗')).or(lines.last()).map(|l| l.trim_start_matches('✗').trim().to_string()).unwrap_or_else(|| "failed".into())
 }
 
 /// The parts of rect `r` (col0, row0, col1, row1) outside all `holes`
@@ -201,7 +351,17 @@ struct App {
     playing: Option<Playing>,
     pool: Pool,
     area: Rect,
+    /// A brief message in the bottom bar, and until when it shows
     status: Option<(String, Instant)>,
+    /// The props editor panel, when open
+    editor: Option<Editor>,
+    /// When the zoom last changed
+    zoomed_at: Option<Instant>,
+    /// Templates being exported, shown in the bottom bar until done
+    exporting: Vec<String>,
+    dist: PathBuf,
+    worker: PathBuf,
+    tx: mpsc::Sender<Msg>,
     changed: HashSet<String>,
     changed_at: Option<Instant>,
     quit: bool,
@@ -268,6 +428,12 @@ fn main() -> anyhow::Result<()> {
         changed_at: None,
         quit: false,
         menu: None,
+        editor: None,
+        zoomed_at: None,
+        exporting: Vec::new(),
+        dist: args.dist.clone(),
+        worker: args.worker.clone(),
+        tx: tx.clone(),
         in_reply: false,
         cell,
         ratio: cell.0 / cell.1,
@@ -275,12 +441,12 @@ fn main() -> anyhow::Result<()> {
     };
     app.sync_templates(&saved.cards);
 
-    execute!(std::io::stdout(), EnableMouseCapture)?;
+    execute!(std::io::stdout(), EnableMouseCapture, EnableBracketedPaste)?;
     let result = run(&mut terminal, &mut app, rx);
     let mut out = Vec::new();
     kitty::delete_all(&mut out);
     let _ = std::io::Write::write_all(&mut std::io::stdout(), &out);
-    let _ = execute!(std::io::stdout(), DisableMouseCapture);
+    let _ = execute!(std::io::stdout(), DisableMouseCapture, DisableBracketedPaste);
     ratatui::restore();
     app.save();
     result
@@ -324,9 +490,25 @@ impl App {
         }
     }
 
-    /// Pixel width to render a card at: its width on screen, at most the template's own size
-    fn render_width(&self, c: &Card, g: &Geo) -> u32 {
+    /// Pixel width a card needs: its width on screen, at most the template's own size
+    fn need_width(&self, c: &Card, g: &Geo) -> u32 {
         ((g.cols as f64 * self.cell.0).min(c.size().0).round() as u32).max(2)
+    }
+
+    /// Pixel width to render a card at: the need rounded up to a step (steps 1.5× apart), so zooming
+    /// renders a template again only every few steps, never for each one
+    fn render_width(&self, c: &Card, g: &Geo) -> u32 {
+        let need = self.need_width(c, g) as f64;
+        let mut w = 64.0;
+        while w < need {
+            w *= 1.5;
+        }
+        (w.min(c.size().0).round() as u32).max(2)
+    }
+
+    /// True while the zoom is still changing: renders wait until it settles
+    fn zooming(&self) -> bool {
+        self.zoomed_at.is_some_and(|t| t.elapsed() < Duration::from_millis(300))
     }
 
     fn visible(&self, g: &Geo) -> bool {
@@ -342,7 +524,292 @@ impl App {
     }
 
     fn flash(&mut self, msg: impl Into<String>) {
-        self.status = Some((msg.into(), Instant::now()));
+        self.flash_for(msg, 3);
+    }
+
+    fn flash_for(&mut self, msg: impl Into<String>, secs: u64) {
+        self.status = Some((msg.into(), Instant::now() + Duration::from_secs(secs)));
+    }
+
+    fn loopwind_dir(&self) -> PathBuf {
+        self.templates_dir.parent().unwrap_or(Path::new(".")).to_path_buf()
+    }
+
+    // ── props editor ───────────────────────────────────────────────────────────────────────
+
+    fn open_editor(&mut self, name: &str) {
+        self.editor = Some(Editor {
+            card: name.to_string(),
+            fields: Vec::new(),
+            given: serde_json::Map::new(),
+            values: serde_json::Map::new(),
+            invented: HashSet::new(),
+            row: 0,
+            input: None,
+            loaded: false,
+            error: None,
+        });
+        self.request_props(name);
+    }
+
+    fn request_props(&mut self, name: &str) {
+        if let Some(c) = self.cards.iter().find(|c| c.name == name) {
+            let job = Job { card: name.to_string(), version: c.version, kind: JobKind::Props, props: c.props.clone(), prefetch: false };
+            self.pool.push(job, true);
+        }
+    }
+
+    /// The panel on the right of the canvas
+    fn editor_rect(&self) -> Rect {
+        let a = self.area;
+        let w = (a.width / 2).clamp(30, 56).min(a.width);
+        Rect { x: a.x + a.width - w, y: a.y + 1, width: w, height: a.height.saturating_sub(1) }
+    }
+
+    /// Fields that fit in the panel (three rows each) and the first one shown
+    fn editor_window(&self, ed: &Editor) -> (usize, usize) {
+        let fit = (self.editor_rect().height.saturating_sub(5) / 3).max(1) as usize;
+        (ed.row.saturating_sub(fit - 1), fit)
+    }
+
+    /// Enter on a prop: on/off props toggle, option props go to the next option, others start editing
+    fn activate_field(&mut self) {
+        let Some(ed) = &mut self.editor else { return };
+        let Some(f) = ed.fields.get(ed.row) else { return };
+        match f.kind.as_str() {
+            "boolean" => {
+                let on = ed.values.get(&f.name).and_then(Value::as_bool).unwrap_or(false);
+                let name = f.name.clone();
+                self.commit_prop(&name, Some(Value::Bool(!on)));
+            }
+            "select" if !f.options.is_empty() => self.cycle_option(1),
+            _ => {
+                let given = if ed.invented.contains(&f.name) { None } else { ed.values.get(&f.name) };
+                ed.input = Some(show_value(given));
+                ed.error = None;
+            }
+        }
+    }
+
+    fn cycle_option(&mut self, by: i32) {
+        let Some(ed) = &self.editor else { return };
+        let Some(f) = ed.fields.get(ed.row).filter(|f| !f.options.is_empty()) else { return };
+        let cur = ed.values.get(&f.name).and_then(Value::as_str).and_then(|v| f.options.iter().position(|o| o == v));
+        let n = f.options.len() as i32;
+        let next = match cur {
+            Some(i) => (i as i32 + by).rem_euclid(n),
+            None => 0,
+        } as usize;
+        let (name, v) = (f.name.clone(), Value::String(f.options[next].clone()));
+        self.commit_prop(&name, Some(v));
+    }
+
+    /// The typed text as a value of the prop's type
+    fn commit_input(&mut self) {
+        let Some(ed) = &mut self.editor else { return };
+        let Some(text) = ed.input.clone() else { return };
+        let Some(f) = ed.fields.get(ed.row) else { return };
+        let name = f.name.clone();
+        let value = if text.trim().is_empty() && !f.required {
+            Ok(None)
+        } else {
+            match f.kind.as_str() {
+                "number" => text.trim().parse::<f64>().map(|n| Some(serde_json::json!(n))).map_err(|_| "Not a number".to_string()),
+                "boolean" => match text.trim() {
+                    "true" => Ok(Some(Value::Bool(true))),
+                    "false" => Ok(Some(Value::Bool(false))),
+                    _ => Err("Type true or false".to_string()),
+                },
+                "list" | "array" | "object" => serde_json::from_str::<Value>(&text).map(Some).map_err(|e| format!("Not JSON: {e}")),
+                "any" => Ok(Some(serde_json::from_str::<Value>(&text).unwrap_or(Value::String(text.clone())))),
+                _ => Ok(Some(Value::String(text.clone()))),
+            }
+        };
+        match value {
+            Ok(v) => {
+                ed.input = None;
+                self.commit_prop(&name, v);
+            }
+            Err(e) => ed.error = Some(e),
+        }
+    }
+
+    /// Save one prop where the template's props live (its props file, or loopwind-canvas.json) and
+    /// render again. None removes it.
+    fn commit_prop(&mut self, name: &str, value: Option<Value>) {
+        let Some(card_name) = self.editor.as_ref().map(|e| e.card.clone()) else { return };
+        let dir = self.loopwind_dir();
+        let Some(c) = self.cards.iter_mut().find(|c| c.name == card_name) else { return };
+        let set = |obj: &mut serde_json::Map<String, Value>| match &value {
+            Some(v) => {
+                obj.insert(name.to_string(), v.clone());
+            }
+            None => {
+                obj.remove(name);
+            }
+        };
+        let saved = match &c.props {
+            Some(Value::String(file)) => {
+                let path = dir.join(file);
+                let mut v: Value = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Object(Default::default()));
+                if let Some(obj) = v.as_object_mut() {
+                    set(obj);
+                }
+                write_json(&path, &v).map_err(|e| format!("Could not write {file}: {e}"))
+            }
+            other => {
+                let mut obj = other.as_ref().and_then(Value::as_object).cloned().unwrap_or_default();
+                set(&mut obj);
+                c.props = Some(Value::Object(obj));
+                Ok(())
+            }
+        };
+        c.version += 1;
+        c.cache.clear();
+        c.prefetched.clear();
+        c.error = None;
+        if let Some(ed) = &mut self.editor {
+            set(&mut ed.given);
+            match &value {
+                Some(v) => {
+                    ed.values.insert(name.to_string(), v.clone());
+                }
+                None => {
+                    ed.values.remove(name);
+                }
+            }
+            ed.invented.remove(name);
+            if let Err(e) = &saved {
+                ed.error = Some(e.clone());
+            }
+        }
+        self.save();
+        if value.is_none() {
+            self.request_props(&card_name); // a removed required prop shows its example again
+        }
+    }
+
+    /// Mouse on the panel: pick the prop clicked and start editing it
+    fn editor_click(&mut self, row: u16) {
+        let Some(ed) = &self.editor else { return };
+        let r = self.editor_rect();
+        let (first, fit) = self.editor_window(ed);
+        let top = r.y + 3;
+        if row < top {
+            return;
+        }
+        let i = first + ((row - top) / 3) as usize;
+        if i < ed.fields.len() && i < first + fit {
+            if let Some(ed) = &mut self.editor {
+                if ed.input.is_some() && ed.row == i {
+                    return;
+                }
+                ed.row = i;
+                ed.input = None;
+            }
+            self.activate_field();
+        }
+    }
+
+    /// Keys for the panel. False: not the panel's, the canvas takes it.
+    fn editor_key(&mut self, code: KeyCode, mods: KeyModifiers) -> bool {
+        let Some(ed) = &mut self.editor else { return false };
+        if let Some(input) = &mut ed.input {
+            match code {
+                KeyCode::Esc => {
+                    ed.input = None;
+                    ed.error = None;
+                }
+                KeyCode::Enter => self.commit_input(),
+                KeyCode::Backspace => {
+                    input.pop();
+                }
+                KeyCode::Char(c) if !mods.contains(KeyModifiers::CONTROL) => input.push(c),
+                _ => {}
+            }
+            return true;
+        }
+        let n = ed.fields.len().max(1);
+        match code {
+            KeyCode::Up | KeyCode::BackTab => ed.row = (ed.row + n - 1) % n,
+            KeyCode::Down | KeyCode::Tab => ed.row = (ed.row + 1) % n,
+            KeyCode::Enter => self.activate_field(),
+            KeyCode::Left => self.cycle_option(-1),
+            KeyCode::Right => self.cycle_option(1),
+            KeyCode::Esc | KeyCode::Char('e') => self.editor = None,
+            _ => return false,
+        }
+        true
+    }
+
+    // ── export ─────────────────────────────────────────────────────────────────────────────
+
+    /// Render a template like `loopwind render` (it is that), in the background: the video or
+    /// image, or with `at` one video frame as a PNG, into <loopwind>/out/. It renders what the canvas
+    /// shows: the template's props, with example values for required ones not set.
+    fn export(&mut self, name: &str, at: Option<String>) {
+        let Some(c) = self.cards.iter().find(|c| c.name == name) else { return };
+        let dir = self.loopwind_dir();
+        let project = dir.parent().unwrap_or(Path::new(".")).to_path_buf();
+        let file = match &at {
+            Some(t) => format!("{name}-{t}.png"),
+            None => format!("{name}.{}", if c.video().is_some() { "mp4" } else { "png" }),
+        };
+        let out = dir.join("out").join(file);
+        let mut args: Vec<String> = vec![self.dist.join("cli.js").to_string_lossy().into(), "render".into(), name.into()];
+        let props_file = std::env::temp_dir().join(format!("loopwind-canvas-{name}-{}.json", std::process::id()));
+        args.push(props_file.to_string_lossy().into());
+        args.extend(["--out".into(), out.to_string_lossy().into()]);
+        if let Some(t) = &at {
+            args.extend(["--at".into(), t.clone()]);
+        }
+        let props = c.props.clone().unwrap_or(Value::Object(Default::default()));
+        let (worker, dist) = (self.worker.clone(), self.dist.clone());
+        self.exporting.push(name.to_string());
+        let (tx, name) = (self.tx.clone(), name.to_string());
+        std::thread::spawn(move || {
+            // The props as the preview renders them, from a worker
+            let values = props_with_examples(&worker, &dist, &dir, &name, &props).and_then(|v| {
+                std::fs::write(&props_file, v.to_string()).map_err(|e| e.to_string())
+            });
+            if let Err(e) = values {
+                let _ = tx.send(Msg::Exported(name, Err(e)));
+                return;
+            }
+            let r = std::process::Command::new("node")
+                .args(&args)
+                .current_dir(&project)
+                .env("LOOPWIND_DIR", &dir)
+                .stdin(std::process::Stdio::null())
+                .output();
+            let res = match r {
+                Ok(o) if o.status.success() => Ok(out),
+                Ok(o) => Err(last_line(&[o.stdout, o.stderr].concat())),
+                Err(e) => Err(e.to_string()),
+            };
+            let _ = std::fs::remove_file(&props_file);
+            let _ = tx.send(Msg::Exported(name, res));
+        });
+    }
+
+    fn open_zoom_menu(&mut self) {
+        let r = self.zoom_rect();
+        let items = vec![
+            MenuItem::ZoomIn,
+            MenuItem::ZoomOut,
+            MenuItem::ZoomFit,
+            MenuItem::ZoomSelection,
+            MenuItem::Zoom(50),
+            MenuItem::Zoom(100),
+            MenuItem::Zoom(200),
+        ];
+        self.menu = Some(Menu { card: String::new(), col: r.x + r.width, row: r.y + 1, items, hover: 0 });
+    }
+
+    /// Zoom to a percent (100: template pixels 1:1)
+    fn zoom_to_percent(&mut self, p: f64) {
+        let target = p / 100.0 / self.cell.0;
+        self.zoom_at(target / self.zoom(), None);
     }
 
     /// Match the cards to the templates on disk: add new ones in a free slot, drop deleted ones
@@ -415,10 +882,8 @@ impl App {
             self.apply_changes();
         }
 
-        if let Some((_, t)) = &self.status {
-            if t.elapsed() > Duration::from_secs(3) {
-                self.status = None;
-            }
+        if self.status.as_ref().is_some_and(|(_, until)| Instant::now() > *until) {
+            self.status = None;
         }
 
         let mut visible = HashSet::new();
@@ -439,7 +904,10 @@ impl App {
             }
             if c.meta.is_some() {
                 let key = (c.current_frame(), self.render_width(c, &g), c.version);
-                if c.asked != Some(key) && !c.cache.contains_key(&(key.0, key.1)) {
+                let has_frame = c.cache.keys().any(|(f, _)| *f == key.0);
+                // While zooming, only frames with no image at all are rendered
+                let wanted = if self.zooming() { !has_frame } else { sharp_image(c, key.0, self.need_width(c, &g)).is_none() };
+                if c.asked != Some(key) && wanted {
                     jobs.push((
                         c.name.clone(),
                         Job {
@@ -455,7 +923,7 @@ impl App {
             }
         }
         // Cards that scrolled away give up their waiting jobs and ask again when back
-        self.pool.retain(|j| visible.contains(&j.card));
+        self.pool.retain(|j| visible.contains(&j.card) || j.kind == JobKind::Props);
         for c in &mut self.cards {
             if !visible.contains(&c.name) {
                 c.asked = None;
@@ -473,6 +941,7 @@ impl App {
                 match kind {
                     JobKind::Meta => c.meta_asked = Some(version),
                     JobKind::Frame { frame, width } => c.asked = Some((frame, width, version)),
+                    JobKind::Props => {}
                 }
             }
         }
@@ -490,12 +959,13 @@ impl App {
         };
         let g = self.geo(&self.cards[i]);
         let width = self.render_width(&self.cards[i], &g);
+        let need = self.need_width(&self.cards[i], &g);
         let c = &mut self.cards[i];
         let Some(m) = c.video().cloned() else { return };
         let cur = c.current_frame();
         let ahead = ((started.elapsed().as_secs_f64() * m.fps) as usize + from).saturating_sub(cur);
         // The latest rendered frame between now and where the clock is
-        let ready = (1..=ahead.min(m.frames)).rev().map(|k| (cur + k) % m.frames).find(|f| c.cache.contains_key(&(*f, width)));
+        let ready = (1..=ahead.min(m.frames)).rev().map(|k| (cur + k) % m.frames).find(|f| sharp_image(c, *f, need).is_some());
         let mut restart = None;
         if let Some(f) = ready {
             c.frame = Some(f);
@@ -522,7 +992,7 @@ impl App {
         let mut jobs = Vec::new();
         for k in 0..(m.fps.round() as usize).clamp(8, 90).min(m.frames) {
             let f = (c.current_frame() + k) % m.frames;
-            if !c.cache.contains_key(&(f, width)) && c.prefetched.insert((f, width, version)) {
+            if sharp_image(c, f, need).is_none() && c.prefetched.insert((f, width, version)) {
                 jobs.push(Job {
                     card: name.clone(),
                     version,
@@ -624,6 +1094,46 @@ impl App {
                 }
                 self.changed_at = Some(Instant::now());
             }
+            Msg::Exported(name, res) => {
+                self.exporting.retain(|n| n != &name);
+                let project = self.loopwind_dir().parent().map(Path::to_path_buf).unwrap_or_default();
+                match res {
+                    Ok(path) => {
+                        let shown = path.strip_prefix(&project).unwrap_or(&path).display().to_string();
+                        self.flash_for(format!("Exported {shown}"), 8);
+                    }
+                    Err(e) => self.flash_for(format!("Export of {name} failed: {e}"), 10),
+                }
+            }
+            Msg::Reply(Reply::Props(job, res)) => {
+                let Some(ed) = self.editor.as_mut().filter(|e| e.card == job.card) else { return };
+                match res {
+                    Ok(v) => {
+                        ed.fields = v["fields"]
+                            .as_array()
+                            .map(|a| {
+                                a.iter()
+                                    .map(|f| Field {
+                                        name: f["name"].as_str().unwrap_or("").to_string(),
+                                        kind: f["type"].as_str().unwrap_or("string").to_string(),
+                                        required: f["required"].as_bool().unwrap_or(false),
+                                        options: f["options"].as_array().map(|o| o.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default(),
+                                    })
+                                    .collect()
+                            })
+                            .unwrap_or_default();
+                        ed.given = v["given"].as_object().cloned().unwrap_or_default();
+                        ed.values = v["values"].as_object().cloned().unwrap_or_default();
+                        ed.invented = v["invented"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+                        ed.row = ed.row.min(ed.fields.len().saturating_sub(1));
+                        ed.loaded = true;
+                    }
+                    Err(e) => {
+                        ed.error = Some(e);
+                        ed.loaded = true;
+                    }
+                }
+            }
             Msg::Reply(Reply::Meta(job, res)) => {
                 let Some(c) = self.card(&job.card).filter(|c| c.version == job.version) else {
                     return;
@@ -684,6 +1194,11 @@ impl App {
             }
             Event::Key(k) if k.kind != KeyEventKind::Release => self.on_key(k.code, k.modifiers),
             Event::Mouse(m) => self.on_mouse(m),
+            Event::Paste(text) => {
+                if let Some(input) = self.editor.as_mut().and_then(|e| e.input.as_mut()) {
+                    input.push_str(&text);
+                }
+            }
             Event::Resize(..) => {
                 for c in &mut self.cards {
                     c.placed = None;
@@ -710,6 +1225,9 @@ impl App {
             }
             return;
         }
+        if self.editor_key(code, mods) {
+            return;
+        }
         let pan = 8.0;
         match code {
             KeyCode::Char('q') => self.quit = true,
@@ -727,10 +1245,12 @@ impl App {
             KeyCode::Char('+') | KeyCode::Char('=') => self.zoom_at(1.25, None),
             KeyCode::Char('-') | KeyCode::Char('_') => self.zoom_at(0.8, None),
             KeyCode::Char('0') => self.overview(),
-            KeyCode::Char('1') => {
-                let target = 1.0 / self.cell.0;
-                self.zoom_at(target / self.zoom(), None);
+            KeyCode::Char('e') => {
+                if let Some(name) = self.selected.clone() {
+                    self.open_editor(&name);
+                }
             }
+            KeyCode::Char('1') => self.zoom_to_percent(100.0),
             KeyCode::Char('f') => self.focus_selected(),
             KeyCode::Tab | KeyCode::BackTab => self.cycle_selection(code == KeyCode::BackTab),
             KeyCode::Char(' ') => self.toggle_play(),
@@ -776,7 +1296,7 @@ impl App {
     /// Where the menu sits: at the click, moved in so it fits on the canvas
     fn menu_rect(&self, m: &Menu) -> Rect {
         let a = self.area;
-        let w = m.items.iter().map(|i| i.label().len() as u16).max().unwrap_or(0) + 4;
+        let w = m.items.iter().map(|i| (i.label().chars().count() + i.shortcut().len() + 3) as u16).max().unwrap_or(0) + 4;
         let h = m.items.len() as u16 + 2;
         let x = m.col.min((a.x + a.width).saturating_sub(w)).max(a.x);
         let y = m.row.min((a.y + a.height).saturating_sub(h)).max(a.y);
@@ -795,8 +1315,13 @@ impl App {
         let Some(i) = self.hit(col, row) else { return };
         let card = self.cards.remove(i);
         let name = card.name.clone();
-        let mut items = vec![MenuItem::CopyPath];
-        if card.video().is_some() {
+        let video = card.video().is_some();
+        let mut items = vec![MenuItem::EditProps, MenuItem::Export];
+        if video {
+            items.push(MenuItem::ExportFrame);
+        }
+        items.push(MenuItem::CopyPath);
+        if video {
             items.push(MenuItem::CopyTime);
         }
         self.cards.push(card);
@@ -807,13 +1332,25 @@ impl App {
     fn run_menu_item(&mut self, index: usize) {
         let Some(menu) = self.menu.take() else { return };
         let Some(&item) = menu.items.get(index) else { return };
-        let Some(c) = self.cards.iter().find(|c| c.name == menu.card) else { return };
+        let card = self.cards.iter().find(|c| c.name == menu.card);
+        let time = card.and_then(|c| c.video().map(|m| fmt_time(c.current_frame(), m.fps)));
         let text = match item {
-            MenuItem::CopyPath => self.templates_dir.join(&c.name).join("template.tsx").to_string_lossy().to_string(),
-            MenuItem::CopyTime => {
-                let Some(m) = c.video() else { return };
-                fmt_time(c.current_frame(), m.fps)
-            }
+            MenuItem::EditProps => return self.open_editor(&menu.card),
+            MenuItem::Export => return self.export(&menu.card, None),
+            MenuItem::ExportFrame => return self.export(&menu.card, time),
+            MenuItem::ZoomIn => return self.zoom_at(1.25, None),
+            MenuItem::ZoomOut => return self.zoom_at(0.8, None),
+            MenuItem::ZoomFit => return self.overview(),
+            MenuItem::ZoomSelection => return self.focus_selected(),
+            MenuItem::Zoom(p) => return self.zoom_to_percent(p as f64),
+            MenuItem::CopyPath => match card {
+                Some(c) => self.templates_dir.join(&c.name).join("template.tsx").to_string_lossy().to_string(),
+                None => return,
+            },
+            MenuItem::CopyTime => match time {
+                Some(t) => t,
+                None => return,
+            },
         };
         match copy(&text) {
             Ok(()) => self.flash(format!("Copied {text}")),
@@ -841,6 +1378,16 @@ impl App {
                 MouseEventKind::Down(MouseButton::Right) => {}
                 _ => return,
             }
+        }
+        let inside = |r: Rect| col >= r.x && col < r.x + r.width && row >= r.y && row < r.y + r.height;
+        if matches!(m.kind, MouseEventKind::Down(MouseButton::Left)) && inside(self.zoom_rect()) {
+            return self.open_zoom_menu();
+        }
+        if self.editor.is_some() && inside(self.editor_rect()) {
+            if matches!(m.kind, MouseEventKind::Down(MouseButton::Left)) {
+                self.editor_click(row);
+            }
+            return;
         }
         match m.kind {
             MouseEventKind::Down(MouseButton::Right) => self.open_menu(col, row),
@@ -905,6 +1452,7 @@ impl App {
 
     /// Zoom by `factor`, keeping the canvas point under (col, row) still (default: the middle)
     fn zoom_at(&mut self, factor: f64, at: Option<(u16, u16)>) {
+        self.zoomed_at = Some(Instant::now());
         let a = self.area;
         let (col, row) = at.unwrap_or((a.x + a.width / 2, a.y + a.height / 2));
         let (mx, my) = ((col - a.x.min(col)) as f64, (row - a.y.min(row)) as f64);
@@ -1031,16 +1579,14 @@ impl App {
         if let Some(m) = &self.menu {
             holes.push(edges(self.menu_rect(m)));
         }
+        if self.editor.is_some() {
+            holes.push(edges(self.editor_rect()));
+        }
         let mut out = Vec::new();
         for i in 0..self.cards.len() {
             let c = &self.cards[i];
             let g = self.geo(c);
-            let width = self.render_width(c, &g);
-            let img = if c.error.is_none() && self.visible(&g) {
-                c.cache.get(&(c.current_frame(), width)).or(c.shown.as_ref().map(|(_, i)| i)).cloned()
-            } else {
-                None
-            };
+            let img = if self.visible(&g) { best_image(c, self.need_width(c, &g)).cloned() } else { None };
             let (c0, c1) = (g.col.max(a.x as i32), (g.col + g.cols).min((a.x + a.width) as i32));
             let (r0, r1) = (g.row.max(a.y as i32), (g.row + g.rows).min((a.y + a.height) as i32));
             let pieces = if c1 > c0 && r1 > r0 { around_all((c0, r0, c1, r1), &holes) } else { Vec::new() };
@@ -1093,9 +1639,14 @@ impl App {
                         c.placed = Some((id, img.serial, places));
                     }
                 },
+                // Off screen: take its placements away but keep the image in the terminal, so
+                // panning back shows it without sending it again
                 None => {
-                    if let Some((id, _, _)) = c.placed.take() {
-                        kitty::delete(&mut out, id);
+                    if let Some((id, serial, places)) = c.placed.take() {
+                        for k in 0..places.len() {
+                            kitty::unplace(&mut out, id, k + 1);
+                        }
+                        c.placed = Some((id, serial, Vec::new()));
                     }
                 }
             }
@@ -1137,13 +1688,79 @@ impl App {
             if self.visible(&g) {
                 let sel = self.selected.as_deref() == Some(&c.name);
                 let playing = self.playing.as_ref().is_some_and(|p| p.name == c.name);
-                draw_card(buf, area, c, g, sel, playing, self.render_width(c, &g));
+                draw_card(buf, area, c, g, sel, playing, self.need_width(c, &g));
             }
         }
 
         // Zoom, top right (images leave a hole for it, see place_images)
         let zr = self.zoom_rect();
         buf.set_stringn(zr.x, zr.y, self.zoom_label(), zr.width as usize, Style::default().bg(Color::Rgb(28, 28, 32)).fg(TEXT));
+
+        // Props editor panel (images leave a hole for it)
+        if let Some(ed) = &self.editor {
+            let r = self.editor_rect();
+            let panel = Color::Rgb(24, 24, 28);
+            Clear.render(r, buf);
+            Block::bordered()
+                .border_type(BorderType::Rounded)
+                .border_style(Style::default().fg(Color::Rgb(70, 70, 80)))
+                .title(format!(" {} ", ed.card))
+                .title_bottom(if ed.input.is_some() { " enter save · esc cancel " } else { " ↑↓ prop · enter edit · ←→ option · esc close " })
+                .style(Style::default().bg(panel).fg(TEXT))
+                .render(r, buf);
+            let x = r.x + 2;
+            let w = r.width.saturating_sub(4) as usize;
+            let source = match self.cards.iter().find(|c| c.name == ed.card).and_then(|c| c.props.clone()) {
+                Some(Value::String(f)) => f,
+                _ => "loopwind-canvas.json".to_string(),
+            };
+            buf.set_stringn(x, r.y + 1, format!("props in {source}"), w, Style::default().fg(DIM).bg(panel));
+            if let Some(e) = &ed.error {
+                buf.set_stringn(x, r.y + r.height.saturating_sub(2), format!("⚠ {e}"), w, Style::default().fg(Color::Rgb(255, 120, 120)).bg(panel));
+            }
+            if !ed.loaded {
+                buf.set_stringn(x, r.y + 3, "loading…", w, Style::default().fg(DIM).bg(panel));
+            } else if ed.fields.is_empty() {
+                buf.set_stringn(x, r.y + 3, "This template has no props", w, Style::default().fg(DIM).bg(panel));
+            }
+            let (first, fit) = self.editor_window(ed);
+            for (k, f) in ed.fields.iter().enumerate().skip(first).take(fit) {
+                let y = r.y + 3 + ((k - first) * 3) as u16;
+                let sel = k == ed.row;
+                let name_style = if sel { Style::default().fg(ACCENT).bg(panel).add_modifier(Modifier::BOLD) } else { Style::default().fg(TEXT).bg(panel) };
+                let kind = match f.kind.as_str() {
+                    "select" => f.options.join(" | "),
+                    k => k.to_string(),
+                };
+                buf.set_stringn(x, y, &f.name, w, name_style);
+                let label_len = f.name.chars().count() + 1;
+                if label_len + 2 < w {
+                    let req = if f.required { "" } else { "optional · " };
+                    buf.set_stringn(x + label_len as u16, y, format!("{req}{kind}"), w - label_len, Style::default().fg(DIM).bg(panel));
+                }
+                let field_bg = if sel { Color::Rgb(36, 36, 44) } else { panel };
+                let line = Rect { x, y: y + 1, width: w as u16, height: 1 };
+                buf.set_style(line, Style::default().bg(field_bg));
+                match (&ed.input, sel) {
+                    (Some(input), true) => {
+                        // The end of what's typed, with a cursor
+                        let shown: String = input.chars().rev().take(w.saturating_sub(1)).collect::<Vec<_>>().into_iter().rev().collect();
+                        buf.set_stringn(x, y + 1, format!("{shown}▏"), w, Style::default().fg(Color::White).bg(Color::Rgb(44, 44, 56)));
+                    }
+                    _ => {
+                        let v = show_value(ed.values.get(&f.name));
+                        let (text, style) = if ed.invented.contains(&f.name) {
+                            (format!("{v}  (example)"), Style::default().fg(DIM).bg(field_bg).add_modifier(Modifier::ITALIC))
+                        } else if v.is_empty() {
+                            ("—".to_string(), Style::default().fg(DIM).bg(field_bg))
+                        } else {
+                            (v, Style::default().fg(TEXT).bg(field_bg))
+                        };
+                        buf.set_stringn(x, y + 1, text.replace('\n', " "), w, style);
+                    }
+                }
+            }
+        }
 
         // Right-click menu (images leave a hole for it, see place_images)
         if let Some(menu) = &self.menu {
@@ -1162,6 +1779,11 @@ impl App {
                     if i == menu.hover { Style::default().bg(ACCENT).fg(Color::White) } else { Style::default().bg(panel).fg(TEXT) };
                 buf.set_style(line, style);
                 buf.set_stringn(line.x + 1, y, item.label(), line.width as usize, style);
+                let key = item.shortcut();
+                if !key.is_empty() && line.width as usize > key.len() + 2 {
+                    let dim = if i == menu.hover { style } else { style.fg(DIM) };
+                    buf.set_string(line.x + line.width - 1 - key.len() as u16, y, key, dim);
+                }
             }
         }
 
@@ -1169,7 +1791,7 @@ impl App {
         let bar = Rect { y: full.y + full.height.saturating_sub(1), height: 1, ..full };
         buf.set_style(bar, Style::default().bg(bg).fg(TEXT));
         // Help on the right; the logo and any brief message are drawn over it when the bar is narrow
-        let help = "drag move · right-click menu · wheel zoom · space play · ,/. step · f focus · 0 all · 1 100% · q quit ";
+        let help = "drag move · right-click menu · e props · wheel zoom · space play · ,/. step · f focus · 0 all · q quit ";
         let hw = help.chars().count() as u16;
         if hw < bar.width {
             buf.set_string(bar.x + bar.width - hw, bar.y, help, Style::default().fg(DIM));
@@ -1182,7 +1804,8 @@ impl App {
             buf.set_string(x, bar.y, ch.to_string(), Style::default().fg(brand_gradient(i as f64 / 7.0)).add_modifier(Modifier::BOLD));
             x += 1;
         }
-        if let Some((msg, _)) = &self.status {
+        let exporting = (!self.exporting.is_empty()).then(|| format!("Exporting {}…", self.exporting.join(", ")));
+        if let Some(msg) = self.status.as_ref().map(|(m, _)| m.clone()).or(exporting) {
             let text = format!("  {msg}  ");
             buf.set_stringn(x, bar.y, &text, (bar.x + bar.width).saturating_sub(x) as usize, Style::default().fg(TEXT));
         }
@@ -1245,7 +1868,7 @@ fn draw_card(buf: &mut Buffer, area: Rect, c: &Card, g: Geo, selected: bool, pla
     }
 
     // Image: two pixels per cell with the upper half block, nearest-neighbour from the last frame
-    let shown = c.cache.get(&(c.current_frame(), render_w)).or(c.shown.as_ref().map(|(_, i)| i));
+    let shown = best_image(c, render_w);
     let (r0, r1) = (g.row.max(ay0), (g.row + g.rows).min(ay1));
     let (c0, c1) = (g.col.max(ax0), (g.col + g.cols).min(ax1));
     match shown {
@@ -1273,12 +1896,20 @@ fn draw_card(buf: &mut Buffer, area: Rect, c: &Card, g: Geo, selected: bool, pla
         }
     }
     if let Some(err) = &c.error {
-        // Error over the card, wrapped to its width
-        let w = (g.cols - 2).max(8) as usize;
-        let chars: Vec<char> = format!("⚠ {err}").chars().collect();
-        for (i, line) in chars.chunks(w).take(g.rows.max(1) as usize).enumerate() {
-            let s: String = line.iter().collect();
-            put(buf, area, g.col + 1, g.row + i as i32, &s, Style::default().fg(Color::Rgb(255, 120, 120)).bg(Color::Rgb(40, 18, 20)));
+        let red = Style::default().fg(Color::Rgb(255, 120, 120)).bg(Color::Rgb(40, 18, 20));
+        if shown.is_some() {
+            // The last good image stays up (images cover text); the error goes on a line under the card
+            let below = g.scrub_row() + if c.video().is_some() { 1 } else { 0 };
+            let text: String = format!("⚠ {err}").chars().take(g.cols.max(8) as usize).collect();
+            put(buf, area, g.col, below, &text, red);
+        } else {
+            // Error over the card, wrapped to its width
+            let w = (g.cols - 2).max(8) as usize;
+            let chars: Vec<char> = format!("⚠ {err}").chars().collect();
+            for (i, line) in chars.chunks(w).take(g.rows.max(1) as usize).enumerate() {
+                let s: String = line.iter().collect();
+                put(buf, area, g.col + 1, g.row + i as i32, &s, red);
+            }
         }
     }
 

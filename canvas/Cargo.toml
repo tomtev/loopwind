@@ -11,7 +11,7 @@ libc = "0.2"
 notify = "6"
 ratatui = "0.29"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
 
 [profile.release]
 opt-level = 3

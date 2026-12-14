@@ -62,9 +62,10 @@ export function decodeVideo(source: string, fps: number, width: number): Promise
 
   const job = (async () => {
     ensureFfmpeg();
-    const dir = path.join(os.tmpdir(), `loopwind-video-${createHash('sha1').update(key).digest('hex').slice(0, 16)}`);
-    await fs.rm(dir, { recursive: true, force: true });
-    await fs.mkdir(dir, { recursive: true });
+    // One folder per decode: processes decoding the same video at once (render workers, the canvas)
+    // must not share it, or one removes it while another is still writing frames into it
+    const hash = createHash('sha1').update(key).digest('hex').slice(0, 16);
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), `loopwind-video-${hash}-`));
     // URLs are downloaded first (at most 200 MB, 60 s) rather than streamed by ffmpeg, which has no limits.
     let input = source;
     if (/^https?:\/\//i.test(source)) {

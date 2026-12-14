@@ -12,8 +12,16 @@ loopwind canvas                 # or: canvas/target/release/loopwind-canvas --di
 - Drag a template to move it; drag empty space to pan; mouse wheel zooms around the pointer.
 - Videos have a scrub bar under them: click or drag it. Space plays the selected video, `,` `.` step a
   frame (`<` `>` ten), Home/End jump to the ends.
-- Right-click a template for a menu: **Copy path** (its `template.tsx`) and, for videos, **Copy
-  timestamp** (the scrub position, e.g. `1.33s`, as `loopwind render <name> --at` takes it).
+- Right-click a template for a menu: **Edit props**, **Export**, **Export frame** (videos),
+  **Copy path** (its `template.tsx`) and **Copy timestamp** (videos: e.g. `1.33s`, as
+  `loopwind render <name> --at` takes it).
+- **Edit props** (or `e`) opens a panel with the template's props. Enter edits a prop (Enter saves,
+  Esc cancels), toggles on/off props and steps through options (also ←/→). Lists and objects are
+  JSON. Saving writes where the props live (the props file or loopwind-canvas.json) and re-renders.
+- **Export** renders the template with `loopwind render` into `<loopwind>/out/` (MP4 for videos, PNG
+  for images); **Export frame** writes the current frame as a PNG. Required props not set get the
+  same example values as the preview.
+- Click the zoom (top right) for zoom in/out, fit, selection, 50/100/200%.
 - The zoom is shown top right: 100% is a template at its own pixel size. `1` zooms to 100%, `f` to
   the selected template, `0` shows everything. Tab cycles through what's on screen, `q` quits.
 - Positions, scrub frames, stacking order and the camera are saved to `<loopwind>/loopwind-canvas.json`.

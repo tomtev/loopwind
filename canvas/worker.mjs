@@ -7,6 +7,8 @@
 //   { "id": 2, "cmd": "frame",  "template": "x", "frame": 12, "width": 120, "props": {} } → { width, height, png (base64) }
 //     `props` is an object, or the path of a JSON file relative to the loopwind folder.
 //     Required props missing from it get example values (the ones `loopwind list` shows).
+//   { "id": 4, "cmd": "props",  "template": "x", "props": {} }  → { fields: [{ name, type, required, options }],
+//     given (the props as set), values (with example values filled in), invented (names filled in) }
 //   { "id": 3, "cmd": "reload" }                                              → forget compiled templates
 // stdout, one JSON reply per line: { "id", "ok": true, ... } or { "id", "ok": false, "error" }
 import fs from 'node:fs/promises';
@@ -56,13 +58,29 @@ async function meta(template) {
   };
 }
 
+async function readProps(given) {
+  return typeof given === 'string'
+    ? JSON.parse(await fs.readFile(path.resolve(process.env.LOOPWIND_DIR, given), 'utf8'))
+    : (given || {});
+}
+
+async function props(job) {
+  const spec = (await utils.loadTemplateMeta(job.template)).props || {};
+  const given = await readProps(job.props);
+  const invented = [];
+  const values = withExamples(spec, given, invented);
+  const fields = Object.entries(spec).map(([name, s]) => {
+    const p = propSpec.normalizeProp(s);
+    return { name, type: p.type, required: p.required, options: p.options ?? null };
+  });
+  return { fields, given, values, invented };
+}
+
 async function frame(job) {
   const m = await meta(job.template);
   const spec = (await utils.loadTemplateMeta(job.template)).props;
   const scale = Math.max(0.02, job.width / m.width);
-  const given = typeof job.props === 'string'
-    ? JSON.parse(await fs.readFile(path.resolve(process.env.LOOPWIND_DIR, job.props), 'utf8'))
-    : job.props;
+  const given = await readProps(job.props);
   const invented = [];
   const props = withExamples(spec, given, invented);
   if (m.type === 'video') Object.assign(props, { frame: job.frame, progress: job.frame / m.frames });
@@ -86,6 +104,7 @@ for await (const line of rl) {
   try {
     if (job.cmd === 'meta') send({ id: job.id, ok: true, ...(await meta(job.template)) });
     else if (job.cmd === 'frame') send({ id: job.id, ok: true, ...(await frame(job)) });
+    else if (job.cmd === 'props') send({ id: job.id, ok: true, ...(await props(job)) });
     else if (job.cmd === 'reload') { renderer.clearTemplateCache(); send({ id: job.id, ok: true }); }
     else send({ id: job.id, ok: false, error: `unknown cmd ${job.cmd}` });
   } catch (e) {

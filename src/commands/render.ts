@@ -57,6 +57,11 @@ export async function renderCommand(
     await fs.mkdir(outDir, { recursive: true });
     return path.relative(CWD, path.join(outDir, fileName)) || fileName;
   };
+  // With --out, its folder may not exist yet (ffmpeg would exit at once and the render crash with EPIPE)
+  const givenOut = async (file: string): Promise<string> => {
+    await fs.mkdir(path.dirname(path.resolve(file)), { recursive: true });
+    return file;
+  };
 
   // Helper to show update notification at the end
   const showUpdateNotification = async () => {
@@ -162,7 +167,7 @@ export async function renderCommand(
       // Determine video format (mp4 or gif)
       const videoFormat = options.format === 'gif' ? 'gif' : 'mp4';
       const defaultFileName = `${baseName}.${videoFormat}`;
-      let outputPath = options.out || await defaultOut(defaultFileName);
+      let outputPath = options.out ? await givenOut(options.out) : await defaultOut(defaultFileName);
 
       // Auto-correct extension if user provided wrong format
       const validVideoExts = ['.mp4', '.gif'];
@@ -295,7 +300,7 @@ export async function renderCommand(
       ? 'png'
       : (options.format || 'png');
     const defaultFileName = `${baseName}.${imageFormat}`;
-    const outputPath = options.out || await defaultOut(defaultFileName);
+    const outputPath = options.out ? await givenOut(options.out) : await defaultOut(defaultFileName);
 
     // Render
     spinner.text = `Rendering to ${imageFormat.toUpperCase()}...`;

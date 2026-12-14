@@ -1,7 +1,7 @@
 //! A pool of Node render workers (worker.mjs). Jobs wait in one shared queue; a newer frame request
 //! for a card replaces its older one still waiting, so scrubbing never builds a backlog.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -36,6 +36,8 @@ static SERIAL: AtomicU64 = AtomicU64::new(1);
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum JobKind {
     Meta,
+    /// The template's prop fields and current values, for the props editor
+    Props,
     Frame { frame: usize, width: u32 },
 }
 
@@ -52,6 +54,7 @@ pub struct Job {
 
 pub enum Reply {
     Meta(Job, Result<Meta, String>),
+    Props(Job, Result<Value, String>),
     Frame(Job, Result<Image, String>),
 }
 
@@ -59,6 +62,29 @@ pub enum Reply {
 struct QueueState {
     jobs: VecDeque<Job>,
     closed: bool,
+    /// Workers that have rendered a frame of each template. A worker's first frame of a template
+    /// is slow (~2s: it loads the template's fonts, images and video clips), later ones take
+    /// milliseconds, so a template's frames go to workers that have it loaded.
+    warm: HashMap<String, HashSet<usize>>,
+    /// (template, worker) warm-ups started, so each worker warms up once per template
+    warming: HashSet<(String, usize)>,
+}
+
+impl QueueState {
+    /// The next job for worker `w`, and whether it is a warm-up (rendered and thrown away). Frames go
+    /// to workers that have the template loaded (any worker while none has). An idle worker without
+    /// it warms up on a waiting frame's template, without taking that frame, so it can join after.
+    fn pick(&mut self, w: usize) -> Option<(Job, bool)> {
+        let fits = |j: &Job| {
+            !matches!(j.kind, JobKind::Frame { .. }) || self.warm.get(&j.card).map_or(true, |s| s.is_empty() || s.contains(&w))
+        };
+        if let Some(i) = self.jobs.iter().position(fits) {
+            return self.jobs.remove(i).map(|j| (j, false));
+        }
+        let j = self.jobs.iter().find(|j| matches!(j.kind, JobKind::Frame { .. }) && !self.warming.contains(&(j.card.clone(), w)))?.clone();
+        self.warming.insert((j.card.clone(), w));
+        Some((j, true))
+    }
 }
 
 pub struct Pool {
@@ -73,7 +99,7 @@ impl Pool {
         let queue = Arc::new((Mutex::new(QueueState::default()), Condvar::new()));
         let generation = Arc::new(AtomicU64::new(0));
         let mut children = Vec::new();
-        for _ in 0..count.max(1) {
+        for index in 0..count.max(1) {
             let mut child = Command::new("node")
                 .arg(worker)
                 .arg(dist)
@@ -86,7 +112,7 @@ impl Pool {
             let stdin = child.stdin.take().unwrap();
             let stdout = BufReader::new(child.stdout.take().unwrap());
             let (q, g, tx) = (queue.clone(), generation.clone(), tx.clone());
-            thread::spawn(move || run_worker(stdin, stdout, q, g, tx));
+            thread::spawn(move || run_worker(index, stdin, stdout, q, g, tx));
             children.push(child);
         }
         Ok(Pool { queue, generation, children })
@@ -106,7 +132,7 @@ impl Pool {
         } else {
             st.jobs.push_back(job);
         }
-        cvar.notify_one();
+        cvar.notify_all(); // the job may suit only some workers
     }
 
     /// Drop waiting frame jobs for cards that are no longer wanted
@@ -115,6 +141,9 @@ impl Pool {
     }
 
     pub fn reload(&self) {
+        let mut st = self.queue.0.lock().unwrap();
+        st.warm.clear();
+        st.warming.clear();
         self.generation.fetch_add(1, Ordering::SeqCst);
     }
 }
@@ -130,6 +159,7 @@ impl Drop for Pool {
 }
 
 fn run_worker(
+    index: usize,
     mut stdin: ChildStdin,
     mut stdout: BufReader<ChildStdout>,
     queue: Arc<(Mutex<QueueState>, Condvar)>,
@@ -155,14 +185,14 @@ fn run_worker(
     };
 
     loop {
-        let job = {
+        let (job, warmup) = {
             let (lock, cvar) = &*queue;
             let mut st = lock.lock().unwrap();
             loop {
                 if st.closed {
                     return;
                 }
-                if let Some(j) = st.jobs.pop_front() {
+                if let Some(j) = st.pick(index) {
                     break j;
                 }
                 st = cvar.wait(st).unwrap();
@@ -186,6 +216,10 @@ fn run_worker(
                 });
                 Reply::Meta(job, r)
             }
+            JobKind::Props => {
+                let r = call(&mut stdin, &mut stdout, json!({ "cmd": "props", "template": job.card, "props": job.props.clone().unwrap_or(json!({})) }));
+                Reply::Props(job, r)
+            }
             JobKind::Frame { frame, width } => {
                 let r = call(&mut stdin, &mut stdout, json!({ "cmd": "frame", "template": job.card, "frame": frame, "width": width, "props": job.props.clone().unwrap_or(json!({})) }))
                     .and_then(|v| {
@@ -201,7 +235,15 @@ fn run_worker(
                 Reply::Frame(job, r)
             }
         };
-        let stopped = matches!(&reply, Reply::Meta(_, Err(e)) | Reply::Frame(_, Err(e)) if e.starts_with("worker stopped"));
+        if let Reply::Frame(j, Ok(_)) = &reply {
+            let (lock, cvar) = &*queue;
+            lock.lock().unwrap().warm.entry(j.card.clone()).or_default().insert(index);
+            cvar.notify_all(); // jobs held for workers with this template loaded can come here now
+        }
+        if warmup {
+            continue;
+        }
+        let stopped = matches!(&reply, Reply::Meta(_, Err(e)) | Reply::Frame(_, Err(e)) | Reply::Props(_, Err(e)) if e.starts_with("worker stopped"));
         if tx.send(crate::Msg::Reply(reply)).is_err() || stopped {
             return;
         }
