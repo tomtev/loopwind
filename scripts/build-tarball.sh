@@ -45,6 +45,13 @@ echo "Staging files..."
 cp -r dist "$DEST/"
 cp package.json "$DEST/"
 
+# loopwind canvas: the Rust terminal app and the worker it renders with (dist/commands/canvas.js
+# finds them in canvas/)
+echo "Building loopwind canvas..."
+(cd canvas && cargo build --release --quiet)
+mkdir -p "$DEST/canvas"
+cp canvas/target/release/loopwind-canvas canvas/worker.mjs "$DEST/canvas/"
+
 echo "Installing production dependencies..."
 cd "$DEST"
 npm install --omit=dev --ignore-scripts 2>/dev/null

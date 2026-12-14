@@ -15,7 +15,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export async function canvasCommand(options: { workers?: string }) {
   const bin = [
     process.env.LOOPWIND_CANVAS_BIN,
-    path.join(root, 'canvas/target/release/loopwind-canvas'),
+    path.join(root, 'canvas/loopwind-canvas'), // installed (release tarball)
+    path.join(root, 'canvas/target/release/loopwind-canvas'), // repo
     path.join(root, 'canvas/target/debug/loopwind-canvas'),
   ].find((p) => p && existsSync(p)) ?? 'loopwind-canvas';
 
@@ -23,7 +24,7 @@ export async function canvasCommand(options: { workers?: string }) {
   if (options.workers) args.push('--workers', options.workers);
   const r = spawnSync(bin, args, { stdio: 'inherit' });
   if (r.error) {
-    console.error(`Could not start loopwind-canvas (${r.error.message}). Build it with: cd ${path.join(root, 'canvas')} && cargo build --release`);
+    console.error(`Could not start loopwind-canvas (${r.error.message}). Reinstall loopwind (curl -fsSL https://loopwind.dev/install.sh | bash), or in the repo: cd canvas && cargo build --release`);
     process.exit(1);
   }
   process.exit(r.status ?? 0);
