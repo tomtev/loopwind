@@ -9,7 +9,7 @@ cd canvas && cargo build --release
 loopwind canvas                 # or: canvas/target/release/loopwind-canvas --dir <loopwind folder>
 ```
 
-- Drag a template to move it; drag empty space to pan; mouse wheel zooms around the pointer.
+- Drag a template to move it; drag empty space to pan; scroll (trackpad or wheel) pans, Shift+wheel pans sideways, Ctrl+scroll zooms around the pointer; `+`/`-` zoom too.
 - Videos have a scrub bar under them: click or drag it. Space plays the selected video, `,` `.` step a
   frame (`<` `>` ten), Home/End jump to the ends.
 - Right-click a template for a menu: **Edit props**, **Export**, **Export frame** (videos),

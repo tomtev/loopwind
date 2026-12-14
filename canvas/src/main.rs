@@ -293,6 +293,10 @@ fn panel_current(ed: &Editor) -> Option<(usize, Spot)> {
     panel_entries(ed).get(ed.row).copied()
 }
 
+/// How far one scroll step pans, in cells
+const SCROLL_COLS: f64 = 4.0;
+const SCROLL_ROWS: f64 = 2.0;
+
 fn show_value(v: Option<&Value>) -> String {
     match v {
         None | Some(Value::Null) => String::new(),
@@ -1604,8 +1608,39 @@ impl App {
                     self.save();
                 }
             }
-            MouseEventKind::ScrollUp => self.zoom_at(1.12, Some((col, row))),
-            MouseEventKind::ScrollDown => self.zoom_at(1.0 / 1.12, Some((col, row))),
+            // Scrolling (trackpad or wheel) pans; Ctrl+scroll zooms around the pointer; Shift turns a
+            // wheel sideways. Over the props panel it moves between props.
+            MouseEventKind::ScrollUp | MouseEventKind::ScrollDown | MouseEventKind::ScrollLeft | MouseEventKind::ScrollRight => {
+                let (up, down) = (m.kind == MouseEventKind::ScrollUp, m.kind == MouseEventKind::ScrollDown);
+                if self.editor.is_some() && self.editor_rect().contains(ratatui::layout::Position { x: col, y: row }) {
+                    if let Some(ed) = &mut self.editor {
+                        let n = panel_entries(ed).len().max(1);
+                        if up && ed.input.is_none() {
+                            ed.row = ed.row.saturating_sub(1);
+                        } else if down && ed.input.is_none() {
+                            ed.row = (ed.row + 1).min(n - 1);
+                        }
+                    }
+                } else if m.modifiers.contains(KeyModifiers::CONTROL) {
+                    if up {
+                        self.zoom_at(1.12, Some((col, row)));
+                    } else if down {
+                        self.zoom_at(1.0 / 1.12, Some((col, row)));
+                    }
+                } else {
+                    let sideways = m.modifiers.contains(KeyModifiers::SHIFT);
+                    let (dx, dy) = match m.kind {
+                        MouseEventKind::ScrollUp if sideways => (-SCROLL_COLS, 0.0),
+                        MouseEventKind::ScrollDown if sideways => (SCROLL_COLS, 0.0),
+                        MouseEventKind::ScrollUp => (0.0, -SCROLL_ROWS),
+                        MouseEventKind::ScrollDown => (0.0, SCROLL_ROWS),
+                        MouseEventKind::ScrollLeft => (-SCROLL_COLS, 0.0),
+                        _ => (SCROLL_COLS, 0.0),
+                    };
+                    self.cam.x += dx / self.cam.zoom;
+                    self.cam.y += dy / self.ratio / self.cam.zoom;
+                }
+            }
             _ => {}
         }
     }
@@ -1987,7 +2022,7 @@ impl App {
         let bar = Rect { y: full.y + full.height.saturating_sub(1), height: 1, ..full };
         buf.set_style(bar, Style::default().bg(bg).fg(TEXT));
         // Help on the right; the logo and any brief message are drawn over it when the bar is narrow
-        let help = "drag move · right-click menu · e props · wheel zoom · space play · ,/. step · f focus · 0 all · q quit ";
+        let help = "drag move · right-click menu · e props · scroll pan · ctrl+scroll zoom · space play · ,/. step · f focus · 0 all · q quit ";
         let hw = help.chars().count() as u16;
         if hw < bar.width {
             buf.set_string(bar.x + bar.width - hw, bar.y, help, Style::default().fg(DIM));
@@ -2169,7 +2204,7 @@ impl Args {
                 "--worker" => worker = it.next().map(PathBuf::from).unwrap_or(worker),
                 "--workers" => workers = it.next().and_then(|n| n.parse().ok()).unwrap_or(workers),
                 "-h" | "--help" => {
-                    println!("loopwind canvas [--dir <loopwind folder>] [--workers <n>]\n\nAll templates on a canvas: drag to move them (saved to loopwind-canvas.json),\nwheel to zoom, click a video's bar to scrub, space to play. Templates re-render when their files change.");
+                    println!("loopwind canvas [--dir <loopwind folder>] [--workers <n>]\n\nAll templates on a canvas: drag to move them (saved to loopwind-canvas.json),\nscroll to pan, ctrl+scroll to zoom, click a video's bar to scrub, space to play. Templates re-render when their files change.");
                     std::process::exit(0);
                 }
                 other if !other.starts_with('-') => dir = Some(PathBuf::from(other)),
