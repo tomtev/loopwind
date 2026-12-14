@@ -9,6 +9,7 @@ import React from 'react';
 import { Renderer } from '@takumi-rs/core';
 import { render as takumiRender, renderSvg as takumiRenderSvg } from 'takumi-js';
 import { fromJsx } from 'takumi-js/helpers/jsx';
+import { createHash } from 'crypto';
 import { MORPH_KEY, morphNameOf, type MorphBox } from './scenes.js';
 
 import { ELEMENT_DEFAULTS } from './takumi-presets.js';
@@ -76,9 +77,37 @@ export interface TakumiRenderOptions {
 
 /** Render a React element to an image buffer (or raw RGBA pixels with format 'raw') */
 export async function renderElement(element: React.ReactNode, fonts: FontDef[], options: TakumiRenderOptions): Promise<Buffer> {
+  return (await prepareElement(element, fonts, options)).render();
+}
+
+/** A frame ready to rasterize, and a key that is the same for frames that would draw the same pixels */
+export interface PreparedElement {
+  key: string;
+  render(): Promise<Buffer>;
+}
+
+/**
+ * Prepare a raster render without drawing it. Video frames with the same key (a hold, the end of
+ * a count) are drawn once: a quarter of gallery frames repeat the one before.
+ */
+export async function prepareElement(element: React.ReactNode, fonts: FontDef[], options: TakumiRenderOptions): Promise<PreparedElement> {
   const renderer = await getRenderer(fonts);
+  const images = new Map<string, ImageSource>();
+  const tree = withTextDefaults(smoothTransforms(element, images));
+  const key = JSON.stringify(tree, treeKeyPart);
+  return { key, render: () => rasterize(tree, renderer, images, options) };
+}
+
+/** JSON of an element tree: type and props only (React's internal fields differ between equal elements) */
+function treeKeyPart(this: any, k: string, v: any): any {
+  if (v && typeof v === 'object' && v.$$typeof) return [typeof v.type === 'string' ? v.type : String(v.type?.name ?? v.type), v.props];
+  if (typeof v === 'function') return `ƒ${v.name}`;
+  return v;
+}
+
+async function rasterize(tree: any, renderer: Renderer, images: Map<string, ImageSource>, options: TakumiRenderOptions): Promise<Buffer> {
   const scale = options.scale ?? 1;
-  const out = await takumiRender(withTextDefaults(smoothTransforms(element)) as any, {
+  const out = await takumiRender(tree, {
     renderer,
     // devicePixelRatio scales the content; the canvas is given in output pixels
     width: Math.round(options.width * scale),
@@ -88,9 +117,58 @@ export async function renderElement(element: React.ReactNode, fonts: FontDef[], 
     ...(options.quality !== undefined && options.format !== 'png' && options.format !== 'raw' ? { quality: options.quality } : {}),
     ...(options.debug ? { drawDebugBorder: true } : {}),
     jsx: JSX_OPTIONS,
-    images: { throwOnError: false },
+    images: { throwOnError: false, sources: [...images.values()] },
   } as any);
   return Buffer.from(out as any);
+}
+
+// ── Image bytes by key ──────────────────────────────────────────────────────
+// image(), qr() and video() hand templates data URIs. Takumi decodes a data URI on every render,
+// so a photo was decoded again on every frame (a 2400px JPEG made frames ~4× the CPU). Raster data
+// URIs go to Takumi as bytes under a key from their content instead: Takumi keeps the decoded
+// image in its own cache (LRU, 128 MiB) and later frames skip the decode. Raster output only: SVG
+// output keeps the data URIs inline.
+
+interface ImageSource { src: string; data: Uint8Array }
+
+const KEYED_MIN = 512; // shorter data URIs (the 1×1 placeholder) aren't worth a lookup
+const RASTER_DATA_URI = /^data:image\/(png|jpe?g|webp|gif|avif|bmp);base64,/i;
+const keyed = new Map<string, ImageSource>();
+let keyedBytes = 0;
+
+function keyedImage(uri: string, used: Map<string, ImageSource>): string | undefined {
+  if (uri.length < KEYED_MIN || !RASTER_DATA_URI.test(uri)) return undefined;
+  let entry = keyed.get(uri);
+  if (!entry) {
+    const data = Buffer.from(uri.slice(uri.indexOf(',') + 1), 'base64');
+    entry = { src: `loopwind-image:${createHash('sha1').update(data).digest('hex')}`, data };
+    // Bytes stay here while the data URIs are in use; a long-lived process (the cloud renderer)
+    // starts over past 256 MB. The key is the content hash, so Takumi's cache never goes stale.
+    if (keyedBytes + data.byteLength > 256 * 1024 * 1024) { keyed.clear(); keyedBytes = 0; }
+    keyed.set(uri, entry);
+    keyedBytes += data.byteLength;
+  }
+  used.set(entry.src, entry);
+  return entry.src;
+}
+
+/** Style values with url(data:…) images (backgroundImage, maskImage…) get keys in place of the data */
+function keyStyleImages(style: any, used: Map<string, ImageSource>): any {
+  if (!style || typeof style !== 'object') return style;
+  let out = style;
+  for (const k in style) {
+    const v = style[k];
+    if (typeof v !== 'string' || v.length < KEYED_MIN || !v.includes('url(')) continue;
+    const next = v.replace(/url\(\s*(['"]?)(data:[^'")\s]+)\1\s*\)/g, (m, q, uri) => {
+      const key = keyedImage(uri, used);
+      return key ? `url(${q}${key}${q})` : m;
+    });
+    if (next !== v) {
+      if (out === style) out = { ...style };
+      out[k] = next;
+    }
+  }
+  return out;
 }
 
 /** Render a React element to an SVG document */
@@ -253,19 +331,22 @@ function roundTiny<T>(style: T): T {
   return out;
 }
 
-function smoothTransforms(node: any): any {
+/** `images` (raster renders): data URIs become keys, and their bytes are collected there (see keyedImage) */
+function smoothTransforms(node: any, images?: Map<string, ImageSource>): any {
   if (node === null || node === undefined || typeof node === 'boolean' || typeof node === 'string' || typeof node === 'number') return node;
-  if (Array.isArray(node)) return node.map(smoothTransforms);
+  if (Array.isArray(node)) return node.map((n) => smoothTransforms(n, images));
   if (!React.isValidElement(node)) return node;
   const el = node as React.ReactElement<any>;
   if (typeof el.type === 'function') {
     const Comp = el.type as any;
     if (Comp.prototype?.isReactComponent) return el;
-    return smoothTransforms(Comp(el.props));
+    return smoothTransforms(Comp(el.props), images);
   }
   const props = el.props ?? {};
-  const children = props.children === undefined ? undefined : smoothTransforms(props.children);
-  const style = withMonoFont(roundTiny(props.style));
+  const children = props.children === undefined ? undefined : smoothTransforms(props.children, images);
+  const style0 = withMonoFont(roundTiny(props.style));
+  const style = images ? keyStyleImages(style0, images) : style0;
+  const src = images && typeof props.src === 'string' ? keyedImage(props.src, images) : undefined;
   const t0 = style && typeof style === 'object' ? style.transform : undefined;
   const t = typeof t0 === 'string' ? flatten3d(t0) : t0;
   const extra: Record<string, any> = typeof t === 'string' && t !== 'none' && !/rotate|skew|matrix/.test(t)
@@ -276,6 +357,7 @@ function smoothTransforms(node: any): any {
   if (spaced) extra.style = spaced;
   const aligned = alignText(extra.style ?? style, children);
   if (aligned) extra.style = aligned;
+  if (src) extra.src = src;
   const kids = keepChildEdgeSpaces(children);
   if (kids !== children) return React.cloneElement(el, { ...extra, children: kids });
   // children go in as a prop: as extra arguments React would check every list for keys and warn

@@ -1,4 +1,4 @@
-import { renderToSVG, renderToRaster } from './renderer.js';
+import { renderToSVG, renderToRaster, prepareRaster } from './renderer.js';
 import { loadTemplateMeta } from './utils.js';
 import fs from 'fs/promises';
 import path from 'path';
@@ -162,23 +162,36 @@ async function* renderRgbaFrames(
   const scale = options.scale ?? 1;
   const count = Math.ceil(totalFrames / step);
   let done = 0;
+  // A frame that would draw the same pixels as an earlier one in its batch (or the last frame of the
+  // batch before) reuses them instead of rasterizing again
+  let last: { key: string; rgba: Promise<Uint8Array> } | undefined;
   for (let start = 0; start < count; start += batchSize) {
     const end = Math.min(start + batchSize, count);
-    const batch = await Promise.all(
-      Array.from({ length: end - start }, async (_, k) => {
+    const prepared = await Promise.all(
+      Array.from({ length: end - start }, (_, k) => {
         const frame = (start + k) * step;
         const progress = frame / totalFrames; // 0 → (n-1)/n, so the frame after the last is frame 0 again (seamless loops)
-        const rgba = await renderToRaster(templateName, { ...props, frame, progress }, {
+        return prepareRaster(templateName, { ...props, frame, progress }, {
           format: 'raw',
           scale,
           config: options.config,
           debug: options.debug,
           sharedCache: options.sharedCache,
         });
-        options.onFrame?.(++done);
-        return scale === 1 || !options.size ? rgba : padEven(rgba, options.size.width, options.size.height);
       })
     );
+    const drawn = new Map<string, Promise<Uint8Array>>(last ? [[last.key, last.rgba]] : []);
+    const frames = prepared.map((p) => {
+      let rgba = drawn.get(p.key);
+      if (!rgba) {
+        rgba = p.render().then((out) => (scale === 1 || !options.size ? out : padEven(out, options.size.width, options.size.height)));
+        drawn.set(p.key, rgba);
+      }
+      return rgba.then((out) => { options.onFrame?.(++done); return out; });
+    });
+    const batch = await Promise.all(frames);
+    const tail = prepared[prepared.length - 1];
+    last = { key: tail.key, rgba: drawn.get(tail.key)! };
     yield* batch;
   }
 }

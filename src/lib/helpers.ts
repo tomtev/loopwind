@@ -78,7 +78,9 @@ export async function qr(
  */
 export async function image(
   filePathOrUrl: string,
-  transform?: ImageTransformOptions
+  transform?: ImageTransformOptions,
+  /** Longest side in px: larger raster images are scaled down to it once, at load (video renders) */
+  maxSide?: number
 ): Promise<string> {
   try {
     // Check if it's a URL
@@ -97,6 +99,8 @@ export async function image(
     // Apply transformations if specified
     if (transform && (transform.width || transform.height || transform.format || transform.quality)) {
       buffer = await transformImage(buffer, transform);
+    } else if (maxSide) {
+      buffer = await shrinkImage(buffer, maxSide);
     }
 
     // Determine output MIME type
@@ -118,6 +122,30 @@ export async function image(
     console.error('Image loading failed:', error);
     // Return a placeholder data URI on error (1x1 transparent pixel)
     return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  }
+}
+
+/**
+ * Scale a photo down so its longest side is at most `maxSide`, in its own format. A video draws
+ * the same image on every frame, and Takumi resamples the full-size source each time: a 2400px
+ * photo in a 1080px video made every frame ~1.6× the work. Anything else is returned as it is.
+ */
+async function shrinkImage(buffer: Buffer, maxSide: number): Promise<Buffer> {
+  try {
+    const img = sharp(buffer);
+    const m = await img.metadata();
+    if (!m.width || !m.height || (m.pages ?? 1) > 1) return buffer;
+    const fmt = m.format;
+    if (fmt !== 'jpeg' && fmt !== 'png' && fmt !== 'webp') return buffer;
+    const longest = Math.max(m.width, m.height);
+    if (longest <= maxSide) return buffer;
+    // rotate() applies the EXIF orientation, since the re-encoded file has no EXIF
+    const out = img.rotate().resize({ width: maxSide, height: maxSide, fit: 'inside', withoutEnlargement: true });
+    if (fmt === 'jpeg') return await out.jpeg({ quality: 92, mozjpeg: false }).toBuffer();
+    if (fmt === 'webp') return await out.webp({ quality: 92 }).toBuffer();
+    return await out.png({ compressionLevel: 1 }).toBuffer();
+  } catch {
+    return buffer;
   }
 }
 

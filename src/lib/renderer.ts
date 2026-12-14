@@ -19,7 +19,7 @@ import { count as countHelper, counter as counterHelper } from './counter.js';
 import { pointer as pointerHelper } from './pointer.js';
 import { split as splitHelper } from './split.js';
 import { decodeVideo, frameAt, getDecodedVideo, videoCacheKey, type VideoOptions } from './video-frames.js';
-import { fontSignature, measureMorphs, renderElement, renderElementSvg, type RasterFormat } from './takumi.js';
+import { fontSignature, measureMorphs, prepareElement, renderElement, renderElementSvg, type PreparedElement, type RasterFormat } from './takumi.js';
 import { FIT_KEY, fitKey, fitRequest, fitStyle, measureFit, measureFitBoxes, type FitBox, type FitOptions, type FitRequest, type FitResult } from './fit.js';
 import type { TemplateProps } from '../types/template.js';
 import { LIMITS, fetchLimited } from './fetch-limited.js';
@@ -195,6 +195,23 @@ export async function renderToRaster(
 ): Promise<Buffer> {
   const f = await buildFrame(templateName, props, options);
   return renderElement(f.element, f.fonts, {
+    width: f.width,
+    height: f.height,
+    format: options.format,
+    scale: options.scale ?? 1,
+    quality: options.quality,
+    debug: options.debug,
+  });
+}
+
+/** Build a frame without drawing it: frames with equal keys draw the same pixels (see prepareElement) */
+export async function prepareRaster(
+  templateName: string,
+  props: TemplateProps = {},
+  options: FrameOptions & { format: RasterFormat; scale?: number; quality?: number }
+): Promise<PreparedElement> {
+  const f = await buildFrame(templateName, props, options);
+  return prepareElement(f.element, f.fonts, {
     width: f.width,
     height: f.height,
     format: options.format,
@@ -487,6 +504,10 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
   expandComponents(firstPassTree);
   expandComponents(firstPassScenes);
 
+  // Videos draw each image on every frame: photos bigger than 1.5× the canvas (room for zooms) are
+  // scaled down once at load. Stills render once, so they keep the full image.
+  const shrinkTo = meta.type === 'video' ? Math.ceil(Math.max(finalWidth, finalHeight) * 1.5) : undefined;
+
   // Load all requested images in parallel
   const imageLoadPromises: Promise<void>[] = [];
 
@@ -495,7 +516,7 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
     for (const imagePath of requestedLocalImages) {
       const promise = (async () => {
         try {
-          const dataUri = await image(imagePath);
+          const dataUri = await image(imagePath, undefined, shrinkTo);
           imageCache.set(imagePath, dataUri);
         } catch (err) {
           console.warn(`Failed to load image ${imagePath}:`, (err as Error).message);
@@ -512,7 +533,7 @@ async function buildFrame(templateName: string, props: TemplateProps, options: F
       if (propValue && typeof propValue === 'string') {
         const promise = (async () => {
           try {
-            const dataUri = await image(propValue);
+            const dataUri = await image(propValue, undefined, shrinkTo);
             imageCache.set(propValue, dataUri);
           } catch (err) {
             console.warn(`Failed to load image for prop "${propKey}":`, (err as Error).message);
