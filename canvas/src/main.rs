@@ -1,0 +1,871 @@
+//! loopwind canvas: every template of a loopwind folder on one pannable, zoomable canvas in the
+//! terminal. Drag templates around (saved to <loopwind>/loopwind-canvas.json), scrub and play
+//! videos, and see a template re-render when its file changes.
+
+mod store;
+mod worker;
+
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Receiver};
+use std::time::{Duration, Instant};
+
+use notify::{RecursiveMode, Watcher};
+use ratatui::buffer::Buffer;
+use ratatui::crossterm::event::{
+    self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEvent,
+    MouseEventKind,
+};
+use ratatui::crossterm::execute;
+use ratatui::layout::Rect;
+use ratatui::style::{Color, Modifier, Style};
+use ratatui::Frame;
+
+use store::{Camera, CardPos, Store};
+use worker::{Image, Job, JobKind, Meta, Pool, Reply};
+
+pub enum Msg {
+    Reply(Reply),
+    Fs(Vec<PathBuf>),
+}
+
+const BG: (u8, u8, u8) = (16, 16, 18);
+const ACCENT: Color = Color::Rgb(0x5b, 0x6c, 0xff);
+const DIM: Color = Color::Rgb(90, 90, 98);
+const TEXT: Color = Color::Rgb(200, 200, 206);
+/// New templates are placed in a grid of slots this big (template pixels)
+const SLOT_W: f64 = 2100.0;
+const SLOT_H: f64 = 2250.0;
+const SLOT_COLS: usize = 6;
+const MIN_ZOOM: f64 = 0.002;
+const MAX_ZOOM: f64 = 0.4;
+const DEFAULT_ZOOM: f64 = 0.025;
+
+struct Card {
+    name: String,
+    x: f64,
+    y: f64,
+    version: u64,
+    meta: Option<Meta>,
+    meta_asked: Option<u64>,
+    /// Chosen video frame (None: a third of the way in)
+    frame: Option<usize>,
+    asked: Option<(usize, u32, u64)>,
+    cache: HashMap<(usize, u32), Image>,
+    /// Last frame received, shown until the wanted one arrives
+    shown: Option<(usize, Image)>,
+    error: Option<String>,
+}
+
+impl Card {
+    fn new(name: String, x: f64, y: f64, frame: Option<usize>) -> Card {
+        Card { name, x, y, version: 0, meta: None, meta_asked: None, frame, asked: None, cache: HashMap::new(), shown: None, error: None }
+    }
+    fn size(&self) -> (f64, f64) {
+        self.meta.as_ref().map(|m| (m.width as f64, m.height as f64)).unwrap_or((1920.0, 1080.0))
+    }
+    fn video(&self) -> Option<&Meta> {
+        self.meta.as_ref().filter(|m| m.video)
+    }
+    fn current_frame(&self) -> usize {
+        match self.video() {
+            Some(m) => self.frame.unwrap_or(m.frames / 3).min(m.frames - 1),
+            None => 0,
+        }
+    }
+}
+
+/// A card on screen, in terminal cells: the image's top-left, its size, and its title/scrub rows
+#[derive(Clone, Copy)]
+struct Geo {
+    col: i32,
+    row: i32,
+    cols: i32,
+    rows: i32,
+}
+
+impl Geo {
+    fn title_row(&self) -> i32 {
+        self.row - 1
+    }
+    fn scrub_row(&self) -> i32 {
+        self.row + self.rows
+    }
+    fn contains_col(&self, c: i32) -> bool {
+        c >= self.col && c < self.col + self.cols
+    }
+}
+
+enum Drag {
+    None,
+    Pan { col: u16, row: u16 },
+    Card { name: String, col: u16, row: u16, moved: bool },
+    Scrub { name: String },
+}
+
+struct Playing {
+    name: String,
+    started: Instant,
+    from: usize,
+}
+
+struct App {
+    templates_dir: PathBuf,
+    store_path: PathBuf,
+    cards: Vec<Card>,
+    cam: Camera,
+    selected: Option<String>,
+    drag: Drag,
+    playing: Option<Playing>,
+    pool: Pool,
+    area: Rect,
+    status: Option<(String, Instant)>,
+    changed: HashSet<String>,
+    changed_at: Option<Instant>,
+    quit: bool,
+}
+
+fn main() -> anyhow::Result<()> {
+    let args = Args::parse()?;
+    let templates_dir = args.dir.join("templates");
+    if !templates_dir.is_dir() {
+        anyhow::bail!("No templates folder in {} (pass the loopwind folder: loopwind canvas --dir <path>)", args.dir.display());
+    }
+    let store_path = args.dir.join("loopwind-canvas.json");
+    let saved = store::load(&store_path);
+
+    let (tx, rx) = mpsc::channel();
+    let pool = Pool::start(args.workers, &args.worker, &args.dist, &args.dir, tx.clone())?;
+
+    let fs_tx = tx.clone();
+    let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+        if let Ok(ev) = res {
+            if !ev.kind.is_access() {
+                let _ = fs_tx.send(Msg::Fs(ev.paths));
+            }
+        }
+    })?;
+    watcher.watch(&templates_dir, RecursiveMode::Recursive)?;
+    let config = args.dir.join("loopwind.json");
+    if config.exists() {
+        let _ = watcher.watch(&config, RecursiveMode::NonRecursive);
+    }
+
+    let mut app = App {
+        templates_dir,
+        store_path,
+        cards: Vec::new(),
+        cam: saved.camera,
+        selected: None,
+        drag: Drag::None,
+        playing: None,
+        pool,
+        area: Rect::default(),
+        status: None,
+        changed: HashSet::new(),
+        changed_at: None,
+        quit: false,
+    };
+    app.sync_templates(&saved.cards);
+
+    let mut terminal = ratatui::init();
+    execute!(std::io::stdout(), EnableMouseCapture)?;
+    let result = run(&mut terminal, &mut app, rx);
+    let _ = execute!(std::io::stdout(), DisableMouseCapture);
+    ratatui::restore();
+    app.save();
+    result
+}
+
+fn run(terminal: &mut ratatui::DefaultTerminal, app: &mut App, rx: Receiver<Msg>) -> anyhow::Result<()> {
+    while !app.quit {
+        app.tick();
+        terminal.draw(|f| app.draw(f))?;
+        let wait = if app.playing.is_some() { 8 } else { 25 };
+        if event::poll(Duration::from_millis(wait))? {
+            // Take every waiting event before drawing again, so drags keep up with the mouse
+            loop {
+                app.on_event(event::read()?);
+                if app.quit || !event::poll(Duration::ZERO)? {
+                    break;
+                }
+            }
+        }
+        while let Ok(msg) = rx.try_recv() {
+            app.on_msg(msg);
+        }
+    }
+    Ok(())
+}
+
+impl App {
+    fn zoom(&self) -> f64 {
+        self.cam.zoom
+    }
+
+    fn geo(&self, c: &Card) -> Geo {
+        let s = self.zoom();
+        let (w, h) = c.size();
+        Geo {
+            col: self.area.x as i32 + ((c.x - self.cam.x) * s).round() as i32,
+            row: self.area.y as i32 + ((c.y - self.cam.y) * s / 2.0).round() as i32,
+            cols: ((w * s).round() as i32).max(1),
+            rows: ((h * s / 2.0).round() as i32).max(1),
+        }
+    }
+
+    fn visible(&self, g: &Geo) -> bool {
+        let a = self.area;
+        g.col + g.cols > a.x as i32 && g.col < (a.x + a.width) as i32 && g.scrub_row() >= a.y as i32 && g.title_row() < (a.y + a.height) as i32
+    }
+
+    fn card(&mut self, name: &str) -> Option<&mut Card> {
+        self.cards.iter_mut().find(|c| c.name == name)
+    }
+
+    fn flash(&mut self, msg: impl Into<String>) {
+        self.status = Some((msg.into(), Instant::now()));
+    }
+
+    /// Match the cards to the templates on disk: add new ones in a free slot, drop deleted ones
+    fn sync_templates(&mut self, saved: &[CardPos]) {
+        let mut names: Vec<String> = std::fs::read_dir(&self.templates_dir)
+            .map(|rd| {
+                rd.flatten()
+                    .filter(|e| e.path().join("template.tsx").is_file())
+                    .filter_map(|e| e.file_name().into_string().ok())
+                    .collect()
+            })
+            .unwrap_or_default();
+        names.sort();
+        let present: HashSet<&String> = names.iter().collect();
+        self.cards.retain(|c| present.contains(&c.name));
+        for p in saved {
+            if present.contains(&p.name) && !self.cards.iter().any(|c| c.name == p.name) {
+                self.cards.push(Card::new(p.name.clone(), p.x, p.y, p.frame));
+            }
+        }
+        let mut slot = 0usize;
+        for name in names {
+            if self.cards.iter().any(|c| c.name == name) {
+                continue;
+            }
+            let (x, y) = loop {
+                let (x, y) = ((slot % SLOT_COLS) as f64 * SLOT_W, (slot / SLOT_COLS) as f64 * SLOT_H);
+                slot += 1;
+                let taken = self.cards.iter().any(|c| {
+                    let (w, h) = c.size();
+                    c.x < x + SLOT_W && c.x + w > x && c.y < y + SLOT_H && c.y + h > y
+                });
+                if !taken {
+                    break (x, y);
+                }
+            };
+            self.cards.push(Card::new(name, x, y, None));
+        }
+        if let Some(sel) = &self.selected {
+            if !self.cards.iter().any(|c| &c.name == sel) {
+                self.selected = None;
+            }
+        }
+    }
+
+    fn save(&mut self) {
+        let store = Store {
+            camera: self.cam,
+            cards: self
+                .cards
+                .iter()
+                .map(|c| CardPos { name: c.name.clone(), x: c.x.round(), y: c.y.round(), frame: c.frame })
+                .collect(),
+        };
+        if let Err(e) = store::save(&self.store_path, &store) {
+            self.flash(format!("Could not save {}: {e}", self.store_path.display()));
+        }
+    }
+
+    // ── each loop: playback, file changes, render requests ────────────────────────────────────
+
+    fn tick(&mut self) {
+        if let Some(p) = &self.playing {
+            let (name, started, from) = (p.name.clone(), p.started, p.from);
+            if let Some(c) = self.card(&name) {
+                if let Some(m) = c.video().cloned() {
+                    let f = (from + (started.elapsed().as_secs_f64() * m.fps) as usize) % m.frames;
+                    c.frame = Some(f);
+                }
+            }
+        }
+
+        if self.changed_at.is_some_and(|t| t.elapsed() > Duration::from_millis(120)) {
+            self.changed_at = None;
+            self.apply_changes();
+        }
+
+        if let Some((_, t)) = &self.status {
+            if t.elapsed() > Duration::from_secs(3) {
+                self.status = None;
+            }
+        }
+
+        let mut visible = HashSet::new();
+        let mut jobs = Vec::new();
+        for c in &self.cards {
+            let g = self.geo(c);
+            if !self.visible(&g) {
+                continue;
+            }
+            visible.insert(c.name.clone());
+            let urgent = self.selected.as_deref() == Some(&c.name);
+            if c.meta_asked != Some(c.version) {
+                jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Meta }, urgent));
+            }
+            if c.meta.is_some() {
+                let key = (c.current_frame(), (g.cols as u32).clamp(2, 800), c.version);
+                if c.asked != Some(key) && !c.cache.contains_key(&(key.0, key.1)) {
+                    jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Frame { frame: key.0, width: key.1 } }, urgent));
+                }
+            }
+        }
+        // Cards that scrolled away give up their waiting jobs and ask again when back
+        self.pool.retain(|j| visible.contains(&j.card));
+        for c in &mut self.cards {
+            if !visible.contains(&c.name) {
+                c.asked = None;
+                if c.meta.is_none() {
+                    c.meta_asked = None;
+                }
+            }
+        }
+        for (name, job, urgent) in jobs {
+            let kind = job.kind;
+            let version = job.version;
+            self.pool.push(job, urgent);
+            if let Some(c) = self.card(&name) {
+                match kind {
+                    JobKind::Meta => c.meta_asked = Some(version),
+                    JobKind::Frame { frame, width } => c.asked = Some((frame, width, version)),
+                }
+            }
+        }
+    }
+
+    fn apply_changes(&mut self) {
+        let changed: Vec<String> = self.changed.drain().collect();
+        self.pool.reload();
+        self.sync_templates(&[]);
+        let all = changed.iter().any(|n| !self.cards.iter().any(|c| &c.name == n));
+        let mut updated = Vec::new();
+        for c in &mut self.cards {
+            if all || changed.contains(&c.name) {
+                c.version += 1;
+                c.cache.clear();
+                c.error = None;
+                updated.push(c.name.clone());
+            }
+        }
+        match updated.len() {
+            0 => {}
+            1 => self.flash(format!("↻ {} changed, re-rendering", updated[0])),
+            n => self.flash(format!("↻ {n} templates re-rendering")),
+        }
+    }
+
+    fn on_msg(&mut self, msg: Msg) {
+        match msg {
+            Msg::Fs(paths) => {
+                for p in paths {
+                    let Ok(rel) = p.strip_prefix(&self.templates_dir) else {
+                        self.changed.insert(String::new()); // loopwind.json: everything
+                        continue;
+                    };
+                    if let Some(first) = rel.components().next() {
+                        let name = first.as_os_str().to_string_lossy().to_string();
+                        if name.starts_with('.') {
+                            continue;
+                        }
+                        self.changed.insert(name);
+                    }
+                }
+                self.changed_at = Some(Instant::now());
+            }
+            Msg::Reply(Reply::Meta(job, res)) => {
+                let Some(c) = self.card(&job.card).filter(|c| c.version == job.version) else { return };
+                match res {
+                    Ok(m) => {
+                        let resized = c.meta.as_ref().map(|o| (o.width, o.height, o.frames)) != Some((m.width, m.height, m.frames));
+                        if resized {
+                            c.cache.clear();
+                            c.asked = None;
+                        }
+                        c.meta = Some(m);
+                        c.error = None;
+                    }
+                    Err(e) => c.error = Some(e),
+                }
+            }
+            Msg::Reply(Reply::Frame(job, res)) => {
+                let JobKind::Frame { frame, width } = job.kind else { return };
+                let Some(c) = self.card(&job.card).filter(|c| c.version == job.version) else { return };
+                match res {
+                    Ok(img) => {
+                        if c.cache.len() > 900 {
+                            c.cache.clear();
+                        }
+                        let want = c.current_frame();
+                        let closer = c.shown.as_ref().map_or(true, |(f, _)| frame.abs_diff(want) <= f.abs_diff(want));
+                        if closer {
+                            c.shown = Some((frame, img.clone()));
+                        }
+                        c.cache.insert((frame, width), img);
+                        c.error = None;
+                    }
+                    Err(e) => c.error = Some(e),
+                }
+            }
+        }
+    }
+
+    // ── input ───────────────────────────────────────────────────────────────────────────────
+
+    fn on_event(&mut self, ev: Event) {
+        match ev {
+            Event::Key(k) if k.kind != KeyEventKind::Release => self.on_key(k.code, k.modifiers),
+            Event::Mouse(m) => self.on_mouse(m),
+            _ => {}
+        }
+    }
+
+    fn on_key(&mut self, code: KeyCode, mods: KeyModifiers) {
+        let pan = 8.0;
+        match code {
+            KeyCode::Char('q') => self.quit = true,
+            KeyCode::Char('c') if mods.contains(KeyModifiers::CONTROL) => self.quit = true,
+            KeyCode::Esc => {
+                if self.selected.take().is_none() {
+                    self.quit = true;
+                }
+                self.playing = None;
+            }
+            KeyCode::Left => self.cam.x -= pan / self.zoom(),
+            KeyCode::Right => self.cam.x += pan / self.zoom(),
+            KeyCode::Up => self.cam.y -= pan / self.zoom(),
+            KeyCode::Down => self.cam.y += pan / self.zoom(),
+            KeyCode::Char('+') | KeyCode::Char('=') => self.zoom_at(1.25, None),
+            KeyCode::Char('-') | KeyCode::Char('_') => self.zoom_at(0.8, None),
+            KeyCode::Char('0') => self.overview(),
+            KeyCode::Char('f') => self.focus_selected(),
+            KeyCode::Tab | KeyCode::BackTab => self.cycle_selection(code == KeyCode::BackTab),
+            KeyCode::Char(' ') => self.toggle_play(),
+            KeyCode::Char(',') => self.step(-1),
+            KeyCode::Char('.') => self.step(1),
+            KeyCode::Char('<') => self.step(-10),
+            KeyCode::Char('>') => self.step(10),
+            KeyCode::Home => self.seek_selected(0),
+            KeyCode::End => self.seek_selected(usize::MAX),
+            KeyCode::Char('r') => {
+                self.changed.insert(String::new());
+                self.changed_at = Some(Instant::now());
+            }
+            _ => {}
+        }
+    }
+
+    fn on_mouse(&mut self, m: MouseEvent) {
+        let (col, row) = (m.column, m.row);
+        match m.kind {
+            MouseEventKind::Down(MouseButton::Left) => {
+                self.drag = Drag::Pan { col, row };
+                let hit = self.cards.iter().rposition(|c| {
+                    let g = self.geo(c);
+                    let bottom = if c.video().is_some() { g.scrub_row() } else { g.scrub_row() - 1 };
+                    g.contains_col(col as i32) && (row as i32) >= g.title_row() && (row as i32) <= bottom
+                });
+                let Some(i) = hit else {
+                    self.selected = None;
+                    return;
+                };
+                // Bring to front
+                let card = self.cards.remove(i);
+                let g = self.geo(&card);
+                let name = card.name.clone();
+                let is_video = card.video().is_some();
+                self.cards.push(card);
+                self.selected = Some(name.clone());
+                if is_video && row as i32 == g.scrub_row() {
+                    self.drag = Drag::Scrub { name: name.clone() };
+                    self.scrub_to(&name, col);
+                } else {
+                    self.drag = Drag::Card { name, col, row, moved: false };
+                }
+            }
+            MouseEventKind::Drag(MouseButton::Left) => match &mut self.drag {
+                Drag::Pan { col: c0, row: r0 } => {
+                    let (dx, dy) = (col as f64 - *c0 as f64, row as f64 - *r0 as f64);
+                    (*c0, *r0) = (col, row);
+                    self.cam.x -= dx / self.cam.zoom;
+                    self.cam.y -= dy * 2.0 / self.cam.zoom;
+                }
+                Drag::Card { name, col: c0, row: r0, moved } => {
+                    let (dx, dy) = (col as f64 - *c0 as f64, row as f64 - *r0 as f64);
+                    if dx == 0.0 && dy == 0.0 {
+                        return;
+                    }
+                    (*c0, *r0) = (col, row);
+                    *moved = true;
+                    let (s, name) = (self.cam.zoom, name.clone());
+                    if let Some(c) = self.card(&name) {
+                        c.x += dx / s;
+                        c.y += dy * 2.0 / s;
+                    }
+                }
+                Drag::Scrub { name } => {
+                    let name = name.clone();
+                    self.scrub_to(&name, col);
+                }
+                Drag::None => {}
+            },
+            MouseEventKind::Up(_) => {
+                let save = matches!(self.drag, Drag::Card { moved: true, .. } | Drag::Scrub { .. });
+                self.drag = Drag::None;
+                if save {
+                    self.save();
+                }
+            }
+            MouseEventKind::ScrollUp => self.zoom_at(1.12, Some((col, row))),
+            MouseEventKind::ScrollDown => self.zoom_at(1.0 / 1.12, Some((col, row))),
+            _ => {}
+        }
+    }
+
+    /// Zoom by `factor`, keeping the canvas point under (col, row) still (default: the middle)
+    fn zoom_at(&mut self, factor: f64, at: Option<(u16, u16)>) {
+        let a = self.area;
+        let (col, row) = at.unwrap_or((a.x + a.width / 2, a.y + a.height / 2));
+        let (mx, my) = ((col - a.x.min(col)) as f64, (row - a.y.min(row)) as f64);
+        let s = self.cam.zoom;
+        let (wx, wy) = (self.cam.x + mx / s, self.cam.y + my * 2.0 / s);
+        let ns = (s * factor).clamp(MIN_ZOOM, MAX_ZOOM);
+        self.cam = Camera { x: wx - mx / ns, y: wy - my * 2.0 / ns, zoom: ns };
+    }
+
+    /// Fit the world rect (x, y, w, h) on screen with a margin
+    fn fit(&mut self, x: f64, y: f64, w: f64, h: f64, fill: f64) {
+        let a = self.area;
+        let (cols, rows) = (a.width.max(10) as f64, (a.height.max(4) as f64 - 2.0).max(2.0));
+        let s = ((cols * fill) / w).min((rows * 2.0 * fill) / h).clamp(MIN_ZOOM, MAX_ZOOM);
+        self.cam = Camera { x: x + w / 2.0 - cols / 2.0 / s, y: y + h / 2.0 - rows / s, zoom: s };
+    }
+
+    fn overview(&mut self) {
+        if self.cards.is_empty() {
+            self.cam = Camera { zoom: DEFAULT_ZOOM, ..Camera::default() };
+            return;
+        }
+        let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+        for c in &self.cards {
+            let (w, h) = c.size();
+            (x0, y0, x1, y1) = (x0.min(c.x), y0.min(c.y), x1.max(c.x + w), y1.max(c.y + h));
+        }
+        self.fit(x0, y0, x1 - x0, y1 - y0, 0.95);
+    }
+
+    fn focus_selected(&mut self) {
+        let Some(name) = self.selected.clone() else { return };
+        if let Some(c) = self.cards.iter().find(|c| c.name == name) {
+            let (w, h) = c.size();
+            let (x, y) = (c.x, c.y);
+            self.fit(x, y, w, h, 0.85);
+        }
+    }
+
+    fn cycle_selection(&mut self, back: bool) {
+        let mut vis: Vec<(i32, i32, String)> = self
+            .cards
+            .iter()
+            .filter_map(|c| {
+                let g = self.geo(c);
+                self.visible(&g).then(|| (g.row, g.col, c.name.clone()))
+            })
+            .collect();
+        if vis.is_empty() {
+            return;
+        }
+        vis.sort();
+        let i = self.selected.as_ref().and_then(|s| vis.iter().position(|v| &v.2 == s));
+        let n = vis.len();
+        let next = match (i, back) {
+            (None, _) => 0,
+            (Some(i), false) => (i + 1) % n,
+            (Some(i), true) => (i + n - 1) % n,
+        };
+        self.selected = Some(vis[next].2.clone());
+    }
+
+    fn selected_video(&mut self) -> Option<&mut Card> {
+        let name = self.selected.clone()?;
+        self.card(&name).filter(|c| c.video().is_some())
+    }
+
+    fn toggle_play(&mut self) {
+        if self.playing.take().is_some() {
+            self.save();
+            return;
+        }
+        let Some(c) = self.selected_video() else {
+            self.flash("Select a video template to play it");
+            return;
+        };
+        let (name, from) = (c.name.clone(), c.current_frame());
+        self.playing = Some(Playing { name, started: Instant::now(), from });
+    }
+
+    fn step(&mut self, by: i64) {
+        self.playing = None;
+        if let Some(c) = self.selected_video() {
+            let frames = c.video().unwrap().frames as i64;
+            let f = (c.current_frame() as i64 + by).rem_euclid(frames);
+            c.frame = Some(f as usize);
+        }
+    }
+
+    fn seek_selected(&mut self, frame: usize) {
+        self.playing = None;
+        if let Some(c) = self.selected_video() {
+            let last = c.video().unwrap().frames - 1;
+            c.frame = Some(frame.min(last));
+        }
+    }
+
+    fn scrub_to(&mut self, name: &str, col: u16) {
+        self.playing = None;
+        let Some(c) = self.cards.iter().find(|c| c.name == name) else { return };
+        let g = self.geo(c);
+        let Some(m) = c.video() else { return };
+        let t = ((col as i32 - g.col) as f64 / (g.cols - 1).max(1) as f64).clamp(0.0, 1.0);
+        let f = (t * (m.frames - 1) as f64).round() as usize;
+        if let Some(c) = self.card(name) {
+            c.frame = Some(f);
+        }
+    }
+
+    // ── drawing ─────────────────────────────────────────────────────────────────────────────
+
+    fn draw(&mut self, f: &mut Frame) {
+        let full = f.area();
+        self.area = Rect { height: full.height.saturating_sub(1), ..full };
+        let area = self.area;
+        let buf = f.buffer_mut();
+        let bg = Color::Rgb(BG.0, BG.1, BG.2);
+        buf.set_style(full, Style::default().bg(bg));
+
+        // Dot grid every 500 template pixels, when that is far enough apart to read
+        let step = 500.0;
+        if step * self.zoom() >= 4.0 {
+            let mut gy = (self.cam.y / step).floor() * step;
+            while (gy - self.cam.y) * self.zoom() / 2.0 < area.height as f64 {
+                let mut gx = (self.cam.x / step).floor() * step;
+                while (gx - self.cam.x) * self.zoom() < area.width as f64 {
+                    let c = area.x as i32 + ((gx - self.cam.x) * self.zoom()).round() as i32;
+                    let r = area.y as i32 + ((gy - self.cam.y) * self.zoom() / 2.0).round() as i32;
+                    put(buf, area, c, r, "·", Style::default().fg(Color::Rgb(44, 44, 50)));
+                    gx += step;
+                }
+                gy += step;
+            }
+        }
+
+        for c in &self.cards {
+            let g = self.geo(c);
+            if self.visible(&g) {
+                let sel = self.selected.as_deref() == Some(&c.name);
+                let playing = self.playing.as_ref().is_some_and(|p| p.name == c.name);
+                draw_card(buf, area, c, g, sel, playing);
+            }
+        }
+
+        // Status bar
+        let bar = Rect { y: full.y + full.height.saturating_sub(1), height: 1, ..full };
+        buf.set_style(bar, Style::default().bg(Color::Rgb(28, 28, 32)).fg(TEXT));
+        let pending = self.pool.pending();
+        let mut left = format!(" loopwind canvas · {} templates · {:.0}%", self.cards.len(), self.zoom() / DEFAULT_ZOOM * 100.0);
+        if pending > 0 {
+            left += &format!(" · rendering {pending}");
+        }
+        if let Some((msg, _)) = &self.status {
+            left += &format!(" · {msg}");
+        } else if let Some(c) = self.selected.as_ref().and_then(|n| self.cards.iter().find(|c| &c.name == n)) {
+            left += &format!(" · {}", c.name);
+            if let Some(m) = c.video() {
+                left += &format!(" frame {}/{}", c.current_frame(), m.frames - 1);
+            }
+        }
+        let help = "drag move · wheel zoom · space play · ,/. step · f focus · 0 all · q quit ";
+        buf.set_stringn(bar.x, bar.y, &left, bar.width as usize, Style::default().fg(TEXT));
+        let hw = help.chars().count() as u16;
+        if left.chars().count() as u16 + hw + 2 < bar.width {
+            buf.set_string(bar.x + bar.width - hw, bar.y, help, Style::default().fg(DIM));
+        }
+    }
+}
+
+/// Write a string at (col, row), clipped to `area`
+fn put(buf: &mut Buffer, area: Rect, col: i32, row: i32, s: &str, style: Style) {
+    if row < area.y as i32 || row >= (area.y + area.height) as i32 {
+        return;
+    }
+    for (i, ch) in s.chars().enumerate() {
+        let c = col + i as i32;
+        if c >= (area.x + area.width) as i32 {
+            break;
+        }
+        if c >= area.x as i32 {
+            if let Some(cell) = buf.cell_mut((c as u16, row as u16)) {
+                cell.set_char(ch).set_style(style);
+            }
+        }
+    }
+}
+
+fn fmt_time(frame: usize, fps: f64) -> String {
+    format!("{:.2}s", frame as f64 / fps.max(1.0))
+}
+
+fn draw_card(buf: &mut Buffer, area: Rect, c: &Card, g: Geo, selected: bool, playing: bool) {
+    let (ax0, ay0, ax1, ay1) = (area.x as i32, area.y as i32, (area.x + area.width) as i32, (area.y + area.height) as i32);
+
+    // Title: name on the left, time on the right for videos
+    let title_style = if selected { Style::default().fg(Color::White).add_modifier(Modifier::BOLD) } else { Style::default().fg(DIM) };
+    let width = g.cols.max(1) as usize;
+    let mut right = String::new();
+    if let Some(m) = c.video() {
+        right = format!("{} {}", if playing { "▶" } else { " " }, fmt_time(c.current_frame(), m.fps));
+    }
+    let name: String = if c.name.chars().count() + right.chars().count() + 1 > width {
+        c.name.chars().take(width.saturating_sub(right.chars().count() + 1).max(width.min(4))).collect()
+    } else {
+        c.name.clone()
+    };
+    put(buf, area, g.col, g.title_row(), &" ".repeat(width), Style::default());
+    put(buf, area, g.col, g.title_row(), &name, title_style);
+    if !right.is_empty() && name.chars().count() + right.chars().count() < width {
+        let style = if selected { Style::default().fg(ACCENT) } else { Style::default().fg(DIM) };
+        put(buf, area, g.col + g.cols - right.chars().count() as i32, g.title_row(), &right, style);
+    }
+
+    // Image: two pixels per cell with the upper half block, nearest-neighbour from the last frame
+    let shown = c.cache.get(&(c.current_frame(), g.cols as u32)).or(c.shown.as_ref().map(|(_, i)| i));
+    let (r0, r1) = (g.row.max(ay0), (g.row + g.rows).min(ay1));
+    let (c0, c1) = (g.col.max(ax0), (g.col + g.cols).min(ax1));
+    match shown {
+        Some(img) => {
+            let px = |x: i32, y: i32| -> Color {
+                let sx = ((x as i64 * img.width as i64) / g.cols as i64).clamp(0, img.width as i64 - 1) as usize;
+                let sy = ((y as i64 * img.height as i64) / (g.rows as i64 * 2)).clamp(0, img.height as i64 - 1) as usize;
+                let i = (sy * img.width as usize + sx) * 4;
+                let p = &img.rgba[i..i + 4];
+                let a = p[3] as u32;
+                let mix = |v: u8, b: u8| ((v as u32 * a + b as u32 * (255 - a)) / 255) as u8;
+                Color::Rgb(mix(p[0], BG.0), mix(p[1], BG.1), mix(p[2], BG.2))
+            };
+            for row in r0..r1 {
+                for col in c0..c1 {
+                    let (x, y) = (col - g.col, (row - g.row) * 2);
+                    if let Some(cell) = buf.cell_mut((col as u16, row as u16)) {
+                        cell.set_char('▀').set_fg(px(x, y)).set_bg(px(x, y + 1));
+                    }
+                }
+            }
+        }
+        None => {
+            for row in r0..r1 {
+                for col in c0..c1 {
+                    if let Some(cell) = buf.cell_mut((col as u16, row as u16)) {
+                        cell.set_char(' ').set_bg(Color::Rgb(30, 30, 34));
+                    }
+                }
+            }
+            if c.error.is_none() && g.rows >= 1 && g.cols >= 10 {
+                put(buf, area, g.col + 1, g.row + g.rows / 2, "rendering…", Style::default().fg(DIM).bg(Color::Rgb(30, 30, 34)));
+            }
+        }
+    }
+    if let Some(err) = &c.error {
+        // Error over the card, wrapped to its width
+        let w = (g.cols - 2).max(8) as usize;
+        let chars: Vec<char> = format!("⚠ {err}").chars().collect();
+        for (i, line) in chars.chunks(w).take(g.rows.max(1) as usize).enumerate() {
+            let s: String = line.iter().collect();
+            put(buf, area, g.col + 1, g.row + i as i32, &s, Style::default().fg(Color::Rgb(255, 120, 120)).bg(Color::Rgb(40, 18, 20)));
+        }
+    }
+
+    // Selection frame
+    if selected {
+        let st = Style::default().fg(ACCENT);
+        let (top, bottom) = (g.title_row() - 1, g.scrub_row() + if c.video().is_some() { 1 } else { 0 });
+        let (left, right) = (g.col - 1, g.col + g.cols);
+        for col in left + 1..right {
+            put(buf, area, col, top, "─", st);
+            put(buf, area, col, bottom, "─", st);
+        }
+        for row in top + 1..bottom {
+            put(buf, area, left, row, "│", st);
+            put(buf, area, right, row, "│", st);
+        }
+        put(buf, area, left, top, "╭", st);
+        put(buf, area, right, top, "╮", st);
+        put(buf, area, left, bottom, "╰", st);
+        put(buf, area, right, bottom, "╯", st);
+    }
+
+    // Scrub bar under videos
+    if let Some(m) = c.video() {
+        let n = g.cols.max(1);
+        let knob = ((c.current_frame() as f64 / (m.frames - 1).max(1) as f64) * (n - 1) as f64).round() as i32;
+        let (done, rest) = if selected { (ACCENT, Color::Rgb(60, 60, 68)) } else { (Color::Rgb(110, 110, 120), Color::Rgb(45, 45, 52)) };
+        for i in 0..n {
+            let (ch, col) = if i == knob { ("●", if selected { Color::White } else { done }) } else if i < knob { ("━", done) } else { ("─", rest) };
+            put(buf, area, g.col + i, g.scrub_row(), ch, Style::default().fg(col));
+        }
+    }
+}
+
+struct Args {
+    dir: PathBuf,
+    dist: PathBuf,
+    worker: PathBuf,
+    workers: usize,
+}
+
+impl Args {
+    fn parse() -> anyhow::Result<Args> {
+        let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut dir: Option<PathBuf> = std::env::var_os("LOOPWIND_DIR").map(PathBuf::from);
+        let mut dist = std::env::var_os("LOOPWIND_DIST").map(PathBuf::from).unwrap_or_else(|| here.join("../dist"));
+        let mut worker = here.join("worker.mjs");
+        let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+        let mut workers = (cpus / 2).clamp(1, 4);
+        let mut it = std::env::args().skip(1);
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--dir" | "-d" => dir = it.next().map(PathBuf::from),
+                "--dist" => dist = it.next().map(PathBuf::from).unwrap_or(dist),
+                "--worker" => worker = it.next().map(PathBuf::from).unwrap_or(worker),
+                "--workers" => workers = it.next().and_then(|n| n.parse().ok()).unwrap_or(workers),
+                "-h" | "--help" => {
+                    println!("loopwind canvas [--dir <loopwind folder>] [--workers <n>]\n\nAll templates on a canvas: drag to move them (saved to loopwind-canvas.json),\nwheel to zoom, click a video's bar to scrub, space to play. Templates re-render when their files change.");
+                    std::process::exit(0);
+                }
+                other if !other.starts_with('-') => dir = Some(PathBuf::from(other)),
+                other => anyhow::bail!("Unknown option {other}"),
+            }
+        }
+        let dir = dir.unwrap_or_else(|| {
+            let cwd = std::env::current_dir().unwrap_or_default();
+            if cwd.join("loopwind.json").exists() && !cwd.join("loopwind").is_dir() { cwd } else { cwd.join("loopwind") }
+        });
+        let canon = |p: PathBuf| std::fs::canonicalize(&p).unwrap_or(p);
+        Ok(Args { dir: canon(dir), dist: canon(dist), worker: canon(worker), workers })
+    }
+}

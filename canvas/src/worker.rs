@@ -1,0 +1,209 @@
+//! A pool of Node render workers (worker.mjs). Jobs wait in one shared queue; a newer frame request
+//! for a card replaces its older one still waiting, so scrubbing never builds a backlog.
+
+use std::collections::VecDeque;
+use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread;
+
+use base64::Engine;
+use serde_json::{json, Value};
+
+#[derive(Clone, Debug)]
+pub struct Meta {
+    pub video: bool,
+    pub width: u32,
+    pub height: u32,
+    pub fps: f64,
+    pub frames: usize,
+}
+
+#[derive(Clone)]
+pub struct Image {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum JobKind {
+    Meta,
+    Frame { frame: usize, width: u32 },
+}
+
+#[derive(Clone, Debug)]
+pub struct Job {
+    pub card: String,
+    /// The card's version when asked: bumped when its file changes, so stale results are dropped
+    pub version: u64,
+    pub kind: JobKind,
+}
+
+pub enum Reply {
+    Meta(Job, Result<Meta, String>),
+    Frame(Job, Result<Image, String>),
+}
+
+#[derive(Default)]
+struct QueueState {
+    jobs: VecDeque<Job>,
+    closed: bool,
+}
+
+pub struct Pool {
+    queue: Arc<(Mutex<QueueState>, Condvar)>,
+    /// Bumped when templates change on disk: each worker forgets its compiled templates before its next job
+    generation: Arc<AtomicU64>,
+    busy: Arc<AtomicU64>,
+    children: Vec<Child>,
+}
+
+impl Pool {
+    pub fn start(count: usize, worker: &Path, dist: &Path, loopwind_dir: &Path, tx: Sender<crate::Msg>) -> anyhow::Result<Pool> {
+        let queue = Arc::new((Mutex::new(QueueState::default()), Condvar::new()));
+        let generation = Arc::new(AtomicU64::new(0));
+        let busy = Arc::new(AtomicU64::new(0));
+        let mut children = Vec::new();
+        for _ in 0..count.max(1) {
+            let mut child = Command::new("node")
+                .arg(worker)
+                .arg(dist)
+                .arg(loopwind_dir)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()
+                .map_err(|e| anyhow::anyhow!("could not start node ({e}): loopwind canvas needs Node.js"))?;
+            let stdin = child.stdin.take().unwrap();
+            let stdout = BufReader::new(child.stdout.take().unwrap());
+            let (q, g, b, tx) = (queue.clone(), generation.clone(), busy.clone(), tx.clone());
+            thread::spawn(move || run_worker(stdin, stdout, q, g, b, tx));
+            children.push(child);
+        }
+        Ok(Pool { queue, generation, busy, children })
+    }
+
+    /// Queue a job. A waiting job of the same kind for the same card is replaced.
+    pub fn push(&self, job: Job, urgent: bool) {
+        let (lock, cvar) = &*self.queue;
+        let mut st = lock.lock().unwrap();
+        let same = |j: &Job| j.card == job.card && std::mem::discriminant(&j.kind) == std::mem::discriminant(&job.kind);
+        st.jobs.retain(|j| !same(j));
+        if urgent {
+            st.jobs.push_front(job);
+        } else {
+            st.jobs.push_back(job);
+        }
+        cvar.notify_one();
+    }
+
+    /// Drop waiting frame jobs for cards that are no longer wanted
+    pub fn retain(&self, keep: impl Fn(&Job) -> bool) {
+        self.queue.0.lock().unwrap().jobs.retain(|j| keep(j));
+    }
+
+    pub fn reload(&self) {
+        self.generation.fetch_add(1, Ordering::SeqCst);
+    }
+
+    pub fn pending(&self) -> usize {
+        self.queue.0.lock().unwrap().jobs.len() + self.busy.load(Ordering::SeqCst) as usize
+    }
+}
+
+impl Drop for Pool {
+    fn drop(&mut self) {
+        self.queue.0.lock().unwrap().closed = true;
+        self.queue.1.notify_all();
+        for c in &mut self.children {
+            let _ = c.kill();
+        }
+    }
+}
+
+fn run_worker(
+    mut stdin: ChildStdin,
+    mut stdout: BufReader<ChildStdout>,
+    queue: Arc<(Mutex<QueueState>, Condvar)>,
+    generation: Arc<AtomicU64>,
+    busy: Arc<AtomicU64>,
+    tx: Sender<crate::Msg>,
+) {
+    let mut seen_gen = 0u64;
+    let mut id = 0u64;
+    let mut call = |stdin: &mut ChildStdin, stdout: &mut BufReader<ChildStdout>, mut req: Value| -> Result<Value, String> {
+        id += 1;
+        req["id"] = json!(id);
+        writeln!(stdin, "{req}").map_err(|e| format!("worker stopped: {e}"))?;
+        let mut line = String::new();
+        if stdout.read_line(&mut line).map_err(|e| e.to_string())? == 0 {
+            return Err("worker stopped".into());
+        }
+        let v: Value = serde_json::from_str(&line).map_err(|e| e.to_string())?;
+        if v["ok"].as_bool() == Some(true) {
+            Ok(v)
+        } else {
+            Err(v["error"].as_str().unwrap_or("render failed").to_string())
+        }
+    };
+
+    loop {
+        let job = {
+            let (lock, cvar) = &*queue;
+            let mut st = lock.lock().unwrap();
+            loop {
+                if st.closed {
+                    return;
+                }
+                if let Some(j) = st.jobs.pop_front() {
+                    busy.fetch_add(1, Ordering::SeqCst);
+                    break j;
+                }
+                st = cvar.wait(st).unwrap();
+            }
+        };
+
+        let g = generation.load(Ordering::SeqCst);
+        if g != seen_gen {
+            let _ = call(&mut stdin, &mut stdout, json!({ "cmd": "reload" }));
+            seen_gen = g;
+        }
+
+        let reply = match job.kind {
+            JobKind::Meta => {
+                let r = call(&mut stdin, &mut stdout, json!({ "cmd": "meta", "template": job.card })).map(|v| Meta {
+                    video: v["type"] == "video",
+                    width: v["width"].as_u64().unwrap_or(1200) as u32,
+                    height: v["height"].as_u64().unwrap_or(630) as u32,
+                    fps: v["fps"].as_f64().unwrap_or(30.0),
+                    frames: v["frames"].as_u64().unwrap_or(1).max(1) as usize,
+                });
+                Reply::Meta(job, r)
+            }
+            JobKind::Frame { frame, width } => {
+                let r = call(&mut stdin, &mut stdout, json!({ "cmd": "frame", "template": job.card, "frame": frame, "width": width }))
+                    .and_then(|v| {
+                        let rgba = base64::engine::general_purpose::STANDARD
+                            .decode(v["rgba"].as_str().unwrap_or(""))
+                            .map_err(|e| e.to_string())?;
+                        let w = v["width"].as_u64().unwrap_or(0) as u32;
+                        let h = v["height"].as_u64().unwrap_or(0) as u32;
+                        if w == 0 || h == 0 || rgba.len() < (w * h * 4) as usize {
+                            return Err("empty frame".into());
+                        }
+                        Ok(Image { width: w, height: h, rgba })
+                    });
+                Reply::Frame(job, r)
+            }
+        };
+        busy.fetch_sub(1, Ordering::SeqCst);
+        let stopped = matches!(&reply, Reply::Meta(_, Err(e)) | Reply::Frame(_, Err(e)) if e.starts_with("worker stopped"));
+        if tx.send(crate::Msg::Reply(reply)).is_err() || stopped {
+            return;
+        }
+    }
+}

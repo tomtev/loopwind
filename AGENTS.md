@@ -6,6 +6,7 @@ Instructions for AI agents working on this repo.
 
 - `src/` — TypeScript source (CLI, lib)
 - `dist/` — Compiled output (from `npm run build`)
+- `canvas/` — `loopwind canvas`: terminal canvas of templates (Rust + ratatui, experiment; see canvas/README.md)
 - `website/` — Astro docs site, deployed to Cloudflare Workers
 - `scripts/` — Build/release scripts
 - `install.sh` — Curl-based installer (users run this)

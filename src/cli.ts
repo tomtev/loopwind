@@ -122,6 +122,13 @@ program
   .option('-f, --force', "Take the cloud's version of files you also changed")
   .action(cloud('pullCommand'));
 
+// loopwind canvas
+program
+  .command('canvas')
+  .description('All templates on a canvas in the terminal: drag, zoom, scrub videos, live reload')
+  .option('--workers <n>', 'Render processes (default: half the CPUs, at most 4)')
+  .action(lazy(() => import('./commands/canvas.js'), 'canvasCommand'));
+
 // design validate
 program
   .command('validate [template]')
