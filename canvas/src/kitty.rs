@@ -15,7 +15,8 @@ pub struct Probe {
 }
 
 /// Ask the terminal (in raw mode) whether it speaks kitty graphics, and its cell size. The DA1
-/// query at the end is answered by every terminal, so we know when to stop waiting.
+/// query at the end is answered by every terminal, so one without kitty graphics doesn't keep us
+/// waiting for long.
 pub fn probe() -> Probe {
     let mut out = std::io::stdout();
     let _ = out.write_all(b"\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\\x1b[16t\x1b[c");
@@ -24,7 +25,11 @@ pub fn probe() -> Probe {
     let stdin = std::io::stdin();
     let fd = stdin.as_raw_fd();
     let mut got = Vec::new();
-    let deadline = Instant::now() + Duration::from_millis(600);
+    // Stop once both answers we want are in. Terminals may answer the DA1 query before the graphics
+    // query (Unpeel does), so DA1 only shortens the wait to a grace period, it doesn't end it.
+    let start = Instant::now();
+    let mut deadline = start + Duration::from_millis(1500);
+    let mut da1_seen = false;
     while Instant::now() < deadline {
         let left = deadline.saturating_duration_since(Instant::now()).as_millis() as i32;
         let mut pfd = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
@@ -37,8 +42,13 @@ pub fn probe() -> Probe {
             break;
         }
         got.extend_from_slice(&buf[..n]);
-        if da1_done(&got) {
+        let s = String::from_utf8_lossy(&got);
+        if s.contains("_Gi=31;") && s.contains("\x1b[6;") && s[s.find("\x1b[6;").unwrap()..].contains('t') {
             break;
+        }
+        if !da1_seen && da1_done(&got) {
+            da1_seen = true;
+            deadline = deadline.min(Instant::now() + Duration::from_millis(400));
         }
     }
     let s = String::from_utf8_lossy(&got);
