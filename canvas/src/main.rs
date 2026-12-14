@@ -232,6 +232,67 @@ struct Editor {
 }
 
 /// A prop value as text: strings as they are, anything else as JSON
+/// Where a panel entry edits: the prop's value, one item of a list, or a new item at its end
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Spot {
+    Value,
+    Item(usize),
+    Add,
+}
+
+/// A line of the props panel
+enum PanelLine {
+    Name(usize),
+    Entry(usize, Spot),
+    Gap,
+}
+
+/// A list prop's items, when they are plain values (text, numbers) edited one per line; lists of
+/// objects are edited as JSON
+fn list_items(ed: &Editor, f: &Field) -> Option<Vec<Value>> {
+    if !matches!(f.kind.as_str(), "list" | "array") {
+        return None;
+    }
+    match ed.values.get(&f.name) {
+        None | Some(Value::Null) => Some(Vec::new()),
+        Some(Value::Array(a)) if a.iter().all(|v| !v.is_array() && !v.is_object()) => Some(a.clone()),
+        _ => None,
+    }
+}
+
+/// The panel's lines: each prop's name, then its value, or a line per list item and one to add
+fn panel_lines(ed: &Editor) -> Vec<PanelLine> {
+    let mut out = Vec::new();
+    for (i, f) in ed.fields.iter().enumerate() {
+        out.push(PanelLine::Name(i));
+        match list_items(ed, f) {
+            Some(items) => {
+                out.extend((0..items.len()).map(|k| PanelLine::Entry(i, Spot::Item(k))));
+                out.push(PanelLine::Entry(i, Spot::Add));
+            }
+            None => out.push(PanelLine::Entry(i, Spot::Value)),
+        }
+        out.push(PanelLine::Gap);
+    }
+    out
+}
+
+/// The entries the selection moves over, in order
+fn panel_entries(ed: &Editor) -> Vec<(usize, Spot)> {
+    panel_lines(ed)
+        .into_iter()
+        .filter_map(|l| match l {
+            PanelLine::Entry(i, s) => Some((i, s)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The selected entry
+fn panel_current(ed: &Editor) -> Option<(usize, Spot)> {
+    panel_entries(ed).get(ed.row).copied()
+}
+
 fn show_value(v: Option<&Value>) -> String {
     match v {
         None | Some(Value::Null) => String::new(),
@@ -589,16 +650,29 @@ impl App {
         Rect { x: a.x + a.width - w, y: a.y + 1, width: w, height: a.height.saturating_sub(1) }
     }
 
-    /// Fields that fit in the panel (three rows each) and the first one shown
+    /// The first panel line shown and how many fit
     fn editor_window(&self, ed: &Editor) -> (usize, usize) {
-        let fit = (self.editor_rect().height.saturating_sub(5) / 3).max(1) as usize;
-        (ed.row.saturating_sub(fit - 1), fit)
+        let fit = self.editor_rect().height.saturating_sub(5).max(1) as usize;
+        let cur = panel_current(ed);
+        let at = panel_lines(ed).iter().position(|l| matches!(l, PanelLine::Entry(i, s) if Some((*i, *s)) == cur)).unwrap_or(0);
+        // The selected line in view, and the one after it
+        ((at + 2).saturating_sub(fit), fit)
     }
 
     /// Enter on a prop: on/off props toggle, option props go to the next option, others start editing
     fn activate_field(&mut self) {
         let Some(ed) = &mut self.editor else { return };
-        let Some(f) = ed.fields.get(ed.row) else { return };
+        let Some((i, spot)) = panel_current(ed) else { return };
+        let f = &ed.fields[i];
+        if spot != Spot::Value {
+            let items = list_items(ed, f).unwrap_or_default();
+            ed.input = Some(match spot {
+                Spot::Item(k) => show_value(items.get(k)),
+                _ => String::new(),
+            });
+            ed.error = None;
+            return;
+        }
         match f.kind.as_str() {
             "boolean" => {
                 let on = ed.values.get(&f.name).and_then(Value::as_bool).unwrap_or(false);
@@ -616,7 +690,7 @@ impl App {
 
     fn cycle_option(&mut self, by: i32) {
         let Some(ed) = &self.editor else { return };
-        let Some(f) = ed.fields.get(ed.row).filter(|f| !f.options.is_empty()) else { return };
+        let Some(f) = panel_current(ed).map(|(i, _)| &ed.fields[i]).filter(|f| !f.options.is_empty()) else { return };
         let cur = ed.values.get(&f.name).and_then(Value::as_str).and_then(|v| f.options.iter().position(|o| o == v));
         let n = f.options.len() as i32;
         let next = match cur {
@@ -631,8 +705,37 @@ impl App {
     fn commit_input(&mut self) {
         let Some(ed) = &mut self.editor else { return };
         let Some(text) = ed.input.clone() else { return };
-        let Some(f) = ed.fields.get(ed.row) else { return };
+        let Some((i, spot)) = panel_current(ed) else { return };
+        let f = &ed.fields[i];
         let name = f.name.clone();
+        if spot != Spot::Value {
+            let mut items = list_items(ed, f).unwrap_or_default();
+            // Numbers stay numbers in a list of numbers
+            let numbers = !items.is_empty() && items.iter().all(Value::is_number);
+            let item = match text.trim().parse::<f64>() {
+                Ok(n) if numbers => serde_json::json!(n),
+                _ => Value::String(text.clone()),
+            };
+            let blank = text.trim().is_empty();
+            match spot {
+                Spot::Item(k) if blank => {
+                    items.remove(k);
+                }
+                Spot::Item(k) => items[k] = item,
+                _ if blank => {
+                    ed.input = None;
+                    return;
+                }
+                _ => items.push(item),
+            }
+            // After adding an item, the next one can be typed straight away
+            ed.input = if spot == Spot::Add { Some(String::new()) } else { None };
+            if spot == Spot::Add {
+                ed.row += 1;
+            }
+            self.commit_prop(&name, Some(Value::Array(items)));
+            return;
+        }
         let value = if text.trim().is_empty() && !f.required {
             Ok(None)
         } else {
@@ -721,17 +824,27 @@ impl App {
         if row < top {
             return;
         }
-        let i = first + ((row - top) / 3) as usize;
-        if i < ed.fields.len() && i < first + fit {
-            if let Some(ed) = &mut self.editor {
-                if ed.input.is_some() && ed.row == i {
-                    return;
-                }
-                ed.row = i;
-                ed.input = None;
-            }
-            self.activate_field();
+        let n = first + (row - top) as usize;
+        if n >= first + fit {
+            return;
         }
+        let target = match panel_lines(ed).get(n) {
+            Some(PanelLine::Entry(i, s)) => (*i, *s),
+            Some(PanelLine::Name(i)) => match panel_entries(ed).into_iter().find(|e| e.0 == *i) {
+                Some(e) => e,
+                None => return,
+            },
+            _ => return,
+        };
+        let Some(k) = panel_entries(ed).iter().position(|e| *e == target) else { return };
+        if let Some(ed) = &mut self.editor {
+            if ed.input.is_some() && ed.row == k {
+                return;
+            }
+            ed.row = k;
+            ed.input = None;
+        }
+        self.activate_field();
     }
 
     /// Keys for the panel. False: not the panel's, the canvas takes it.
@@ -752,10 +865,33 @@ impl App {
             }
             return true;
         }
-        let n = ed.fields.len().max(1);
+        let n = panel_entries(ed).len().max(1);
+        let cur = panel_current(ed);
         match code {
+            // Shift+↑/↓ moves a list item
+            KeyCode::Up | KeyCode::Down if mods.contains(KeyModifiers::SHIFT) => {
+                if let Some((i, Spot::Item(k))) = cur {
+                    let up = code == KeyCode::Up;
+                    let mut items = list_items(ed, &ed.fields[i]).unwrap_or_default();
+                    let to = if up { k.checked_sub(1) } else { Some(k + 1).filter(|t| *t < items.len()) };
+                    if let Some(to) = to {
+                        items.swap(k, to);
+                        ed.row = if up { ed.row - 1 } else { ed.row + 1 };
+                        let name = ed.fields[i].name.clone();
+                        self.commit_prop(&name, Some(Value::Array(items)));
+                    }
+                }
+            }
             KeyCode::Up => ed.row = (ed.row + n - 1) % n,
             KeyCode::Down => ed.row = (ed.row + 1) % n,
+            // Delete or Backspace removes a list item
+            KeyCode::Delete | KeyCode::Backspace => {
+                let Some((i, Spot::Item(k))) = cur else { return true };
+                let mut items = list_items(ed, &ed.fields[i]).unwrap_or_default();
+                items.remove(k);
+                let name = ed.fields[i].name.clone();
+                self.commit_prop(&name, Some(Value::Array(items)));
+            }
             KeyCode::Enter => self.activate_field(),
             KeyCode::Left => self.cycle_option(-1),
             KeyCode::Right => self.cycle_option(1),
@@ -1149,7 +1285,7 @@ impl App {
                         ed.given = v["given"].as_object().cloned().unwrap_or_default();
                         ed.values = v["values"].as_object().cloned().unwrap_or_default();
                         ed.invented = v["invented"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-                        ed.row = ed.row.min(ed.fields.len().saturating_sub(1));
+                        ed.row = ed.row.min(panel_entries(ed).len().saturating_sub(1));
                         ed.loaded = true;
                     }
                     Err(e) => {
@@ -1729,7 +1865,12 @@ impl App {
                 .border_type(BorderType::Rounded)
                 .border_style(Style::default().fg(Color::Rgb(70, 70, 80)))
                 .title(format!(" {} ", ed.card))
-                .title_bottom(if ed.input.is_some() { " enter save · esc cancel " } else { " ↑↓ prop · enter edit · ←→ option · esc close " })
+                .title_bottom(match (ed.input.is_some(), panel_current(ed).map(|c| c.1)) {
+                    (true, Some(Spot::Item(_))) => " enter save · empty removes · esc cancel ",
+                    (true, _) => " enter save · esc cancel ",
+                    (false, Some(Spot::Item(_))) => " enter edit · del remove · shift ↑↓ move ",
+                    _ => " ↑↓ prop · enter edit · ←→ option · esc close ",
+                })
                 .style(Style::default().bg(panel).fg(TEXT))
                 .render(r, buf);
             let x = r.x + 2;
@@ -1748,39 +1889,70 @@ impl App {
                 buf.set_stringn(x, r.y + 3, "This template has no props", w, Style::default().fg(DIM).bg(panel));
             }
             let (first, fit) = self.editor_window(ed);
-            for (k, f) in ed.fields.iter().enumerate().skip(first).take(fit) {
-                let y = r.y + 3 + ((k - first) * 3) as u16;
-                let sel = k == ed.row;
-                let name_style = if sel { Style::default().fg(ACCENT).bg(panel).add_modifier(Modifier::BOLD) } else { Style::default().fg(TEXT).bg(panel) };
-                let kind = match f.kind.as_str() {
-                    "select" => f.options.join(" | "),
-                    k => k.to_string(),
-                };
-                buf.set_stringn(x, y, &f.name, w, name_style);
-                let label_len = f.name.chars().count() + 1;
-                if label_len + 2 < w {
-                    let req = if f.required { "" } else { "optional · " };
-                    buf.set_stringn(x + label_len as u16, y, format!("{req}{kind}"), w - label_len, Style::default().fg(DIM).bg(panel));
-                }
-                let field_bg = if sel { Color::Rgb(36, 36, 44) } else { panel };
-                let line = Rect { x, y: y + 1, width: w as u16, height: 1 };
-                buf.set_style(line, Style::default().bg(field_bg));
-                match (&ed.input, sel) {
-                    (Some(input), true) => {
-                        // The end of what's typed, with a cursor
-                        let shown: String = input.chars().rev().take(w.saturating_sub(1)).collect::<Vec<_>>().into_iter().rev().collect();
-                        buf.set_stringn(x, y + 1, format!("{shown}▏"), w, Style::default().fg(Color::White).bg(Color::Rgb(44, 44, 56)));
-                    }
-                    _ => {
-                        let v = show_value(ed.values.get(&f.name));
-                        let (text, style) = if ed.invented.contains(&f.name) {
-                            (format!("{v}  (example)"), Style::default().fg(DIM).bg(field_bg).add_modifier(Modifier::ITALIC))
-                        } else if v.is_empty() {
-                            ("—".to_string(), Style::default().fg(DIM).bg(field_bg))
-                        } else {
-                            (v, Style::default().fg(TEXT).bg(field_bg))
+            let cur = panel_current(ed);
+            let lines = panel_lines(ed);
+            for (n, line) in lines.iter().enumerate().skip(first).take(fit) {
+                let y = r.y + 3 + (n - first) as u16;
+                match *line {
+                    PanelLine::Gap => {}
+                    PanelLine::Name(i) => {
+                        let f = &ed.fields[i];
+                        let sel = cur.is_some_and(|c| c.0 == i);
+                        let name_style = if sel { Style::default().fg(ACCENT).bg(panel).add_modifier(Modifier::BOLD) } else { Style::default().fg(TEXT).bg(panel) };
+                        let mut kind = match f.kind.as_str() {
+                            "select" => f.options.join(" | "),
+                            k => k.to_string(),
                         };
-                        buf.set_stringn(x, y + 1, text.replace('\n', " "), w, style);
+                        if ed.invented.contains(&f.name) && list_items(ed, f).is_some() {
+                            kind.push_str(" · example");
+                        }
+                        buf.set_stringn(x, y, &f.name, w, name_style);
+                        let label_len = f.name.chars().count() + 1;
+                        if label_len + 2 < w {
+                            let req = if f.required { "" } else { "optional · " };
+                            buf.set_stringn(x + label_len as u16, y, format!("{req}{kind}"), w - label_len, Style::default().fg(DIM).bg(panel));
+                        }
+                    }
+                    PanelLine::Entry(i, spot) => {
+                        let f = &ed.fields[i];
+                        let sel = cur == Some((i, spot));
+                        let field_bg = if sel { Color::Rgb(36, 36, 44) } else { panel };
+                        buf.set_style(Rect { x, y, width: w as u16, height: 1 }, Style::default().bg(field_bg));
+                        let example = ed.invented.contains(&f.name);
+                        let bullet = if spot == Spot::Value { "" } else { "• " };
+                        match (&ed.input, sel) {
+                            (Some(input), true) => {
+                                // The end of what's typed, with a cursor
+                                let room = w.saturating_sub(1 + bullet.chars().count());
+                                let shown: String = input.chars().rev().take(room).collect::<Vec<_>>().into_iter().rev().collect();
+                                buf.set_stringn(x, y, format!("{bullet}{shown}▏"), w, Style::default().fg(Color::White).bg(Color::Rgb(44, 44, 56)));
+                            }
+                            _ => {
+                                let (text, style) = match spot {
+                                    Spot::Add => ("+ add item".to_string(), Style::default().fg(DIM).bg(field_bg)),
+                                    Spot::Item(k) => {
+                                        let v = list_items(ed, f).and_then(|it| it.get(k).cloned());
+                                        let style = if example {
+                                            Style::default().fg(DIM).bg(field_bg).add_modifier(Modifier::ITALIC)
+                                        } else {
+                                            Style::default().fg(TEXT).bg(field_bg)
+                                        };
+                                        (format!("• {}", show_value(v.as_ref())), style)
+                                    }
+                                    Spot::Value => {
+                                        let v = show_value(ed.values.get(&f.name));
+                                        if example {
+                                            (format!("{v}  (example)"), Style::default().fg(DIM).bg(field_bg).add_modifier(Modifier::ITALIC))
+                                        } else if v.is_empty() {
+                                            ("—".to_string(), Style::default().fg(DIM).bg(field_bg))
+                                        } else {
+                                            (v, Style::default().fg(TEXT).bg(field_bg))
+                                        }
+                                    }
+                                };
+                                buf.set_stringn(x, y, text.replace('\n', " "), w, style);
+                            }
+                        }
                     }
                 }
             }

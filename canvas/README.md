@@ -16,7 +16,7 @@ loopwind canvas                 # or: canvas/target/release/loopwind-canvas --di
   **Copy path** (its `template.tsx`) and **Copy timestamp** (videos: e.g. `1.33s`, as
   `loopwind render <name> --at` takes it).
 - **Edit props** (or `e`) opens a panel with the template's props. It follows the selected template and updates when the template or its props change. Enter edits a prop (Enter saves,
-  Esc cancels), toggles on/off props and steps through options (also ←/→). Lists and objects are
+  Esc cancels), toggles on/off props and steps through options (also ←/→). Lists of text or numbers show one item per line (Enter edits an item, emptying it removes it; Delete removes; Shift+↑/↓ moves; "+ add item" adds, and stays open for the next). Lists of objects and objects are
   JSON. Saving writes where the props live (the props file or loopwind-canvas.json) and re-renders.
 - **Export** renders the template with `loopwind render` into `<loopwind>/out/` (MP4 for videos, PNG
   for images); **Export frame** writes the current frame as a PNG. Required props not set get the
