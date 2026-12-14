@@ -227,6 +227,8 @@ struct Editor {
     input: Option<String>,
     loaded: bool,
     error: Option<String>,
+    /// The card version the props were asked for: a newer one (template or props changed) asks again
+    version: u64,
 }
 
 /// A prop value as text: strings as they are, anything else as JSON
@@ -548,14 +550,35 @@ impl App {
             input: None,
             loaded: false,
             error: None,
+            version: 0,
         });
         self.request_props(name);
     }
 
     fn request_props(&mut self, name: &str) {
         if let Some(c) = self.cards.iter().find(|c| c.name == name) {
+            if let Some(ed) = self.editor.as_mut().filter(|e| e.card == name) {
+                ed.version = c.version;
+            }
             let job = Job { card: name.to_string(), version: c.version, kind: JobKind::Props, props: c.props.clone(), prefetch: false };
             self.pool.push(job, true);
+        }
+    }
+
+    /// Keep the open editor on the selected card, and its props current when the template or its
+    /// props change. Not while a prop is being typed.
+    fn sync_editor(&mut self) {
+        let Some(ed) = &self.editor else { return };
+        if ed.input.is_some() {
+            return;
+        }
+        if let Some(sel) = self.selected.clone().filter(|s| *s != ed.card) {
+            self.open_editor(&sel);
+            return;
+        }
+        let card = ed.card.clone();
+        if self.cards.iter().find(|c| c.name == card).is_some_and(|c| c.version != ed.version) {
+            self.request_props(&card);
         }
     }
 
@@ -731,8 +754,8 @@ impl App {
         }
         let n = ed.fields.len().max(1);
         match code {
-            KeyCode::Up | KeyCode::BackTab => ed.row = (ed.row + n - 1) % n,
-            KeyCode::Down | KeyCode::Tab => ed.row = (ed.row + 1) % n,
+            KeyCode::Up => ed.row = (ed.row + n - 1) % n,
+            KeyCode::Down => ed.row = (ed.row + 1) % n,
             KeyCode::Enter => self.activate_field(),
             KeyCode::Left => self.cycle_option(-1),
             KeyCode::Right => self.cycle_option(1),
@@ -876,6 +899,7 @@ impl App {
 
     fn tick(&mut self) {
         self.play();
+        self.sync_editor();
 
         if self.changed_at.is_some_and(|t| t.elapsed() > Duration::from_millis(120)) {
             self.changed_at = None;
@@ -1106,7 +1130,7 @@ impl App {
                 }
             }
             Msg::Reply(Reply::Props(job, res)) => {
-                let Some(ed) = self.editor.as_mut().filter(|e| e.card == job.card) else { return };
+                let Some(ed) = self.editor.as_mut().filter(|e| e.card == job.card && e.version == job.version) else { return };
                 match res {
                     Ok(v) => {
                         ed.fields = v["fields"]
