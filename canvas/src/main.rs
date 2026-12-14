@@ -14,8 +14,7 @@ use std::time::{Duration, Instant};
 use notify::{RecursiveMode, Watcher};
 use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{
-    self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEvent,
-    MouseEventKind,
+    self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 use ratatui::crossterm::execute;
 use ratatui::layout::Rect;
@@ -67,7 +66,23 @@ struct Card {
 
 impl Card {
     fn new(name: String, x: f64, y: f64, frame: Option<usize>, props: Option<serde_json::Value>) -> Card {
-        Card { name, x, y, version: 0, meta: None, meta_asked: None, frame, asked: None, cache: HashMap::new(), shown: None, error: None, props, slot: 0, placed: None, prefetched: HashSet::new() }
+        Card {
+            name,
+            x,
+            y,
+            version: 0,
+            meta: None,
+            meta_asked: None,
+            frame,
+            asked: None,
+            cache: HashMap::new(),
+            shown: None,
+            error: None,
+            props,
+            slot: 0,
+            placed: None,
+            prefetched: HashSet::new(),
+        }
     }
     fn size(&self) -> (f64, f64) {
         self.meta.as_ref().map(|m| (m.width as f64, m.height as f64)).unwrap_or((1920.0, 1080.0))
@@ -115,6 +130,8 @@ struct Playing {
     name: String,
     started: Instant,
     from: usize,
+    /// When playback started waiting for a frame that isn't rendered yet
+    buffering: Option<Instant>,
 }
 
 struct App {
@@ -131,6 +148,8 @@ struct App {
     changed: HashSet<String>,
     changed_at: Option<Instant>,
     quit: bool,
+    /// Inside a terminal reply (ESC _ … ESC \\) arriving as keys: ignored, not taken as key presses
+    in_reply: bool,
     /// Terminal cell size in pixels
     cell: (f64, f64),
     /// Cell width / height: rows per template pixel = zoom * ratio
@@ -189,6 +208,7 @@ fn main() -> anyhow::Result<()> {
         changed: HashSet::new(),
         changed_at: None,
         quit: false,
+        in_reply: false,
         cell,
         ratio: cell.0 / cell.1,
         next_slot: 0,
@@ -251,7 +271,10 @@ impl App {
 
     fn visible(&self, g: &Geo) -> bool {
         let a = self.area;
-        g.col + g.cols > a.x as i32 && g.col < (a.x + a.width) as i32 && g.scrub_row() >= a.y as i32 && g.title_row() < (a.y + a.height) as i32
+        g.col + g.cols > a.x as i32
+            && g.col < (a.x + a.width) as i32
+            && g.scrub_row() >= a.y as i32
+            && g.title_row() < (a.y + a.height) as i32
     }
 
     fn card(&mut self, name: &str) -> Option<&mut Card> {
@@ -266,10 +289,7 @@ impl App {
     fn sync_templates(&mut self, saved: &[CardPos]) {
         let mut names: Vec<String> = std::fs::read_dir(&self.templates_dir)
             .map(|rd| {
-                rd.flatten()
-                    .filter(|e| e.path().join("template.tsx").is_file())
-                    .filter_map(|e| e.file_name().into_string().ok())
-                    .collect()
+                rd.flatten().filter(|e| e.path().join("template.tsx").is_file()).filter_map(|e| e.file_name().into_string().ok()).collect()
             })
             .unwrap_or_default();
         names.sort();
@@ -351,12 +371,26 @@ impl App {
             visible.insert(c.name.clone());
             let urgent = self.selected.as_deref() == Some(&c.name);
             if c.meta_asked != Some(c.version) {
-                jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Meta, props: None, prefetch: false }, urgent));
+                jobs.push((
+                    c.name.clone(),
+                    Job { card: c.name.clone(), version: c.version, kind: JobKind::Meta, props: None, prefetch: false },
+                    urgent,
+                ));
             }
             if c.meta.is_some() {
                 let key = (c.current_frame(), self.render_width(c, &g), c.version);
                 if c.asked != Some(key) && !c.cache.contains_key(&(key.0, key.1)) {
-                    jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Frame { frame: key.0, width: key.1 }, props: c.props.clone(), prefetch: false }, urgent));
+                    jobs.push((
+                        c.name.clone(),
+                        Job {
+                            card: c.name.clone(),
+                            version: c.version,
+                            kind: JobKind::Frame { frame: key.0, width: key.1 },
+                            props: c.props.clone(),
+                            prefetch: false,
+                        },
+                        urgent,
+                    ));
                 }
             }
         }
@@ -390,8 +424,10 @@ impl App {
     /// across all workers, and every frame stays cached, so later loops play straight from memory.
     fn play(&mut self) {
         let Some(p) = &self.playing else { return };
-        let (name, started, from) = (p.name.clone(), p.started, p.from);
-        let Some(i) = self.cards.iter().position(|c| c.name == name) else { return };
+        let (name, started, from, buffering) = (p.name.clone(), p.started, p.from, p.buffering);
+        let Some(i) = self.cards.iter().position(|c| c.name == name) else {
+            return;
+        };
         let g = self.geo(&self.cards[i]);
         let width = self.render_width(&self.cards[i], &g);
         let c = &mut self.cards[i];
@@ -411,20 +447,40 @@ impl App {
         } else if ahead > 0 {
             restart = Some(cur); // buffering
         }
+        // Waiting too long: a frame we asked for got lost somewhere, so ask for the window again
+        let waiting = ready.is_none() && ahead > 0;
+        let buffering = match (waiting, buffering) {
+            (false, _) => None,
+            (true, None) => Some(Instant::now()),
+            (true, Some(t)) if t.elapsed() > Duration::from_millis(600) => {
+                c.prefetched.clear();
+                Some(Instant::now())
+            }
+            (true, b) => b,
+        };
         let version = c.version;
         let mut jobs = Vec::new();
         for k in 0..(m.fps.round() as usize).clamp(8, 90).min(m.frames) {
             let f = (c.current_frame() + k) % m.frames;
             if !c.cache.contains_key(&(f, width)) && c.prefetched.insert((f, width, version)) {
-                jobs.push(Job { card: name.clone(), version, kind: JobKind::Frame { frame: f, width }, props: c.props.clone(), prefetch: true });
+                jobs.push(Job {
+                    card: name.clone(),
+                    version,
+                    kind: JobKind::Frame { frame: f, width },
+                    props: c.props.clone(),
+                    prefetch: true,
+                });
             }
         }
         for j in jobs {
             self.pool.push(j, false);
         }
-        if let (Some(f), Some(p)) = (restart, &mut self.playing) {
-            p.from = f;
-            p.started = Instant::now();
+        if let Some(p) = &mut self.playing {
+            p.buffering = buffering;
+            if let Some(f) = restart {
+                p.from = f;
+                p.started = Instant::now();
+            }
         }
     }
 
@@ -438,6 +494,7 @@ impl App {
             if all || changed.contains(&c.name) {
                 c.version += 1;
                 c.cache.clear();
+                c.prefetched.clear();
                 c.error = None;
                 updated.push(c.name.clone());
             }
@@ -460,6 +517,7 @@ impl App {
                     c.props = p.props;
                     c.version += 1;
                     c.cache.clear();
+                    c.prefetched.clear();
                     c.error = None;
                     updated.push(c.name.clone());
                 }
@@ -497,12 +555,15 @@ impl App {
                 self.changed_at = Some(Instant::now());
             }
             Msg::Reply(Reply::Meta(job, res)) => {
-                let Some(c) = self.card(&job.card).filter(|c| c.version == job.version) else { return };
+                let Some(c) = self.card(&job.card).filter(|c| c.version == job.version) else {
+                    return;
+                };
                 match res {
                     Ok(m) => {
                         let resized = c.meta.as_ref().map(|o| (o.width, o.height, o.frames)) != Some((m.width, m.height, m.frames));
                         if resized {
                             c.cache.clear();
+                            c.prefetched.clear();
                             c.asked = None;
                         }
                         c.meta = Some(m);
@@ -512,12 +573,18 @@ impl App {
                 }
             }
             Msg::Reply(Reply::Frame(job, res)) => {
-                let JobKind::Frame { frame, width } = job.kind else { return };
-                let Some(c) = self.card(&job.card).filter(|c| c.version == job.version) else { return };
+                let JobKind::Frame { frame, width } = job.kind else {
+                    return;
+                };
+                let Some(c) = self.card(&job.card).filter(|c| c.version == job.version) else {
+                    return;
+                };
                 match res {
                     Ok(img) => {
+                        // Too many: keep the frames at this size, drop other sizes (zooming leaves them)
                         if c.cache.len() > c.video().map_or(0, |m| m.frames) + 120 {
-                            c.cache.clear();
+                            c.cache.retain(|k, _| k.1 == width);
+                            c.prefetched.retain(|k| k.1 == width);
                         }
                         let want = c.current_frame();
                         let closer = c.shown.as_ref().map_or(true, |(f, _)| frame.abs_diff(want) <= f.abs_diff(want));
@@ -537,6 +604,14 @@ impl App {
 
     fn on_event(&mut self, ev: Event) {
         match ev {
+            // Kitty graphics replies (ESC _ G … ESC \) read as Alt+_ … Alt+\ with the reply's text
+            // between them as keys; its "," would step the video and stop playback
+            Event::Key(k) if k.modifiers.contains(KeyModifiers::ALT) && k.code == KeyCode::Char('_') => self.in_reply = true,
+            Event::Key(k) if self.in_reply => {
+                if k.modifiers.contains(KeyModifiers::ALT) && k.code == KeyCode::Char('\\') {
+                    self.in_reply = false;
+                }
+            }
             Event::Key(k) if k.kind != KeyEventKind::Release => self.on_key(k.code, k.modifiers),
             Event::Mouse(m) => self.on_mouse(m),
             Event::Resize(..) => {
@@ -686,7 +761,9 @@ impl App {
     }
 
     fn focus_selected(&mut self) {
-        let Some(name) = self.selected.clone() else { return };
+        let Some(name) = self.selected.clone() else {
+            return;
+        };
         if let Some(c) = self.cards.iter().find(|c| c.name == name) {
             let (w, h) = c.size();
             let (x, y) = (c.x, c.y);
@@ -732,7 +809,7 @@ impl App {
             return;
         };
         let (name, from) = (c.name.clone(), c.current_frame());
-        self.playing = Some(Playing { name, started: Instant::now(), from });
+        self.playing = Some(Playing { name, started: Instant::now(), from, buffering: None });
     }
 
     fn step(&mut self, by: i64) {
@@ -754,7 +831,9 @@ impl App {
 
     fn scrub_to(&mut self, name: &str, col: u16) {
         self.playing = None;
-        let Some(c) = self.cards.iter().find(|c| c.name == name) else { return };
+        let Some(c) = self.cards.iter().find(|c| c.name == name) else {
+            return;
+        };
         let g = self.geo(c);
         let Some(m) = c.video() else { return };
         let t = ((col as i32 - g.col) as f64 / (g.cols - 1).max(1) as f64).clamp(0.0, 1.0);
@@ -870,29 +949,32 @@ impl App {
         // Status bar
         let bar = Rect { y: full.y + full.height.saturating_sub(1), height: 1, ..full };
         buf.set_style(bar, Style::default().bg(Color::Rgb(28, 28, 32)).fg(TEXT));
-        let pending = self.pool.pending();
-        let mut left = format!(
-            " loopwind canvas · {} templates · {:.0}%",
-            self.cards.len(),
-            self.zoom() / DEFAULT_ZOOM * 100.0,
-        );
-        if pending > 0 {
-            left += &format!(" · rendering {pending}");
-        }
+        // Fixed-width fields, so nothing shifts while a video plays
+        let mut left = format!(" loopwind canvas · {} templates · {:>4.0}%", self.cards.len(), self.zoom() / DEFAULT_ZOOM * 100.0);
         if let Some((msg, _)) = &self.status {
             left += &format!(" · {msg}");
         } else if let Some(c) = self.selected.as_ref().and_then(|n| self.cards.iter().find(|c| &c.name == n)) {
             left += &format!(" · {}", c.name);
             if let Some(m) = c.video() {
-                left += &format!(" frame {}/{}", c.current_frame(), m.frames - 1);
+                let last = m.frames - 1;
+                let w = last.to_string().len();
+                left += &format!("  frame {:>w$}/{last}", c.current_frame());
             }
         }
+        if self.playing.is_none() {
+            let pending = self.pool.pending();
+            if pending > 0 {
+                left += &format!(" · rendering {pending}");
+            }
+        }
+        // Help on the right; the left part is drawn over it when the bar is too narrow for both
         let help = "drag move · wheel zoom · space play · ,/. step · f focus · 0 all · q quit ";
-        buf.set_stringn(bar.x, bar.y, &left, bar.width as usize, Style::default().fg(TEXT));
         let hw = help.chars().count() as u16;
-        if left.chars().count() as u16 + hw + 2 < bar.width {
+        if hw < bar.width {
             buf.set_string(bar.x + bar.width - hw, bar.y, help, Style::default().fg(DIM));
         }
+        let lw = (left.chars().count() + 2).min(bar.width as usize);
+        buf.set_stringn(bar.x, bar.y, format!("{left:<lw$}"), bar.width as usize, Style::default().fg(TEXT));
     }
 }
 
@@ -926,7 +1008,8 @@ fn draw_card(buf: &mut Buffer, area: Rect, c: &Card, g: Geo, selected: bool, pla
     let width = g.cols.max(1) as usize;
     let mut right = String::new();
     if let Some(m) = c.video() {
-        right = format!("{} {}", if playing { "▶" } else { " " }, fmt_time(c.current_frame(), m.fps));
+        let w = fmt_time(m.frames - 1, m.fps).len();
+        right = format!("{} {:>w$}", if playing { "▶" } else { " " }, fmt_time(c.current_frame(), m.fps));
     }
     let name: String = if c.name.chars().count() + right.chars().count() + 1 > width {
         c.name.chars().take(width.saturating_sub(right.chars().count() + 1).max(width.min(4))).collect()
@@ -1003,7 +1086,13 @@ fn draw_card(buf: &mut Buffer, area: Rect, c: &Card, g: Geo, selected: bool, pla
         let knob = ((c.current_frame() as f64 / (m.frames - 1).max(1) as f64) * (n - 1) as f64).round() as i32;
         let (done, rest) = if selected { (ACCENT, Color::Rgb(60, 60, 68)) } else { (Color::Rgb(110, 110, 120), Color::Rgb(45, 45, 52)) };
         for i in 0..n {
-            let (ch, col) = if i == knob { ("●", if selected { Color::White } else { done }) } else if i < knob { ("━", done) } else { ("─", rest) };
+            let (ch, col) = if i == knob {
+                ("●", if selected { Color::White } else { done })
+            } else if i < knob {
+                ("━", done)
+            } else {
+                ("─", rest)
+            };
             put(buf, area, g.col + i, g.scrub_row(), ch, Style::default().fg(col));
         }
     }
@@ -1041,7 +1130,11 @@ impl Args {
         }
         let dir = dir.unwrap_or_else(|| {
             let cwd = std::env::current_dir().unwrap_or_default();
-            if cwd.join("loopwind.json").exists() && !cwd.join("loopwind").is_dir() { cwd } else { cwd.join("loopwind") }
+            if cwd.join("loopwind.json").exists() && !cwd.join("loopwind").is_dir() {
+                cwd
+            } else {
+                cwd.join("loopwind")
+            }
         });
         let canon = |p: PathBuf| std::fs::canonicalize(&p).unwrap_or(p);
         Ok(Args { dir: canon(dir), dist: canon(dist), worker: canon(worker), workers })
