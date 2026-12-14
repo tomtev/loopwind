@@ -9,8 +9,9 @@ export async function defaultCommand(): Promise<void> {
   // Check for updates asynchronously (non-blocking)
   const updateCheck = checkForUpdates();
 
-  // Create purple to indigo gradient
+  // Brand colours: the logo gradient, and its violet for commands
   const purpleIndigo = gradient(['#a855f7', '#6366f1', '#8b5cf6']);
+  const brand = chalk.hex('#8b5cf6');
 
   // Show title with gradient
   console.log(purpleIndigo('loopwind') + chalk.dim(' - Template-based image & video generation'));
@@ -26,13 +27,13 @@ export async function defaultCommand(): Promise<void> {
     console.log();
     console.log(chalk.dim('Quick start:'));
     console.log(chalk.dim('  1. Initialize configuration:'));
-    console.log(chalk.cyan('     loopwind init'));
+    console.log(brand('     loopwind init'));
     console.log();
     console.log(chalk.dim('  2. Install a template:'));
-    console.log(chalk.cyan('     loopwind add banner-hero'));
+    console.log(brand('     loopwind add banner-hero'));
     console.log();
     console.log(chalk.dim('  3. Render an image:'));
-    console.log(chalk.cyan('     loopwind render banner-hero --props \'{"title":"Hello"}\''));
+    console.log(brand('     loopwind render banner-hero --props \'{"title":"Hello"}\''));
     console.log();
   } else {
     // Show project status
@@ -42,11 +43,18 @@ export async function defaultCommand(): Promise<void> {
 
   // Always show available commands
   console.log(chalk.dim('Commands:'));
-  console.log(chalk.cyan('  loopwind init') + chalk.dim('                Create loopwind/ (config, templates/, out/)'));
-  console.log(chalk.cyan('  loopwind add <template>') + chalk.dim('      Install a template'));
-  console.log(chalk.cyan('  loopwind render <template>') + chalk.dim('    Render an image or video'));
-  console.log(chalk.cyan('  loopwind list') + chalk.dim('                List installed templates'));
-  console.log(chalk.cyan('  loopwind validate') + chalk.dim('             Validate template metadata'));
+  const commands: [string, string][] = [
+    ['loopwind init', 'Create loopwind/ (config, templates/, out/)'],
+    ['loopwind add <template>', 'Install a template'],
+    ['loopwind render <template>', 'Render an image or video'],
+    ['loopwind list', 'List installed templates'],
+    ['loopwind canvas', 'All templates on a canvas in the terminal (kitty graphics)'],
+    ['loopwind validate', 'Validate template metadata'],
+  ];
+  const width = Math.max(...commands.map(([c]) => c.length)) + 4;
+  for (const [cmd, desc] of commands) {
+    console.log(brand(`  ${cmd.padEnd(width)}`) + chalk.dim(desc));
+  }
   console.log();
   console.log(chalk.dim('Examples:'));
   console.log(chalk.dim('  loopwind add banner-hero'));
