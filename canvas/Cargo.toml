@@ -6,7 +6,7 @@ description = "Terminal canvas for loopwind templates"
 
 [dependencies]
 anyhow = "1"
-base64 = "0.22"
+libc = "0.2"
 notify = "6"
 ratatui = "0.29"
 serde = { version = "1", features = ["derive"] }

@@ -4,7 +4,7 @@
 // argv: <dist dir> <loopwind dir>
 // stdin, one JSON job per line:
 //   { "id": 1, "cmd": "meta",   "template": "x" }
-//   { "id": 2, "cmd": "frame",  "template": "x", "frame": 12, "width": 120, "props": {} } → raw RGBA, `width` px wide
+//   { "id": 2, "cmd": "frame",  "template": "x", "frame": 12, "width": 120, "props": {} } → { width, height, png (base64) }
 //     Required props missing from `props` get example values (the ones `loopwind list` shows).
 //   { "id": 3, "cmd": "reload" }                                              → forget compiled templates
 // stdout, one JSON reply per line: { "id", "ok": true, ... } or { "id", "ok": false, "error" }
@@ -54,10 +54,9 @@ async function frame(job) {
   const scale = Math.max(0.02, job.width / m.width);
   const props = withExamples(spec, job.props);
   if (m.type === 'video') Object.assign(props, { frame: job.frame, progress: job.frame / m.frames });
-  const buf = await renderer.renderToRaster(job.template, props, { format: 'raw', scale });
-  const w = Math.round(m.width * scale);
-  const h = Math.floor(buf.length / 4 / w);
-  return { width: w, height: h, rgba: buf.toString('base64') };
+  const png = await renderer.renderToRaster(job.template, props, { format: 'png', scale });
+  // Size from the PNG header (IHDR)
+  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20), png: png.toString('base64') };
 }
 
 const rl = readline.createInterface({ input: process.stdin });

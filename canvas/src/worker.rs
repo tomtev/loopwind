@@ -10,7 +10,6 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 
-use base64::Engine;
 use serde_json::{json, Value};
 
 #[derive(Clone, Debug)]
@@ -26,8 +25,13 @@ pub struct Meta {
 pub struct Image {
     pub width: u32,
     pub height: u32,
-    pub rgba: Vec<u8>,
+    /// The PNG in base64, sent to the terminal as it is
+    pub png: std::sync::Arc<String>,
+    /// Unique per image received, so the terminal is sent each one once
+    pub serial: u64,
 }
+
+static SERIAL: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum JobKind {
@@ -42,6 +46,8 @@ pub struct Job {
     pub version: u64,
     pub kind: JobKind,
     pub props: Option<Value>,
+    /// A frame wanted soon (video playback), not now: kept alongside the card's other frame jobs
+    pub prefetch: bool,
 }
 
 pub enum Reply {
@@ -88,12 +94,15 @@ impl Pool {
         Ok(Pool { queue, generation, busy, children })
     }
 
-    /// Queue a job. A waiting job of the same kind for the same card is replaced.
+    /// Queue a job. It replaces a waiting job of the same kind for the same card, so scrubbing never
+    /// builds a backlog; prefetch jobs (the next frames of a playing video) queue up in order instead.
     pub fn push(&self, job: Job, urgent: bool) {
         let (lock, cvar) = &*self.queue;
         let mut st = lock.lock().unwrap();
-        let same = |j: &Job| j.card == job.card && std::mem::discriminant(&j.kind) == std::mem::discriminant(&job.kind);
-        st.jobs.retain(|j| !same(j));
+        if !job.prefetch {
+            let same = |j: &Job| j.card == job.card && !j.prefetch && std::mem::discriminant(&j.kind) == std::mem::discriminant(&job.kind);
+            st.jobs.retain(|j| !same(j));
+        }
         if urgent {
             st.jobs.push_front(job);
         } else {
@@ -188,15 +197,14 @@ fn run_worker(
             JobKind::Frame { frame, width } => {
                 let r = call(&mut stdin, &mut stdout, json!({ "cmd": "frame", "template": job.card, "frame": frame, "width": width, "props": job.props.clone().unwrap_or(json!({})) }))
                     .and_then(|v| {
-                        let rgba = base64::engine::general_purpose::STANDARD
-                            .decode(v["rgba"].as_str().unwrap_or(""))
-                            .map_err(|e| e.to_string())?;
                         let w = v["width"].as_u64().unwrap_or(0) as u32;
                         let h = v["height"].as_u64().unwrap_or(0) as u32;
-                        if w == 0 || h == 0 || rgba.len() < (w * h * 4) as usize {
+                        let serial = SERIAL.fetch_add(1, Ordering::Relaxed);
+                        let png = v["png"].as_str().unwrap_or("").to_string();
+                        if w == 0 || h == 0 || png.is_empty() {
                             return Err("empty frame".into());
                         }
-                        Ok(Image { width: w, height: h, rgba })
+                        Ok(Image { width: w, height: h, png: std::sync::Arc::new(png), serial })
                     });
                 Reply::Frame(job, r)
             }

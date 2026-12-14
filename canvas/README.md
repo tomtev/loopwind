@@ -1,13 +1,14 @@
 # loopwind canvas (experiment)
 
-Every template of a loopwind folder on one canvas in the terminal (Rust + ratatui).
+Every template of a loopwind folder on one canvas in the terminal (Rust + ratatui). Needs a terminal
+with the kitty graphics protocol (Kitty, Ghostty, WezTerm, Konsole; not inside tmux): templates are
+Takumi-rendered PNGs at the size their card takes on screen. Other terminals get an error.
 
 ```bash
 cd canvas && cargo build --release
 loopwind canvas                 # or: canvas/target/release/loopwind-canvas --dir <loopwind folder>
 ```
 
-- Templates are drawn with half-block characters (two pixels per cell, true colour).
 - Drag a template to move it; drag empty space to pan; mouse wheel zooms around the pointer.
 - Videos have a scrub bar under them: click or drag it. Space plays the selected video, `,` `.` step a
   frame (`<` `>` ten), Home/End jump to the ends.
@@ -23,5 +24,11 @@ loopwind canvas                 # or: canvas/target/release/loopwind-canvas --di
   ```
 
 Rendering runs in a few warm Node processes (`worker.mjs`) that use the CLI's `dist/` renderer and
-return raw RGBA at the size the card takes on screen. Only templates on screen are rendered; a newer
-frame request for a template replaces its older waiting one, so scrubbing never builds a queue.
+return PNGs at the card's on-screen size (at most the template's own size). Only templates on screen
+are rendered; a newer frame request for a template replaces its older waiting one, so scrubbing never
+builds a queue.
+
+Playback works like a video player: a clock at the template's fps picks the frame, the next second of
+frames renders ahead across all workers, and when a frame isn't ready the clock holds (buffers)
+instead of skipping. Every frame of the playing video stays cached, so later loops play from memory.
+Measured with a fake kitty terminal: 30fps templates play at 30, a 60fps 1920×1080 template at 60.

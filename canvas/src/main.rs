@@ -1,7 +1,8 @@
-//! loopwind canvas: every template of a loopwind folder on one pannable, zoomable canvas in the
-//! terminal. Drag templates around (saved to <loopwind>/loopwind-canvas.json), scrub and play
+//! loopwind canvas: every template of a loopwind folder on one pannable, zoomable canvas in a
+//! terminal with kitty graphics. Drag templates around (saved to <loopwind>/loopwind-canvas.json), scrub and play
 //! videos, and see a template re-render when its file changes.
 
+mod kitty;
 mod store;
 mod worker;
 
@@ -56,11 +57,17 @@ struct Card {
     shown: Option<(usize, Image)>,
     error: Option<String>,
     props: Option<serde_json::Value>,
+    /// Kitty image ids are 2*slot+1 and 2*slot+2: a new frame goes to the other one, then the old is dropped
+    slot: u32,
+    /// Kitty: (image id, image serial, placement) last sent to the terminal
+    placed: Option<(u32, u64, kitty::Place)>,
+    /// Frames queued ahead of playback: (frame, width, version)
+    prefetched: HashSet<(usize, u32, u64)>,
 }
 
 impl Card {
     fn new(name: String, x: f64, y: f64, frame: Option<usize>, props: Option<serde_json::Value>) -> Card {
-        Card { name, x, y, version: 0, meta: None, meta_asked: None, frame, asked: None, cache: HashMap::new(), shown: None, error: None, props }
+        Card { name, x, y, version: 0, meta: None, meta_asked: None, frame, asked: None, cache: HashMap::new(), shown: None, error: None, props, slot: 0, placed: None, prefetched: HashSet::new() }
     }
     fn size(&self) -> (f64, f64) {
         self.meta.as_ref().map(|m| (m.width as f64, m.height as f64)).unwrap_or((1920.0, 1080.0))
@@ -124,6 +131,11 @@ struct App {
     changed: HashSet<String>,
     changed_at: Option<Instant>,
     quit: bool,
+    /// Terminal cell size in pixels
+    cell: (f64, f64),
+    /// Cell width / height: rows per template pixel = zoom * ratio
+    ratio: f64,
+    next_slot: u32,
 }
 
 fn main() -> anyhow::Result<()> {
@@ -135,8 +147,21 @@ fn main() -> anyhow::Result<()> {
     let store_path = args.dir.join("loopwind-canvas.json");
     let saved = store::load(&store_path);
 
+    let mut terminal = ratatui::init();
+    let probe = kitty::probe();
+    if !probe.kitty {
+        ratatui::restore();
+        anyhow::bail!("loopwind canvas needs a terminal with the kitty graphics protocol (Kitty, Ghostty, WezTerm, Konsole), outside tmux");
+    }
+    let cell = probe.cell.unwrap_or((10.0, 20.0));
     let (tx, rx) = mpsc::channel();
-    let pool = Pool::start(args.workers, &args.worker, &args.dist, &args.dir, tx.clone())?;
+    let pool = match Pool::start(args.workers, &args.worker, &args.dist, &args.dir, tx.clone()) {
+        Ok(p) => p,
+        Err(e) => {
+            ratatui::restore();
+            return Err(e);
+        }
+    };
 
     let fs_tx = tx.clone();
     let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
@@ -164,12 +189,17 @@ fn main() -> anyhow::Result<()> {
         changed: HashSet::new(),
         changed_at: None,
         quit: false,
+        cell,
+        ratio: cell.0 / cell.1,
+        next_slot: 0,
     };
     app.sync_templates(&saved.cards);
 
-    let mut terminal = ratatui::init();
     execute!(std::io::stdout(), EnableMouseCapture)?;
     let result = run(&mut terminal, &mut app, rx);
+    let mut out = Vec::new();
+    kitty::delete_all(&mut out);
+    let _ = std::io::Write::write_all(&mut std::io::stdout(), &out);
     let _ = execute!(std::io::stdout(), DisableMouseCapture);
     ratatui::restore();
     app.save();
@@ -180,7 +210,8 @@ fn run(terminal: &mut ratatui::DefaultTerminal, app: &mut App, rx: Receiver<Msg>
     while !app.quit {
         app.tick();
         terminal.draw(|f| app.draw(f))?;
-        let wait = if app.playing.is_some() { 8 } else { 25 };
+        app.place_images()?;
+        let wait = if app.playing.is_some() { 4 } else { 25 };
         if event::poll(Duration::from_millis(wait))? {
             // Take every waiting event before drawing again, so drags keep up with the mouse
             loop {
@@ -207,10 +238,15 @@ impl App {
         let (w, h) = c.size();
         Geo {
             col: self.area.x as i32 + ((c.x - self.cam.x) * s).round() as i32,
-            row: self.area.y as i32 + ((c.y - self.cam.y) * s / 2.0).round() as i32,
+            row: self.area.y as i32 + ((c.y - self.cam.y) * s * self.ratio).round() as i32,
             cols: ((w * s).round() as i32).max(1),
-            rows: ((h * s / 2.0).round() as i32).max(1),
+            rows: ((h * s * self.ratio).round() as i32).max(1),
         }
+    }
+
+    /// Pixel width to render a card at: its width on screen, at most the template's own size
+    fn render_width(&self, c: &Card, g: &Geo) -> u32 {
+        ((g.cols as f64 * self.cell.0).min(c.size().0).round() as u32).max(2)
     }
 
     fn visible(&self, g: &Geo) -> bool {
@@ -262,6 +298,12 @@ impl App {
             };
             self.cards.push(Card::new(name, x, y, None, None));
         }
+        for c in &mut self.cards {
+            if c.slot == 0 {
+                self.next_slot += 1;
+                c.slot = self.next_slot;
+            }
+        }
         if let Some(sel) = &self.selected {
             if !self.cards.iter().any(|c| &c.name == sel) {
                 self.selected = None;
@@ -286,15 +328,7 @@ impl App {
     // ── each loop: playback, file changes, render requests ────────────────────────────────────
 
     fn tick(&mut self) {
-        if let Some(p) = &self.playing {
-            let (name, started, from) = (p.name.clone(), p.started, p.from);
-            if let Some(c) = self.card(&name) {
-                if let Some(m) = c.video().cloned() {
-                    let f = (from + (started.elapsed().as_secs_f64() * m.fps) as usize) % m.frames;
-                    c.frame = Some(f);
-                }
-            }
-        }
+        self.play();
 
         if self.changed_at.is_some_and(|t| t.elapsed() > Duration::from_millis(120)) {
             self.changed_at = None;
@@ -317,12 +351,12 @@ impl App {
             visible.insert(c.name.clone());
             let urgent = self.selected.as_deref() == Some(&c.name);
             if c.meta_asked != Some(c.version) {
-                jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Meta, props: None }, urgent));
+                jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Meta, props: None, prefetch: false }, urgent));
             }
             if c.meta.is_some() {
-                let key = (c.current_frame(), (g.cols as u32).clamp(2, 800), c.version);
+                let key = (c.current_frame(), self.render_width(c, &g), c.version);
                 if c.asked != Some(key) && !c.cache.contains_key(&(key.0, key.1)) {
-                    jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Frame { frame: key.0, width: key.1 }, props: c.props.clone() }, urgent));
+                    jobs.push((c.name.clone(), Job { card: c.name.clone(), version: c.version, kind: JobKind::Frame { frame: key.0, width: key.1 }, props: c.props.clone(), prefetch: false }, urgent));
                 }
             }
         }
@@ -331,6 +365,7 @@ impl App {
         for c in &mut self.cards {
             if !visible.contains(&c.name) {
                 c.asked = None;
+                c.prefetched.clear();
                 if c.meta.is_none() {
                     c.meta_asked = None;
                 }
@@ -346,6 +381,50 @@ impl App {
                     JobKind::Frame { frame, width } => c.asked = Some((frame, width, version)),
                 }
             }
+        }
+    }
+
+    /// Playback runs on a clock at the video's fps, like a video player: it shows the frame for the
+    /// time, and when that frame isn't rendered yet it holds the last one it has and restarts the
+    /// clock from there (buffering) instead of skipping. The next second of frames is rendered ahead
+    /// across all workers, and every frame stays cached, so later loops play straight from memory.
+    fn play(&mut self) {
+        let Some(p) = &self.playing else { return };
+        let (name, started, from) = (p.name.clone(), p.started, p.from);
+        let Some(i) = self.cards.iter().position(|c| c.name == name) else { return };
+        let g = self.geo(&self.cards[i]);
+        let width = self.render_width(&self.cards[i], &g);
+        let c = &mut self.cards[i];
+        let Some(m) = c.video().cloned() else { return };
+        let cur = c.current_frame();
+        let ahead = ((started.elapsed().as_secs_f64() * m.fps) as usize + from).saturating_sub(cur);
+        // The latest rendered frame between now and where the clock is
+        let ready = (1..=ahead.min(m.frames)).rev().map(|k| (cur + k) % m.frames).find(|f| c.cache.contains_key(&(*f, width)));
+        let mut restart = None;
+        if let Some(f) = ready {
+            c.frame = Some(f);
+            if f != (from + (started.elapsed().as_secs_f64() * m.fps) as usize) % m.frames {
+                restart = Some(f); // caught up only partly: continue from the frame we have
+            } else if f < cur {
+                restart = Some(f); // looped
+            }
+        } else if ahead > 0 {
+            restart = Some(cur); // buffering
+        }
+        let version = c.version;
+        let mut jobs = Vec::new();
+        for k in 0..(m.fps.round() as usize).clamp(8, 90).min(m.frames) {
+            let f = (c.current_frame() + k) % m.frames;
+            if !c.cache.contains_key(&(f, width)) && c.prefetched.insert((f, width, version)) {
+                jobs.push(Job { card: name.clone(), version, kind: JobKind::Frame { frame: f, width }, props: c.props.clone(), prefetch: true });
+            }
+        }
+        for j in jobs {
+            self.pool.push(j, false);
+        }
+        if let (Some(f), Some(p)) = (restart, &mut self.playing) {
+            p.from = f;
+            p.started = Instant::now();
         }
     }
 
@@ -437,7 +516,7 @@ impl App {
                 let Some(c) = self.card(&job.card).filter(|c| c.version == job.version) else { return };
                 match res {
                     Ok(img) => {
-                        if c.cache.len() > 900 {
+                        if c.cache.len() > c.video().map_or(0, |m| m.frames) + 120 {
                             c.cache.clear();
                         }
                         let want = c.current_frame();
@@ -460,6 +539,14 @@ impl App {
         match ev {
             Event::Key(k) if k.kind != KeyEventKind::Release => self.on_key(k.code, k.modifiers),
             Event::Mouse(m) => self.on_mouse(m),
+            Event::Resize(..) => {
+                for c in &mut self.cards {
+                    c.placed = None;
+                }
+                let mut out = Vec::new();
+                kitty::delete_all(&mut out);
+                let _ = std::io::Write::write_all(&mut std::io::stdout(), &out);
+            }
             _ => {}
         }
     }
@@ -532,7 +619,7 @@ impl App {
                     let (dx, dy) = (col as f64 - *c0 as f64, row as f64 - *r0 as f64);
                     (*c0, *r0) = (col, row);
                     self.cam.x -= dx / self.cam.zoom;
-                    self.cam.y -= dy * 2.0 / self.cam.zoom;
+                    self.cam.y -= dy / self.ratio / self.cam.zoom;
                 }
                 Drag::Card { name, col: c0, row: r0, moved } => {
                     let (dx, dy) = (col as f64 - *c0 as f64, row as f64 - *r0 as f64);
@@ -541,10 +628,10 @@ impl App {
                     }
                     (*c0, *r0) = (col, row);
                     *moved = true;
-                    let (s, name) = (self.cam.zoom, name.clone());
+                    let (s, r, name) = (self.cam.zoom, self.ratio, name.clone());
                     if let Some(c) = self.card(&name) {
                         c.x += dx / s;
-                        c.y += dy * 2.0 / s;
+                        c.y += dy / r / s;
                     }
                 }
                 Drag::Scrub { name } => {
@@ -572,17 +659,17 @@ impl App {
         let (col, row) = at.unwrap_or((a.x + a.width / 2, a.y + a.height / 2));
         let (mx, my) = ((col - a.x.min(col)) as f64, (row - a.y.min(row)) as f64);
         let s = self.cam.zoom;
-        let (wx, wy) = (self.cam.x + mx / s, self.cam.y + my * 2.0 / s);
+        let (wx, wy) = (self.cam.x + mx / s, self.cam.y + my / self.ratio / s);
         let ns = (s * factor).clamp(MIN_ZOOM, MAX_ZOOM);
-        self.cam = Camera { x: wx - mx / ns, y: wy - my * 2.0 / ns, zoom: ns };
+        self.cam = Camera { x: wx - mx / ns, y: wy - my / self.ratio / ns, zoom: ns };
     }
 
     /// Fit the world rect (x, y, w, h) on screen with a margin
     fn fit(&mut self, x: f64, y: f64, w: f64, h: f64, fill: f64) {
         let a = self.area;
         let (cols, rows) = (a.width.max(10) as f64, (a.height.max(4) as f64 - 2.0).max(2.0));
-        let s = ((cols * fill) / w).min((rows * 2.0 * fill) / h).clamp(MIN_ZOOM, MAX_ZOOM);
-        self.cam = Camera { x: x + w / 2.0 - cols / 2.0 / s, y: y + h / 2.0 - rows / s, zoom: s };
+        let s = ((cols * fill) / w).min((rows / self.ratio * fill) / h).clamp(MIN_ZOOM, MAX_ZOOM);
+        self.cam = Camera { x: x + w / 2.0 - cols / 2.0 / s, y: y + h / 2.0 - rows / 2.0 / self.ratio / s, zoom: s };
     }
 
     fn overview(&mut self) {
@@ -679,6 +766,74 @@ impl App {
 
     // ── drawing ─────────────────────────────────────────────────────────────────────────────
 
+    /// Kitty: send new frames and move placements to where the cards are now. Each card's image is
+    /// placed over its cells, cropped to the canvas; a new frame goes to the card's other image id
+    /// and the old one is dropped after, so playback doesn't flicker.
+    fn place_images(&mut self) -> std::io::Result<()> {
+        let a = self.area;
+        let mut out = Vec::new();
+        for i in 0..self.cards.len() {
+            let c = &self.cards[i];
+            let g = self.geo(c);
+            let width = self.render_width(c, &g);
+            let img = if c.error.is_none() && self.visible(&g) {
+                c.cache.get(&(c.current_frame(), width)).or(c.shown.as_ref().map(|(_, i)| i)).cloned()
+            } else {
+                None
+            };
+            let (c0, c1) = (g.col.max(a.x as i32), (g.col + g.cols).min((a.x + a.width) as i32));
+            let (r0, r1) = (g.row.max(a.y as i32), (g.row + g.rows).min((a.y + a.height) as i32));
+            let place = img.as_ref().filter(|_| c1 > c0 && r1 > r0).map(|img| {
+                let (fx, fy) = (img.width as f64 / g.cols as f64, img.height as f64 / g.rows as f64);
+                let x = (((c0 - g.col) as f64 * fx).round() as u32).min(img.width - 1);
+                let y = (((r0 - g.row) as f64 * fy).round() as u32).min(img.height - 1);
+                kitty::Place {
+                    col: c0 as u16,
+                    row: r0 as u16,
+                    cols: (c1 - c0) as u16,
+                    rows: (r1 - r0) as u16,
+                    x,
+                    y,
+                    w: (((c1 - c0) as f64 * fx).round() as u32).min(img.width - x),
+                    h: (((r1 - r0) as f64 * fy).round() as u32).min(img.height - y),
+                    z: i as i32 + 1,
+                }
+            });
+            let c = &mut self.cards[i];
+            match (place, img) {
+                (Some(p), Some(img)) => match c.placed {
+                    Some((id, serial, old)) if serial == img.serial => {
+                        if old != p {
+                            kitty::place(&mut out, id, p);
+                            c.placed = Some((id, serial, p));
+                        }
+                    }
+                    prev => {
+                        let base = c.slot * 2 + 1;
+                        let id = if prev.is_some_and(|(id, _, _)| id == base) { base + 1 } else { base };
+                        kitty::transmit(&mut out, id, &img.png);
+                        kitty::place(&mut out, id, p);
+                        if let Some((old, _, _)) = prev {
+                            kitty::delete(&mut out, old);
+                        }
+                        c.placed = Some((id, img.serial, p));
+                    }
+                },
+                _ => {
+                    if let Some((id, _, _)) = c.placed.take() {
+                        kitty::delete(&mut out, id);
+                    }
+                }
+            }
+        }
+        if !out.is_empty() {
+            let mut so = std::io::stdout().lock();
+            std::io::Write::write_all(&mut so, &out)?;
+            std::io::Write::flush(&mut so)?;
+        }
+        Ok(())
+    }
+
     fn draw(&mut self, f: &mut Frame) {
         let full = f.area();
         self.area = Rect { height: full.height.saturating_sub(1), ..full };
@@ -691,11 +846,11 @@ impl App {
         let step = 500.0;
         if step * self.zoom() >= 4.0 {
             let mut gy = (self.cam.y / step).floor() * step;
-            while (gy - self.cam.y) * self.zoom() / 2.0 < area.height as f64 {
+            while (gy - self.cam.y) * self.zoom() * self.ratio < area.height as f64 {
                 let mut gx = (self.cam.x / step).floor() * step;
                 while (gx - self.cam.x) * self.zoom() < area.width as f64 {
                     let c = area.x as i32 + ((gx - self.cam.x) * self.zoom()).round() as i32;
-                    let r = area.y as i32 + ((gy - self.cam.y) * self.zoom() / 2.0).round() as i32;
+                    let r = area.y as i32 + ((gy - self.cam.y) * self.zoom() * self.ratio).round() as i32;
                     put(buf, area, c, r, "·", Style::default().fg(Color::Rgb(44, 44, 50)));
                     gx += step;
                 }
@@ -708,7 +863,7 @@ impl App {
             if self.visible(&g) {
                 let sel = self.selected.as_deref() == Some(&c.name);
                 let playing = self.playing.as_ref().is_some_and(|p| p.name == c.name);
-                draw_card(buf, area, c, g, sel, playing);
+                draw_card(buf, area, c, g, sel, playing, self.render_width(c, &g));
             }
         }
 
@@ -716,7 +871,11 @@ impl App {
         let bar = Rect { y: full.y + full.height.saturating_sub(1), height: 1, ..full };
         buf.set_style(bar, Style::default().bg(Color::Rgb(28, 28, 32)).fg(TEXT));
         let pending = self.pool.pending();
-        let mut left = format!(" loopwind canvas · {} templates · {:.0}%", self.cards.len(), self.zoom() / DEFAULT_ZOOM * 100.0);
+        let mut left = format!(
+            " loopwind canvas · {} templates · {:.0}%",
+            self.cards.len(),
+            self.zoom() / DEFAULT_ZOOM * 100.0,
+        );
         if pending > 0 {
             left += &format!(" · rendering {pending}");
         }
@@ -759,7 +918,7 @@ fn fmt_time(frame: usize, fps: f64) -> String {
     format!("{:.2}s", frame as f64 / fps.max(1.0))
 }
 
-fn draw_card(buf: &mut Buffer, area: Rect, c: &Card, g: Geo, selected: bool, playing: bool) {
+fn draw_card(buf: &mut Buffer, area: Rect, c: &Card, g: Geo, selected: bool, playing: bool, render_w: u32) {
     let (ax0, ay0, ax1, ay1) = (area.x as i32, area.y as i32, (area.x + area.width) as i32, (area.y + area.height) as i32);
 
     // Title: name on the left, time on the right for videos
@@ -782,25 +941,16 @@ fn draw_card(buf: &mut Buffer, area: Rect, c: &Card, g: Geo, selected: bool, pla
     }
 
     // Image: two pixels per cell with the upper half block, nearest-neighbour from the last frame
-    let shown = c.cache.get(&(c.current_frame(), g.cols as u32)).or(c.shown.as_ref().map(|(_, i)| i));
+    let shown = c.cache.get(&(c.current_frame(), render_w)).or(c.shown.as_ref().map(|(_, i)| i));
     let (r0, r1) = (g.row.max(ay0), (g.row + g.rows).min(ay1));
     let (c0, c1) = (g.col.max(ax0), (g.col + g.cols).min(ax1));
     match shown {
-        Some(img) => {
-            let px = |x: i32, y: i32| -> Color {
-                let sx = ((x as i64 * img.width as i64) / g.cols as i64).clamp(0, img.width as i64 - 1) as usize;
-                let sy = ((y as i64 * img.height as i64) / (g.rows as i64 * 2)).clamp(0, img.height as i64 - 1) as usize;
-                let i = (sy * img.width as usize + sx) * 4;
-                let p = &img.rgba[i..i + 4];
-                let a = p[3] as u32;
-                let mix = |v: u8, b: u8| ((v as u32 * a + b as u32 * (255 - a)) / 255) as u8;
-                Color::Rgb(mix(p[0], BG.0), mix(p[1], BG.1), mix(p[2], BG.2))
-            };
+        // The image itself is placed over these cells after drawing (place_images)
+        Some(_) => {
             for row in r0..r1 {
                 for col in c0..c1 {
-                    let (x, y) = (col - g.col, (row - g.row) * 2);
                     if let Some(cell) = buf.cell_mut((col as u16, row as u16)) {
-                        cell.set_char('▀').set_fg(px(x, y)).set_bg(px(x, y + 1));
+                        cell.set_char(' ').set_bg(Color::Rgb(BG.0, BG.1, BG.2));
                     }
                 }
             }
