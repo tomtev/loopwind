@@ -24,7 +24,12 @@ loopwind canvas                 # or: canvas/target/release/loopwind-canvas --di
 
   ```json
   { "name": "changelog-video", "x": 0, "y": 0, "props": { "version": "v1.2", "title": "What's new", "changes": ["feat: …"] } }
+  { "name": "wm-ad", "x": 0, "y": 0, "props": "props/en-ad.json" }
   ```
+
+  `props` can also name a JSON file, relative to the loopwind folder; editing that file re-renders
+  the template too. Templates render from the folder that holds the loopwind folder, as the CLI runs,
+  so their relative paths (fonts, clips) resolve the same way.
 
 Rendering runs in a few warm Node processes (`worker.mjs`) that use the CLI's `dist/` renderer and
 return PNGs at the card's on-screen size (at most the template's own size). Only templates on screen

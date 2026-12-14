@@ -248,9 +248,10 @@ fn main() -> anyhow::Result<()> {
             }
         }
     })?;
-    watcher.watch(&templates_dir, RecursiveMode::Recursive)?;
-    // loopwind.json and loopwind-canvas.json (watched as a folder: saving replaces the file)
-    watcher.watch(&args.dir, RecursiveMode::NonRecursive)?;
+
+    // The whole loopwind folder: templates, loopwind.json, loopwind-canvas.json and props files
+    // (a folder, since saving replaces a file)
+    watcher.watch(&args.dir, RecursiveMode::Recursive)?;
 
     let mut app = App {
         templates_dir,
@@ -599,7 +600,17 @@ impl App {
                                 self.changed.insert(String::new()); // config: everything
                             }
                             Some("loopwind-canvas.json") => self.reload_props(),
-                            _ => continue,
+                            // A props file a card renders with ("props": "props/x.json")
+                            _ => {
+                                let dir = self.templates_dir.parent().unwrap_or(Path::new("")).to_path_buf();
+                                for c in &self.cards {
+                                    if let Some(file) = c.props.as_ref().and_then(|v| v.as_str()) {
+                                        if dir.join(file) == p {
+                                            self.changed.insert(c.name.clone());
+                                        }
+                                    }
+                                }
+                            }
                         }
                         continue;
                     };
@@ -1156,7 +1167,7 @@ impl App {
 
         // Status bar
         let bar = Rect { y: full.y + full.height.saturating_sub(1), height: 1, ..full };
-        buf.set_style(bar, Style::default().bg(Color::Rgb(28, 28, 32)).fg(TEXT));
+        buf.set_style(bar, Style::default().bg(bg).fg(TEXT));
         // Help on the right; the logo and any brief message are drawn over it when the bar is narrow
         let help = "drag move · right-click menu · wheel zoom · space play · ,/. step · f focus · 0 all · 1 100% · q quit ";
         let hw = help.chars().count() as u16;
