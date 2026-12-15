@@ -1,4 +1,5 @@
-import { type JobMessage, runJob } from './jobs';
+import { type JobMessage, deliverWebhook, runJob } from './jobs';
+import { WEBHOOK_RETRY_DELAYS } from './lib/webhooks';
 import { Container } from '@cloudflare/containers';
 import { OAuthProvider } from '@cloudflare/workers-oauth-provider';
 import { handleApi, isApiPath } from './api';
@@ -136,10 +137,15 @@ export default {
     return providerFor(origin).fetch(req, env, ctx);
   },
 
-  /** Render jobs (src/jobs.ts): one message per job; failures are recorded on the job, never retried. */
+  /** Render jobs and their webhooks (src/jobs.ts). Transient failures retry; the outcome is recorded on the job. */
   async queue(batch: MessageBatch<JobMessage>, env: Env): Promise<void> {
     const origin = env.PUBLIC_URL ?? 'https://loopwind.dev';
     await Promise.all(batch.messages.map(async (m) => {
+      if ('webhook' in m.body) {
+        if ((await deliverWebhook(env, m.body.webhook, origin, m.attempts)) === 'retry') m.retry({ delaySeconds: WEBHOOK_RETRY_DELAYS[m.attempts - 1] ?? 600 });
+        else m.ack();
+        return;
+      }
       if ((await runJob(env, m.body.jobId, origin, m.attempts)) === 'retry') m.retry({ delaySeconds: 10 * m.attempts }) // waits longer each time (e.g. for a free container);
       else m.ack();
     }));

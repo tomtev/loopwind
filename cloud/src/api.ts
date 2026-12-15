@@ -13,6 +13,7 @@ import { type Env, type Role, type Team, type User, HttpError, json, readJson } 
 import { loadLibrary, libraryTemplate, search, summarize } from './lib/library';
 import { listTemplates, updateBundle, validateFiles, loadBundle, replaceBundle } from './lib/project';
 import { templateInfo } from './lib/template-meta';
+import { webhookSecret, webhookUrl } from './lib/webhooks';
 import { balance, isMetered, planFor, usage } from './lib/billing';
 import {
   type RenderInput, deleteTemplate, describeTemplates, getTemplate, recentRenders, renderJson, renderTemplate, saveTemplate, useLibraryTemplate,
@@ -21,7 +22,7 @@ import {
 const LEGACY = /^\/(project|templates(?:\/[^/]+)?|render|renders)$/;
 
 export const isApiPath = (path: string) =>
-  path === '/me' || path === '/teams' || path.startsWith('/assets') || path.startsWith('/cli/') || path.startsWith('/projects') || path.startsWith('/library') || path.startsWith('/admin/') || LEGACY.test(path);
+  path === '/me' || path === '/teams' || path.startsWith('/assets') || path.startsWith('/cli/') || path.startsWith('/projects') || path.startsWith('/library') || path.startsWith('/webhook-secret') || path.startsWith('/admin/') || LEGACY.test(path);
 
 export async function handleApi(req: Request, env: Env, ctx: ExecutionContext, origin: string): Promise<Response> {
   const url = new URL(req.url);
@@ -128,6 +129,16 @@ async function teamRoutes(req: Request, env: Env, url: URL, origin: string, team
   if (jobPath && method === 'GET' && !jobPath[2]) return json(jobJson(origin, await getJob(env, team.id, jobPath[1])));
   if (jobPath && method === 'POST' && jobPath[2]) return json(jobJson(origin, await cancelJob(env, team.id, jobPath[1])));
 
+  // Webhook signing secret (whsec_…): GET it, or rotate it. Every render webhook of the team is signed with it.
+  if (path === '/webhook-secret' && method === 'GET') {
+    requireRole(role, 'admin');
+    return json({ secret: await webhookSecret(env, team.id) });
+  }
+  if (path === '/webhook-secret/rotate' && method === 'POST') {
+    requireRole(role, 'admin');
+    return json({ secret: await webhookSecret(env, team.id, true) });
+  }
+
   // Assets: upload images/videos to use as props (POST the raw file, ?name=photo.png), list, delete.
   if (path === '/assets' && method === 'GET') return json({ assets: (await listAssets(env, team.id)).map((a) => assetJson(origin, a)), usage: await assetUsage(env, team.id) });
   if (path === '/assets' && method === 'POST') {
@@ -199,9 +210,15 @@ async function teamRoutes(req: Request, env: Env, url: URL, origin: string, team
   if (rest === '/render' && method === 'POST') {
     // Renders run as jobs. By default this waits for the result (up to 10 minutes); with
     // "wait": false it answers 202 with the job right away: poll GET /jobs/<id>, or cancel it.
-    const body = await readJson<RenderInput & { wait?: boolean }>(req);
-    if (body.files !== undefined) return json(await renderTemplate(env, team, project, origin, { ...body, source: 'api', job: undefined, cacheOnly: false }));
-    const r = await renderAndWait(env, team, project, origin, { template: body.template, props: body.props, format: body.format, optimize: body.optimize, source: 'api' }, body.wait === false ? 0 : 10 * 60 * 1000);
+    // With "webhook": "https://…" the finished job is POSTed there, and the default is not to wait.
+    const body = await readJson<RenderInput & { wait?: boolean; webhook?: string }>(req);
+    const webhook = webhookUrl(body.webhook);
+    if (body.files !== undefined) {
+      if (webhook) throw new HttpError(400, '`webhook` works with the project\'s templates, not with inline `files`');
+      return json(await renderTemplate(env, team, project, origin, { ...body, source: 'api', job: undefined, cacheOnly: false }));
+    }
+    const wait = body.wait ?? !webhook;
+    const r = await renderAndWait(env, team, project, origin, { template: body.template, props: body.props, format: body.format, optimize: body.optimize, source: 'api', webhook }, wait ? 10 * 60 * 1000 : 0);
     return r.done ? json(r.result) : json({ job: r.job }, 202);
   }
   if (rest === '/renders' && method === 'GET') {

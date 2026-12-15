@@ -8,7 +8,7 @@ export interface Env {
   /** Cloudflare Images, for the optimize option (optional when self-hosting). */
   IMAGES?: ImagesBinding;
   /** Render jobs (see src/jobs.ts). */
-  RENDER_JOBS: Queue<{ jobId: string }>;
+  RENDER_JOBS: Queue<{ jobId: string } | { webhook: string }>;
   OAUTH_KV: KVNamespace;
   /** Set by OAuthProvider for every non-API request. */
   OAUTH_PROVIDER: OAuthHelpers;

@@ -5,6 +5,7 @@
  */
 import { type Env, type Project, type Team, HttpError, TEAM_SELECT, randomHex } from './lib/env';
 import { NotCached, RenderCancelled, type RenderInput, type RenderResult, renderTemplate } from './render';
+import { WEBHOOK_ATTEMPTS, WEBHOOK_TIMEOUT_MS, signWebhook, webhookSecret } from './lib/webhooks';
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
 
@@ -33,10 +34,16 @@ export interface JobRow {
   started_at: number | null;
   updated_at: number;
   finished_at: number | null;
+  webhook_url: string | null;
+  /** pending (job still running) → sending (queued for delivery) → delivered | failed */
+  webhook_status: 'pending' | 'sending' | 'delivered' | 'failed' | null;
+  webhook_attempts: number;
+  webhook_error: string | null;
   project_slug?: string;
 }
 
-export interface JobMessage { jobId: string }
+/** A render to run, or a finished job's webhook to deliver. */
+export type JobMessage = { jobId: string } | { webhook: string };
 
 const ACTIVE: JobStatus[] = ['queued', 'running'];
 /** A running job whose progress hasn't moved for this long lost its consumer. */
@@ -88,6 +95,9 @@ export function jobJson(origin: string, j: JobRow) {
     cancelRequested: !!j.cancel_requested,
     createdAt: new Date(j.created_at).toISOString(),
     finishedAt: j.finished_at ? new Date(j.finished_at).toISOString() : null,
+    webhook: j.webhook_url
+      ? { url: j.webhook_url, status: j.webhook_status === 'sending' ? 'pending' : j.webhook_status, attempts: j.webhook_attempts, error: j.webhook_error }
+      : null,
   };
 }
 
@@ -126,7 +136,16 @@ async function finish(env: Env, id: string, f: { status: JobStatus; error?: stri
     f.status, f.error ?? null, f.log ?? r?.log ?? null, r ? r.url.split('/').pop()! : null, r?.bytes ?? null, r?.renderMs ?? null,
     r?.costMicros ?? null, r?.cached ? 1 : 0, now(), now(), id,
   ).run();
+  await sendWebhook(env, id);
 }
+
+/** Hand a finished job's webhook to the queue, once however many times the job is finished (a reaped job can still finish). */
+async function sendWebhook(env: Env, id: string) {
+  const hook = await env.DB.prepare(`UPDATE jobs SET webhook_status = 'sending' WHERE id = ? AND webhook_status = 'pending' RETURNING id`).bind(id).first();
+  if (hook) await env.RENDER_JOBS.send({ webhook: id } satisfies JobMessage);
+}
+
+export type JobInput = Pick<RenderInput, 'template' | 'props' | 'format' | 'source' | 'optimize'> & { webhook?: string };
 
 /**
  * Start a render. Cached renders finish immediately; everything else is queued. Validation and credit
@@ -134,7 +153,7 @@ async function finish(env: Env, id: string, f: { status: JobStatus; error?: stri
  */
 export async function createJob(
   env: Env, team: Team, project: Project, origin: string,
-  input: Pick<RenderInput, 'template' | 'props' | 'format' | 'source' | 'optimize'>, userId?: string,
+  input: JobInput, userId?: string,
 ): Promise<JobRow> {
   const id = `job_${randomHex(12)}`;
   const t = now();
@@ -153,10 +172,10 @@ export async function createJob(
     }
   }
   await env.DB.prepare(
-    `INSERT INTO jobs (id, team_id, project_id, template, props, format, optimize, source, created_by, status, created_at, updated_at, started_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO jobs (id, team_id, project_id, template, props, format, optimize, source, created_by, status, created_at, updated_at, started_at, webhook_url, webhook_status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(id, team.id, project.id, input.template, JSON.stringify(input.props ?? {}), input.format ?? null, input.optimize ? 1 : 0, input.source ?? 'api', userId ?? null,
-    cached ? 'done' : 'queued', t, t, cached ? t : null).run();
+    cached ? 'done' : 'queued', t, t, cached ? t : null, input.webhook ?? null, input.webhook ? 'pending' : null).run();
   if (cached) await finish(env, id, { status: 'done', result: cached });
   else await env.RENDER_JOBS.send({ jobId: id } satisfies JobMessage);
   return getJob(env, team.id, id);
@@ -165,7 +184,8 @@ export async function createJob(
 export async function cancelJob(env: Env, teamId: string, id: string): Promise<JobRow> {
   const job = await getJob(env, teamId, id);
   if (job.status === 'queued') {
-    await env.DB.prepare(`UPDATE jobs SET status = 'cancelled', finished_at = ?, updated_at = ? WHERE id = ? AND status = 'queued'`).bind(now(), now(), id).run();
+    const row = await env.DB.prepare(`UPDATE jobs SET status = 'cancelled', finished_at = ?, updated_at = ? WHERE id = ? AND status = 'queued' RETURNING id`).bind(now(), now(), id).first();
+    if (row) await sendWebhook(env, id);
   } else if (job.status === 'running') {
     await env.DB.prepare(`UPDATE jobs SET cancel_requested = 1, updated_at = ? WHERE id = ?`).bind(now(), id).run();
   }
@@ -241,7 +261,7 @@ export async function runJob(env: Env, jobId: string, origin: string, attempt = 
  */
 export async function renderAndWait(
   env: Env, team: Team, project: Project, origin: string,
-  input: Pick<RenderInput, 'template' | 'props' | 'format' | 'source' | 'optimize'>, waitMs: number,
+  input: JobInput, waitMs: number,
 ) {
   const created = await createJob(env, team, project, origin, input);
   const job = waitMs > 0 ? await waitForJob(env, team.id, created.id, waitMs) : created;
@@ -254,4 +274,41 @@ export async function renderAndWait(
     job: j,
     result: { url: j.url!, cached: j.cached, bytes: j.bytes ?? 0, format: job.format ?? j.url!.split('.').pop()!, renderMs: j.renderMs, costMicros: job.cost_micros ?? 0, job: job.id },
   };
+}
+
+/**
+ * Queue consumer: POST a finished job to its webhook. Returns 'retry' while attempts are left; the
+ * outcome is recorded on the job (GET /jobs/:id shows it).
+ */
+export async function deliverWebhook(env: Env, jobId: string, origin: string, attempt = 1): Promise<'retry' | void> {
+  const job = await env.DB.prepare(`${SELECT} WHERE j.id = ?`).bind(jobId).first<JobRow>();
+  if (!job?.webhook_url || job.webhook_status !== 'sending') return;
+
+  const { log: _log, ...data } = jobJson(origin, job);
+  const body = JSON.stringify({ type: `render.${job.status}`, timestamp: new Date().toISOString(), data });
+  const timestamp = Math.floor(now() / 1000);
+  let error: string | null = null;
+  try {
+    const res = await fetch(job.webhook_url, {
+      method: 'POST',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
+      headers: {
+        'content-type': 'application/json',
+        'user-agent': 'loopwind-webhooks/1',
+        'webhook-id': job.id,
+        'webhook-timestamp': String(timestamp),
+        'webhook-signature': await signWebhook(await webhookSecret(env, job.team_id), job.id, timestamp, body),
+      },
+      body,
+    });
+    await res.body?.cancel();
+    if (res.status < 200 || res.status > 299) error = `Answered HTTP ${res.status}`;
+  } catch (e) {
+    error = (e as Error).name === 'TimeoutError' ? `No answer within ${WEBHOOK_TIMEOUT_MS / 1000}s` : (e as Error).message;
+  }
+  const retry = error !== null && attempt < WEBHOOK_ATTEMPTS;
+  await env.DB.prepare('UPDATE jobs SET webhook_status = ?, webhook_attempts = ?, webhook_error = ? WHERE id = ?')
+    .bind(error === null ? 'delivered' : retry ? 'sending' : 'failed', attempt, error, jobId).run();
+  if (retry) return 'retry';
 }
