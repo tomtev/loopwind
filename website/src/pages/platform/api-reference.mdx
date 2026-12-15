@@ -1,0 +1,263 @@
+---
+layout: ../../layouts/DocsLayout.astro
+title: API reference - loopwind Cloud
+description: The loopwind Cloud REST API. Create projects, add templates, upload assets and render images and videos from your own app, with webhooks when a render finishes.
+---
+
+# API reference
+
+Everything in the dashboard works over HTTP too: create projects, add templates, upload images, render, and get a webhook when a video is ready. Use it to build image and video generation into your own product.
+
+## Basics
+
+```
+https://loopwind.dev/platform/api
+```
+
+Every request needs a team API key. Make one in the dashboard under **API keys** and send it as a bearer token:
+
+```bash
+curl https://loopwind.dev/platform/api/me -H "Authorization: Bearer $LOOPWIND_API_KEY"
+```
+
+A key belongs to one team and can do everything in it. Keep it on your server.
+
+Requests and responses are JSON. Errors come back with an HTTP status and a message:
+
+```json
+{ "error": "Template not found: launch-ad" }
+```
+
+| Status | Meaning |
+|---|---|
+| `400` | The request is missing something or has a wrong value |
+| `401` | No API key, or the key was revoked |
+| `402` | The team is out of credit |
+| `404` | No such project, template, job or asset |
+| `409` | The project changed since you read it, or the render was cancelled |
+| `422` | The template failed to render (`log` has the details) or is over the limits |
+| `429` | The team already has 4 renders queued or running |
+
+## Rendering
+
+### Render a template
+
+```
+POST /projects/:project/render
+```
+
+| Field | Type | |
+|---|---|---|
+| `template` | string | Template name in the project. Required. |
+| `props` | object | The template's props. |
+| `format` | string | `png`, `jpg`, `webp` or `svg` for images. `mp4` or `gif` for video. Defaults to `png` for image templates and `mp4` for video templates. |
+| `optimize` | boolean | Re-compress PNG, JPEG and WebP output to make it smaller. |
+| `webhook` | string | An `https://` URL to POST the finished job to. See [Webhooks](#webhooks). |
+| `wait` | boolean | Wait for the render to finish before answering. Defaults to `true`, or to `false` when `webhook` is set. |
+
+With `wait`, the request answers once the file is ready (up to 10 minutes):
+
+```bash
+curl -X POST https://loopwind.dev/platform/api/projects/marketing/render \
+  -H "Authorization: Bearer $LOOPWIND_API_KEY" -H 'content-type: application/json' \
+  -d '{ "template": "product-ad", "props": { "name": "Canvas Tote", "price": 58 } }'
+```
+
+```json
+{
+  "url": "https://loopwind.dev/platform/v/3f9a…e72b.mp4",
+  "cached": false,
+  "bytes": 482113,
+  "format": "mp4",
+  "renderMs": 4120,
+  "costMicros": 1900,
+  "job": "job_6c1d0e9a2b4f8e7d1a3c5b90"
+}
+```
+
+The `url` is permanent and can be embedded anywhere: it supports range requests, so `<video>` can seek.
+
+**Renders are cached by their inputs.** The same template files, props, format and `optimize` always give the same file. A repeat request answers straight away with `"cached": true` and costs nothing, so you can call it on every page view or rebuild. Editing the template gives a new file.
+
+Without `wait` (or with a `webhook`), it answers `202` with the job straight away:
+
+```json
+{ "job": { "id": "job_6c1d0e9a2b4f8e7d1a3c5b90", "status": "queued", "progress": 0, "url": null, … } }
+```
+
+Then poll the job or wait for the webhook. If the render was already cached, the answer is the finished result instead, and the webhook still fires.
+
+### Jobs
+
+```
+GET  /jobs/:id          A job and its progress
+POST /jobs/:id/cancel   Cancel a queued or running render
+GET  /jobs              Active jobs, plus those finished in the last 24 hours (?limit=, max 100)
+```
+
+```json
+{
+  "id": "job_6c1d0e9a2b4f8e7d1a3c5b90",
+  "status": "running",
+  "stage": "Rendering frames 84/180",
+  "progress": 0.45,
+  "frames": { "done": 84, "total": 180 },
+  "template": "product-ad",
+  "project": "marketing",
+  "format": "mp4",
+  "props": { "name": "Canvas Tote", "price": 58 },
+  "url": null,
+  "cached": false,
+  "bytes": null,
+  "renderMs": null,
+  "costUsd": 0,
+  "error": null,
+  "createdAt": "2026-12-15T10:02:11.000Z",
+  "finishedAt": null,
+  "webhook": { "url": "https://app.example.com/hooks/loopwind", "status": "pending", "attempts": 0, "error": null }
+}
+```
+
+`status` is `queued`, `running`, `done`, `failed` or `cancelled`. Once it's `done`, `url` is the file. Poll every second or two; `progress` goes from 0 to 1.
+
+### Render history
+
+```
+GET /projects/:project/renders?template=product-ad&limit=20
+```
+
+Recent renders of a project, newest first, each with its `url`, `props`, `format`, `bytes` and cost.
+
+## Webhooks
+
+Add `webhook` to a render, and loopwind POSTs the finished job to that URL when it's done, failed or cancelled:
+
+```bash
+curl -X POST https://loopwind.dev/platform/api/projects/marketing/render \
+  -H "Authorization: Bearer $LOOPWIND_API_KEY" -H 'content-type: application/json' \
+  -d '{ "template": "welcome-video", "props": { "name": "Ada" }, "webhook": "https://app.example.com/hooks/loopwind" }'
+```
+
+```json
+{
+  "type": "render.done",
+  "timestamp": "2026-12-15T10:02:19.412Z",
+  "data": { "id": "job_6c1d0e9a2b4f8e7d1a3c5b90", "status": "done", "url": "https://loopwind.dev/platform/v/3f9a…e72b.mp4", "props": { "name": "Ada" }, … }
+}
+```
+
+`type` is `render.done`, `render.failed` or `render.cancelled`. `data` is the job, as `GET /jobs/:id` returns it. Use `data.props` or `data.id` to match it to the user or record it was for.
+
+**Delivery.** Answer with any `2xx` status within 10 seconds. Otherwise loopwind tries again after 30 seconds, 2 minutes and 10 minutes, then gives up. Redirects aren't followed. Each attempt is sent with the same `webhook-id` (the job id), so you can ignore repeats. `webhook` on the job shows the outcome: `pending`, `delivered` or `failed`, with the last error.
+
+### Verify the signature
+
+Webhooks are signed the [Standard Webhooks](https://www.standardwebhooks.com) way, with your team's signing secret:
+
+```bash
+curl https://loopwind.dev/platform/api/webhook-secret -H "Authorization: Bearer $LOOPWIND_API_KEY"
+# → { "secret": "whsec_…" }
+```
+
+Check every request before you trust it. The `standardwebhooks` library does it in one call (it's also available for Python, Go, Ruby, PHP, Java, Rust and C#):
+
+```js
+import { Webhook } from 'standardwebhooks';
+
+const wh = new Webhook(process.env.LOOPWIND_WEBHOOK_SECRET);
+
+export async function POST(req) {
+  const body = await req.text(); // the raw body, before parsing
+  const event = wh.verify(body, Object.fromEntries(req.headers)); // throws if the signature is wrong or too old
+  if (event.type === 'render.done') await saveVideo(event.data.props.userId, event.data.url);
+  return new Response(null, { status: 204 });
+}
+```
+
+Or by hand: the `webhook-signature` header is `v1,` followed by the base64 HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}`. The key is the base64-decoded part of the secret after `whsec_`. Reject requests whose `webhook-timestamp` is more than a few minutes old.
+
+To rotate the secret, `POST /webhook-secret/rotate`. The old one stops working at once.
+
+## Projects
+
+Templates live in projects. Every team starts with a `default` project.
+
+```
+GET  /projects          List projects
+POST /projects          Create one: { "name": "Marketing" } → { "slug": "marketing", "name": "Marketing" }
+```
+
+Use the `slug` in every `/projects/:project/…` path.
+
+```
+GET /projects/:project/project    Every file in the project, and its version
+PUT /projects/:project/project    Replace every file: { "files": { "templates/ad/template.tsx": "…" }, "baseVersion": "…" }
+GET /projects/:project/download   The project as a zip, to render locally with the CLI
+```
+
+With `baseVersion`, `PUT` refuses to overwrite changes made since you read the project and answers `409` with the current version. This is what `loopwind push` and `pull` use.
+
+## Templates
+
+```
+GET    /projects/:project/templates          List templates, with their size, duration and props
+GET    /projects/:project/templates/:name    One template and its files
+PUT    /projects/:project/templates/:name    Create or replace it: { "files": { "template.tsx": "…" } }
+DELETE /projects/:project/templates/:name    Delete it
+POST   /projects/:project/templates          Copy one from the gallery
+```
+
+Copy from the [gallery](/gallery) with the template's name. `as` saves it under another name, and `overwrite` replaces a template that's already there:
+
+```bash
+curl -X POST https://loopwind.dev/platform/api/projects/marketing/templates \
+  -H "Authorization: Bearer $LOOPWIND_API_KEY" -H 'content-type: application/json' \
+  -d '{ "from": "countdown", "as": "launch-countdown" }'
+# → { "added": ["launch-countdown"], "skipped": [] }
+```
+
+Templates the copied one embeds come along too. When writing your own, paths in `files` are relative to the template folder. See [Templates](/templates) for how to write one.
+
+### Gallery
+
+```
+GET /library?q=product&type=video    Search the gallery (type is image or video)
+GET /library/:name                   One template: its props, example props and source
+```
+
+## Assets
+
+Upload images and videos to use as props, such as a customer's logo or product photo. PNG, JPEG, GIF, WebP and MP4 are accepted, up to 20 MB for images and 40 MB for video.
+
+```bash
+curl -X POST "https://loopwind.dev/platform/api/assets?name=logo.png" \
+  -H "Authorization: Bearer $LOOPWIND_API_KEY" --data-binary @logo.png
+# → { "url": "https://loopwind.dev/platform/a/9b2e….png", "name": "logo.png", "type": "image/png", "bytes": 18234, … }
+```
+
+Pass the returned `url` as a prop. To upload from a browser without exposing your key, ask for a one-time upload link and give that to the browser:
+
+```
+POST /assets/upload-url?name=photo.jpg   → { "uploadUrl": "https://loopwind.dev/platform/upload/…", "method": "PUT", "expiresInSeconds": 900 }
+```
+
+The browser then `PUT`s the file to `uploadUrl` and gets the asset back. The link works once.
+
+```
+GET    /assets          List assets, and storage used
+DELETE /assets/:hash    Delete one (the hash is the long hex part of its URL)
+```
+
+## Account
+
+```
+GET /me    The team, its plan, credit left, and this month's renders and spend
+```
+
+## Limits
+
+- Videos are up to 1920px on a side, 60 seconds and 60 fps. Images are up to 4096px on a side.
+- A team can have 4 renders queued or running at once. More answer `429`: wait for one to finish, then try again.
+- Assets: 1 GB and 500 files per team.
+
+Render time is billed against the team's credit. Cached renders, hosting and plays are free. See [pricing](/platform/pricing).

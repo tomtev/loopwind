@@ -1,0 +1,57 @@
+---
+layout: ../layouts/DocsLayout.astro
+title: "loopwind MCP server: make videos and images with your AI agent"
+description: "Connect loopwind to Claude, ChatGPT, Claude Code, Codex, Cursor, VS Code or Gemini CLI, and ask your agent for videos and images. It picks a template, renders it in the cloud and gives you a link."
+---
+
+import McpConnect from '../components/McpConnect.astro';
+
+# Make videos and images with your agent
+
+Connect loopwind to the agent you already use, then ask for a video or an image. It finds a template, fills it in with your text and brand, renders it in the cloud and gives you a link to share or embed. You don't need to install anything.
+
+## 1. Connect your agent
+
+<McpConnect />
+
+## 2. Sign in
+
+The first time your agent uses loopwind, it opens a browser window. Sign in with GitHub, name your team and click **Allow**. New teams get free credit to try it, so no card is needed to start.
+
+## 3. Ask for something
+
+Try one of these:
+
+```
+Show me loopwind templates for a product launch video
+```
+
+```
+Make a 9:16 countdown video for our sale that ends Friday. Use #ff5a1f as the brand colour.
+```
+
+```
+Make Open Graph images for my last five blog posts
+```
+
+```
+Here's a product photo. Turn it into a short ad video with the price $58.
+```
+
+The agent answers with a link like `https://loopwind.dev/platform/v/3f9a…e72b.mp4`. Links are permanent, and asking for the same thing again is instant and free.
+
+## What your agent can do
+
+- **Find templates** in the [gallery](/gallery) of about 100 templates: social posts, ads, Open Graph images, app store screenshots, logo loops and text animations.
+- **Render** them as MP4, GIF, PNG, JPEG, WebP or SVG, and follow progress while a video renders.
+- **Set your brand** colours and fonts once, for every template the team uses.
+- **Upload** your logos, photos and screenshots to use in templates.
+- **Write and edit templates** in React and Tailwind, saved in your team's projects, so the whole team and its agents share one library.
+
+Everything your agent makes shows up in the [dashboard](/platform/app), where you can also preview templates and render them yourself.
+
+## Next
+
+- Prefer to render on your own machine? The [CLI](/getting-started) is free and works with the [agent skill](/agents).
+- Building loopwind into your own app? Use the [API](/platform/api-reference).
+- See [pricing](/platform/pricing): you pay for render time, and a short video costs about $0.002.

@@ -14,6 +14,8 @@ export const GET: APIRoute = () => {
   const urls: { loc: string; priority: string }[] = [
     ...docs.map((loc) => ({ loc, priority: loc === '/' ? '1.0' : '0.8' })),
     { loc: '/gallery/', priority: '0.9' },
+    { loc: '/platform/pricing/', priority: '0.7' },
+    { loc: '/platform/api-reference/', priority: '0.7' },
     ...categories
       .filter((c) => templatesIn(c.slug).length > 0)
       .map((c) => ({ loc: `/gallery/${c.slug}/`, priority: '0.8' })),

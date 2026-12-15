@@ -2,7 +2,7 @@
 // /platform itself is the docs page; everything below it (dashboard, API, MCP, media, OAuth)
 // is served by the cloud Worker (cloud/, "loopwind-render") over a service binding.
 // Static pages under /platform/ (served from dist/, not the platform Worker).
-const STATIC = new Set(['/platform/', '/platform/index.html', '/platform/pricing', '/platform/pricing/', '/platform/pricing/index.html']);
+const STATIC = new Set(['/platform/', '/platform/index.html', '/platform/pricing', '/platform/pricing/', '/platform/pricing/index.html', '/platform/api-reference', '/platform/api-reference/', '/platform/api-reference/index.html']);
 
 const isPlatform = (path) =>
   (path.startsWith('/platform/') && !STATIC.has(path)) ||

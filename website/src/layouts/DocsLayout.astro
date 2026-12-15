@@ -70,7 +70,7 @@ const heroPage = currentPath === '/' ? 'home' : currentPath.replace(/\/$/, '') =
 const showHero = heroPage !== null;
 
 // Sidebar sections: Docs (default) and the Templates gallery
-const section = currentPath.startsWith('/gallery') ? 'templates' : currentPath.startsWith('/platform') ? 'platform' : 'docs';
+const section = currentPath.startsWith('/gallery') ? 'templates' : currentPath.startsWith('/platform') || currentPath.startsWith('/mcp') ? 'platform' : 'docs';
 
 const docsNavigation = [
   { title: 'Home', href: '/' },
@@ -108,7 +108,9 @@ type NavItem = { title: string; href: string; count?: number; children?: NavItem
 // /platform sends signed-in people to their team, so this page is for visitors: pricing and sign-in.
 const platformNavigation: NavItem[] = [
   { title: 'Overview', href: '/platform' },
+  { title: 'Connect an agent', href: '/mcp' },
   { title: 'Pricing', href: '/platform/pricing' },
+  { title: 'API reference', href: '/platform/api-reference' },
   { title: 'Sign in', href: '/platform/app' },
 ];
 

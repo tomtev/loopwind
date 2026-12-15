@@ -1,0 +1,151 @@
+---
+// /mcp: connect the loopwind MCP server to an agent, one tab per client.
+import agentLogos from '../data/agent-logos.json';
+import { mcpPrompt } from '../data/agent-prompt';
+
+const URL_ = 'https://loopwind.dev/platform/mcp';
+const logo = (name: string) => agentLogos.find((l) => l.name === name)?.svg ?? '';
+
+const cursorLink = `cursor://anysphere.cursor-deeplink/mcp/install?name=loopwind&config=${encodeURIComponent(btoa(JSON.stringify({ url: URL_ })))}`;
+const vscodeLink = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: 'loopwind', type: 'http', url: URL_ }))}`;
+
+type Step = { text: string; cmd?: string; link?: { href: string; label: string } };
+type Client = { id: string; name: string; logo?: string; steps: Step[] };
+
+const clients: Client[] = [
+  {
+    id: 'claude-code', name: 'Claude Code', logo: logo('Claude Code'),
+    steps: [
+      { text: 'Add the server:', cmd: `claude mcp add --transport http loopwind ${URL_}` },
+      { text: 'In Claude Code, run /mcp, pick loopwind and sign in.' },
+    ],
+  },
+  {
+    id: 'claude', name: 'Claude', logo: logo('Claude'),
+    steps: [
+      { text: 'In Claude (web or desktop), open Settings → Connectors and click Add custom connector.' },
+      { text: 'Name it loopwind and paste the URL:', cmd: URL_ },
+      { text: 'Click Connect and sign in. Then turn loopwind on in a chat from the tools menu.' },
+    ],
+  },
+  {
+    id: 'chatgpt', name: 'ChatGPT', logo: logo('ChatGPT'),
+    steps: [
+      { text: 'In ChatGPT, open Settings → Apps & Connectors → Advanced settings and turn on Developer mode.' },
+      { text: 'Create a connector named loopwind with this URL and OAuth sign-in:', cmd: URL_ },
+      { text: 'In a chat, pick Developer mode and turn loopwind on.' },
+    ],
+  },
+  {
+    id: 'codex', name: 'Codex', logo: logo('Codex'),
+    steps: [
+      { text: 'Add the server:', cmd: `codex mcp add loopwind --url ${URL_}` },
+      { text: 'Sign in:', cmd: 'codex mcp login loopwind' },
+    ],
+  },
+  {
+    id: 'cursor', name: 'Cursor',
+    steps: [
+      { text: 'Install it in one click:', link: { href: cursorLink, label: 'Add to Cursor' } },
+      { text: 'Or add it to ~/.cursor/mcp.json:', cmd: JSON.stringify({ mcpServers: { loopwind: { url: URL_ } } }, null, 2) },
+      { text: 'Then click Connect next to loopwind in Cursor Settings → MCP to sign in.' },
+    ],
+  },
+  {
+    id: 'vscode', name: 'VS Code', logo: logo('GitHub Copilot'),
+    steps: [
+      { text: 'Install it in one click:', link: { href: vscodeLink, label: 'Add to VS Code' } },
+      { text: 'Or from a terminal:', cmd: `code --add-mcp '${JSON.stringify({ name: 'loopwind', type: 'http', url: URL_ })}'` },
+      { text: 'Start the server when VS Code asks, and sign in. Use it from Copilot Chat in agent mode.' },
+    ],
+  },
+  {
+    id: 'gemini', name: 'Gemini CLI', logo: logo('Gemini CLI'),
+    steps: [
+      { text: 'Add the server:', cmd: `gemini mcp add --transport http loopwind ${URL_}` },
+      { text: 'In Gemini CLI, sign in:', cmd: '/mcp auth loopwind' },
+    ],
+  },
+  {
+    id: 'other', name: 'Other',
+    steps: [
+      { text: 'Any MCP client that supports remote servers (Streamable HTTP) and OAuth works. The server URL is:', cmd: URL_ },
+      { text: 'For scripts and headless agents, skip the sign-in and send a team API key from the dashboard as a header:', cmd: 'Authorization: Bearer lw_…' },
+    ],
+  },
+];
+---
+
+<div class="mcp-connect not-prose my-6" data-mcp-connect>
+<div class="flex flex-col sm:flex-row sm:items-center gap-3 border border-border rounded-lg p-4 mb-4">
+  <p class="text-sm text-muted-foreground m-0 flex-1">
+    Fastest: paste a prompt into Claude Code, Codex, Cursor or another agent that can run commands. It connects itself and tells you how to sign in.
+  </p>
+  <button class="mcopy shrink-0 inline-flex items-center justify-center h-9 px-4 rounded-full shine text-primary-foreground text-sm font-medium" data-cmd={mcpPrompt} data-label="Copy prompt">
+    <span class="mcopy-label">Copy prompt</span>
+  </button>
+</div>
+<div class="border border-border rounded-lg overflow-hidden">
+  <div class="mtabs flex flex-wrap border-b border-border bg-card" role="tablist">
+    {clients.map((c, i) => (
+      <button role="tab" aria-selected={i === 0 ? 'true' : 'false'} class:list={['mtab shrink-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap', i === 0 && 'active']} data-tab={c.id}>
+        {c.logo && <span class="mlogo" set:html={c.logo} />}
+        {c.name}
+      </button>
+    ))}
+  </div>
+
+  {clients.map((c, i) => (
+    <div class:list={['mpanel p-4', i !== 0 && 'hidden']} data-panel={c.id} role="tabpanel">
+      <ol class="flex flex-col gap-3 m-0 p-0 list-none">
+        {c.steps.map((s, n) => (
+          <li class="flex flex-col gap-1.5">
+            <span class="text-sm text-muted-foreground">{n + 1}. {s.text}</span>
+            {s.cmd && (
+              <div class="flex items-start border border-border rounded-md overflow-hidden">
+                <code class="flex-1 min-w-0 overflow-x-auto px-3 py-2 text-xs md:text-sm font-mono text-foreground whitespace-pre-wrap [overflow-wrap:anywhere] bg-transparent border-0">{s.cmd}</code>
+                <button class="mcopy shrink-0 self-stretch px-3 py-2 border-l border-border text-xs text-muted-foreground hover:text-foreground hover:bg-accent" data-cmd={s.cmd}>
+                  <span class="mcopy-label">Copy</span>
+                </button>
+              </div>
+            )}
+            {s.link && (
+              <a href={s.link.href} class="self-start inline-flex items-center h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 no-underline">{s.link.label}</a>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  ))}
+</div>
+</div>
+
+<style>
+  .mtab { color: var(--color-muted-foreground); border-color: transparent; }
+  .mtab:hover { color: var(--color-foreground); }
+  .mtab.active { color: var(--color-foreground); border-color: var(--color-primary); }
+  .mlogo { display: inline-flex; width: 0.875rem; height: 0.875rem; }
+  .mlogo :global(svg) { width: 100%; height: 100%; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-mcp-connect]').forEach((root) => {
+    const tabs = root.querySelectorAll<HTMLElement>('.mtab');
+    const show = (id: string) => {
+      tabs.forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('active', on); t.setAttribute('aria-selected', String(on)); });
+      root.querySelectorAll<HTMLElement>('.mpanel').forEach((p) => p.classList.toggle('hidden', p.dataset.panel !== id));
+    };
+    tabs.forEach((tab) => tab.addEventListener('click', () => {
+      show(tab.dataset.tab!);
+      history.replaceState(null, '', `#${tab.dataset.tab}`);
+    }));
+    // /mcp#cursor opens that tab, so each client can be linked to directly.
+    const hash = location.hash.slice(1);
+    if (hash && root.querySelector(`[data-tab="${CSS.escape(hash)}"]`)) show(hash);
+    root.querySelectorAll<HTMLElement>('.mcopy').forEach((btn) => btn.addEventListener('click', async () => {
+      const label = btn.querySelector('.mcopy-label');
+      await navigator.clipboard.writeText(btn.dataset.cmd ?? '');
+      if (label) { label.textContent = 'Copied!'; setTimeout(() => (label.textContent = btn.dataset.label ?? 'Copy'), 2000); }
+    }));
+  });
+</script>
