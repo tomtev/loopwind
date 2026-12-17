@@ -1,0 +1,32 @@
+---
+import logos from '../data/agent-logos.json';
+---
+
+<span class="agent-strip" aria-hidden="true" style={`--strip-width: ${logos.length * 24}px`}></span>
+
+<style>
+  .agent-strip {
+    display: inline-block;
+    flex: none;
+    width: 32px;
+    height: 24px;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, black 24% 76%, transparent);
+  }
+  .agent-strip::before {
+    content: '';
+    display: block;
+    width: calc(var(--strip-width) + 32px);
+    height: 100%;
+    background: currentColor;
+    mask: url('/agent-strip.svg') 4px center repeat-x;
+    animation: scroll-logos 18s linear infinite;
+  }
+  @keyframes scroll-logos {
+    to { transform: translateX(calc(-1 * var(--strip-width))); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .agent-strip::before { animation: none; }
+  }
+</style>

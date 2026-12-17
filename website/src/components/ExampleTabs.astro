@@ -1,4 +1,5 @@
 ---
+import AgentMarquee from './AgentMarquee.astro';
 import fs from 'fs';
 import path from 'path';
 import { Code } from 'astro:components';
@@ -129,10 +130,10 @@ const mcpPrompt = `Render the ${name} template with loopwind`;
             <p class="text-xs text-muted-foreground">Paste this prompt into Claude Code, Codex or any coding agent.</p>
           </div>
           <button
-            class="copy-prompt-btn shrink-0 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+            class="copy-prompt-btn inline-flex items-center gap-2 shrink-0 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
             data-prompt={agentPrompt}
           >
-            Copy prompt
+            <AgentMarquee /><span aria-live="polite">Copy prompt</span>
           </button>
         </div>
         <details class="border-t border-border">
@@ -294,7 +295,8 @@ const mcpPrompt = `Render the ${name} template with loopwind`;
         const code = newBtn.dataset.code;
         try {
           await navigator.clipboard.writeText(code || '');
-          newBtn.textContent = 'Copied!';
+          const label = newBtn.querySelector('[aria-live]');
+          label.textContent = 'Copied!';
           setTimeout(() => {
             newBtn.textContent = 'Copy';
           }, 2000);
@@ -311,8 +313,9 @@ const mcpPrompt = `Render the ${name} template with loopwind`;
       newBtn.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(newBtn.dataset.prompt || '');
-          newBtn.textContent = 'Copied!';
-          setTimeout(() => { newBtn.textContent = 'Copy prompt'; }, 2000);
+          const label = newBtn.querySelector('[aria-live]');
+          label.textContent = 'Copied!';
+          setTimeout(() => { label.textContent = 'Copy prompt'; }, 2000);
         } catch (err) {
           console.error('Failed to copy:', err);
         }

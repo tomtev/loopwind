@@ -6,7 +6,7 @@ import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-pr
 import { decideLogin, findLogin, listCliTokens, revokeCliToken } from './lib/cli-auth';
 import { PLANS, PRICING, balance, formatBalance, billingEnabled, isMetered, checkoutUrl, formatUsd, planFor, portalUrl, recentGrants, topupUrl, usage } from './lib/billing';
 import { type Env, type Project, type Role, type Team, type User, HttpError } from './lib/env';
-import { type Raw, esc, formatBytes, html, logo, page, raw, redirect, siteTabs, teamAvatar, timeAgo } from './lib/html';
+import { type Raw, esc, formatBytes, html, logo, page, raw, redirect, teamAvatar, timeAgo } from './lib/html';
 import { loadLibrary, search } from './lib/library';
 import { projectZipResponse } from './lib/zip';
 import { loadBundle } from './lib/project';
@@ -36,11 +36,13 @@ interface Ctx {
 
 // ── Layout ───────────────────────────────────────────────────────────────────
 
-// Team-wide pages, below the projects.
-const TEAM_NAV = [
+const WORKSPACE_NAV = [
   { id: 'assets', label: 'Assets', href: '/assets' },
   { id: 'connect', label: 'Connect (MCP & API)', href: '/connect' },
   { id: 'keys', label: 'API keys', href: '/keys' },
+];
+
+const TEAM_NAV = [
   { id: 'members', label: 'Members', href: '/members' },
   { id: 'billing', label: 'Usage & billing', href: '/billing' },
   { id: 'settings', label: 'Settings', href: '/settings' },
@@ -102,9 +104,26 @@ function shell(c: Ctx, active: string, title: string, body: Raw, status = 200): 
   const currentProject = c.url.pathname.match(/^\/platform\/[\w-]+\/p\/([\w-]+)/)?.[1];
   return page(html`
 <div class="shell">
-  <aside class="side">
+  <header class="site-header">
     ${logo}
-    ${siteTabs}
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/gallery">Templates</a>
+      <a href="/use-cases">Use cases</a>
+      <a href="/platform/?about" aria-current="true">Cloud</a>
+      <a href="/platform/pricing/">Pricing</a>
+      <a href="/getting-started">Docs</a>
+    </nav>
+    <div class="user">
+      ${c.user.avatar_url ? html`<img src="${c.user.avatar_url}" alt="">` : ''}
+      <span class="user-name">${c.user.name ?? c.user.email}</span>
+      <form method="post" action="/platform/logout"><button class="btn ghost sm">Sign out</button></form>
+    </div>
+    <button type="button" class="btn team-toggle" aria-expanded="false" aria-controls="team-nav">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      Menu
+    </button>
+  </header>
+  <aside class="side" id="team-nav" aria-label="Team navigation">
     <details class="team-switch">
       <summary>${teamAvatar(c.team)}<span class="team-name">${c.team.name}</span><span class="dim small">${c.team.plan === 'base' ? 'Base' : ''}</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></summary>
@@ -113,20 +132,16 @@ function shell(c: Ctx, active: string, title: string, body: Raw, status = 200): 
         <a href="/platform/new" class="dim">+ New team</a>
       </div>
     </details>
-    <nav class="nav">
-      <a href="${base}/renders" class="spread ${active === 'renders' ? 'on' : ''}"><span>Renders</span>${rendersBadge(c, base)}</a>
+    <nav class="nav" aria-label="Workspace">
       <a href="${base}" class="${active === 'projects' && !currentProject ? 'on' : ''}">Projects</a>
       ${c.side.projects.map((p) => html`<a href="${base}/p/${p.slug}" class="sub ${p.slug === currentProject ? 'on' : ''}">${p.name}</a>`)}
+      <a href="${base}/renders" class="spread ${active === 'renders' ? 'on' : ''}"><span>Renders</span>${rendersBadge(c, base)}</a>
+      ${WORKSPACE_NAV.map((n) => html`<a href="${base}${n.href}" class="${n.id === active ? 'on' : ''}">${n.label}</a>`)}
     </nav>
-    <nav class="nav nav-team">
+    <nav class="nav nav-team" aria-label="Team">
       ${TEAM_NAV.map((n) => html`<a href="${base}${n.href}" class="${n.id === active ? 'on' : ''}">${n.label}</a>`)}
+      <a href="/platform/cli">CLI devices</a>
     </nav>
-    <div class="user">
-      ${c.user.avatar_url ? html`<img src="${c.user.avatar_url}" alt="">` : ''}
-      <span style="flex:1;overflow:hidden;text-overflow:ellipsis">${c.user.name ?? c.user.email}</span>
-      <a class="btn ghost sm" href="/platform/cli" title="Devices signed in with loopwind login">CLI</a>
-      <form method="post" action="/platform/logout"><button class="btn ghost sm">Sign out</button></form>
-    </div>
   </aside>
   <main class="main">${body}</main>
 </div>`, { title, status });

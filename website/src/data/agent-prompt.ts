@@ -11,13 +11,22 @@ export const agentPrompt = `Set up loopwind (https://loopwind.dev) in this proje
 
 Then ask me what image or video I want to create, build the template in loopwind/templates/, and render it (output goes to loopwind/out/) with \`loopwind render\`.`;
 
-// Prompt for /mcp: the agent connects itself to the loopwind MCP server.
-export const mcpPrompt = `Connect yourself to loopwind (https://loopwind.dev/mcp), an MCP server that makes images and videos from templates and gives back links to share.
+// Shared by the homepage and the app-specific connection guide.
+export const mcpServer = 'https://loopwind.dev/platform/mcp';
+export const resumePrompt = 'Check my Loopwind connection with list_teams and list_projects, then help me make my first image or video.';
+export const mcpPrompt = `Help me connect this app to Loopwind Cloud so I can make images and short videos. Handle the setup for me wherever possible. Give me only the next step I need to take, then wait for me. Keep it brief.
 
-1. Add the remote MCP server https://loopwind.dev/platform/mcp (Streamable HTTP, OAuth sign-in) with your own command or config, for example:
-   - Claude Code: claude mcp add --transport http loopwind https://loopwind.dev/platform/mcp
-   - Codex: codex mcp add loopwind --url https://loopwind.dev/platform/mcp
-   - Gemini CLI: gemini mcp add --transport http loopwind https://loopwind.dev/platform/mcp
-   - Cursor: add "loopwind": { "url": "https://loopwind.dev/platform/mcp" } under mcpServers in ~/.cursor/mcp.json
-2. Tell me how to sign in (a browser window opens: I sign in with GitHub, name my team and click Allow) and whether you need a restart to see the new tools.
-3. When the loopwind tools work, ask me what image or video I want. Find a template with search_templates, render it, and give me the link.`;
+1. Check whether Loopwind is already available. If it is, go straight to verification. Otherwise use the remote MCP server ${mcpServer} (Streamable HTTP, OAuth). Reuse a matching connection. Don't overwrite another server or change unrelated settings.
+
+2. Use only the instructions for this app. If you cannot configure it yourself, walk me through the relevant steps at https://loopwind.dev/mcp. Ask which app I'm using only if you can't tell.
+- Codex CLI: codex mcp add loopwind --url ${mcpServer} then, if needed, codex mcp login loopwind
+- Claude Code: claude mcp add --transport http loopwind ${mcpServer} then guide me to /mcp to authenticate.
+- Gemini CLI: gemini mcp add --transport http loopwind ${mcpServer} then /mcp auth loopwind
+- Cursor or VS Code: use the install button at https://loopwind.dev/mcp#cursor or https://loopwind.dev/mcp#vscode and help me connect.
+- Claude or ChatGPT: guide me through https://loopwind.dev/mcp#claude or https://loopwind.dev/mcp#chatgpt.
+
+3. Start sign-in if needed. Tell me to sign in with GitHub in the browser, create a team if asked, check the app and selected teams, and click Allow if correct. Leave sign-in and approval to me. Never ask me to paste secrets into chat. If a restart or new chat is required, tell me exactly what to reopen and give me this message to paste: "${resumePrompt}"
+
+4. Verify with Loopwind's list_teams. If multiple teams are available, ask which to use. Call list_projects for that team. Only confirm success after a successful response, even if the project list is empty. If blocked, explain the specific issue, guide me through one fix at a time and retry. Don't spend credits to test.
+
+5. Confirm the team by name. Ask what I want to make, or continue with my existing request. Offer an example like a product launch video. Once I choose, use search_templates, get_template and use_template as needed, render my design, wait for any render job to finish and share the resulting link.`;

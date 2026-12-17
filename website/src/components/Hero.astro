@@ -1,219 +1,91 @@
 ---
-// Hero component for home page
+import AgentMarquee from './AgentMarquee.astro';
+import SetupPrompt from './SetupPrompt.astro';
 import AgentLogos from './AgentLogos.astro';
-import agentLogos from '../data/agent-logos.json';
-import { agentPrompt } from '../data/agent-prompt';
+import { agentPrompt, mcpPrompt } from '../data/agent-prompt';
 
-// Agents cycled in the hero title; the first one is what crawlers and screen readers get
-const agentNames = ['Claude', 'Codex', 'ChatGPT', 'Grok', 'Gemini CLI', 'Claude Code'];
-const agents = agentNames.map((name) => ({ name, svg: agentLogos.find((l) => l.name === name)?.svg ?? '' }));
-
-
+const options = [
+  {
+    name: 'Cloud',
+    label: 'Cloud MCP',
+    icon: 'M6 19a5 5 0 0 1-.6-9.96A7 7 0 0 1 19 10a4.5 4.5 0 0 1-.5 9Z',
+    description: 'Render in cloud from anywhere. Get a link to share.',
+    offer: '$0.50 trial credit · ~250 short videos',
+    prompt: mcpPrompt,
+    guide: '/mcp',
+    link: 'Other apps and manual setup',
+  },
+  {
+    name: 'Local',
+    label: 'Local files',
+    icon: 'M4 4h16v12H4z M2 20h20',
+    description: 'Render locally on your computer and save files in your project.',
+    offer: 'Always free and open-source',
+    prompt: agentPrompt,
+    guide: '/getting-started',
+    link: 'View local installation steps',
+  },
+] as const;
 ---
 
-<div class="hero relative overflow-hidden">
-  <!-- Faded 3D template wall (decorative). One looping video rendered with loopwind: node dist/cli.js render hero-marquee --dir website/loopwind --out website/public/hero-marquee.mp4 -->
+<section class="relative overflow-hidden">
   <div class="hero-marquee" aria-hidden="true">
     <div class="hero-marquee-stage">
-      <video aria-label="Grid of animated templates made with loopwind" src="/hero-marquee.mp4" poster="/hero-marquee.jpg" data-inview loop muted playsinline preload="auto"></video>
+      <video src="/hero-marquee.mp4" poster="/hero-marquee.jpg" data-inview loop muted playsinline preload="metadata"></video>
     </div>
   </div>
-
-  <div class="relative z-10 px-4 md:px-12 pt-10 md:pt-24 pb-4 md:pb-8">
-    <!-- Title -->
-    <h1
-      class="text-3xl md:text-5xl font-semibold tracking-tight text-foreground mb-5 leading-[1.1] text-balance max-w-3xl"
-    >
-      Automate and scale<br class="hidden md:inline" /> marketing visuals<br class="hidden md:inline" /> with
-      <span class="agent-rotator" data-agent-rotator>
-        {agents.map((a, i) => (
-          <span class:list={["agent-word", i === 0 && "is-active"]} aria-hidden={i === 0 ? undefined : "true"}>
-            <span class="agent-word-logo" set:html={a.svg} />{a.name}
-          </span>
-        ))}
-      </span>
-    </h1>
-
-    <!-- Description -->
-    <p
-      class="text-base md:text-lg max-w-xl text-muted-foreground mb-8 leading-relaxed text-balance"
-    >
-      Your agent designs in the language it knows best, React + Tailwind,
-      and loopwind renders it into images and looping videos in seconds.
-      A fast CLI, with an optional API and MCP for the cloud.
-    </p>
-
-    <!-- CTA Buttons -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mb-6">
-      <a
-        href="/getting-started"
-        class="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-full shine text-primary-foreground text-sm font-medium no-underline"
-      >
-        <span>Get Started</span>
-        <svg
-          class="w-3.5 h-3.5"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
-        </svg>
-      </a>
-
-      <!-- Copy agent prompt -->
-      <button
-        class="copy-btn inline-flex items-center justify-center gap-2 h-9 px-4 rounded-full emboss text-sm font-medium text-foreground transition-colors"
-        data-cmd={agentPrompt}
-        aria-label="Copy setup prompt for your AI agent"
-      >
-        <svg
-          class="copy-icon w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-          ></path>
-        </svg>
-        <svg
-          class="check-icon w-4 h-4 hidden text-primary"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M5 13l4 4L19 7"></path>
-        </svg>
-        <span class="copy-label">Copy prompt</span>
-      </button>
-
-      <!-- MCP: connect an agent to loopwind Cloud -->
-      <a
-        href="/mcp"
-        class="inline-flex items-center justify-center h-9 px-4 rounded-full emboss text-sm font-medium text-foreground no-underline"
-      >
-        MCP
-      </a>
-
-      <!-- GitHub link -->
-      <a
-        href="https://github.com/tomtev/loopwind"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex items-center justify-center h-9 w-9 rounded-full emboss text-muted-foreground hover:text-foreground transition-colors no-underline"
-        aria-label="View on GitHub"
-      >
-        <svg
-          class="w-5 h-5"
-          fill="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            fill-rule="evenodd"
-            clip-rule="evenodd"
-            d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
-          ></path>
-        </svg>
-      </a>
-    </div>
-
-    <!-- Install commands -->
-    <div class="flex flex-col items-start gap-2">
-      <div
-        class="inline-flex items-center border border-border rounded-lg overflow-hidden max-w-full"
-      >
-        <span class="shrink-0 w-24 px-3 py-2 text-xs font-medium text-muted-foreground/70 border-r border-border">CLI</span>
-        <code
-          class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent border-0 rounded-none whitespace-nowrap"
-          >curl -fsSL https://loopwind.dev/install.sh | bash</code
-        >
-        <button
-          class="copy-btn shrink-0 px-3 py-2 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-          data-cmd="curl -fsSL https://loopwind.dev/install.sh | bash"
-          aria-label="Copy install command"
-        >
-          <svg
-            class="copy-icon w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-            ></path>
-          </svg>
-          <svg
-            class="check-icon w-4 h-4 hidden text-primary"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M5 13l4 4L19 7"></path>
-          </svg>
+  <div class="relative mx-auto max-w-6xl px-5 py-14 md:py-20">
+    <div class="md:w-[55%]">
+      <h1 class="text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.07] tracking-[-0.045em] font-semibold">
+        Create images and<br />short videos with<br />your AI agent
+      </h1>
+      <p class="mt-6 max-w-lg text-balance text-zinc-300 md:text-lg leading-relaxed">
+        Tell your agent what you need. Loopwind turns your photos, copy and brand colors into product ads, social posts and looping videos using hundreds of ready-made templates.
+      </p>
+      <div class="mt-7 flex flex-wrap items-center gap-5">
+        <button id="connect-agent" aria-haspopup="dialog" class="shine inline-flex items-center gap-2 cursor-pointer rounded-full px-5 h-11 text-sm text-white font-medium">
+          <AgentMarquee /> Connect agent →
         </button>
+        <a href="/gallery" class="text-sm hover:underline">Browse templates</a>
       </div>
-      <div
-        class="inline-flex items-center border border-border rounded-lg overflow-hidden max-w-full"
-      >
-        <span class="shrink-0 w-24 px-3 py-2 text-xs font-medium text-muted-foreground/70 border-r border-border">Agent Skill</span>
-        <code
-          class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground select-all bg-transparent border-0 rounded-none whitespace-nowrap"
-          >npx skills add https://github.com/tomtev/loopwind</code
-        >
-        <button
-          class="copy-btn shrink-0 px-3 py-2 border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-          data-cmd="npx skills add https://github.com/tomtev/loopwind"
-          aria-label="Copy skill command"
-        >
-          <svg
-            class="copy-icon w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-            ></path>
-          </svg>
-          <svg
-            class="check-icon w-4 h-4 hidden text-primary"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M5 13l4 4L19 7"></path>
-          </svg>
-        </button>
-      </div>
+      <AgentLogos label="Works with" />
     </div>
-    <AgentLogos />
   </div>
-</div>
+</section>
+
+<dialog id="connection-options" aria-labelledby="connect-title" class="connect m-auto w-[min(40rem,94vw)] rounded-2xl bg-background text-foreground border p-5 sm:p-8 text-center backdrop:bg-black/75">
+  <form method="dialog" class="absolute right-3 top-3">
+    <button aria-label="Close" class="size-9 rounded-full text-xl cursor-pointer hover:bg-accent">×</button>
+  </form>
+  <h2 id="connect-title" class="text-2xl font-semibold tracking-tight">Connect agent</h2>
+  <fieldset class="grid sm:grid-cols-2 gap-3 max-w-xl mx-auto mt-9 text-left">
+    <legend class="sr-only">Where should loopwind run?</legend>
+    {options.map((option, i) => (
+      <label class="choice flex flex-col cursor-pointer rounded-2xl border bg-card p-5">
+        <span class="flex items-center gap-3 font-semibold text-lg">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7" aria-hidden="true">
+            <path d={option.icon} />
+          </svg>
+          {option.label}
+          <input class="ml-auto size-4 cursor-pointer" type="radio" name="connection" value={option.name} checked={i === 0} />
+        </span>
+        <span class="block mt-2 mb-3 text-sm leading-6 text-zinc-400">{option.description}</span>
+        <span class="mt-auto text-[13px] font-medium text-emerald-300">{option.offer}</span>
+      </label>
+    ))}
+  </fieldset>
+  {options.map(option => (
+    <div data-mode={option.name}>
+      <SetupPrompt mode={option.name} prompt={option.prompt} />
+      <div class="mt-4 text-sm text-muted-foreground">
+        {option.name === 'Cloud' && (
+          <div class="mb-2">Using <a class="underline underline-offset-4" href="/mcp#chatgpt">ChatGPT</a> or <a class="underline underline-offset-4" href="/mcp#claude">Claude</a>?</div>
+        )}
+        <a class="hover:text-foreground" href={option.guide}>{option.link} →</a>
+      </div>
+    </div>
+  ))}
+</dialog>
 
 <style>
   .hero-marquee {
@@ -261,80 +133,27 @@ const agents = agentNames.map((name) => ({ name, svg: agentLogos.find((l) => l.n
     mask-composite: intersect;
   }
 
-  /* All names share one grid cell, so the line never reflows as they swap */
-  .agent-rotator {
-    display: inline-grid;
-    vertical-align: bottom;
-    overflow: hidden;
-    padding-bottom: 0.08em;
+  @media (max-width: 767px) {
+    .hero-marquee { width: 100%; opacity: 0.28; }
+    .hero-marquee-stage { top: -12%; }
   }
-  .agent-word {
-    grid-area: 1 / 1;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25em;
-    white-space: nowrap;
-    color: var(--color-primary, currentColor);
-    opacity: 0;
-    transform: translateY(0.6em);
-    transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  @media (min-width: 768px) and (max-width: 1050px) {
+    .hero-marquee-stage { top: -10%; }
   }
-  .agent-word-logo { display: inline-flex; width: 0.8em; height: 0.8em; flex-shrink: 0; }
-  .agent-word-logo :global(svg) { width: 100%; height: 100%; }
-  .agent-word.is-active { opacity: 1; transform: none; }
-  /* Logo leads the word in, the name follows a beat later */
-  .agent-word.is-active .agent-word-logo { animation: agent-logo-in 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
-  @keyframes agent-logo-in { from { transform: scale(0.4) rotate(-20deg); opacity: 0; } }
-  .agent-word.is-leaving { opacity: 0; transform: translateY(-0.6em); }
-  @media (prefers-reduced-motion: reduce) {
-    .agent-word { transition: opacity 0.3s ease; transform: none !important; }
-    .agent-word.is-active .agent-word-logo { animation: none; }
+  .choice:hover { border-color: #555; }
+  .choice:has(:checked) {
+    background: #16182b;
+    border-color: #7886ff;
+    box-shadow: inset 0 0 0 1px #7886ff;
   }
-
-  @media (max-width: 768px) {
-    .hero-marquee { width: 100%; opacity: 0.35; }
-  }
-
+  .choice:has(:checked) svg { color: #97a2ff; }
+  input { accent-color: #7886ff; color-scheme: dark; }
+  .connect:has([value="Cloud"]:checked) [data-mode="Local"],
+  .connect:has([value="Local"]:checked) [data-mode="Cloud"] { display: none; }
 </style>
 
 <script>
-  document.querySelectorAll<HTMLElement>("[data-agent-rotator]").forEach((rotator) => {
-    const words = Array.from(rotator.querySelectorAll<HTMLElement>(".agent-word"));
-    if (words.length < 2) return;
-    let i = 0;
-    setInterval(() => {
-      if (document.hidden) return;
-      const prev = words[i];
-      i = (i + 1) % words.length;
-      prev.classList.remove("is-active");
-      prev.classList.add("is-leaving");
-      setTimeout(() => prev.classList.remove("is-leaving"), 500);
-      words[i].classList.add("is-active");
-    }, 2200);
-  });
+  const dialog = document.querySelector<HTMLDialogElement>('#connection-options')!;
+  document.getElementById('connect-agent')?.addEventListener('click', () => dialog.showModal());
 
-  document.querySelectorAll(".copy-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const cmd = btn.getAttribute("data-cmd");
-      if (!cmd) return;
-      const copyIcon = btn.querySelector(".copy-icon");
-      const checkIcon = btn.querySelector(".check-icon");
-      const label = btn.querySelector(".copy-label");
-      const originalLabel = label?.textContent;
-      try {
-        await navigator.clipboard.writeText(cmd);
-        copyIcon?.classList.add("hidden");
-        checkIcon?.classList.remove("hidden");
-        if (label) label.textContent = "Copied!";
-
-        setTimeout(() => {
-          copyIcon?.classList.remove("hidden");
-          checkIcon?.classList.add("hidden");
-          if (label) label.textContent = originalLabel ?? "";
-        }, 2000);
-      } catch (err) {
-        console.error("Failed to copy:", err);
-      }
-    });
-  });
 </script>

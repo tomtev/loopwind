@@ -123,6 +123,7 @@ export const categories: TemplateCategory[] = [
 ];
 
 export const templates: GalleryTemplate[] = [
+  {"name": "listing-spotlight", "sub": "feed", "title": "Real Estate Listing Spotlight", "description": "Turn a property photo into a listing ad, open house invitation, price update or sold announcement with your agency branding.", "category": "ecommerce", "type": "video", "mediaSrc": "/templates/listing-spotlight.mp4", "props": {}, "width": 1080, "height": 1350},
   // Social & OG images
   {"name": "og-image", "sub": "og", "title": "Open Graph Image", "description": "Light docs-style share image with a title, description and a small product panel on the right. Pass a cover image to replace the panel.", "category": "social", "type": "image", "mediaSrc": "/templates/og-image.png", "props": {}},
   {"name": "og-static", "sub": "og", "title": "Brand OG Image", "description": "Dark site-wide share image with an oversized wordmark, tagline and a short spec list.", "category": "social", "type": "image", "mediaSrc": "/templates/og-static.png", "props": {}},

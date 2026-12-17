@@ -1,0 +1,207 @@
+{
+  "shopify-ads": {
+    "store": "Shopify",
+    "template": "summer-sale-banner",
+    "products": [
+      {
+        "name": "Saltwater bucket hat",
+        "offer": "20% off",
+        "languages": {
+          "en": {
+            "headlines": [
+              "Save 20% on hats",
+              "Ready for the beach?"
+            ],
+            "sub": "Take 20% off our bucket hat for sunny days by the water.",
+            "cta": "Shop hats"
+          },
+          "de": {
+            "headlines": [
+              "20 % auf Hüte",
+              "Bereit für den Strand?"
+            ],
+            "sub": "Hol dir 20 % Rabatt auf unseren Fischerhut für sonnige Tage am Wasser.",
+            "cta": "Hüte ansehen"
+          },
+          "nb": {
+            "headlines": [
+              "20 % på hatter",
+              "Klar for stranda?"
+            ],
+            "sub": "Få 20 % rabatt på bøttehatten vår til solfylte dager ved vannet.",
+            "cta": "Se hatter"
+          }
+        }
+      },
+      {
+        "name": "Round sunglasses",
+        "photo": "../dynamic-product-ad/sunglasses-round.jpg",
+        "offer": "20% off",
+        "languages": {
+          "en": {
+            "headlines": [
+              "Save 20% on shades",
+              "Sunny days ahead"
+            ],
+            "sub": "Take 20% off our round sunglasses for days by the sea.",
+            "cta": "Shop shades"
+          },
+          "de": {
+            "headlines": [
+              "20 % auf Brillen",
+              "Sonne in Sicht"
+            ],
+            "sub": "Spare 20 % auf unsere runde Sonnenbrille für Tage am Meer.",
+            "cta": "Brille ansehen"
+          },
+          "nb": {
+            "headlines": [
+              "20 % på solbriller",
+              "Sola venter"
+            ],
+            "sub": "Få 20 % rabatt på runde solbriller til dager ved sjøen.",
+            "cta": "Se solbriller"
+          }
+        }
+      },
+      {
+        "name": "Canvas tote",
+        "photo": "../dynamic-product-ad/tote.jpg",
+        "offer": "20% off",
+        "languages": {
+          "en": {
+            "headlines": [
+              "Save 20% on totes",
+              "Pack for the beach"
+            ],
+            "sub": "Take 20% off our canvas tote for all your beach essentials.",
+            "cta": "Shop totes"
+          },
+          "de": {
+            "headlines": [
+              "20 % auf Taschen",
+              "Alles für den Strand"
+            ],
+            "sub": "Spare 20 % auf unsere Stofftasche für den nächsten Strandtag.",
+            "cta": "Tasche ansehen"
+          },
+          "nb": {
+            "headlines": [
+              "20 % på vesker",
+              "Pakk til stranda"
+            ],
+            "sub": "Få 20 % rabatt på strandvesken i kanvas.",
+            "cta": "Se vesker"
+          }
+        }
+      }
+    ]
+  },
+  "woocommerce-ads": {
+    "store": "WooCommerce",
+    "template": "now-on-sale-loop",
+    "products": [
+      {
+        "name": "Halo monitor",
+        "offer": "$349 → $239",
+        "languages": {
+          "en": {
+            "headlines": [
+              "Save $110",
+              "Upgrade your desk"
+            ],
+            "oldPrice": 349,
+            "price": 239,
+            "cta": "Shop now"
+          },
+          "de": {
+            "headlines": [
+              "110 $ sparen",
+              "Mehr Platz im Bild"
+            ],
+            "oldPrice": 349,
+            "price": 239,
+            "cta": "Jetzt kaufen"
+          },
+          "nb": {
+            "headlines": [
+              "Spar 110 dollar",
+              "Oppgrader pulten"
+            ],
+            "oldPrice": 349,
+            "price": 239,
+            "cta": "Kjøp nå"
+          }
+        }
+      },
+      {
+        "name": "Pink keyboard",
+        "photo": "../personal-recommendation/keyboard.jpg",
+        "offer": "$129 → $89",
+        "languages": {
+          "en": {
+            "headlines": [
+              "Save $40",
+              "Type in color"
+            ],
+            "oldPrice": 129,
+            "price": 89,
+            "cta": "Shop now"
+          },
+          "de": {
+            "headlines": [
+              "40 $ sparen",
+              "Farbe für den Tisch"
+            ],
+            "oldPrice": 129,
+            "price": 89,
+            "cta": "Jetzt kaufen"
+          },
+          "nb": {
+            "headlines": [
+              "Spar 40 dollar",
+              "Skriv i farger"
+            ],
+            "oldPrice": 129,
+            "price": 89,
+            "cta": "Kjøp nå"
+          }
+        }
+      },
+      {
+        "name": "Desk speakers",
+        "photo": "../personal-recommendation/speakers.jpg",
+        "offer": "$149 → $99",
+        "languages": {
+          "en": {
+            "headlines": [
+              "Save $50",
+              "Fill the room"
+            ],
+            "oldPrice": 149,
+            "price": 99,
+            "cta": "Shop now"
+          },
+          "de": {
+            "headlines": [
+              "50 $ sparen",
+              "Raum für Klang"
+            ],
+            "oldPrice": 149,
+            "price": 99,
+            "cta": "Jetzt kaufen"
+          },
+          "nb": {
+            "headlines": [
+              "Spar 50 dollar",
+              "Fyll rommet"
+            ],
+            "oldPrice": 149,
+            "price": 99,
+            "cta": "Kjøp nå"
+          }
+        }
+      }
+    ]
+  }
+}

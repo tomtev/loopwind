@@ -1,58 +1,74 @@
 ---
-// /platform: what loopwind Cloud does, each marked as available (early access) or coming.
-const features = [
-  {
-    title: 'Render from an API',
-    body: 'Send a template name and props, get back a hosted MP4, GIF or image. No machine of your own needed.',
-    code: 'POST /render { template, props }',
-    status: 'available',
-  },
-  {
-    title: 'Shared team templates',
-    body: "Your team's templates live in one place. Templates can import each other, exactly like they do locally.",
-    code: "template('brand-logo')",
-    status: 'available',
-  },
-  {
-    title: 'Hosted video links',
-    body: "Every render gets a permanent link that plays and seeks in any browser. Asking for the same video again doesn't re-render it.",
-    code: 'https://…/v/3f9a…e72b.mp4',
-    status: 'available',
-  },
-  {
-    title: 'Isolated rendering',
-    body: "Each team renders in its own container, so teams never see each other's templates or files.",
-    code: 'one container per team',
-    status: 'available',
-  },
-  {
-    title: 'MCP server for agents',
-    body: 'Connect Claude, ChatGPT or any MCP client. Agents can write templates, save them for the team and render videos.',
-    code: 'save_template · render',
-    status: 'available',
-  },
-  {
-    title: 'CLI cloud mode',
-    body: 'Sign in, link a folder to a team and project, then push, pull and render in the cloud from the same CLI you already use.',
-    code: 'loopwind login · link · push · render --cloud',
-    status: 'available',
-  },
+import GitHubIcon from './GitHubIcon.astro';
+
+const benefits = [
+  { title: 'Shared templates', body: 'Let your agent save a design to your team’s library. Your app can start using it by name.', link: 'Read the Cloud guide', href: '/cloud-guide' },
+  { title: 'Automatic delivery', body: 'Get the file URL in the response, or let a webhook tell your app when a longer video is ready.', link: 'Explore webhooks', href: '/platform/api-reference#webhooks' },
+  { title: 'Free repeat renders', body: 'Request the same design with the same data again and get the cached file for free. Hosting and plays are included.', link: 'See pricing', href: '/platform/pricing' },
 ];
+const payload = JSON.stringify({
+  template: 'dynamic-product-ad',
+  props: { brand: 'Maison Alba', headline: 'The Spring Edit' },
+  format: 'mp4',
+}, null, 2);
 ---
 
-<div class="not-prose grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 mb-12">
-  {features.map((f) => (
-    <div class="flex flex-col gap-2 rounded-xl border border-border bg-card/40 p-5">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-[15px] font-medium text-foreground">{f.title}</span>
-        {f.status === 'available' ? (
-          <span class="shrink-0 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">Early access</span>
-        ) : (
-          <span class="shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Coming soon</span>
-        )}
-      </div>
-      <span class="text-sm leading-relaxed text-muted-foreground">{f.body}</span>
-      <code class="mt-auto pt-3 text-xs font-mono bg-transparent p-0 border-0 text-muted-foreground/80">{f.code}</code>
+<section id="dynamic" class="grid items-center min-[1160px]:grid-cols-2 gap-10 min-[1400px]:gap-20 border-t py-14">
+  <div class="min-w-0">
+    <p class="text-indigo-300 font-medium mb-4">Dynamic generation · API</p>
+    <h2 class="text-3xl md:text-4xl tracking-tight font-semibold text-balance">One template for every product in your store</h2>
+    <p class="mt-4 text-muted-foreground leading-relaxed">
+      Send product names, prices and photos from your catalog. When a price changes, your store can request a new ad with the same layout and animation.
+    </p>
+    <div class="my-5 rounded-xl bg-card border font-mono text-sm overflow-hidden">
+      <div class="px-4 py-3 border-b text-xs break-all"><span class="text-emerald-300">POST</span> /platform/api/projects/default/render</div>
+      <pre class="p-4 text-zinc-300 overflow-auto text-xs sm:text-sm"><code>{payload}</code></pre>
     </div>
+    <a href="/platform/api-reference#rendering" class="text-sm font-medium hover:underline">Make your first API request →</a>
+  </div>
+  <figure class="w-full max-w-md mx-auto">
+    <video aria-label="Animated product catalog for Maison Alba" src="/templates/dynamic-product-ad.mp4" poster="/posters/dynamic-product-ad.jpg" data-inview loop muted playsinline controls preload="metadata" class="w-full rounded-2xl aspect-square"></video>
+    <figcaption class="flex items-center justify-between mt-3 text-sm text-muted-foreground">
+      <a href="/gallery/ecommerce/dynamic-product-ad" class="hover:text-white">Dynamic Product Ad ↗</a>
+      <span>10s · MP4</span>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="border-t py-14">
+  <p class="text-indigo-300 font-medium mb-4">MCP for AI agents</p>
+  <h2 class="text-3xl md:text-4xl tracking-tight font-semibold text-balance">Build a campaign from a conversation</h2>
+  <p class="max-w-2xl mt-4 text-muted-foreground leading-relaxed">
+    Give your agent a product photo and ask for a launch campaign. It can browse templates, apply your brand colors and create a square feed post and a vertical story. Ask for a new headline or a different language in the same chat.
+  </p>
+  <div class="mt-6 grid items-center gap-5 rounded-2xl border bg-card p-6 lg:grid-cols-2">
+    <div>
+      <h3 class="text-lg font-semibold">Small edits use fewer tokens</h3>
+      <p class="mt-2 text-sm leading-relaxed text-muted-foreground">Your agent works with code. Once it saves a template, it can request the next version with a few words of data instead of sending the full design again.</p>
+    </div>
+    <div class="min-w-0">
+      <p class="mb-2 text-sm text-zinc-300">“Change the headline to The Summer Edit.”</p>
+      <pre class="rounded-lg bg-background p-4 whitespace-pre-wrap text-xs sm:text-sm text-indigo-200"><code>{JSON.stringify({ template: 'dynamic-product-ad', props: { headline: 'The Summer Edit' } }, null, 2)}</code></pre>
+    </div>
+  </div>
+  <div class="flex flex-wrap gap-5 mt-6 text-sm font-medium">
+    <a class="text-indigo-300 hover:underline" href="/mcp">Connect your agent →</a>
+    <a class="hover:underline" href="/mcp#claude">Claude ↗</a>
+    <a class="hover:underline" href="/mcp#chatgpt">ChatGPT ↗</a>
+    <a class="hover:underline" href="/mcp#codex">Codex ↗</a>
+  </div>
+</section>
+
+<div class="grid min-[1100px]:grid-cols-3 gap-8 border-y py-10">
+  {benefits.map(f => (
+    <section class="flex flex-col items-start">
+      <h2 class="text-xl font-semibold tracking-tight">{f.title}</h2>
+      <p class="mt-3 mb-5 text-muted-foreground leading-relaxed">{f.body}</p>
+      <a href={f.href} class="mt-auto text-sm hover:underline">{f.link} →</a>
+    </section>
   ))}
+</div>
+<div class="flex flex-wrap items-center justify-between gap-5 pt-10">
+  <p class="text-xl font-semibold tracking-tight">Try Loopwind Cloud with free credit</p>
+  <a href="/platform/app" class="shine inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium text-white"><GitHubIcon /> Sign in with GitHub</a>
 </div>

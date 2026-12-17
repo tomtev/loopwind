@@ -1,3 +1,4 @@
+import { useCases } from '../data/use-cases';
 import type { APIRoute } from 'astro';
 import { categories, templates, templatesIn } from '../data/templates';
 
@@ -13,6 +14,8 @@ const docs = pageFiles
 export const GET: APIRoute = () => {
   const urls: { loc: string; priority: string }[] = [
     ...docs.map((loc) => ({ loc, priority: loc === '/' ? '1.0' : '0.8' })),
+    { loc: '/use-cases/', priority: '0.9' },
+    ...Object.keys(useCases).map(slug => ({ loc: `/use-cases/${slug}/`, priority: '0.8' })),
     { loc: '/gallery/', priority: '0.9' },
     { loc: '/platform/pricing/', priority: '0.7' },
     { loc: '/platform/api-reference/', priority: '0.7' },

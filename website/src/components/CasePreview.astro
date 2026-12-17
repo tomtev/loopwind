@@ -1,0 +1,35 @@
+---
+import { example, useCases, type UseCase } from '../data/use-cases';
+interface Props { slug: UseCase; compact?: boolean }
+const { slug, compact = false } = Astro.props;
+const { hero } = useCases[slug];
+---
+<div class:list={['fan', slug, {compact}]} aria-hidden="true">
+  {hero.map((id,i) => {
+    const t = example(id);
+    const variant = i === 2 && slug !== 'real-estate' ? (t.category === 'saas' ? 'light/' : 'dark/') : '';
+    const poster = `/posters/${variant}${id}.jpg`;
+    return i===1
+      ? <video class="sample" src={t.mediaSrc} poster={poster} data-inview playsinline loop muted preload="none"></video>
+      : <img class="sample" src={poster} alt="" loading={compact ? 'lazy' : 'eager'} />;
+  })}
+</div>
+<style>
+  .fan {
+    position: relative; isolation: isolate; aspect-ratio: 1.29; width: 100%;
+    background: radial-gradient(ellipse closest-side, var(--glow), transparent 98%);
+  }
+  .shopify-ads { --glow: #22553e; }
+  .woocommerce-ads { --glow: #56356b; }
+  .saas-marketing { --glow: #384098; }
+  .real-estate { --glow: #486d56; }
+  .compact { aspect-ratio: 1.45; }
+  .sample {
+    position:absolute; width:49%; top:50%; left:50%; border-radius: 6%;
+    transform:translate(-50%,-50%); box-shadow:0 14px 35px #0007;
+    border:1px solid #ffffff24;
+  }
+  .sample:first-child { left:27%; transform:translate(-50%,-48%) rotate(-10deg) scale(.83); }
+  .sample:last-child { left:73%; transform:translate(-50%,-48%) rotate(10deg) scale(.83); }
+  video.sample { z-index:1; }
+</style>

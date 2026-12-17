@@ -1,90 +1,53 @@
 ---
-// Homepage: simple cards with the top features and helpers
 const features = [
   {
-    title: 'React + Tailwind',
-    body: 'Write templates as components with Tailwind classes. Render to PNG, WebP, MP4 or GIF.',
-    code: "tw('flex text-6xl font-bold')",
+    title: 'Connect your agent with MCP',
+    body: 'Ask Claude, ChatGPT or Codex to find a template, customize it and send you a link.',
+    href: '/mcp',
+    icon: 'M8 12h8 M9 7H7a5 5 0 0 0 0 10h2 M15 7h2a5 5 0 0 1 0 10h-2',
+  },
+  {
+    title: 'Generate with the API',
+    body: 'Give your app a way to create images and videos. Send data and get a file URL back.',
+    href: '/platform/api-reference',
+    icon: 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+  },
+  {
+    title: 'Turn data into ads',
+    body: 'Use one design for your whole catalog. Change the photos, prices and offers for each product.',
+    href: '/platform/?about#dynamic',
+    icon: 'm12 3 10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5',
+  },
+  {
+    title: 'Use fewer tokens',
+    body: 'Once a design is saved, your agent can send a template name and a few values instead of rewriting the design.',
     href: '/templates',
+    icon: 'M3 4h18v16H3z M3 10h18 M10 10v10',
   },
   {
-    title: 'Theme colors',
-    body: 'A shadcn-style palette (primary, secondary, accent, background, foreground) plus your own brand colors. Change the theme once and every template follows.',
-    code: 'bg-primary text-foreground',
-    href: '/styling#shadcnui-design-system',
-  },
-  {
-    title: 'Reusable templates',
-    body: 'Import templates into other templates. Build a logo, card or lower third once and reuse it in images, videos and scenes.',
-    code: "template('brand-logo', { size: 120 })",
-    href: '/helpers#template-composition',
-  },
-  {
-    title: 'Animation classes',
-    body: 'Enter, exit and loop animations straight from class names, with easing and springs.',
-    code: 'enter-fade-in/0/500',
+    title: 'Animate short videos',
+    body: 'Bring text, photos and charts to life with transitions, then export a looping MP4 or GIF.',
     href: '/animation',
+    icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M10 8l6 4-6 4z',
   },
   {
-    title: 'Scenes & morphing',
-    body: 'Split a video into scenes with transitions, and morph elements between them.',
-    code: "morph-[logo]",
-    href: '/scenes',
-  },
-  {
-    title: 'Text splitter',
-    body: 'Stagger text in by character, word or line with blur, rise, drop and more.',
-    code: "split(text, { by: 'chars' })",
-    href: '/helpers#text-splitter',
-  },
-  {
-    title: 'Number counters',
-    body: 'Odometer-style counting with motion blur and no width jitter.',
-    code: 'count(12400)',
-    href: '/helpers#number-counters',
-  },
-  {
-    title: 'Images & video clips',
-    body: 'Embed images and play video clips inside your templates.',
-    code: "video('clip')",
-    href: '/images',
-  },
-  {
-    title: 'Shared layouts',
-    body: 'Wrap templates in a layout with your brand frame, header or watermark, defined once.',
-    code: "layout: '../brand-frame'",
-    href: '/layouts',
-  },
-  {
-    title: 'QR codes',
-    body: 'Generate QR codes from props, styled to match the template.',
-    code: "qr(url)",
-    href: '/helpers#qr-codes',
-  },
-  {
-    title: 'Gallery templates',
-    body: 'Install any of 70+ templates by name and make them your own.',
-    code: 'loopwind add logo-intro',
-    href: '/gallery',
-  },
-  {
-    title: 'Built for agents',
-    body: 'One CLI, plain files and an agent skill, so Claude and other agents can make graphics for you.',
-    code: 'npx skills add …',
-    href: '/agents',
+    title: 'Work locally for free',
+    body: 'Keep templates and finished files in your project. Create on your computer without a Cloud account.',
+    href: '/getting-started',
+    icon: 'M4 4h16v12H4z M2 20h20',
   },
 ];
 ---
 
-<div class="not-prose grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 mb-14">
-  {features.map((f) => (
-    <a
-      href={f.href}
-      class="group flex flex-col gap-2 rounded-xl border border-border bg-card/40 p-5 no-underline [&_*]:no-underline transition-colors hover:bg-card hover:border-foreground/20"
-    >
-      <span class="text-[15px] font-medium text-foreground">{f.title}</span>
-      <span class="text-sm leading-relaxed text-muted-foreground">{f.body}</span>
-      <code class="mt-auto pt-3 text-xs font-mono bg-transparent p-0 border-0 text-muted-foreground/80 group-hover:text-foreground transition-colors">{f.code}</code>
+<nav aria-label="Loopwind features" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-12">
+  {features.map(f => (
+    <a href={f.href} class="group rounded-2xl bg-card border p-6 hover:border-indigo-400/50 transition-colors">
+      <div class="flex justify-between items-center mb-5" aria-hidden="true">
+        <svg class="text-indigo-400" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path d={f.icon} /></svg>
+        <span class="text-zinc-500 group-hover:text-white">→</span>
+      </div>
+      <h2 class="font-semibold tracking-tight text-lg">{f.title}</h2>
+      <p class="mt-2 text-sm leading-6 text-muted-foreground">{f.body}</p>
     </a>
   ))}
-</div>
+</nav>

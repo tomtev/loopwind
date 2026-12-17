@@ -1,0 +1,218 @@
+---
+import CaseChats from '../../components/CaseChats.astro';
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import CaseHero from '../../components/CaseHero.astro';
+import CaseGallery from '../../components/CaseGallery.astro';
+import AdWorkflow from '../../components/AdWorkflow.astro';
+import AgentMarquee from '../../components/AgentMarquee.astro';
+import campaigns from '../../data/ad-campaigns.json';
+
+export function getStaticPaths() {
+  return Object.entries(campaigns).map(([slug, campaign]) => ({ params: { slug }, props: { campaign } }));
+}
+const slug = Astro.params.slug as keyof typeof campaigns;
+const { store, template, products } = Astro.props.campaign;
+const { languages } = products[0];
+const shop = slug === 'shopify-ads';
+const other = shop ? 'woocommerce-ads' : 'shopify-ads';
+const name = shop ? 'Floating Sun Banner' : 'Price Drop Strike Loop';
+const localeNames = {en:'English', de:'German', nb:'Norwegian'};
+const angle = shop ? 'Summer plans' : 'Product benefit';
+const source = shop ? 'Shopify’s Shop MCP' : 'WooCommerce product tools through WordPress MCP';
+const title = shop ? 'Turn Shopify products into video ads' : 'Turn WooCommerce products into video ads';
+const description = shop
+  ? 'Show shoppers how to style a new collection or what comes in a bundle. Your agent can reuse one Loopwind template across products and languages.'
+  : 'Promote a restock, show a product in action or announce a price drop. Your agent can turn each WooCommerce product into ads for Facebook and Instagram.';
+const prompts = [
+  {
+    label: 'Create',
+    text: `Help me make video ads for my ${store} store. Ask for ${shop ? 'a list of product URLs and approved offers' : 'the product SKUs and sale dates'}, target market and languages.
+
+Use ${source} to look up each product. Verify the store, variant, photo, availability, price, currency and landing page with me. If anything is missing, ask me. Do not change my store.
+
+Use Loopwind MCP to find the ${template} template. Use this one template for every product. Make two versions per product per language. Use Fit Text for headlines and button labels. A leads with savings. B leads with ${shop ? 'a moment when someone would use the product' : 'the benefit of upgrading'}. Keep the photo, offer, layout and call to action identical within each pair. Show me the translations, prices and total number of videos. Ask me to approve the batch before using render credits.
+
+Render the approved versions and return labeled preview links. Stop for review. Do not create campaigns or spend ad budget.`,
+  },
+  {
+    label: 'Prepare drafts',
+    text: `Use Meta Ads MCP to prepare a draft test for the approved ${store} videos. Confirm my ad account, objective, product page, audience, placements and budget with me first.
+
+Pair A and B within each product and language. Keep the audience, allocation, dates and placements comparable. Check the offer and destination for each market. Name each draft with product, language and version. If you cannot attach the videos or create drafts, give me the files and steps to finish in Ads Manager.
+
+Show me the draft links and settings. Do not publish, activate, change live ads or spend money.`,
+  },
+  {
+    label: 'Compare results',
+    text: `Use Meta Ads MCP to review the completed ${store} headline test. Read only. Compare A and B within each product and language over the same dates and attribution window.
+
+Report spend, purchases and cost per purchase for each ad. Flag missing tracking, zero purchases, uneven delivery or too little data. Use the experiment result if available. If the evidence is inconclusive, say so.
+
+Suggest one change for the next Loopwind template variation and explain why. Do not edit the campaign.`,
+  },
+];
+---
+<DocsLayout title={`${store} ads for Facebook and Instagram with MCP | Loopwind`} description={description}>
+  <CaseHero slug={slug} title={title} description={description}>
+    <a href="#variations" class="hover:underline">Test 18 variations ↓</a>
+  </CaseHero>
+  <CaseChats slug={slug} />
+  <CaseGallery slug={slug} />
+  <AdWorkflow store={store} />
+
+  <section id="variations" class="py-14 md:py-16">
+    <p class="text-indigo-300 font-medium">3 products × 3 languages × 2 headlines</p>
+    <h2 class="mt-3 text-3xl md:text-4xl font-semibold tracking-tight text-balance">One template makes 18 video ads</h2>
+    <p class="max-w-2xl text-muted-foreground leading-relaxed mt-4">Pick a product, then switch languages. Your agent swaps the photo, offer and copy in <a class="text-indigo-300 hover:underline" href={`/gallery/ecommerce/${template}`}>{name}</a>. <a href="/helpers#fit-text" class="text-indigo-300 hover:underline">Fit Text</a> measures each translation and adjusts the type size to keep the same layout.</p>
+    <div class="flex flex-col gap-4 mt-8">
+      <div class="flex flex-wrap gap-2 items-center" role="group" aria-label="Product">
+        <span class="text-sm text-muted-foreground w-full sm:w-24">Product</span>
+        {products.map((item,i) => (
+          <button data-product={i} aria-pressed={i===0?'true':'false'}>{item.name}</button>
+        ))}
+      </div>
+      <div class="flex flex-wrap gap-2 items-center" role="group" aria-label="Ad language">
+        <span class="text-sm text-muted-foreground w-full sm:w-24">Language</span>
+        {Object.entries(localeNames).map(([locale, label]) => (
+          <button data-locale={locale} aria-pressed={locale === 'en' ? 'true' : 'false'}>{label}</button>
+        ))}
+      </div>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-5 mt-6" data-slug={slug}>
+      {[0,1].map(i => (
+        <figure class="bg-card rounded-2xl border p-4 md:p-5 min-w-0" data-example>
+          <p class="text-sm text-indigo-300 mb-1">{i === 0 ? 'A · Savings' : `B · ${angle}`}</p>
+          <figcaption class="text-xl tracking-tight font-medium mb-4" lang="en" aria-live="polite">{languages.en.headlines[i]}</figcaption>
+          <video loop muted playsinline preload="none" aria-label={`Ad ${i===0?'A':'B'}`} class:list={['w-full mx-auto rounded-xl', !shop && 'max-w-[360px]']} src={`/use-cases/${slug}-0-en-${i}.mp4`} poster={`/use-cases/${slug}-0-en-${i}.jpg`}></video>
+        </figure>
+      ))}
+    </div>
+    <button type="button" data-playback class="mt-4">Play both ads</button>
+    <p class="mt-4 text-sm text-muted-foreground">Only the headline changes within each pair. These samples keep the same offer across languages. For a real campaign, confirm each market’s currency, sale terms and destination with your store.</p>
+  </section>
+
+  <section class="border-t py-14 grid lg:grid-cols-[2fr_3fr] gap-10" id="prompts">
+    <div>
+      <h2 class="text-3xl md:text-4xl font-semibold tracking-tight">Try it in your chat</h2>
+      <p class="mt-4 leading-relaxed text-muted-foreground">After connecting the tools, paste the first prompt into your agent. Review the videos before asking for drafts. Use the last prompt once your test has run.</p>
+      <a href="/mcp" class="inline-block text-indigo-300 hover:underline mt-5">Loopwind setup guide →</a>
+    </div>
+    <div class="min-w-0">
+      <div class="flex gap-2 flex-wrap mb-4" role="group" aria-label="Campaign stage">
+        {prompts.map((p,i) => <button data-stage={i} aria-pressed={i===0?'true':'false'} class="text-sm cursor-pointer px-3 py-2 rounded-lg text-muted-foreground hover:text-white aria-pressed:text-white aria-pressed:bg-accent">{i+1}. {p.label}</button>)}
+      </div>
+      {prompts.map((p,i) => (
+        <div data-prompt-panel hidden={i!==0} class="bg-card border rounded-2xl p-5">
+          <p class="text-sm leading-relaxed whitespace-pre-line text-zinc-300 select-all">{p.text}</p>
+          <button class="mt-5 cursor-pointer inline-flex items-center gap-2 rounded-full shine text-white px-4 py-2 text-sm font-medium"><AgentMarquee /><span aria-live="polite">Copy prompt</span></button>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="border-t pt-12">
+    <h2 class="text-3xl font-semibold tracking-tight">What should you test next?</h2>
+    <p class="max-w-3xl mt-4 leading-relaxed text-muted-foreground">If purchases are the goal, compare cost per purchase for A and B within each product and language. Keep audiences, budgets, placements and dates comparable. A few extra clicks alone can’t tell you which ad sells more.</p>
+    <p class="max-w-3xl mt-3 leading-relaxed text-muted-foreground">{shop ? 'If the beach headline wins in one market, keep that line and try a second product photo there.' : 'If the savings headline wins in one market, keep the photo and test the dollar saving against the percentage discount there.'} If there’s too little evidence, report the result as inconclusive.</p>
+    <div class="flex gap-5 flex-wrap mt-7 text-sm font-medium">
+      <a class="text-indigo-300 hover:underline" href="/gallery/ecommerce">Browse eCommerce templates →</a>
+      <a class="hover:underline" href={`/use-cases/${other}/`}>Explore {campaigns[other].store} ads →</a>
+    </div>
+  </section>
+</DocsLayout>
+
+<script>
+  import campaigns from '../../data/ad-campaigns.json';
+  const examples = document.querySelector<HTMLElement>('[data-slug]')!;
+  const slug = examples.dataset.slug as keyof typeof campaigns;
+  const products = campaigns[slug].products;
+  const playback = document.querySelector<HTMLButtonElement>('[data-playback]')!;
+  const clips = [...examples.querySelectorAll('video')];
+  let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let visible = false;
+  let revision = 0;
+  function syncPlayback() {
+    const request = ++revision;
+    if (playing && visible) {
+      Promise.all(clips.map(clip => clip.play())).catch(() => {
+        if (request !== revision) return;
+        playing = false;
+        syncPlayback();
+      });
+    } else {
+      clips.forEach(clip => clip.pause());
+    }
+    playback.textContent = playing ? 'Pause both ads' : 'Play both ads';
+  }
+  playback.addEventListener('click', () => {
+    playing = !playing;
+    syncPlayback();
+  });
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncPlayback();
+  }, {rootMargin:'100px'}).observe(examples);
+
+  const controls = document.querySelectorAll<HTMLButtonElement>('[data-locale], [data-product]');
+  let product = 0;
+  let locale: keyof typeof products[number]['languages'] = 'en';
+  for (const choice of controls) {
+    choice.addEventListener('click', () => {
+      if (choice.dataset.locale) locale = choice.dataset.locale as typeof locale;
+      if (choice.dataset.product) product = Number(choice.dataset.product);
+      for (const button of controls) {
+        const active = button.dataset.locale ? button.dataset.locale === locale : Number(button.dataset.product) === product;
+        button.setAttribute('aria-pressed', String(active));
+      }
+      examples.querySelectorAll('[data-example]').forEach((figure, i) => {
+        const caption = figure.querySelector('figcaption')!;
+        caption.textContent = products[product].languages[locale].headlines[i];
+        caption.lang = locale;
+        const video = figure.querySelector('video')!;
+        const base = `/use-cases/${slug}-${product}-${locale}-${i}`;
+        video.poster = base + '.jpg';
+        video.src = base + '.mp4';
+      });
+      syncPlayback();
+    });
+  }
+  const stages = document.querySelectorAll<HTMLButtonElement>('[data-stage]');
+  const panels = document.querySelectorAll<HTMLElement>('[data-prompt-panel]');
+  stages.forEach((stage, i) => {
+    stage.addEventListener('click', () => {
+      stages.forEach(btn => btn.setAttribute('aria-pressed', String(btn === stage)));
+      panels.forEach((panel, j) => panel.hidden = i !== j);
+    });
+  });
+  for (const panel of panels) {
+    const text = panel.querySelector('p')!;
+    const label = panel.querySelector('[aria-live]')!;
+    panel.querySelector('button')!.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(text.textContent!);
+        label.textContent = 'Copied!';
+      } catch {
+        window.getSelection()?.selectAllChildren(text);
+        label.textContent = 'Copy the selected prompt';
+      }
+      setTimeout(() => label.textContent = 'Copy prompt', 2500);
+    });
+  }
+</script>
+
+<style>
+  #variations button {
+    cursor: pointer;
+    padding: 8px 15px;
+    border: 1px solid var(--color-border);
+    border-radius: 24px;
+    font-size: 14px;
+    color: var(--color-muted-foreground);
+  }
+  #variations button:hover { color: white; }
+  #variations button[aria-pressed="true"] {
+    background: #1d203d;
+    border-color: #818cf8;
+    color: white;
+  }
+</style>

@@ -1,0 +1,58 @@
+---
+import { mcpServer } from '../data/agent-prompt';
+
+interface Props { store?: string }
+const { store } = Astro.props;
+const shopify = store === 'Shopify';
+const steps = [
+  {
+    label: store ? shopify ? 'Shopify · Shop MCP' : 'WooCommerce MCP' : 'Store catalog',
+    icon: 'M4 7h16l1 14H3L4 7z M8 10V6a4 4 0 0 1 8 0v4',
+    title: 'Choose a product',
+    body: !store ? 'Give your agent a list of products. Confirm each photo, offer and stock status.'
+      : shopify ? 'Add Shop MCP to a compatible agent. Give it the public product URL and confirm the store, variant and price. Supply the product details yourself if the listing is missing.'
+      : 'Connect your store through WordPress MCP or the WordPress MCP Adapter. Ask your agent to list its available product tools, then read the image, stock and sale prices for your SKU.',
+    url: shopify ? 'https://mcp.shop.com/' : undefined,
+    href: shopify ? 'https://shopify.dev/docs/agents/shop-mcp' : 'https://developer.woocommerce.com/docs/features/mcp/',
+    link: shopify ? 'Shopify setup' : 'WooCommerce setup',
+  },
+  {
+    label: 'Loopwind MCP',
+    icon: 'M3 4h18v16H3z M9 8l6 4-6 4z',
+    title: 'Make the variations',
+    body: store ? 'Connect Loopwind, sign in with GitHub and select a team. Your agent fills a template with your photo and copy, then returns video links for review.' : 'Ask for two headlines per product in one template. Review the videos side by side, then adapt the copy for each language.',
+    url: mcpServer, href: '/mcp', link: 'Connect Loopwind',
+  },
+  {
+    label: 'Meta Ads MCP',
+    icon: 'M3 20h18 M5 16v-5 M12 16V4 M19 16V8',
+    title: 'Test the ads',
+    body: store ? 'Sign in with Facebook and select an ad account you can manage. Ask for drafts only. Review the ads and budget before running a test, then ask your agent to compare results.' : 'Prepare drafts for Facebook and Instagram. After you approve and run a test, compare results and use them to plan the next version.',
+    url: 'https://mcp.facebook.com/ads', href: 'https://secure.facebook.com/business/tools/ads-mcp-server', link: 'Meta setup',
+  },
+];
+---
+
+<section class="border-y py-12 md:py-16" id="workflow">
+  <h2 class="text-3xl md:text-4xl font-semibold tracking-tight text-balance">{store ? 'Connect three tools to one agent' : 'How your agent makes an ad'}</h2>
+  <p class="mt-3 max-w-2xl leading-relaxed text-muted-foreground">MCP lets your AI agent work with multiple tools in one chat. You connect each service separately and decide what the agent can access.</p>
+  <ol class="grid md:grid-cols-3 gap-8 mt-10">
+    {steps.map((step,i) => (
+      <li class="min-w-0 relative flex flex-col items-start">
+        <div class="flex items-center gap-3 w-full">
+          <span class="grid place-items-center rounded-xl size-11 bg-indigo-500/10 text-indigo-300 border border-indigo-400/25">
+            <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={step.icon}/></svg>
+          </span>
+          {i < 2 && <span aria-hidden="true" class="hidden md:flex items-center flex-1 ml-2 text-indigo-400"><span class="h-px bg-linear-to-r from-indigo-500/20 to-indigo-400 flex-1"></span>›</span>}
+        </div>
+        <p class="text-indigo-300 text-sm font-medium mt-5">0{i+1} &nbsp; {step.label}</p>
+        <h3 class="mt-2 mb-2 text-xl tracking-tight font-semibold">{step.title}</h3>
+        <p class="text-muted-foreground leading-relaxed mb-4">{step.body}</p>
+        {store && <div class="mt-auto w-full">
+          {step.url && <code class="block text-xs text-zinc-300 break-all mb-2 select-all">{step.url}</code>}
+          <a href={step.href} class="text-sm font-medium hover:underline">{step.link} ↗</a>
+        </div>}
+      </li>
+    ))}
+  </ol>
+</section>

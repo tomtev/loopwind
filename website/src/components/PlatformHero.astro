@@ -1,158 +1,27 @@
 ---
-// Hero for /platform, built like the homepage Hero: full width, text on the left, and a
-// decorative visual (an agent rendering a video over MCP) tilted into the top-right corner.
+import AgentMarquee from './AgentMarquee.astro';
 ---
-
-<div class="hero relative overflow-hidden">
-  <!-- Agent → MCP → hosted video (decorative) -->
-  <div class="platform-visual" aria-hidden="true">
-    <div class="platform-glow"></div>
-    <div class="platform-visual-stage">
-      <div class="rounded-xl border border-border bg-background/80 p-4 text-sm shadow-2xl">
-        <div class="flex justify-end mb-3">
-          <div class="max-w-[85%] rounded-2xl rounded-br-md bg-card border border-border px-3.5 py-2 text-foreground">
-            Make a launch video for v2.4 with our release-notes template
-          </div>
-        </div>
-
-        <div class="rounded-lg border border-border bg-card/60 px-3 py-2.5 mb-3 font-mono text-xs leading-relaxed">
-          <div class="flex items-center gap-2 mb-1.5 text-muted-foreground">
-            <span class="inline-flex items-center justify-center w-4 h-4 rounded-[5px]" style="background: linear-gradient(145deg, #6b7bff, #4b5bf0);">
-              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3.5 3.5 8 12 12.5 20.5 8z" /><path d="M3.5 12 12 16.5 20.5 12" /><path d="M3.5 16 12 20.5 20.5 16" />
-              </svg>
-            </span>
-            loopwind · render
-          </div>
-          <div class="text-foreground/90">
-            <span class="text-sky-300">template</span>: <span class="text-emerald-300">"new-version"</span><br />
-            <span class="text-sky-300">props</span>: {'{'} <span class="text-sky-300">version</span>: <span class="text-emerald-300">"v2.4"</span>, … {'}'}
-          </div>
-          <div class="mt-1.5 text-emerald-400">✓ rendered · 1080p MP4</div>
-        </div>
-
-        <div class="overflow-hidden rounded-lg border border-border bg-black">
-          <video
-            aria-label="Release announcement video rendered by loopwind"
-            src="/templates/new-version.mp4"
-            class="block w-full aspect-video object-cover"
-            data-inview
-            autoplay
-            loop
-            muted
-            playsinline
-            preload="metadata"
-          ></video>
-        </div>
-        <div class="mt-2 font-mono text-[11px] text-muted-foreground truncate">🔗 …/v/3f9a1c…e72b.mp4</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="relative z-10 px-4 md:px-12 pt-10 md:pt-24 pb-4 md:pb-8">
-    <span class="shimmer-text inline-block mb-5 text-sm font-medium">Early access</span>
-
-    <!-- Title -->
-    <h1 class="text-3xl md:text-5xl font-semibold tracking-tight text-foreground mb-5 leading-[1.1] text-balance max-w-xl">
-      Your templates, rendered in the cloud with API and MCP
+<section class="mx-auto max-w-6xl px-5 md:px-10 py-14 xl:py-20 grid items-center min-[1160px]:grid-cols-2 gap-10">
+  <div>
+    <p class="mb-5 font-medium text-indigo-300">Loopwind Cloud · Early access</p>
+    <h1 class="text-4xl sm:text-5xl min-[1400px]:text-6xl leading-[1.07] tracking-[-0.045em] font-semibold text-balance">
+      Generate images and videos at scale
     </h1>
-
-    <!-- Description -->
-    <p class="text-base md:text-lg max-w-xl text-muted-foreground mb-8 leading-relaxed text-balance">
-      Give your team and its AI agents one shared library of loopwind templates. Ask for a video,
-      get back a link that's ready to share or embed.
+    <p class="mt-6 max-w-lg text-zinc-300 md:text-lg leading-relaxed">
+      Connect your agent with MCP or your app with the API. Both use the same templates and return a link you can share, embed or download.
     </p>
-
-    <!-- CTA Buttons -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mb-6">
-      <a
-        href="/platform/app"
-        class="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-full shine text-primary-foreground text-sm font-medium no-underline"
-      >
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
-        </svg>
-        <span>Sign in with GitHub</span>
-      </a>
-      <a
-        href="/getting-started"
-        class="inline-flex items-center justify-center h-9 px-4 rounded-full emboss text-sm font-medium text-foreground no-underline"
-      >
-        Use the free CLI today
-      </a>
+    <div class="mt-7 flex flex-wrap gap-5 items-center text-sm">
+      <a href="/mcp" class="shine inline-flex items-center gap-2 rounded-full px-5 py-3 text-white font-medium"><AgentMarquee /> Connect agent →</a>
+      <a href="/platform/api-reference" class="hover:underline">Explore the API →</a>
     </div>
-
-    <!-- How you'll connect, styled like the homepage install rows -->
-    <div class="flex flex-col items-start gap-2">
-      <div class="inline-flex items-center border border-border rounded-lg overflow-hidden max-w-full bg-background/60 backdrop-blur">
-        <a href="/platform/api-reference" class="shrink-0 w-24 px-3 py-2 text-xs font-medium text-muted-foreground/70 hover:text-foreground border-r border-border no-underline">API →</a>
-        <code class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground bg-transparent border-0 rounded-none whitespace-nowrap">POST /render {'{'} template, props, format {'}'}</code>
-      </div>
-      <div class="inline-flex items-center border border-border rounded-lg overflow-hidden max-w-full bg-background/60 backdrop-blur">
-        <a href="/mcp" class="shrink-0 w-24 px-3 py-2 text-xs font-medium text-muted-foreground/70 hover:text-foreground border-r border-border no-underline">MCP →</a>
-        <code class="min-w-0 overflow-x-auto px-3 md:px-4 py-2 text-xs md:text-sm font-mono text-muted-foreground bg-transparent border-0 rounded-none whitespace-nowrap">https://loopwind.dev/platform/mcp</code>
-      </div>
-    </div>
+    <p class="mt-4 text-sm text-muted-foreground">New teams get free credit. No card required.</p>
   </div>
-</div>
-
-<style>
-  /* A highlight sweeping across the text, then a pause */
-  .shimmer-text {
-    color: transparent;
-    background-image: linear-gradient(100deg, #a1a1a1 0%, #a1a1a1 40%, #ffffff 50%, #a1a1a1 60%, #a1a1a1 100%);
-    background-size: 250% 100%;
-    background-position: 100% 0;
-    -webkit-background-clip: text;
-    background-clip: text;
-    animation: shimmer 3.2s cubic-bezier(0.45, 0, 0.1, 1) infinite;
-  }
-  @keyframes shimmer {
-    0% { background-position: 100% 0; }
-    60%, 100% { background-position: 0% 0; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .shimmer-text { animation: none; color: #a1a1a1; background: none; }
-  }
-
-  /* Same placement and fade as the homepage's template wall */
-  .platform-visual {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 52%;
-    height: 100%;
-    pointer-events: none;
-    perspective: 1400px;
-    -webkit-mask-image:
-      linear-gradient(to left, #000 55%, transparent 100%),
-      linear-gradient(to bottom, #000 60%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(to left, #000 55%, transparent 100%),
-      linear-gradient(to bottom, #000 60%, transparent 100%);
-    mask-composite: intersect;
-  }
-  .platform-visual-stage {
-    position: absolute;
-    top: 14%;
-    right: 6%;
-    width: min(440px, 78%);
-    transform: rotateY(-16deg) rotateX(6deg) rotateZ(1deg);
-    transform-style: preserve-3d;
-  }
-  /* Warm glow matching the API & MCP icon */
-  .platform-glow {
-    position: absolute;
-    inset: -10% -10% auto auto;
-    width: 90%;
-    height: 90%;
-    background:
-      radial-gradient(closest-side, rgb(91 108 255 / 0.18), transparent),
-      radial-gradient(closest-side at 70% 60%, rgb(234 88 12 / 0.14), transparent);
-    filter: blur(24px);
-  }
-  @media (max-width: 1100px) {
-    .platform-visual { width: 100%; opacity: 0.3; }
-  }
-</style>
+  <figure class="min-w-0 rounded-3xl p-5 sm:p-8 border border-indigo-300/20 bg-linear-to-br from-indigo-400/25 via-indigo-500/10 to-zinc-950">
+    <p class="text-xs font-medium text-indigo-200 mb-4">MCP · A launch video from chat</p>
+    <figcaption class="w-fit ml-auto max-w-[90%] mb-5 rounded-2xl rounded-br-sm bg-indigo-500 px-4 py-3 text-sm text-white">
+      Make a launch video for Acme v2.4 using our release template.
+    </figcaption>
+    <video aria-label="Acme v2.4 launch video" src="/templates/new-version.mp4" poster="/posters/new-version.jpg" data-inview loop muted playsinline controls preload="metadata" class="w-full aspect-[1200/630] rounded-xl border border-white/10"></video>
+    <a href="/templates/new-version.mp4" class="inline-block mt-4 text-sm hover:underline">Open video ↗</a>
+  </figure>
+</section>

@@ -1,9 +1,10 @@
 ---
 // /mcp: connect the loopwind MCP server to an agent, one tab per client.
 import agentLogos from '../data/agent-logos.json';
-import { mcpPrompt } from '../data/agent-prompt';
+import SetupPrompt from './SetupPrompt.astro';
+import { mcpPrompt, mcpServer } from '../data/agent-prompt';
 
-const URL_ = 'https://loopwind.dev/platform/mcp';
+const URL_ = mcpServer;
 const logo = (name: string) => agentLogos.find((l) => l.name === name)?.svg ?? '';
 
 const cursorLink = `cursor://anysphere.cursor-deeplink/mcp/install?name=loopwind&config=${encodeURIComponent(btoa(JSON.stringify({ url: URL_ })))}`;
@@ -77,18 +78,14 @@ const clients: Client[] = [
 ---
 
 <div class="mcp-connect not-prose my-6" data-mcp-connect>
-<div class="flex flex-col sm:flex-row sm:items-center gap-3 border border-border rounded-lg p-4 mb-4">
-  <p class="text-sm text-muted-foreground m-0 flex-1">
-    Fastest: paste a prompt into Claude Code, Codex, Cursor or another agent that can run commands. It connects itself and tells you how to sign in.
-  </p>
-  <button class="mcopy shrink-0 inline-flex items-center justify-center h-9 px-4 rounded-full shine text-primary-foreground text-sm font-medium" data-cmd={mcpPrompt} data-label="Copy prompt">
-    <span class="mcopy-label">Copy prompt</span>
-  </button>
+<div class="mb-6">
+  <SetupPrompt mode="Cloud" prompt={mcpPrompt} />
 </div>
+<h3 class="mb-3 font-medium">Or choose your app for step-by-step setup</h3>
 <div class="border border-border rounded-lg overflow-hidden">
   <div class="mtabs flex flex-wrap border-b border-border bg-card" role="tablist">
     {clients.map((c, i) => (
-      <button role="tab" aria-selected={i === 0 ? 'true' : 'false'} class:list={['mtab shrink-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap', i === 0 && 'active']} data-tab={c.id}>
+      <button role="tab" aria-selected={i === 0 ? 'true' : 'false'} class:list={['mtab shrink-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap', i === 0 && 'active']} id={c.id} data-tab={c.id}>
         {c.logo && <span class="mlogo" set:html={c.logo} />}
         {c.name}
       </button>
@@ -144,8 +141,16 @@ const clients: Client[] = [
     if (hash && root.querySelector(`[data-tab="${CSS.escape(hash)}"]`)) show(hash);
     root.querySelectorAll<HTMLElement>('.mcopy').forEach((btn) => btn.addEventListener('click', async () => {
       const label = btn.querySelector('.mcopy-label');
-      await navigator.clipboard.writeText(btn.dataset.cmd ?? '');
-      if (label) { label.textContent = 'Copied!'; setTimeout(() => (label.textContent = btn.dataset.label ?? 'Copy'), 2000); }
+      if (!label) return;
+      try {
+        await navigator.clipboard.writeText(btn.dataset.cmd ?? '');
+        label.textContent = 'Copied!';
+      } catch {
+        const code = btn.parentElement?.querySelector('code');
+        if (code) window.getSelection()?.selectAllChildren(code);
+        label.textContent = 'Copy manually';
+      }
+      setTimeout(() => label.textContent = 'Copy', 2500);
     }));
   });
 </script>

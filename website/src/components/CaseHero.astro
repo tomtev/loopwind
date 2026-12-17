@@ -1,0 +1,21 @@
+---
+import CasePreview from './CasePreview.astro';
+import { useCases, type UseCase } from '../data/use-cases';
+interface Props { slug: UseCase; title: string; description: string }
+const { slug, title, description } = Astro.props;
+---
+  <nav aria-label="Breadcrumb" class="pt-8 flex gap-3 text-sm text-muted-foreground">
+    <a class="hover:text-white" href="/use-cases/">Use cases</a><span>/</span><span class="text-zinc-200">{useCases[slug].title}</span>
+  </nav>
+  <header class="grid lg:grid-cols-2 items-center gap-10 py-12 md:py-16">
+    <div>
+      <h1 class="font-semibold text-[clamp(2.35rem,5vw,4rem)] tracking-[-0.05em] leading-[1.06] text-balance">{title}</h1>
+      <p class="mt-5 text-lg leading-relaxed text-muted-foreground max-w-xl">{description}</p>
+      <div class="flex items-center flex-wrap gap-5 mt-7 text-sm font-medium">
+        <a href="#examples" class="inline-flex gap-2 items-center shine rounded-full text-white py-3 px-5">Browse 16 videos ↓</a>
+        <a href="#workflow" class="hover:underline">How it works ↓</a>
+        <slot />
+      </div>
+    </div>
+    <a class="block min-w-0" href="#examples" aria-label="Browse videos"><CasePreview slug={slug} /></a>
+  </header>

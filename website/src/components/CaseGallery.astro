@@ -1,0 +1,116 @@
+---
+import { example, useCases, type UseCase } from '../data/use-cases';
+import AgentMarquee from './AgentMarquee.astro';
+interface Props { slug: UseCase }
+const { slug } = Astro.props;
+const { groups } = useCases[slug];
+const saas = slug === 'saas-marketing';
+const estate = slug === 'real-estate';
+const source = estate ? 'an approved property record, listing photo and agency branding' : saas ? 'my approved release notes or verified product metrics' :
+  slug === 'shopify-ads' ? 'the Shopify products I select using Shop MCP' :
+  'the WooCommerce products I select through WordPress MCP';
+const total = groups.reduce((n, group) => n + group.length - 1, 0);
+---
+
+<section id="examples" class="border-t py-12">
+  <h2 class="text-3xl md:text-4xl tracking-tight font-semibold text-balance">{saas ? 'What did you ship?' : 'What are you promoting?'}</h2>
+  <p class="text-muted-foreground mt-3 mb-6">Pick a video to preview it and copy a prompt for your agent.{estate && ' These are fictional listings with stock photos.'}</p>
+  <div class="flex flex-wrap gap-2 mb-7" role="group" aria-label="Filter examples">
+    {[`All ${total}`, ...groups.map(g => g[0])].map((title,i) => (
+      <button data-filter={i} aria-pressed={i===0?'true':'false'} class="px-4 py-2 rounded-full border text-sm cursor-pointer text-muted-foreground hover:text-white aria-pressed:text-white aria-pressed:border-indigo-400 aria-pressed:bg-indigo-500/15">{title}</button>
+    ))}
+  </div>
+  <div class="grid gap-7">
+    {groups.map(([group,...names],i) => (
+      <div data-group-row={i+1}>
+        <h3 class="text-sm text-muted-foreground mb-3">{group}</h3>
+        <div class:list={['grid gap-4', saas ? 'saas sm:grid-cols-2' : 'grid-cols-2 md:grid-cols-4']} style={saas ? {'--tracks': names.map(id => {
+          const { width = 1200, height = 630 } = example(id);
+          return `${width / height}fr`;
+        }).join(' ')} : undefined}>
+          {names.map((id,j) => {
+            const t = example(id);
+            const variant = !estate && (j===1 || j===3) ? (saas ? 'light/' : 'dark/') : '';
+            const prompt = `Use Loopwind MCP to find the "${t.name}" template for ${group.toLowerCase()}. Ask for ${source}. Inspect the template fields and show me what you can fill in. Ask for anything missing.
+
+${estate ? 'Replace every sample value. Confirm the listing status and public address. Use the headline for the asking price, viewing date and time or sold message as appropriate. Confirm any required disclosures and never disclose a sale price without approval.' : saas ? 'Focus on what changed and why it matters to the customer. Use only verified information. Remove private details and ask before including any numbers, customer names or screenshots.' : 'Confirm photos, exact variants, prices, availability and any offer terms. Replace all example content. Never invent reviews, stock counts, deadlines or claims.'}
+
+Suggest two opening lines for the video using the same layout. Show the copy first. After I approve, render both as MP4s and share the preview links here. Do not publish anything.`;
+            return (
+              <button class="example group text-left min-w-0 cursor-pointer" data-preview={`/templates/${variant}${id}.mp4`} data-href={t.href} data-title={t.title} data-prompt={prompt}>
+                <span class="stage relative block overflow-hidden rounded-xl border border-white/10 group-hover:border-indigo-400/70 bg-card" style={`aspect-ratio:${t.width ?? 1200}/${t.height ?? 630}`}>
+                  <video class="w-full h-full object-contain" aria-hidden="true" data-inview loop muted playsinline preload="none" poster={`/thumbs/${variant}${id}.jpg`} src={`/thumbs/${variant}${id}.mp4`}></video>
+                </span>
+                <span class="block mt-3 text-sm font-medium group-hover:text-indigo-300">{t.title} ↗</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    ))}
+  </div>
+  <dialog aria-labelledby="sample-title" class="m-auto w-[min(94vw,760px)] rounded-2xl bg-card text-foreground border p-5 backdrop:bg-black/80">
+    <div class="flex justify-between items-center mb-4 gap-4">
+      <h3 id="sample-title" class="text-xl font-semibold"></h3>
+      <form method="dialog"><button aria-label="Close preview" class="cursor-pointer text-2xl px-2">×</button></form>
+    </div>
+    <video class="rounded-xl max-h-[54dvh] mx-auto bg-black" muted playsinline loop controls></video>
+    <div class="flex items-center justify-between flex-wrap gap-3 mt-5">
+      <button data-copy class="shine cursor-pointer inline-flex items-center gap-2 text-sm text-white font-medium px-4 py-2 rounded-full"><AgentMarquee /><span aria-live="polite">Copy agent prompt</span></button>
+      <a data-template class="text-sm hover:underline">View template →</a>
+    </div>
+    <details class="mt-4 text-sm text-muted-foreground">
+      <summary class="cursor-pointer">Show prompt</summary>
+      <p class="mt-2 whitespace-pre-line select-all"></p>
+    </details>
+  </dialog>
+</section>
+
+<style>
+  @media (min-width: 1024px) { .saas { grid-template-columns: var(--tracks); } }
+  .example { align-self: start; }
+  .stage { max-height: 410px; margin-inline: auto; }
+  .stage video { position:absolute; inset:0; }
+</style>
+<script>
+  const gallery = document.querySelector('#examples')!;
+  const filters = gallery.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  for (const choice of filters) {
+    choice.onclick = () => {
+      filters.forEach(button => button.setAttribute('aria-pressed', String(button === choice)));
+      gallery.querySelectorAll<HTMLElement>('[data-group-row]').forEach(row => {
+        row.hidden = choice.dataset.filter !== '0' && row.dataset.groupRow !== choice.dataset.filter;
+      });
+    };
+  }
+  const dialog = gallery.querySelector('dialog')!;
+  const movie = dialog.querySelector('video')!;
+  const copy = dialog.querySelector<HTMLButtonElement>('[data-copy]')!;
+  const label = copy.querySelector('[aria-live]')!;
+  const details = dialog.querySelector('details')!;
+  const text = details.querySelector('p')!;
+  for (const button of gallery.querySelectorAll<HTMLButtonElement>('[data-preview]')) {
+    button.onclick = () => {
+      dialog.querySelector('h3')!.textContent = button.dataset.title!;
+      dialog.querySelector('a')!.href = button.dataset.href!;
+      details.open = false;
+      text.textContent = button.dataset.prompt!;
+      label.textContent = 'Copy agent prompt';
+      movie.poster = button.querySelector('video')!.poster;
+      movie.src = button.dataset.preview!;
+      dialog.showModal();
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) movie.play().catch(() => {});
+    };
+  }
+  dialog.onclose = () => { movie.pause(); movie.removeAttribute('src'); movie.load(); };
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(text.textContent!);
+      label.textContent = 'Copied! Paste into your agent';
+    } catch {
+      details.open = true;
+      window.getSelection()?.selectAllChildren(text);
+      label.textContent = 'Copy selected text';
+    }
+  };
+</script>

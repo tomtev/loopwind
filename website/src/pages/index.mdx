@@ -1,97 +1,43 @@
 ---
 layout: ../layouts/DocsLayout.astro
-title: "loopwind: Images & Video Loops from React + Tailwind"
-description: "A fast CLI that renders React + Tailwind templates to PNG images and MP4 or GIF video loops: OG images, ads, App Store screenshots and more. Built for AI agents."
+title: "Create images and short videos with your AI agent | loopwind"
+description: "Make social posts, product ads and short videos with your AI agent. Connect to loopwind in the cloud or work locally on your computer."
 ---
 
+import SmartTemplates from '../components/SmartTemplates.astro';
 import GalleryGrid from '../components/GalleryGrid.astro';
+
+import UseCaseLinks from '../components/UseCaseLinks.astro';
 import FeatureGrid from '../components/FeatureGrid.astro';
 
-## Templates
-
-Hundreds of ready-made templates for ads, product releases, social posts and app stores. Each one takes your text, images and brand colours as props and renders to PNG, MP4 or GIF.
-
-<GalleryGrid />
-
-## What you get
+<UseCaseLinks />
 
 <FeatureGrid />
 
----
+<section class="grid gap-5 border-y py-10 mb-12 md:grid-cols-3">
+  <h2 class="text-2xl font-semibold tracking-tight">What is loopwind?</h2>
+  <div class="md:col-span-2">
+    <p class="text-xl leading-relaxed text-balance">Loopwind is an open-source alternative to Remotion that lets AI agents build designs and video ads with code.</p>
+    <p class="mt-3 leading-relaxed text-muted-foreground">Loopwind gives agents a familiar place to work. Each design is a React component styled with Tailwind CSS, so your agent can read the layout, edit a headline or adjust an animation directly in code.</p>
+    <div class="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
+      <a href="https://github.com/tomtev/loopwind" class="hover:underline">View on GitHub ↗</a>
+      <a href="/vs-remotion" class="hover:underline">Compare with Remotion →</a>
+    </div>
+  </div>
+</section>
 
-## Why loopwind?
+<SmartTemplates />
 
-### Beautiful by Default
+<div class="flex items-center justify-between gap-2">
+  <h2 class="text-2xl font-semibold tracking-tight">Templates</h2>
+  <a href="/gallery" class="text-sm text-muted-foreground hover:text-foreground">Browse all →</a>
+</div>
 
-Built on shadcn/ui design system with semantic colors (`text-primary`, `bg-card`) and Tailwind CSS utilities. Your templates look professional and on brand out of the box.
+<GalleryGrid />
 
-### Fast Rendering
-
-- **Native renderer**: templates are drawn by Takumi, a renderer written in Rust. On an Apple M2 Pro, an image renders in about 0.3 seconds and an 11-second 1200×630 video (327 frames) in under 2 seconds.
-- **FFmpeg optional**: MP4s are encoded with FFmpeg when it's installed (fastest, smallest files). Without it, loopwind uses its built-in encoder, so there's nothing extra to install.
-
-### Built for AI Agents
-
-Works with Claude Code, Codex, and any CLI-based coding agent. Install the loopwind **skill** with `npx skills add https://loopwind.dev/skill.md` to give your agent expertise in creating templates, using animation classes, and rendering images/videos.
-
----
-
-## Key Features
-
-- **Template-based workflow** - Install and customize design templates
-- **Animation classes** - `enter-fade-in/0/500`, `loop-spin/1000` - no manual calculations
-- **Built-in helpers** - QR codes, image embedding, video backgrounds, template composition
-- **AI skill** - `npx skills add https://loopwind.dev/skill.md` for Claude Code, Codex, and other agents
-- **Smart validation** - Automatic prop and template validation with helpful errors
-- **Full Tailwind support** - Including opacity modifiers (`bg-primary/50`)
-- **Zero config** - Works out of the box, customize when you need to
-- **Type-safe** - Full TypeScript support with prop validation
-- **Edge-ready** - Runs anywhere JavaScript runs
-
----
-
-## Use Cases
-
-**Marketing Automation**
-- Generate personalized email headers
-- Create dynamic social media posts
-- Automate Open Graph images
-
-**Content Creation**
-- Produce video intros and outros
-- Generate thumbnail variations
-- Create branded graphics at scale
-
-**Developer Tools**
-- Build dynamic README badges
-- Generate documentation images
-- Create automated reports
-
-**E-commerce**
-- Product card generation
-- Sale announcement videos
-- Dynamic pricing graphics
-
----
-
-## Get Started
-
-```bash
-curl -fsSL https://loopwind.dev/install.sh | bash
-loopwind init
-loopwind add video
-loopwind render video '{"title":"Hello World","description":"My first video"}'
-```
-
-[View Full Documentation](/getting-started) · [Browse Templates](/templates)
-
----
-
-## Learn More
-
-- [Getting Started Guide](/getting-started) - Installation and first steps
-- [Templates](/templates) - Create image and video templates
-- [Embedding Images](/images) - Using the image() helper
-- [Animation](/animation) - Animation classes for videos
-- [Styling](/styling) - Tailwind & shadcn/ui integration
-- [AI Skill](/agents) - Integration guide for AI agents
+<footer class="flex flex-wrap gap-5 mt-12 pt-6 border-t border-border text-sm text-muted-foreground">
+  <a href="https://github.com/tomtev/loopwind" class="mr-auto">GitHub</a>
+  <a href="/terms/">Terms</a>
+  <a href="/privacy/">Privacy</a>
+  <a href="/refunds/">Refunds</a>
+</footer>

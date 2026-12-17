@@ -39,6 +39,24 @@ const NAV_SCRIPT = raw(`<script>
   const handles = (url) => url.origin === location.origin && url.pathname.startsWith('/platform/') && !SKIP.test(url.pathname) && !url.pathname.endsWith('/');
   let seq = 0;
 
+  // The dashboard replaces its shell on navigation. Resolve the current toggle each time.
+  document.addEventListener('click', (event) => {
+    const toggle = event.target.closest('.team-toggle');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    } else if (!event.target.closest('.side')) {
+      document.querySelector('.team-toggle[aria-expanded="true"]')?.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const toggle = document.querySelector('.team-toggle[aria-expanded="true"]');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.focus();
+    }
+  });
+
   function runScripts(root) {
     root.querySelectorAll('script').forEach((old) => {
       const s = document.createElement('script');
@@ -140,13 +158,6 @@ export const redirect = (to: string, headers?: HeadersInit) => {
 // Same mark as the website's Logo component.
 export const logo = html`<a class="logo" href="/"><svg width="22" height="22" viewBox="0 0 100 100" fill="none"><path d="M50 15 C20 15, 10 45, 30 65 C45 80, 70 75, 75 55 C80 35, 60 25, 50 35 C40 45, 45 60, 55 60 C65 60, 70 50, 65 42" stroke="currentColor" stroke-width="8" stroke-linecap="round"/></svg>loopwind</a>`;
 
-/** The website's section tabs (SidebarTabs.astro), with Cloud active. */
-export const siteTabs = html`<div class="site-tabs">
-  <a href="/"><span class="tile" style="background:linear-gradient(145deg,#60a5fa,#4f46e5)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z" fill="white" fill-opacity="0.25"/><path d="M14 3v3.5A1.5 1.5 0 0 0 15.5 8H19"/><path d="M9 12.5h6M9 16h4"/></svg></span>Docs</a>
-  <a href="/gallery"><span class="tile" style="background:linear-gradient(145deg,#f472b6,#9333ea)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="7.5" rx="2" fill="white" fill-opacity="0.35"/><rect x="3.5" y="14" width="7.5" height="6.5" rx="2"/><rect x="14" y="14" width="6.5" height="6.5" rx="3.25"/></svg></span>Templates</a>
-  <a href="/platform?about" class="on"><span class="tile" style="background:linear-gradient(145deg,#6b7bff,#4b5bf0)"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 12a2 2 0 0 1 4 0a4 4 0 0 1-8 0a6 6 0 0 1 11.2-3" transform="translate(-1 1)"/></svg></span>Cloud</a>
-</div>`;
-
 export function formatBytes(n: number | null | undefined): string {
   if (!n) return '—';
   if (n < 1024) return `${n} B`;
@@ -175,17 +186,18 @@ h1{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
 h2{font-size:15px;font-weight:600;margin:0 0 12px}
 p{margin:0 0 12px}
 .muted{color:var(--muted)}.dim{color:var(--dim)}.small{font-size:12.5px}
-.shell{display:grid;grid-template-columns:288px minmax(0,1fr);min-height:100vh}
-.side{border-right:1px solid var(--border);padding:24px;display:flex;flex-direction:column;gap:20px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.shell{--header:64px;display:grid;grid-template-columns:288px minmax(0,1fr);grid-template-rows:var(--header) 1fr;min-height:100vh}
+.site-header{grid-column:1/-1;display:flex;align-items:center;gap:40px;padding:0 36px;position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--border)}
+.site-header .logo{padding:0;font-size:20px;letter-spacing:-.025em}
+.site-header .logo svg{width:26px;height:26px}
+.site-nav{display:flex;align-items:center;gap:28px}
+.site-nav a{font-weight:500;color:var(--muted);text-decoration:none}
+.site-nav a:hover,.site-nav a[aria-current]{color:var(--fg)}
+.site-header .team-toggle{display:none}
+.shell :target{scroll-margin-top:calc(var(--header) + 16px)}
+.side{border-right:1px solid var(--border);padding:24px;display:flex;flex-direction:column;gap:20px;position:sticky;top:var(--header);height:calc(100dvh - var(--header));overflow-y:auto}
 .main{padding:32px 40px 80px;max-width:1080px;width:100%;min-width:0}
 .logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:18px;letter-spacing:-.01em;text-decoration:none;padding:0 12px}
-.site-tabs{display:flex;flex-direction:column;gap:2px;padding:4px;border:1px solid var(--border);border-radius:8px;background:rgb(17 17 17/.5)}
-.site-tabs a{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:6px;text-decoration:none;color:var(--muted);font-weight:500}
-.site-tabs a:hover{color:var(--fg)}
-.site-tabs a.on{color:var(--fg);background:var(--card2);box-shadow:inset 0 1px 0 rgb(255 255 255/.06),0 0 0 1px var(--border)}
-.site-tabs .tile{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;flex-shrink:0;opacity:.75;box-shadow:inset 0 1px 0 rgb(255 255 255/.35),inset 0 0 0 1px rgb(0 0 0/.12),0 1px 2px rgb(0 0 0/.3)}
-.site-tabs a.on .tile,.site-tabs a:hover .tile{opacity:1}
-.site-tabs svg{width:12px;height:12px}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav a{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:7px;text-decoration:none;color:var(--muted)}
 .nav a:hover{color:var(--fg);background:var(--card)}
@@ -193,7 +205,6 @@ p{margin:0 0 12px}
 .nav a.sub{padding-left:26px;font-size:13px;position:relative}
 .nav a.sub::before{content:'';position:absolute;left:14px;top:4px;bottom:4px;width:1px;background:var(--border)}
 .nav-team{margin-top:auto}
-.nav-team + .user{margin-top:0}
 .check{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
 .check input{width:auto;margin:0}
 .prompt-card .spread{flex-wrap:wrap}
@@ -287,7 +298,8 @@ p{margin:0 0 12px}
 .team-menu a{padding:6px 8px;border-radius:6px;text-decoration:none;color:var(--muted);display:flex;justify-content:space-between;gap:6px}
 .team-menu a:hover{background:var(--card2);color:var(--fg)}
 .team-menu a.on{color:var(--fg)}
-.user{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.user-name{min-width:0;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user{margin-left:auto;min-width:0;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
 .user img{width:24px;height:24px;border-radius:50%}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
@@ -351,7 +363,7 @@ td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
 .render-bar-end{position:absolute;left:0;right:0;bottom:0;height:1px;pointer-events:none}
 .card:has(> .render-bar){position:relative}
 /* Template editor: the preview, progress and history follow long props forms */
-.preview-col{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow-y:auto;scrollbar-width:thin}
+.preview-col{position:sticky;top:calc(var(--header) + 24px);max-height:calc(100vh - var(--header) - 48px);overflow-y:auto;scrollbar-width:thin}
 /* The preview keeps its size (the template's own shape, at most 62% of the screen tall); the history scrolls in the space left. */
 .preview-col>*{flex-shrink:0}
 .preview-col>.media{max-height:62vh;align-self:center;width:100%;max-width:calc(62vh * var(--ar, 16/9))}
@@ -364,7 +376,19 @@ td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px}
 .tabs a{padding:8px 12px;text-decoration:none;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs a.on{color:var(--fg);border-color:var(--accent)}
-@media (max-width:820px){.preview-col{position:static;max-height:none}.shell{grid-template-columns:1fr}.side{position:static;height:auto}.main{padding:24px 18px}.split{grid-template-columns:1fr}}
+@media (max-width:820px){
+  .shell{--header:100px;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--header) 1fr}
+  .site-header{display:grid;grid-template-columns:1fr auto auto;grid-template-rows:56px 44px;gap:0 8px;padding:0 16px}
+  .site-header .logo{font-size:18px;gap:5px}
+  .site-header .team-toggle{display:inline-flex;padding:0 10px}
+  .site-nav{grid-row:2;grid-column:1/-1;justify-content:space-between;gap:6px;font-size:clamp(12px,3.6vw,14px);white-space:nowrap}
+  .user-name,.user img{display:none}
+  .side{display:none;position:fixed;inset:var(--header) 0 auto;z-index:25;background:var(--bg);overscroll-behavior:contain;height:auto;max-height:calc(100dvh - var(--header));border-right:none;border-bottom:1px solid var(--border);padding:16px;gap:12px}
+  .site-header:has(.team-toggle[aria-expanded=true]) + .side{display:flex}
+  .main{padding:24px 18px}
+  .preview-col{position:static;max-height:none}
+  .split{grid-template-columns:1fr}
+}
 `;
 
 /** Colors for team avatars: picked from the team id, so a team always gets the same one. */

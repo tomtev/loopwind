@@ -2,8 +2,9 @@
 import '../styles/global.css';
 import Hero from '../components/Hero.astro';
 import PlatformHero from '../components/PlatformHero.astro';
+import GitHubIcon from '../components/GitHubIcon.astro';
 import Logo from '../components/Logo.astro';
-import SidebarTabs from '../components/SidebarTabs.astro';
+
 import SidebarFooter from '../components/SidebarFooter.astro';
 import { categories, templatesIn } from '../data/templates';
 import pkg from '../../../package.json';
@@ -67,13 +68,23 @@ const currentPath = Astro.url.pathname;
 const finalImage = image || '/og-image.png';
 // Pages with a full-width hero (and no table of contents): the homepage and the API & MCP page
 const heroPage = currentPath === '/' ? 'home' : currentPath.replace(/\/$/, '') === '/platform' ? 'platform' : null;
-const showHero = heroPage !== null;
+const useCases = currentPath.startsWith('/use-cases');
+const fullWidth = heroPage === 'home' || useCases;
+const landingPage = heroPage !== null || useCases;
 
 // Sidebar sections: Docs (default) and the Templates gallery
-const section = currentPath.startsWith('/gallery') ? 'templates' : currentPath.startsWith('/platform') || currentPath.startsWith('/mcp') ? 'platform' : 'docs';
+const section = currentPath.startsWith('/gallery') ? 'templates' : currentPath.startsWith('/platform') || currentPath.startsWith('/mcp') || currentPath.startsWith('/cloud-guide') ? 'platform' : 'docs';
+
+const primaryLinks = [
+  { title: 'Templates', href: '/gallery', active: section === 'templates' },
+  { title: 'Use cases', href: '/use-cases', active: useCases },
+  { title: 'Cloud', href: '/platform', active: section === 'platform' && !currentPath.startsWith('/platform/pricing') },
+  { title: 'Pricing', href: '/platform/pricing', active: currentPath.startsWith('/platform/pricing') },
+  { title: 'Docs', href: '/getting-started', active: !fullWidth && section === 'docs' },
+];
 
 const docsNavigation = [
-  { title: 'Home', href: '/' },
+
   { title: 'Getting Started', href: '/getting-started' },
   { title: 'Writing Templates', href: '/templates' },
   { title: 'Layouts', href: '/layouts' },
@@ -110,12 +121,12 @@ const platformNavigation: NavItem[] = [
   { title: 'Overview', href: '/platform' },
   { title: 'Connect an agent', href: '/mcp' },
   { title: 'Pricing', href: '/platform/pricing' },
+  { title: 'Cloud guide', href: '/cloud-guide' },
   { title: 'API reference', href: '/platform/api-reference' },
-  { title: 'Sign in', href: '/platform/app' },
 ];
 
 const navigation: NavItem[] =
-  section === 'templates' ? templatesNavigation : section === 'platform' ? platformNavigation : docsNavigation;
+  fullWidth ? [] : section === 'templates' ? templatesNavigation : section === 'platform' ? platformNavigation : docsNavigation;
 
 // Normalize trailing slashes when matching the active link
 const normalize = (p: string) => (p.length > 1 ? p.replace(/\/$/, '') : p);
@@ -130,7 +141,7 @@ const isActive = (href: string) => {
 };
 
 // Don't show TOC on home page or when a page opts out
-const showToc = !showHero && Astro.props.toc !== false;
+const showToc = !landingPage && Astro.props.toc !== false;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const socialImage = new URL(finalImage, Astro.site);
@@ -309,11 +320,17 @@ if (Astro.url.pathname !== '/') {
   </head>
   <body class="antialiased">
   <div class="min-h-screen">
-    <!-- Mobile Header -->
-    <header class="mobile-header fixed top-0 left-0 right-0 h-16 bg-background/80 backdrop-blur border-b border-border z-50 md:hidden">
-      <div class="flex items-center justify-between h-full px-4">
-        <Logo size="sm" />
-        <button id="mobile-menu-button" class="p-2 text-foreground hover:bg-accent rounded-md transition-colors" aria-label="Toggle menu">
+    <header class="fixed inset-x-0 top-0 h-16 bg-background/95 backdrop-blur border-b border-border z-50">
+      <div class="flex items-center gap-2 sm:gap-4 md:gap-10 h-full px-4 md:px-9">
+        <Logo />
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-7 text-sm font-medium">
+          {primaryLinks.map(link => (
+            <a href={link.href} aria-current={link.active ? 'true' : undefined}
+              class:list={['hover:text-foreground transition-colors', !link.active && 'text-muted-foreground']}>{link.title}</a>
+          ))}
+        </nav>
+        <a href="/platform/app" aria-label="Sign in with GitHub" class="ml-auto inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border px-3 sm:px-4 py-1.5 text-sm hover:bg-accent"><GitHubIcon /> Sign in</a>
+        <button id="mobile-menu-button" aria-controls="mobile-menu" aria-expanded="false" class="md:hidden p-2 text-foreground hover:bg-accent rounded-md transition-colors" aria-label="Toggle menu">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
           </svg>
@@ -325,7 +342,11 @@ if (Astro.url.pathname !== '/') {
     <div id="mobile-menu" class="mobile-menu fixed inset-0 bg-background/80 backdrop-blur-sm z-40 md:hidden hidden">
       <div class="fixed top-0 left-0 h-screen w-64 bg-background border-r border-border overflow-y-auto">
         <div class="p-6 pt-20">
-          <SidebarTabs section={section} />
+          <nav aria-label="Primary" class="flex flex-col border-b border-border pb-4 mb-4">
+            {primaryLinks.map(link => (
+              <a class="mobile-menu-link px-3 py-2 font-medium" href={link.href}>{link.title}</a>
+            ))}
+          </nav>
           <nav>
             <ul class="space-y-1">
               {navigation.map((item, i) => (
@@ -355,18 +376,17 @@ if (Astro.url.pathname !== '/') {
               ))}
             </ul>
           </nav>
+          {section === 'platform' && (
+            <a href="/platform/app" class="mobile-menu-link shine mt-5 flex gap-2 h-10 shrink-0 items-center justify-center rounded-full text-sm font-medium text-white"><GitHubIcon /> Sign in with GitHub</a>
+          )}
           <SidebarFooter />
         </div>
       </div>
     </div>
 
     <!-- Desktop Sidebar -->
-    <aside class="desktop-sidebar fixed top-0 left-0 h-screen w-72 border-r border-border bg-background overflow-y-auto z-10">
+    {!fullWidth && <aside class="desktop-sidebar fixed top-16 bottom-0 left-0 w-72 border-r border-border bg-background overflow-y-auto z-10">
       <div class="p-6 min-h-full flex flex-col">
-        <div class="block mb-6 px-3">
-          <Logo size="lg" />
-        </div>
-        <SidebarTabs section={section} />
         <nav>
           <ul class="space-y-0">
             {navigation.map((item, i) => (
@@ -396,19 +416,22 @@ if (Astro.url.pathname !== '/') {
             ))}
           </ul>
         </nav>
+        {section === 'platform' && (
+          <a href="/platform/app" class="mobile-menu-link shine mt-5 flex gap-2 h-10 shrink-0 items-center justify-center rounded-full text-sm font-medium text-white"><GitHubIcon /> Sign in with GitHub</a>
+        )}
         <div class="mt-auto">
           <SidebarFooter />
         </div>
       </div>
-    </aside>
+    </aside>}
 
     <!-- Main content -->
-    <main class={showToc ? "ml-72 mr-64" : "ml-72"}>
+    <main class:list={["pt-16", !fullWidth && "ml-72", showToc && "mr-64"]}>
       {heroPage === 'home' && <Hero />}
       {heroPage === 'platform' && <PlatformHero />}
       
-      <div class={showHero ? "px-4 md:px-12 py-6 md:py-12 pt-0 md:pt-0" : "p-4 md:p-12"}>
-        {!showHero && section === 'docs' && (
+      <div class={landingPage ? `mx-auto max-w-6xl px-5 pb-12 ${fullWidth ? "" : "md:px-10"}` : "p-4 md:p-12"}>
+        {!landingPage && section === 'docs' && (
           <button 
             id="copy-to-llm-btn"
             class="mb-6 px-3 py-1.5 border border-border hover:bg-accent text-muted-foreground hover:text-foreground rounded-md text-xs font-medium transition-colors flex items-center gap-2"
@@ -420,7 +443,7 @@ if (Astro.url.pathname !== '/') {
             <span id="copy-btn-text">Copy to LLM</span>
           </button>
         )}
-        <article class={showHero ? "home-prose prose-invert max-w-4xl" : "prose prose-invert max-w-4xl"}>
+        <article class={landingPage ? "" : "prose prose-invert max-w-4xl"}>
           <slot />
         </article>
       </div>
@@ -428,7 +451,7 @@ if (Astro.url.pathname !== '/') {
 
     <!-- Table of Contents Sidebar (Desktop only) -->
     {showToc && (
-      <aside id="toc-sidebar" class="toc-sidebar fixed top-0 right-0 h-screen w-64 overflow-y-auto z-10">
+      <aside id="toc-sidebar" class="toc-sidebar fixed top-16 bottom-0 right-0 w-64 overflow-y-auto z-10">
         <div class="px-6 py-8">
           <h3 class="text-xs font-semibold text-muted-foreground mb-4 uppercase tracking-wider">On this page</h3>
           <nav id="toc-nav">
@@ -489,11 +512,7 @@ if (Astro.url.pathname !== '/') {
   /* Smooth scrolling */
   html {
     scroll-behavior: smooth;
-  }
-
-  /* Desktop styles */
-  .mobile-header {
-    display: none;
+    scroll-padding-top: 5rem;
   }
 
   /* TOC styles */
@@ -525,10 +544,7 @@ if (Astro.url.pathname !== '/') {
   }
 
   /* Mobile responsive styles */
-  @media (max-width: 768px) {
-    .mobile-header {
-      display: block;
-    }
+  @media (width < 48rem) {
 
     .desktop-sidebar {
       display: none;
@@ -568,22 +584,17 @@ if (Astro.url.pathname !== '/') {
   const mobileMenu = document.getElementById('mobile-menu');
   const menuLinks = document.querySelectorAll('.mobile-menu-link');
 
-  menuButton?.addEventListener('click', () => {
-    mobileMenu?.classList.toggle('hidden');
-  });
-
-  // Close menu when clicking outside
+  function setMenu(open: boolean) {
+    mobileMenu?.classList.toggle('hidden', !open);
+    menuButton?.setAttribute('aria-expanded', String(open));
+  }
+  menuButton?.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
   mobileMenu?.addEventListener('click', (e) => {
-    if (e.target === mobileMenu) {
-      mobileMenu.classList.add('hidden');
-    }
+    if (e.target === mobileMenu) setMenu(false);
   });
-
-  // Close menu when clicking a link
-  menuLinks.forEach(link => {
-    link.addEventListener('click', () => {
-      mobileMenu?.classList.add('hidden');
-    });
+  menuLinks.forEach(link => link.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') setMenu(false);
   });
 
   // Generate Table of Contents

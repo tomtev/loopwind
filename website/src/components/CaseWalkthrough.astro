@@ -1,0 +1,45 @@
+---
+import CaseChats from './CaseChats.astro';
+import DocsLayout from '../layouts/DocsLayout.astro';
+import CaseHero from '../components/CaseHero.astro';
+import CaseGallery from '../components/CaseGallery.astro';
+
+interface Props { slug: 'real-estate' | 'saas-marketing' }
+const { slug } = Astro.props;
+const estate = slug === 'real-estate';
+const title = estate ? 'Turn real estate listings into video ads' : 'Turn release notes into launch videos';
+const description = estate
+  ? 'Start with a property photo and a listing record. Keep your agency’s branding consistent from the first open house to the sold announcement.'
+  : 'Show customers what changed. Give your agent a changelog and use Loopwind to create feature announcements, product tours and weekly recaps.';
+const steps = estate ? [
+  ['Choose a listing', 'Give your agent a spreadsheet row or a record from your connected CRM. Include an approved photo, public address, asking price and property details.'],
+  ['Adapt the same design', 'Ask Loopwind MCP to fill Listing Spotlight with your colors and agency name. Fit Text adjusts the type size for longer addresses. For an open house, swap the price for the viewing time.'],
+  ['Review before sharing', 'Check the price, status, viewing time, contact details and disclosures. Approve the video, then repeat with the next row in your spreadsheet.'],
+] : [
+  ['Start with the customer benefit', 'For example, “You can now import contacts from a CSV, match columns and review the imported rows.” Give your agent the public notes and sample data.'],
+  ['Show the steps', 'Ask Loopwind MCP to fill the CSV Import Flow template. Match the column labels to your product and use fictional contacts. Check each step against the real interface.'],
+  ['Reuse the release notes', 'Make a short feature announcement for social and include the same update in a weekly changelog. Review both previews and save the templates for your next release.'],
+];
+const id = estate ? 'listing-spotlight' : 'csv-import-flow';
+---
+<DocsLayout title={title + ' | Loopwind'} description={description}>
+  <CaseHero slug={slug} title={title} description={description} />
+  <CaseChats slug={slug} />
+  <CaseGallery slug={slug} />
+  <section class="border-t py-14 grid lg:grid-cols-2 items-center gap-10" id="workflow">
+    <div>
+      <h2 class="text-3xl md:text-4xl font-semibold tracking-tight text-balance">{estate ? 'One template for every listing' : 'From a CSV import update to a product tour'}</h2>
+      <ol>
+        {steps.map(([label, detail],i) => <li class="mt-6">
+          <h3 class="font-semibold text-lg">{i+1}. {label}</h3>
+          <p class="mt-2 leading-relaxed text-muted-foreground">{detail}</p>
+        </li>)}
+      </ol>
+      <a href="/mcp" class="inline-block mt-6 text-indigo-300 hover:underline">Connect Loopwind MCP →</a>
+    </div>
+    <figure class="min-w-0 text-center">
+      <video class="rounded-xl mx-auto max-h-[490px]" aria-label={estate ? 'Example listing' : 'CSV import tour'} controls data-inview muted loop playsinline preload="none" poster={`/posters/${id}.jpg`} src={`/templates/${id}.mp4`}></video>
+      <figcaption class="mt-4"><a class="hover:underline" href={`/gallery/${estate?'ecommerce':'saas'}/${id}`}>View {estate?'Listing Spotlight':'CSV Import Flow'} template →</a></figcaption>
+    </figure>
+  </section>
+</DocsLayout>

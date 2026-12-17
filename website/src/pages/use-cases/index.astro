@@ -1,0 +1,48 @@
+---
+import CaseChats from '../../components/CaseChats.astro';
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import CasePreview from '../../components/CasePreview.astro';
+import { useCases, type UseCase } from '../../data/use-cases';
+import AdWorkflow from '../../components/AdWorkflow.astro';
+import campaigns from '../../data/ad-campaigns.json';
+---
+<DocsLayout title="Use cases | Product ads, real estate and SaaS videos with Loopwind" description="Browse 64 Loopwind video examples for Shopify, WooCommerce, real estate and SaaS. Copy a prompt to make your own.">
+  <header class="pt-14 md:pt-20 pb-10 text-center">
+    <p class="text-indigo-300 font-medium mb-4">Use cases</p>
+    <h1 class="text-4xl md:text-6xl font-semibold tracking-[-0.045em] leading-[1.07] text-balance max-w-4xl mx-auto">What do you want to promote?</h1>
+    <p class="mt-5 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed text-balance">
+      Explore 64 videos made with Loopwind. Pick a template and give your agent a product catalog, a property listing or release notes.
+    </p>
+  </header>
+  <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-16">
+    {Object.entries(useCases).map(([slug, campaign]) => (
+      <a href={`/use-cases/${slug}/`} class="group rounded-2xl border bg-card hover:border-indigo-400/60 transition-colors overflow-hidden">
+        <CasePreview compact slug={slug as UseCase} />
+        <div class="p-5">
+          <h2 class="flex items-center justify-between font-semibold tracking-tight text-xl">{campaign.title} <span aria-hidden="true" class="text-indigo-300">→</span></h2>
+          <p class="mt-2 leading-relaxed text-sm text-muted-foreground">{campaign.summary}</p>
+        </div>
+      </a>
+    ))}
+  </div>
+  <CaseChats />
+  <section class="pb-16">
+    <h2 class="text-3xl md:text-4xl tracking-tight font-semibold text-balance">One template, nine ads</h2>
+    <p class="max-w-2xl leading-relaxed text-muted-foreground mt-4">Three products in three languages. Your agent fills the same template with each photo and translation. <a class="text-indigo-300 hover:underline" href="/helpers#fit-text">Fit Text</a> adjusts the headline and button text to the space available.</p>
+    <div class="flex sm:grid sm:grid-cols-3 gap-4 mt-8 overflow-x-auto snap-x snap-mandatory pb-2">
+      {['en','de','nb'].map((locale,i) => (
+        <div class="grid gap-3 w-[85%] shrink-0 snap-start sm:w-auto">
+          <h3 class="text-sm font-medium">{['English','German','Norwegian'][i]}</h3>
+          {campaigns['shopify-ads'].products.map((item,j) => (
+            <img alt={`${item.name} in ${['English','German','Norwegian'][i]}`} loading="lazy" width="1200" height="628" class="rounded-xl w-full" src={`/use-cases/shopify-ads-${j}-${locale}-0.jpg`} />
+          ))}
+        </div>
+      ))}
+    </div>
+    <div class="mt-6 flex flex-wrap gap-3 justify-between items-center">
+      <p class="text-muted-foreground">Try a second headline on each ad and you have 18 versions to compare.</p>
+      <a class="text-indigo-300 hover:underline" href="/use-cases/shopify-ads/#variations">Compare both versions →</a>
+    </div>
+  </section>
+  <AdWorkflow />
+</DocsLayout>

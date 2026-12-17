@@ -1,0 +1,17 @@
+---
+import { useCases } from '../data/use-cases';
+---
+<nav aria-label="Use cases" class="mb-10 flex flex-col lg:flex-row lg:items-center gap-5 py-5 border-y">
+  <a href="/use-cases/" class="flex items-center gap-3 text-lg font-semibold tracking-tight hover:text-indigo-300 lg:mr-8">Use cases <span aria-hidden="true">→</span></a>
+  <div class="grid sm:grid-cols-2 xl:grid-cols-4 flex-1 gap-4">
+    {Object.entries(useCases).map(([slug, campaign]) => (
+      <a href={`/use-cases/${slug}/`} class="group flex items-center gap-3">
+        <img width="68" height="58" class="w-12 h-12 object-cover rounded-lg" src={`/posters/${campaign.hero[1]}.jpg`} alt="" />
+        <div>
+          <p class="text-sm font-medium group-hover:text-indigo-300">{campaign.title} <span aria-hidden="true">↗</span></p>
+          <p class="text-sm text-muted-foreground">{campaign.short}</p>
+        </div>
+      </a>
+    ))}
+  </div>
+</nav>

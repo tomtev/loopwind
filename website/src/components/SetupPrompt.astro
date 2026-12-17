@@ -1,0 +1,54 @@
+---
+import AgentMarquee from './AgentMarquee.astro';
+import { resumePrompt } from '../data/agent-prompt';
+interface Props {
+  mode: 'Cloud' | 'Local';
+  prompt: string;
+}
+const { mode, prompt } = Astro.props;
+---
+
+<div data-setup class="mt-5 text-sm">
+  <p class="mb-3 text-zinc-300">Paste this prompt into Codex, Claude Code or Cursor.</p>
+  <button data-prompt={prompt} class="shine inline-flex items-center justify-center gap-2 rounded-full h-11 px-6 text-white font-medium cursor-pointer">
+    <AgentMarquee />
+    <span aria-live="polite">Copy {mode} prompt</span>
+  </button>
+  <textarea hidden readonly aria-label="Setup prompt" class="mx-auto mt-3 w-full max-w-lg h-32 text-left border rounded-lg p-3 bg-card"></textarea>
+  <div hidden data-next class="mt-4 mx-auto max-w-md text-left rounded-xl bg-card border p-4 leading-relaxed">
+    {mode === 'Cloud' ? (
+      <>
+        <p>Paste and send the prompt. When your browser opens, sign in with GitHub, check the team and click <strong>Allow</strong>. Return to your agent to confirm the connection.</p>
+        <details class="mt-2">
+          <summary class="cursor-pointer text-indigo-300">Had to start a new chat?</summary>
+          <p class="mt-2">Send this to pick up where you left off.</p>
+          <p class="mt-2 select-all text-zinc-300">{resumePrompt}</p>
+        </details>
+      </>
+    ) : (
+      <p>Open your project in your agent and send the prompt. Review the installation steps, then tell your agent what to make.</p>
+    )}
+  </div>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll('[data-setup]')) {
+    const button = root.querySelector('button')!;
+    const fallback = root.querySelector('textarea')!;
+    const label = button.querySelector('[aria-live]')!;
+    button.addEventListener('click', async () => {
+      const prompt = button.dataset.prompt!;
+      try {
+        await navigator.clipboard.writeText(prompt);
+        fallback.hidden = true;
+        label.textContent = 'Copied! Copy again';
+      } catch {
+        fallback.value = prompt;
+        fallback.hidden = false;
+        fallback.select();
+        label.textContent = 'Copy the selected text below';
+      }
+      root.querySelector<HTMLElement>('[data-next]')!.hidden = false;
+    });
+  }
+</script>
