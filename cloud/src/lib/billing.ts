@@ -83,7 +83,7 @@ export interface Usage {
 /** This calendar month (UTC). */
 export async function usage(env: Env, teamId: string): Promise<Usage> {
   const row = await env.DB.prepare(
-    `SELECT SUM(CASE WHEN cached = 0 THEN 1 ELSE 0 END) AS renders, SUM(cached) AS cached,
+    `SELECT SUM(CASE WHEN cached = 0 AND failed = 0 THEN 1 ELSE 0 END) AS renders, SUM(cached) AS cached,
             SUM(CASE WHEN cached = 0 THEN COALESCE(render_ms, 0) ELSE 0 END) AS ms,
             SUM(CASE WHEN cached = 0 THEN COALESCE(bytes, 0) ELSE 0 END) AS bytes,
             SUM(COALESCE(cost_micros, 0)) AS spent

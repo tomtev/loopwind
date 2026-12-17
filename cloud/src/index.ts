@@ -1,17 +1,27 @@
 import { type JobMessage, deliverWebhook, runJob } from './jobs';
 import { WEBHOOK_RETRY_DELAYS } from './lib/webhooks';
-import { Container } from '@cloudflare/containers';
+import { Container, type OutboundHandler } from '@cloudflare/containers';
 import { OAuthProvider } from '@cloudflare/workers-oauth-provider';
 import { handleApi, isApiPath } from './api';
 import { handleDashboard, isDashboardPath } from './dashboard';
 import { stripeWebhook } from './lib/billing';
 import { receiveUpload } from './lib/assets';
+import { containerEgress } from './lib/egress';
 import { type Env, HttpError, json } from './lib/env';
 import { teamForApiKey } from './lib/teams';
 import { type McpProps, handleMcp } from './mcp';
 
-export class Renderer extends Container {
+// Outbound interception (Renderer.outbound) runs through this entrypoint.
+export { ContainerProxy } from '@cloudflare/containers';
+
+export class Renderer extends Container<Env> {
   defaultPort = 8080;
+  // Templates run customer code: no direct internet. Every HTTP(S) request goes through
+  // containerEgress (downloads only, size-capped), so the container can't run up egress.
+  // HTTPS is intercepted too; the image trusts Cloudflare's CA (NODE_EXTRA_CA_CERTS in the Dockerfile).
+  enableInternet = false;
+  interceptHttps = true;
+  static outbound: OutboundHandler<Env> = (req, env) => containerEgress(req, env);
   // Memory/disk are billed while the container is awake: after a render, idling costs more than
   // rendering did, so sleep soon (the next render after a pause pays a few seconds of cold start).
   sleepAfter = '15s';
@@ -126,13 +136,29 @@ function providerFor(origin: string): OAuthProvider<Env> {
 
 export const publicOrigin = (env: Env, req: Request) => env.PUBLIC_URL?.replace(/\/$/, '') ?? new URL(req.url).origin;
 
+/**
+ * Per-IP limits on the endpoints anyone can call without signing in, which write to D1 or KV
+ * (sign-in, `loopwind login`, OAuth client registration). Requests Cloudflare doesn't block are billed.
+ */
+async function rateLimited(req: Request, env: Env, path: string): Promise<boolean> {
+  const p = path.replace(/^\/platform\/api(?=\/cli\/)/, '');
+  const limiter = p === '/cli/token' ? env.POLL_LIMIT
+    : (p === '/cli/login' || p === '/platform/oauth/register' || p.startsWith('/platform/auth/')) ? env.AUTH_LIMIT
+    : null;
+  if (!limiter) return false;
+  const ip = req.headers.get('cf-connecting-ip') ?? 'unknown';
+  const { success } = await limiter.limit({ key: `${p}:${ip}` });
+  return !success;
+}
+
 export default {
-  fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const origin = publicOrigin(env, req);
     const url = new URL(req.url);
+    if (await rateLimited(req, env, url.pathname)) return json({ error: 'Too many requests. Wait a minute and try again.' }, 429, { 'retry-after': '60' });
     // The dashboard, MCP and OAuth only live at the public address; send browsers there.
     if (url.origin !== origin && (req.method === 'GET' || req.method === 'HEAD') && isDashboardPath(url.pathname)) {
-      return Promise.resolve(Response.redirect(origin + url.pathname + url.search, 302));
+      return Response.redirect(origin + url.pathname + url.search, 302);
     }
     return providerFor(origin).fetch(req, env, ctx);
   },

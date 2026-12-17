@@ -2,6 +2,9 @@
 FROM node:20-slim
 
 ENV NODE_ENV=production
+# The container has no direct internet: HTTPS downloads go through the Worker (src/lib/egress.ts),
+# which intercepts them with this Cloudflare-provided CA.
+ENV NODE_EXTRA_CA_CERTS=/etc/cloudflare/certs/cloudflare-containers-ca.crt
 WORKDIR /app
 
 # ffmpeg (libx264) encodes MP4 ~4x faster than the CLI's built-in WASM encoder.

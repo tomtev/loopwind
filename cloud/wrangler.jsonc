@@ -37,6 +37,11 @@
     "producers": [{ "binding": "RENDER_JOBS", "queue": "loopwind-render-jobs" }],
     "consumers": [{ "queue": "loopwind-render-jobs", "max_batch_size": 1, "max_batch_timeout": 0, "max_retries": 3, "max_concurrency": 6 }]
   },
+  // Per-IP limits on endpoints that need no sign-in (src/index.ts rateLimited). The CLI polls /cli/token every 2s.
+  "ratelimits": [
+    { "name": "AUTH_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "POLL_LIMIT", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+  ],
   "d1_databases": [{ "binding": "DB", "database_name": "loopwind-cloud", "database_id": "6fa9500e-1995-4c80-9ba3-1b3f38fcf2e1" }],
   // OAuth clients, grants and tokens for the MCP server (@cloudflare/workers-oauth-provider).
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "5b56f621065649fca8b29828a369a260" }],

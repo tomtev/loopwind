@@ -1,7 +1,7 @@
 /** Rendering and template operations shared by the API, MCP server and dashboard. */
 import { getContainer } from '@cloudflare/containers';
 import { assertCanRender, chargeRender } from './lib/billing';
-import { type Env, type Project, type Team, HttpError, sha256 } from './lib/env';
+import { type Env, type Project, type Team, HttpError, randomHex, sha256 } from './lib/env';
 import { effectiveFiles } from './lib/theme';
 import { libraryFiles, withDependencies } from './lib/library';
 import {
@@ -31,7 +31,10 @@ export interface RenderInput {
 /** From the CLI: a stage name, and frames done/total while rendering video. */
 export interface RenderProgress { stage: string; done?: number; total?: number }
 
-export class RenderCancelled extends Error {}
+export class RenderCancelled extends Error {
+  /** What the time it ran before stopping cost (0 when it never started). */
+  constructor(message: string, public costMicros = 0) { super(message); }
+}
 /** Thrown with `cacheOnly` when the render isn't cached yet (after every check that it could run). */
 export class NotCached extends Error {}
 
@@ -79,10 +82,10 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
   const id = `${renderKey}.${format}`;
   const key = `renders/${id}`;
   const url = `${origin}/platform/v/${id}`;
-  const log = (bytes: number | null, renderMs: number | null, cached: boolean, cost: number | null = null) =>
+  const log = (bytes: number | null, renderMs: number | null, cached: boolean, cost: number | null = null, failed = false) =>
     env.DB.prepare(
-      'INSERT INTO renders (team_id, project_id, render_key, template, format, bytes, render_ms, cached, source, cost_micros, props, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    ).bind(team.id, project.id, id, template, format, bytes, renderMs, cached ? 1 : 0, source, cost, JSON.stringify(props), Date.now()).run();
+      'INSERT INTO renders (team_id, project_id, render_key, template, format, bytes, render_ms, cached, source, cost_micros, props, created_at, failed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).bind(team.id, project.id, id, template, format, bytes, renderMs, cached ? 1 : 0, source, cost, JSON.stringify(props), Date.now(), failed ? 1 : 0).run();
 
   const existing = await env.RENDERS.head(key);
   if (existing) {
@@ -97,26 +100,10 @@ export async function renderTemplate(env: Env, team: Team, project: Project, ori
   // from each other (the container runs customer code and holds no credentials).
   const container = getContainer(env.RENDERER, `team:${team.id}`);
   const started = Date.now();
-  if (input.job) return finishStreamed(env, team, project, container, input.job, { files, template, props, format, url, key, id, log, started, optimize });
-
-  const res = await fetchRender(container, () => new Request('http://container/render', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ files, template, props, format }),
-  }));
-  if (!res.ok) {
-    throw await containerError(res);
-  }
-
-  const bytes = await storeOutput(env, key, await res.arrayBuffer(), format, optimize);
-  const renderMs = Number(res.headers.get('x-render-ms')) || null;
-  // Billed by render time: the container's own measurement, falling back to the round trip.
-  const costMicros = await chargeRender(env, team.id, renderMs ?? Date.now() - started);
-  await log(bytes.byteLength, renderMs, false, costMicros || null);
-  return {
-    url, cached: false, bytes: bytes.byteLength, format, renderMs, totalMs: Date.now() - started, costMicros,
-    log: decodeURIComponent(res.headers.get('x-render-log') ?? '') || undefined,
-  };
+  // Always streamed: the container reports render time for every outcome (so failures are billed too)
+  // and stops the render if this request goes away. Renders are normally jobs (src/jobs.ts).
+  const job = input.job ?? { id: `sync_${randomHex(12)}`, onProgress: () => false };
+  return finishStreamed(env, team, project, container, job, { files, template, props, format, url, key, id, log, started, optimize });
 }
 
 /**
@@ -199,7 +186,7 @@ async function storeOutput(env: Env, key: string, bytes: ArrayBuffer, format: st
 async function finishStreamed(
   env: Env, team: Team, project: Project, container: Stub, job: NonNullable<RenderInput['job']>,
   r: { files: Files; template: string; props: Record<string, unknown>; format: string; url: string; key: string; id: string; started: number; optimize: boolean;
-    log: (bytes: number | null, renderMs: number | null, cached: boolean, cost?: number | null) => Promise<unknown> },
+    log: (bytes: number | null, renderMs: number | null, cached: boolean, cost?: number | null, failed?: boolean) => Promise<unknown> },
 ): Promise<RenderResult> {
   const res = await fetchRender(container, () => new Request('http://container/render', {
     method: 'POST',
@@ -240,8 +227,19 @@ async function finishStreamed(
       } else final = event;
     }
   }
-  if (!final || final.type === 'cancelled' || cancelRequested) throw new RenderCancelled('Cancelled');
-  if (final.type === 'error') throw new HttpError(422, final.error ?? 'Render failed', final.log ? { log: final.log } : undefined);
+  // Failed, timed-out and cancelled renders pay for the time they ran, like finished ones.
+  // (No final event means the container went away: nothing is charged for that.)
+  const chargeStopped = async () => {
+    if (final?.renderMs == null) return 0;
+    const cost = await chargeRender(env, team.id, final.renderMs);
+    await r.log(null, final.renderMs, false, cost || null, true);
+    return cost;
+  };
+  if (!final || final.type === 'cancelled' || (cancelRequested && final.type !== 'done')) throw new RenderCancelled('Cancelled', await chargeStopped());
+  if (final.type === 'error') {
+    const costMicros = await chargeStopped();
+    throw new HttpError(422, final.error ?? 'Render failed', { ...(final.log ? { log: final.log } : {}), costMicros });
+  }
 
   const out = await container.fetch(new Request(`http://container/result/${job.id}`));
   if (!out.ok) throw new HttpError(502, 'Render finished but the output was lost');
@@ -272,6 +270,7 @@ export async function recentRenders(env: Env, where: { projectId?: string; teamI
   const binds: unknown[] = [];
   if (where.projectId) conds.push('r.project_id = ?'), binds.push(where.projectId);
   if (where.teamId) conds.push('r.team_id = ?'), binds.push(where.teamId);
+  conds.push('r.failed = 0');
   // A template's history only covers the template as it is now: not one deleted earlier under the same name.
   if (where.template) conds.push('r.template = ? AND r.detached = 0'), binds.push(where.template);
   const { results } = await env.DB.prepare(

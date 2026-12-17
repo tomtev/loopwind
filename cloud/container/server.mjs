@@ -43,16 +43,21 @@ const results = new Map();
 // At most this many renders at once per container (each video render peaks around 1.3 GB);
 // the rest wait their turn here instead of running out of memory together.
 const MAX_PARALLEL = Number(process.env.LOOPWIND_MAX_PARALLEL) || 2;
+// The Worker allows a few jobs per team; anything past this is refused rather than queued.
+const MAX_WAITING = 6;
 let active = 0;
 const waiting = [];
-async function slot() {
-  if (active >= MAX_PARALLEL) await new Promise((r) => waiting.push(r));
+async function slot(isGone) {
+  while (active >= MAX_PARALLEL) await new Promise((r) => waiting.push(r));
+  if (isGone()) { waiting.shift()?.(); return null; }
   active++;
   return () => { active--; waiting.shift()?.(); };
 }
 
+/** Run a render once a slot is free; null when the caller went away while it waited. */
 async function run(args, cwd, opts = {}) {
-  const release = await slot();
+  const release = await slot(opts.isGone ?? (() => false));
+  if (!release) return null;
   try { return await runNow(args, cwd, opts); } finally { release(); }
 }
 
@@ -72,7 +77,7 @@ function takeWarm() {
   return child;
 }
 
-function runNow(args, cwd, { jobId, onProgress } = {}) {
+function runNow(args, cwd, { jobId, onProgress, isGone } = {}) {
   return new Promise((resolve) => {
     const started = Date.now(); // render time is billed: count from here, not from the wait for a slot
     const child = takeWarm();
@@ -83,6 +88,7 @@ function runNow(args, cwd, { jobId, onProgress } = {}) {
       env: { LOOPWIND_DIR: path.join(cwd, 'loopwind'), LOOPWIND_PROGRESS: onProgress ? '1' : '0' },
     }) + '\n');
     if (jobId) running.set(jobId, child);
+    const stopIfGone = setInterval(() => { if (isGone?.()) child.kill('SIGTERM'); }, 1000);
     let output = '';
     let pending = '';
     const keep = () => { if (output.length > 32000) output = output.slice(-16000); };
@@ -101,6 +107,7 @@ function runNow(args, cwd, { jobId, onProgress } = {}) {
     const timer = setTimeout(() => { child.kill('SIGKILL'); output += '\nRender timed out'; }, RENDER_TIMEOUT_MS);
     child.on('close', (code, signal) => {
       clearTimeout(timer);
+      clearInterval(stopIfGone);
       if (jobId) running.delete(jobId);
       resolve({ code, cancelled: signal === 'SIGTERM', output: output.slice(-8000), renderMs: Date.now() - started });
     });
@@ -126,6 +133,16 @@ async function handleRender(req, res) {
   // Without files, the CLI's built-in starter templates are used ("video-template", "image-template").
   const { files, template = 'video-template', props = {}, format = 'mp4', jobId, stream = false } = body;
   if (!FORMATS[format]) return json(res, 400, { error: `Unsupported format: ${format}` });
+  if (waiting.length >= MAX_WAITING) return json(res, 503, { error: 'This render machine is busy. Try again in a minute.' });
+  // A caller that went away (disconnect, cancelled job) stops its render: unbilled work never runs on.
+  let gone = false;
+  res.on('close', () => {
+    if (res.writableEnded) return;
+    gone = true;
+    if (jobId) running.get(jobId)?.kill('SIGTERM');
+  });
+  res.on('error', () => {}); // writes after the caller left must not crash the server
+  const isGone = () => gone;
   if (typeof template !== 'string' || !/^[\w.-]+$/.test(template)) return json(res, 400, { error: 'Invalid template name' });
 
   const work = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-'));
@@ -157,13 +174,17 @@ async function handleRender(req, res) {
       // The output is then fetched with GET /result/<jobId>.
       res.writeHead(200, { 'content-type': 'application/x-ndjson' });
       const send = (event) => res.write(JSON.stringify(event) + '\n');
-      res.on('close', () => { if (!res.writableEnded) running.get(jobId)?.kill('SIGTERM'); }); // caller went away
       send({ type: 'progress', stage: 'Starting' });
-      const { code, cancelled, output, renderMs } = await run(args, work, { jobId, onProgress: (p) => send({ type: 'progress', ...p }) });
+      // Template code writes to stderr too: only stage/done/total are taken from a progress line.
+      const onProgress = (p) => send({ type: 'progress', stage: String(p?.stage ?? ''), done: p?.done, total: p?.total });
+      const ran = await run(args, work, { jobId, onProgress, isGone });
+      if (!ran) return res.end();
+      const { code, cancelled, output, renderMs } = ran;
       let data;
       try { data = await fs.readFile(outFile); } catch { data = null; }
-      if (cancelled) send({ type: 'cancelled' });
-      else if (code !== 0 || !data) send({ type: 'error', error: 'Render failed', exitCode: code, log: output });
+      // renderMs on every outcome: failed, timed-out and cancelled renders are billed for the time they ran.
+      if (cancelled) send({ type: 'cancelled', renderMs });
+      else if (code !== 0 || !data) send({ type: 'error', error: code === null ? 'Render timed out after 5 minutes' : 'Render failed', exitCode: code, log: output, renderMs });
       else {
         results.set(jobId, data);
         setTimeout(() => results.delete(jobId), 5 * 60 * 1000).unref();
@@ -172,11 +193,13 @@ async function handleRender(req, res) {
       return res.end();
     }
 
-    const { code, output, renderMs } = await run(args, work, { jobId });
+    const ran = await run(args, work, { jobId, isGone });
+    if (!ran) return;
+    const { code, output, renderMs } = ran;
 
     let data;
     try { data = await fs.readFile(outFile); } catch { data = null; }
-    if (code !== 0 || !data) return json(res, 422, { error: 'Render failed', exitCode: code, log: output });
+    if (code !== 0 || !data) return json(res, 422, { error: 'Render failed', exitCode: code, log: output, renderMs });
 
     res.writeHead(200, {
       'content-type': FORMATS[format],

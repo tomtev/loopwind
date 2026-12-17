@@ -169,7 +169,7 @@ async function projectsPage(c: Ctx, error?: string): Promise<Response> {
     // The newest render of every template, for the tiles' thumbnails.
     c.env.DB.prepare(`SELECT project_id, template, render_key, format FROM (
         SELECT project_id, template, render_key, format, ROW_NUMBER() OVER (PARTITION BY project_id, template ORDER BY created_at DESC) AS n
-        FROM renders WHERE team_id = ?) WHERE n = 1`).bind(c.team.id).all<{ project_id: string; template: string; render_key: string; format: string }>(),
+        FROM renders WHERE team_id = ? AND failed = 0) WHERE n = 1`).bind(c.team.id).all<{ project_id: string; template: string; render_key: string; format: string }>(),
     loadLibrary(c.env).catch(() => []),
   ]);
   const rendered = new Map(latest.results.map((r) => [`${r.project_id}/${r.template}`, r]));

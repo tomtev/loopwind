@@ -16,7 +16,7 @@ import { templateInfo } from './lib/template-meta';
 import { webhookSecret, webhookUrl } from './lib/webhooks';
 import { balance, isMetered, planFor, usage } from './lib/billing';
 import {
-  type RenderInput, deleteTemplate, describeTemplates, getTemplate, recentRenders, renderJson, renderTemplate, saveTemplate, useLibraryTemplate,
+  type RenderInput, deleteTemplate, describeTemplates, getTemplate, recentRenders, renderJson, saveTemplate, useLibraryTemplate,
 } from './render';
 
 const LEGACY = /^\/(project|templates(?:\/[^/]+)?|render|renders)$/;
@@ -213,12 +213,15 @@ async function teamRoutes(req: Request, env: Env, url: URL, origin: string, team
     // With "webhook": "https://…" the finished job is POSTed there, and the default is not to wait.
     const body = await readJson<RenderInput & { wait?: boolean; webhook?: string }>(req);
     const webhook = webhookUrl(body.webhook);
+    // With inline `files` (render --cloud) it's a job like any other: the same per-team limit, and it is
+    // billed even if the caller goes away.
+    let files;
     if (body.files !== undefined) {
       if (webhook) throw new HttpError(400, '`webhook` works with the project\'s templates, not with inline `files`');
-      return json(await renderTemplate(env, team, project, origin, { ...body, source: 'api', job: undefined, cacheOnly: false }));
+      files = validateFiles(body.files);
     }
     const wait = body.wait ?? !webhook;
-    const r = await renderAndWait(env, team, project, origin, { template: body.template, props: body.props, format: body.format, optimize: body.optimize, source: 'api', webhook }, wait ? 10 * 60 * 1000 : 0);
+    const r = await renderAndWait(env, team, project, origin, { template: body.template, props: body.props, format: body.format, optimize: body.optimize, source: 'api', webhook, files }, wait ? 10 * 60 * 1000 : 0);
     return r.done ? json(r.result) : json({ job: r.job }, 202);
   }
   if (rest === '/renders' && method === 'GET') {

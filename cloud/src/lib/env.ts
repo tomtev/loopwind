@@ -10,6 +10,9 @@ export interface Env {
   /** Render jobs (see src/jobs.ts). */
   RENDER_JOBS: Queue<{ jobId: string } | { webhook: string }>;
   OAUTH_KV: KVNamespace;
+  /** Per-IP limits on sign-in endpoints (src/index.ts rateLimited). Optional when self-hosting. */
+  AUTH_LIMIT?: RateLimit;
+  POLL_LIMIT?: RateLimit;
   /** Set by OAuthProvider for every non-API request. */
   OAUTH_PROVIDER: OAuthHelpers;
   /** The cloud's public address, e.g. https://loopwind.dev (dashboard, API, MCP and video links live under /platform/). */

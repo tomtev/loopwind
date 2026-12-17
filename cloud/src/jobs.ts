@@ -5,6 +5,7 @@
  */
 import { type Env, type Project, type Team, HttpError, TEAM_SELECT, randomHex } from './lib/env';
 import { NotCached, RenderCancelled, type RenderInput, type RenderResult, renderTemplate } from './render';
+import type { Files } from './lib/project';
 import { WEBHOOK_ATTEMPTS, WEBHOOK_TIMEOUT_MS, signWebhook, webhookSecret } from './lib/webhooks';
 
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
@@ -17,6 +18,8 @@ export interface JobRow {
   props: string;
   format: string | null;
   optimize: number;
+  /** 1: rendered from files sent with the request (kept in R2 at job-files/<id>.json until it finishes). */
+  inline: number;
   source: string;
   status: JobStatus;
   cancel_requested: number;
@@ -128,14 +131,17 @@ async function reap(env: Env, job: JobRow): Promise<JobRow> {
   return job;
 }
 
-async function finish(env: Env, id: string, f: { status: JobStatus; error?: string; log?: string; result?: RenderResult }) {
+const jobFilesKey = (id: string) => `job-files/${id}.json`;
+
+async function finish(env: Env, id: string, f: { status: JobStatus; error?: string; log?: string; result?: RenderResult; costMicros?: number }) {
   const r = f.result;
-  await env.DB.prepare(
-    `UPDATE jobs SET status = ?, error = ?, log = ?, render_key = ?, bytes = ?, render_ms = ?, cost_micros = ?, cached = ?, finished_at = ?, updated_at = ? WHERE id = ?`,
+  const row = await env.DB.prepare(
+    `UPDATE jobs SET status = ?, error = ?, log = ?, render_key = ?, bytes = ?, render_ms = ?, cost_micros = ?, cached = ?, finished_at = ?, updated_at = ? WHERE id = ? RETURNING inline`,
   ).bind(
     f.status, f.error ?? null, f.log ?? r?.log ?? null, r ? r.url.split('/').pop()! : null, r?.bytes ?? null, r?.renderMs ?? null,
-    r?.costMicros ?? null, r?.cached ? 1 : 0, now(), now(), id,
-  ).run();
+    r?.costMicros ?? (f.costMicros || null), r?.cached ? 1 : 0, now(), now(), id,
+  ).first<{ inline: number }>();
+  if (row?.inline) await env.RENDERS.delete(jobFilesKey(id));
   await sendWebhook(env, id);
 }
 
@@ -145,7 +151,11 @@ async function sendWebhook(env: Env, id: string) {
   if (hook) await env.RENDER_JOBS.send({ webhook: id } satisfies JobMessage);
 }
 
-export type JobInput = Pick<RenderInput, 'template' | 'props' | 'format' | 'source' | 'optimize'> & { webhook?: string };
+export type JobInput = Pick<RenderInput, 'template' | 'props' | 'format' | 'source' | 'optimize'> & {
+  webhook?: string;
+  /** Render these files instead of the project's templates (`loopwind render --cloud`). */
+  files?: Files;
+};
 
 /**
  * Start a render. Cached renders finish immediately; everything else is queued. Validation and credit
@@ -171,10 +181,13 @@ export async function createJob(
       throw new HttpError(429, `${busy!.n} renders are already queued or running for this team. Wait for one to finish (or cancel one), then try again.`);
     }
   }
+  const inline = !cached && input.files !== undefined;
+  // The queue consumer reads the files from here; finish() deletes them.
+  if (inline) await env.RENDERS.put(jobFilesKey(id), JSON.stringify(input.files), { httpMetadata: { contentType: 'application/json' } });
   await env.DB.prepare(
-    `INSERT INTO jobs (id, team_id, project_id, template, props, format, optimize, source, created_by, status, created_at, updated_at, started_at, webhook_url, webhook_status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(id, team.id, project.id, input.template, JSON.stringify(input.props ?? {}), input.format ?? null, input.optimize ? 1 : 0, input.source ?? 'api', userId ?? null,
+    `INSERT INTO jobs (id, team_id, project_id, template, props, format, optimize, inline, source, created_by, status, created_at, updated_at, started_at, webhook_url, webhook_status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(id, team.id, project.id, input.template, JSON.stringify(input.props ?? {}), input.format ?? null, input.optimize ? 1 : 0, inline ? 1 : 0, input.source ?? 'api', userId ?? null,
     cached ? 'done' : 'queued', t, t, cached ? t : null, input.webhook ?? null, input.webhook ? 'pending' : null).run();
   if (cached) await finish(env, id, { status: 'done', result: cached });
   else await env.RENDER_JOBS.send({ jobId: id } satisfies JobMessage);
@@ -219,8 +232,16 @@ export async function runJob(env: Env, jobId: string, origin: string, attempt = 
     const project = await env.DB.prepare('SELECT * FROM projects WHERE id = ?').bind(claimed.project_id).first<Project>();
     if (!team || !project) throw new HttpError(404, 'The project no longer exists');
 
+    let files: Files | undefined;
+    if (claimed.inline) {
+      const stored = await env.RENDERS.get(jobFilesKey(jobId));
+      if (!stored) throw new HttpError(410, 'The files sent with this render are gone');
+      files = await stored.json<Files>();
+    }
+
     let lastWrite = 0;
     const result = await renderTemplate(env, team, project, origin, {
+      files,
       template: claimed.template,
       props: JSON.parse(claimed.props),
       format: claimed.format ?? undefined,
@@ -242,7 +263,7 @@ export async function runJob(env: Env, jobId: string, origin: string, attempt = 
     });
     await finish(env, jobId, { status: 'done', result });
   } catch (e) {
-    if (e instanceof RenderCancelled) return finish(env, jobId, { status: 'cancelled' });
+    if (e instanceof RenderCancelled) return finish(env, jobId, { status: 'cancelled', costMicros: e.costMicros });
     if (!(e instanceof HttpError) && TRANSIENT.test((e as Error).message) && attempt < MAX_ATTEMPTS) {
       const row = await env.DB.prepare(
         `UPDATE jobs SET status = 'queued', stage = 'Retrying', done = NULL, total = NULL, updated_at = ? WHERE id = ? AND cancel_requested = 0 RETURNING id`,
@@ -250,8 +271,8 @@ export async function runJob(env: Env, jobId: string, origin: string, attempt = 
       if (row) return 'retry';
       return finish(env, jobId, { status: 'cancelled' });
     }
-    const log = e instanceof HttpError ? (e.details as { log?: string } | undefined)?.log : undefined;
-    await finish(env, jobId, { status: 'failed', error: (e as Error).message, log });
+    const details = e instanceof HttpError ? (e.details as { log?: string; costMicros?: number } | undefined) : undefined;
+    await finish(env, jobId, { status: 'failed', error: (e as Error).message, log: details?.log, costMicros: details?.costMicros });
   }
 }
 
