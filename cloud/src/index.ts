@@ -21,11 +21,15 @@ export class Renderer extends Container<Env> {
   // HTTPS is intercepted too; the image trusts Cloudflare's CA (NODE_EXTRA_CA_CERTS in the Dockerfile).
   enableInternet = false;
   interceptHttps = true;
-  static outbound: OutboundHandler<Env> = (req, env) => containerEgress(req, env);
   // Memory/disk are billed while the container is awake: after a render, idling costs more than
   // rendering did, so sleep soon (the next render after a pause pays a few seconds of cold start).
   sleepAfter = '15s';
 }
+
+// Assigned, not declared as a static field: the library registers the handler in its static setter,
+// which a class field (define semantics) would shadow without calling.
+const egress: OutboundHandler<Env> = (req, env) => containerEgress(req, env);
+Renderer.outbound = egress as OutboundHandler;
 
 // Serve a stored render, with Range support so <video> can seek.
 async function serveRender(req: Request, env: Env, key: string, extra: Record<string, string> = {}): Promise<Response> {
