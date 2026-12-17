@@ -69,7 +69,7 @@ Then \`loopwind render <template> '{…}' --cloud\`, or \`render\` over MCP, for
 many rounds of changes; for a quick edit or a single render, the MCP tools alone are simpler.
 
 Most tools take an optional \`project\` (default: "default"). Renders are billed by render time
-(about $0.002 for a 6-second 1080p video); asking for the same template + props again is free and instant.
+(about $0.01 for a 6-second 1080p video); asking for the same template + props again is free and instant.
 
 ${TEMPLATE_GUIDE}`;
 }

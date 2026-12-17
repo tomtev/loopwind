@@ -40,7 +40,7 @@ unprefixed API paths working.
 - Billing like OpenSEO (2026-12-02): usage credits in dollars, not render counts. **Base $10/month includes $10 of
   usage** each billing cycle (resets on every paid invoice); **top-ups** ($10/$25/$50, Base only) never expire;
   **free trial $0.50** once per person, no card; unlimited projects and members. A render costs
-  $0.0001 per render-second, minimum $0.001 (≈ $0.002 for a 6s 1080p video, ≈ 2.8× raw container cost, which
+  $0.0005 per render-second, minimum $0.005 (≈ $0.01 for a 6s 1080p video, ≈ 14× raw container cost, which
   covers the idle tail, R2 and Stripe fees). Cached renders, hosting and plays are free. Plan credit is spent
   before top-ups; the render that crosses zero finishes, the next is refused (402). Grants are idempotent by
   Stripe id (`credit_grants.ref`). Without `STRIPE_SECRET_KEY` there's no metering (self-hosting).

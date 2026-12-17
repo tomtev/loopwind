@@ -13,10 +13,10 @@ import { type Env, type PlanId, type Team, HttpError, TEAM_SELECT } from './env'
 export const USD = 1_000_000;
 
 export const PRICING = {
-  /** Charged per second of render time. A 6s 1080p video renders in ~20s on 1 vCPU ≈ $0.002. */
-  perRenderSecond: 100, // $0.0001
+  /** Charged per second of render time. A 6s 1080p video renders in ~20s on 1 vCPU ≈ $0.01. */
+  perRenderSecond: 500, // $0.0005
   /** Every new render costs at least this (container start, request overhead). */
-  minPerRender: 1_000, // $0.001
+  minPerRender: 5_000, // $0.005
   /** One-time credit for each new person's first team; no card needed. */
   trial: 500_000, // $0.50
   /** Top-up amounts offered, in dollars. */

@@ -285,7 +285,7 @@ async function callTool(env: Env, team: Team, origin: string, name: string, a: A
         plan: isMetered(env, team) ? planFor(team).name : 'Unmetered',
         credit: isMetered(env, team) ? formatBalance(balance(team)) : 'unlimited',
         thisMonth: { renders: use.renders, cached: use.cached, spent: formatUsd(use.spentMicros) },
-        pricing: 'Renders are billed by render time (~$0.002 for a 6s 1080p video); cached renders are free.',
+        pricing: 'Renders are billed by render time (~$0.01 for a 6s 1080p video); cached renders are free.',
         projects: (await listProjects(env, team.id)).map((p) => ({ slug: p.slug, name: p.name })),
       };
     }
